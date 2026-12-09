@@ -436,16 +436,19 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Text("LIVE TRACE", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                val isSessionPlayback = state.selectedSessionId != null && !state.isRecording
+                val chartHistory = if (isSessionPlayback) state.selectedSessionSamples.map { LiveSample(it.timestampMillis, it.values) } else state.liveHistory
                 val chartReading = state.readings["0C"] ?: state.readings.values.firstOrNull()
-                val chartValues = chartReading?.let { selected -> state.liveHistory.mapNotNull { it.values[selected.pid] } }.orEmpty()
+                val chartPid = chartReading?.pid ?: chartHistory.firstOrNull()?.values?.keys?.sorted()?.firstOrNull()
+                val chartValues = chartPid?.let { pid -> chartHistory.mapNotNull { it.values[pid] } }.orEmpty()
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text(chartReading?.name ?: "Waiting for live samples", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
-                                Text(if (chartReading != null) "PID ${chartReading.pid} • ${chartReading.unit}" else "No supported readings yet", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text(chartReading?.name ?: chartPid?.let { "PID $it" } ?: "Waiting for live samples", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
+                                Text(if (chartPid != null) (if (isSessionPlayback) "SESSION PLAYBACK • " else "") + "PID $chartPid" + (chartReading?.unit?.let { " • $it" } ?: "") else "No supported readings yet", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                             }
-                            Text(if (state.isRecording) "REC • ${state.liveHistory.size}/300" else "${state.liveHistory.size} samples",
+                            Text(if (state.isRecording) "REC • ${state.liveHistory.size}/300" else "${chartHistory.size} samples",
                                 color = if (state.isRecording) Color(0xFFFFB454) else Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                         }
                         if (chartValues.size >= 2) {
