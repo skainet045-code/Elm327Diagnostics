@@ -47,6 +47,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -82,6 +85,15 @@ import com.example.elmdiag.data.SessionReport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private enum class AppTab { OVERVIEW, DATA, FAULTS, SESSIONS, SERVICE }
+private enum class UiLanguage(val code: String) { RU("RU"), EN("EN"), DE("DE") }
+private fun tr(ru: String, language: UiLanguage): String {
+    if (language == UiLanguage.RU) return ru
+    val en = mapOf("Обзор" to "Overview", "Данные" to "Live data", "Ошибки" to "Faults", "Сеансы" to "Sessions", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327 Diagnostics", "Тип подключения" to "Connection", "Найти адаптеры" to "Find adapters", "Подключить" to "Connect", "Отключить" to "Disconnect", "ГАРАЖ АВТОМОБИЛЕЙ" to "VEHICLE GARAGE", "Добавить автомобиль" to "Add vehicle", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER SELF-TEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "EMISSIONS READINESS", "ДАННЫЕ АВТОМОБИЛЯ" to "LIVE VEHICLE DATA", "ИСТОРИЯ СЕАНСОВ" to "SESSION HISTORY", "СТОП-КАДР • MODE 02" to "FREEZE FRAME • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "ON-BOARD TESTS • MODE 06", "ПАМЯТЬ ОШИБОК" to "FAULT MEMORY", "ТЕРМИНАЛ ELM" to "ELM TERMINAL", "Записать параметры" to "Record data", "Приостановить запись" to "Pause recording", "Очистить график" to "Clear chart", "Открыть" to "Open", "Удалить" to "Delete", "Экспорт CSV" to "Export CSV", "Отчёт PDF" to "PDF report", "Отмена" to "Cancel", "Сохранить автомобиль" to "Save vehicle", "Подтвердить сброс" to "Confirm reset")
+    val de = mapOf("Обзор" to "Übersicht", "Данные" to "Live-Daten", "Ошибки" to "Fehler", "Сеансы" to "Sitzungen", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327-Diagnose", "Тип подключения" to "Verbindung", "Найти адаптеры" to "Adapter suchen", "Подключить" to "Verbinden", "Отключить" to "Trennen", "ГАРАЖ АВТОМОБИЛЕЙ" to "FAHRZEUG-GARAGE", "Добавить автомобиль" to "Fahrzeug hinzufügen", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER-SELBSTTEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "ABGAS-BEREITSCHAFT", "ДАННЫЕ АВТОМОБИЛЯ" to "FAHRZEUG-LIVEDATEN", "ИСТОРИЯ СЕАНСОВ" to "SITZUNGSVERLAUF", "СТОП-КАДР • MODE 02" to "UMGEBUNGSDATEN • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "BORDÜBERWACHUNG • MODE 06", "ПАМЯТЬ ОШИБОК" to "FEHLERSPEICHER", "ТЕРМИНАЛ ELM" to "ELM-TERMINAL", "Записать параметры" to "Daten aufzeichnen", "Приостановить запись" to "Aufzeichnung pausieren", "Очистить график" to "Diagramm leeren", "Открыть" to "Öffnen", "Удалить" to "Löschen", "Экспорт CSV" to "CSV exportieren", "Отчёт PDF" to "PDF-Bericht", "Отмена" to "Abbrechen", "Сохранить автомобиль" to "Fahrzeug speichern", "Подтвердить сброс" to "Zurücksetzen bestätigen")
+    return (if (language == UiLanguage.EN) en else de)[ru] ?: ru
+}
+
 private enum class TransportChoice(val title: String) { WIFI("Wi-Fi"), BLUETOOTH("Bluetooth"), USB("USB") }
 private enum class BluetoothKind { CLASSIC, BLE }
 private data class BluetoothCandidate(val device: BluetoothDevice, val kind: BluetoothKind, val displayName: String)
@@ -92,6 +104,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
+    var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
+    var language by remember { mutableStateOf(runCatching { UiLanguage.valueOf(context.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("language", "RU") ?: "RU") }.getOrDefault(UiLanguage.RU)) }
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
     var selectedBluetooth by remember { mutableStateOf<BluetoothCandidate?>(null) }
     var selectedUsb by remember { mutableStateOf<UsbDevice?>(null) }
@@ -332,20 +346,33 @@ fun ElmScreen(viewModel: MainViewModel) {
         onDispose { stopBleScan() }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
+        NavigationBar(containerColor = Color(0xFF101820)) {
+            AppTab.values().forEach { tab ->
+                val ru = when (tab) { AppTab.OVERVIEW -> "Обзор"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Сеансы"; AppTab.SERVICE -> "Сервис" }
+                NavigationBarItem(selected = selectedTab == tab, onClick = { selectedTab = tab }, icon = {}, label = { Text(tr(ru, language), maxLines = 1) })
+            }
+        }
+    }) { contentPadding ->
         LazyColumn(
             state = pageListState,
-            modifier = Modifier.fillMaxSize().padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (selectedTab == AppTab.OVERVIEW) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("N I G H T S H I F T   /   O B D - I I", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelSmall)
-                        Text("ELM327 Диагностика", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFE6F1F5))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("N I G H T S H I F T   /   O B D - I I", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelSmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
+                            }
+                        }
+                        Text(tr("ELM327 Диагностика", language), style = MaterialTheme.typography.headlineMedium, color = Color(0xFFE6F1F5))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(if (state.connected) "СИСТЕМА В СЕТИ" else "АДАПТЕР НЕ ПОДКЛЮЧЁН",
                                 color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454),
@@ -520,6 +547,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+            }
+            if (selectedTab == AppTab.SERVICE) {
             item {
                 Text("САМОПРОВЕРКА АДАПТЕРА", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val adapterInfo = state.adapterDiagnostics
@@ -537,6 +566,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ")
                 readiness?.let { Text("Байты состояния мониторов (B–D): ${it.statusBytes}", style = MaterialTheme.typography.bodySmall) }
             }
+            }
+            if (selectedTab == AppTab.DATA) {
             item {
                 Text("ДАННЫЕ АВТОМОБИЛЯ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
@@ -657,6 +688,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+            }
+            if (selectedTab == AppTab.SESSIONS) {
             item {
                 Text("ИСТОРИЯ СЕАНСОВ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text("Записи хранятся локально на устройстве. Сеанс можно экспортировать в CSV или PDF.", style = MaterialTheme.typography.bodySmall)
@@ -697,6 +730,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+            }
+            if (selectedTab == AppTab.FAULTS) {
             item {
                 Text("СТОП-КАДР • MODE 02", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val freezeFrame = state.freezeFrame
@@ -751,6 +786,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+            }
+            if (selectedTab == AppTab.SERVICE) {
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("ТЕРМИНАЛ ELM", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
@@ -768,6 +805,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+            }
             }
             item {
                 Spacer(Modifier.height(8.dp))
