@@ -793,38 +793,96 @@ fun ElmScreen(viewModel: MainViewModel) {
                 if (state.busy) CircularProgressIndicator()
             }
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(tr("ГАРАЖ АВТОМОБИЛЕЙ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                    TextButton(onClick = { showAddVehicleDialog = true }) { Text(tr("Добавить автомобиль", language)) }
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("MY GARAGE • VEHICLE PROFILES", style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF62D6FF), letterSpacing = 1.2.sp)
+                                Text("Гараж автомобилей", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                            }
+                            TextButton(onClick = { showAddVehicleDialog = true }) { Text("＋ Добавить") }
+                        }
+                        val activeVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
+                        Text(activeVehicle?.displayName?.let { "АКТИВНЫЙ ПРОФИЛЬ • $it" }
+                            ?: "Профиль не выбран — добавьте автомобиль для привязки истории.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (activeVehicle != null) Color(0xFF83E6C1) else Color(0xFF9BB0BC))
+                        Text("${state.savedVehicles.size} сохранённых профилей",
+                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
+                    }
                 }
-                val activeVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
-                Text(activeVehicle?.displayName?.let { tr("Выбран: ", language) + it } ?: tr("Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики.", language), style = MaterialTheme.typography.bodySmall)
             }
             items(state.savedVehicles, key = { "vehicle-" + it.id }) { vehicle ->
                 var showSystemCatalog by remember(vehicle.id) { mutableStateOf(false) }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(vehicle.displayName, style = MaterialTheme.typography.titleMedium)
-                        Text(listOf(vehicle.year, vehicle.engine).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { tr("Данные автомобиля не указаны", language) }, style = MaterialTheme.typography.bodySmall)
-                        Text(if (vehicle.vin.isNotBlank())  "VIN: " + vehicle.vin else tr("VIN не сохранён", language), style = MaterialTheme.typography.labelSmall)
-                        val systemCandidates = EcuSystemCatalog.candidatesFor(vehicle)
-                        Text(tr("Системы автомобиля: ", language) + "${systemCandidates.size} " + tr("семейств-кандидатов", language), style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF))
-                        TextButton(onClick = { showSystemCatalog = !showSystemCatalog }) {
-                            Text(if (showSystemCatalog) tr("Скрыть системы и блоки", language) else tr("Показать системы и блоки", language))
-                        }
-                        if (showSystemCatalog) {
-                            Text(tr("Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля.", language),
-                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
-                            systemCandidates.forEach { candidate ->
-                                Text("• ${candidate.family.title} — ${tr("НЕ ПРОВЕРЕН", language)}",
-                                    style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6F1F5))
-                                Text(candidate.family.description + " Протоколы: " + candidate.family.typicalProtocols,
-                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                val isActiveVehicle = state.activeVehicleId == vehicle.id
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    elevation = CardDefaults.cardElevation(defaultElevation = if (isActiveVehicle) 4.dp else 1.dp),
+                    colors = CardDefaults.cardColors(containerColor = if (isActiveVehicle) Color(0xFF142A35) else Color(0xFF111D27))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("VEHICLE PROFILE", style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF62D6FF), letterSpacing = 1.1.sp)
+                                Text(vehicle.displayName, style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                            }
+                            if (isActiveVehicle) {
+                                Surface(color = Color(0xFF174237), shape = MaterialTheme.shapes.small) {
+                                    Text("АКТИВЕН", modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                        color = Color(0xFF83E6C1), style = MaterialTheme.typography.labelSmall)
+                                }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { viewModel.selectVehicle(vehicle.id) }) { Text(if (state.activeVehicleId == vehicle.id) tr("Выбран", language) else tr("Выбрать", language)) }
+                        val vehicleDetails = listOf(vehicle.year, vehicle.engine).filter { it.isNotBlank() }
+                        if (vehicleDetails.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                vehicleDetails.forEach { detail ->
+                                    Surface(color = Color(0xFF0B151E), shape = MaterialTheme.shapes.small) {
+                                        Text(detail, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            color = Color(0xFFB7C7D1), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+                            }
+                        } else {
+                            Text(tr("Данные автомобиля не указаны", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                        }
+                        Text(if (vehicle.vin.isNotBlank()) "VIN  ${vehicle.vin}" else tr("VIN не сохранён", language),
+                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), fontFamily = FontFamily.Monospace)
+                        val systemCandidates = EcuSystemCatalog.candidatesFor(vehicle)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("${systemCandidates.size} семейств систем для проверки",
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF))
+                            TextButton(onClick = { showSystemCatalog = !showSystemCatalog }) {
+                                Text(if (showSystemCatalog) "Свернуть" else "Системы и блоки")
+                            }
+                        }
+                        if (showSystemCatalog) {
+                            Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF0B151E), shape = MaterialTheme.shapes.large) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Text("КАТАЛОГ ВОЗМОЖНЫХ СИСТЕМ", style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFFFFB454), letterSpacing = 0.8.sp)
+                                    Text(tr("Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля.", language),
+                                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                                    systemCandidates.forEach { candidate ->
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(candidate.family.title + " • НЕ ПРОВЕРЕН",
+                                                style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE6F1F5))
+                                            Text(candidate.family.description + " Протоколы: " + candidate.family.typicalProtocols,
+                                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             TextButton(onClick = { viewModel.deleteVehicle(vehicle.id) }) { Text(tr("Удалить", language)) }
+                            TextButton(onClick = { viewModel.selectVehicle(vehicle.id) }, enabled = !isActiveVehicle) {
+                                Text(if (isActiveVehicle) tr("Выбран", language) else tr("Сделать активным", language))
+                            }
                         }
                     }
                 }
