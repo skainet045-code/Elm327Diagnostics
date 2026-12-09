@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -89,8 +90,8 @@ private enum class AppTab { OVERVIEW, DATA, FAULTS, SESSIONS, SERVICE }
 private enum class UiLanguage(val code: String) { RU("RU"), EN("EN"), DE("DE") }
 private fun tr(ru: String, language: UiLanguage): String {
     if (language == UiLanguage.RU) return ru
-    val en = mapOf("Обзор" to "Overview", "Данные" to "Live data", "Ошибки" to "Faults", "Сеансы" to "Sessions", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327 Diagnostics", "Тип подключения" to "Connection", "Найти адаптеры" to "Find adapters", "Подключить" to "Connect", "Отключить" to "Disconnect", "ГАРАЖ АВТОМОБИЛЕЙ" to "VEHICLE GARAGE", "Добавить автомобиль" to "Add vehicle", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER SELF-TEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "EMISSIONS READINESS", "ДАННЫЕ АВТОМОБИЛЯ" to "LIVE VEHICLE DATA", "ИСТОРИЯ СЕАНСОВ" to "SESSION HISTORY", "СТОП-КАДР • MODE 02" to "FREEZE FRAME • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "ON-BOARD TESTS • MODE 06", "ПАМЯТЬ ОШИБОК" to "FAULT MEMORY", "ТЕРМИНАЛ ELM" to "ELM TERMINAL", "Записать параметры" to "Record data", "Приостановить запись" to "Pause recording", "Очистить график" to "Clear chart", "Открыть" to "Open", "Удалить" to "Delete", "Экспорт CSV" to "Export CSV", "Отчёт PDF" to "PDF report", "Отмена" to "Cancel", "Сохранить автомобиль" to "Save vehicle", "Подтвердить сброс" to "Confirm reset")
-    val de = mapOf("Обзор" to "Übersicht", "Данные" to "Live-Daten", "Ошибки" to "Fehler", "Сеансы" to "Sitzungen", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327-Diagnose", "Тип подключения" to "Verbindung", "Найти адаптеры" to "Adapter suchen", "Подключить" to "Verbinden", "Отключить" to "Trennen", "ГАРАЖ АВТОМОБИЛЕЙ" to "FAHRZEUG-GARAGE", "Добавить автомобиль" to "Fahrzeug hinzufügen", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER-SELBSTTEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "ABGAS-BEREITSCHAFT", "ДАННЫЕ АВТОМОБИЛЯ" to "FAHRZEUG-LIVEDATEN", "ИСТОРИЯ СЕАНСОВ" to "SITZUNGSVERLAUF", "СТОП-КАДР • MODE 02" to "UMGEBUNGSDATEN • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "BORDÜBERWACHUNG • MODE 06", "ПАМЯТЬ ОШИБОК" to "FEHLERSPEICHER", "ТЕРМИНАЛ ELM" to "ELM-TERMINAL", "Записать параметры" to "Daten aufzeichnen", "Приостановить запись" to "Aufzeichnung pausieren", "Очистить график" to "Diagramm leeren", "Открыть" to "Öffnen", "Удалить" to "Löschen", "Экспорт CSV" to "CSV exportieren", "Отчёт PDF" to "PDF-Bericht", "Отмена" to "Abbrechen", "Сохранить автомобиль" to "Fahrzeug speichern", "Подтвердить сброс" to "Zurücksetzen bestätigen")
+    val en = mapOf("Обзор" to "Overview", "Авто" to "Garage", "Данные" to "Dashboard", "Ошибки" to "Diagnostics", "Журнал" to "Logs", "Инструменты" to "Tools", "Сеансы" to "Sessions", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327 Diagnostics", "Тип подключения" to "Connection", "Найти адаптеры" to "Find adapters", "Подключить" to "Connect", "Отключить" to "Disconnect", "ГАРАЖ АВТОМОБИЛЕЙ" to "VEHICLE GARAGE", "Добавить автомобиль" to "Add vehicle", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER SELF-TEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "EMISSIONS READINESS", "ДАННЫЕ АВТОМОБИЛЯ" to "LIVE VEHICLE DATA", "ИСТОРИЯ СЕАНСОВ" to "SESSION HISTORY", "СТОП-КАДР • MODE 02" to "FREEZE FRAME • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "ON-BOARD TESTS • MODE 06", "ПАМЯТЬ ОШИБОК" to "FAULT MEMORY", "ТЕРМИНАЛ ELM" to "ELM TERMINAL", "Записать параметры" to "Record data", "Приостановить запись" to "Pause recording", "Очистить график" to "Clear chart", "Открыть" to "Open", "Удалить" to "Delete", "Экспорт CSV" to "Export CSV", "Отчёт PDF" to "PDF report", "Отмена" to "Cancel", "Сохранить автомобиль" to "Save vehicle", "Подтвердить сброс" to "Confirm reset")
+    val de = mapOf("Обзор" to "Übersicht", "Авто" to "Fahrzeug", "Данные" to "Live-Daten", "Ошибки" to "Diagnose", "Журнал" to "Protokolle", "Инструменты" to "Werkzeuge", "Сеансы" to "Sitzungen", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327-Diagnose", "Тип подключения" to "Verbindung", "Найти адаптеры" to "Adapter suchen", "Подключить" to "Verbinden", "Отключить" to "Trennen", "ГАРАЖ АВТОМОБИЛЕЙ" to "FAHRZEUG-GARAGE", "Добавить автомобиль" to "Fahrzeug hinzufügen", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER-SELBSTTEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "ABGAS-BEREITSCHAFT", "ДАННЫЕ АВТОМОБИЛЯ" to "FAHRZEUG-LIVEDATEN", "ИСТОРИЯ СЕАНСОВ" to "SITZUNGSVERLAUF", "СТОП-КАДР • MODE 02" to "UMGEBUNGSDATEN • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "BORDÜBERWACHUNG • MODE 06", "ПАМЯТЬ ОШИБОК" to "FEHLERSPEICHER", "ТЕРМИНАЛ ELM" to "ELM-TERMINAL", "Записать параметры" to "Daten aufzeichnen", "Приостановить запись" to "Aufzeichnung pausieren", "Очистить график" to "Diagramm leeren", "Открыть" to "Öffnen", "Удалить" to "Löschen", "Экспорт CSV" to "CSV exportieren", "Отчёт PDF" to "PDF-Bericht", "Отмена" to "Abbrechen", "Сохранить автомобиль" to "Fahrzeug speichern", "Подтвердить сброс" to "Zurücksetzen bestätigen")
     return (if (language == UiLanguage.EN) en else de)[ru] ?: ru
 }
 
@@ -346,11 +347,14 @@ fun ElmScreen(viewModel: MainViewModel) {
         onDispose { stopBleScan() }
     }
 
+    LaunchedEffect(selectedTab) { pageListState.scrollToItem(0) }
+
     Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
         NavigationBar(containerColor = Color(0xFF101820)) {
             AppTab.values().forEach { tab ->
-                val ru = when (tab) { AppTab.OVERVIEW -> "Обзор"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Сеансы"; AppTab.SERVICE -> "Сервис" }
-                NavigationBarItem(selected = selectedTab == tab, onClick = { selectedTab = tab }, icon = {}, label = { Text(tr(ru, language), maxLines = 1) })
+                val ru = when (tab) { AppTab.OVERVIEW -> "Авто"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Журнал"; AppTab.SERVICE -> "Инструменты" }
+                val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◉"; AppTab.FAULTS -> "⚠"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⚙" }
+                NavigationBarItem(selected = selectedTab == tab, onClick = { selectedTab = tab }, icon = { Text(glyph, style = MaterialTheme.typography.titleMedium) }, label = { Text(tr(ru, language), maxLines = 1) })
             }
         }
     }) { contentPadding ->
@@ -359,6 +363,29 @@ fun ElmScreen(viewModel: MainViewModel) {
             modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (selectedTab != AppTab.OVERVIEW) {
+                item {
+                    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            tr(when (selectedTab) {
+                                AppTab.DATA -> "ДАННЫЕ АВТОМОБИЛЯ"
+                                AppTab.FAULTS -> "ДИАГНОСТИКА И ОШИБКИ"
+                                AppTab.SESSIONS -> "ЖУРНАЛ И ОТЧЁТЫ"
+                                AppTab.SERVICE -> "ИНСТРУМЕНТЫ И СЕРВИС"
+                                else -> "ОБЗОР"
+                            }, language),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Color(0xFFE6F1F5)
+                        )
+                        Text(
+                            if (state.connected) "ЭБУ ПОДКЛЮЧЁН • ${state.readings.size} параметров доступны"
+                            else "Адаптер не подключён • подключитесь на вкладке «Авто»",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454)
+                        )
+                    }
+                }
+            }
             if (selectedTab == AppTab.OVERVIEW) {
             item {
                 Card(
