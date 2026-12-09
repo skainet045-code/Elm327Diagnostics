@@ -1,12 +1,41 @@
 package com.example.elmdiag.domain
+
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+
 class ObdParserTest {
- private val parser=ObdParser(listOf(PidDefinition("0C","RPM","rpm",formula="rpm"),PidDefinition("05","Coolant","°C",formula="temperature"),PidDefinition("0D","Speed","km/h",formula="speed")))
- @Test fun parsesCommonLivePids() {
-  assertEquals(1726.0,parser.parseMode01("41 0C 1A F8").single().value,0.001)
-  assertEquals(90.0,parser.parseMode01("41 05 82").single().value,0.001)
-  assertEquals(100.0,parser.parseMode01("41 0D 64").single().value,0.001)
- }
- @Test fun parsesDtc() { assertEquals("P0133",parser.parseMode03("43 01 33 00 00").first().code) }
+    private val parser = ObdParser(
+        listOf(
+            PidDefinition("0C", "RPM", "rpm", formula = "rpm"),
+            PidDefinition("05", "Coolant", "°C", formula = "temperature"),
+            PidDefinition("0D", "Speed", "km/h", formula = "speed"),
+            PidDefinition("04", "Load", "%", formula = "load")
+        )
+    )
+
+    @Test fun parsesCommonLivePids() {
+        assertEquals(1726.0, parser.parseMode01("41 0C 1A F8").single().value, 0.001)
+        assertEquals(90.0, parser.parseMode01("41 05 82").single().value, 0.001)
+        assertEquals(100.0, parser.parseMode01("41 0D 64").single().value, 0.001)
+    }
+
+    @Test fun parsesCalculatedLoad() {
+        assertEquals(50.196078, parser.parseMode01("410480").single().value, 0.00001)
+    }
+
+    @Test fun parsesDtcAndSkipsPadding() {
+        assertEquals(listOf("P0133"), parser.parseMode03("43 01 33 00 00").map { it.code })
+    }
+
+    @Test fun parsesSupportedPidBitmap() {
+        assertTrue(parser.parseSupportedPids("4100BE1FA813", "00").containsAll(listOf("01", "04", "05", "0C", "0D")))
+        assertTrue(parser.parseSupportedPids("NO DATA", "00").isEmpty())
+    }
+
+    @Test fun rejectsIncompleteAndUnsupportedReplies() {
+        assertTrue(parser.parseMode01("410C1A").isEmpty())
+        assertTrue(parser.parseMode01("NO DATA").isEmpty())
+        assertTrue(parser.parseSupportedPids("4100ABC", "00").isEmpty())
+    }
 }
