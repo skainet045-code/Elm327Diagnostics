@@ -183,10 +183,21 @@ class MainViewModel : ViewModel() {
                     delay(150)
                 }
                 if (sampleValues.isNotEmpty()) {
+                    val sample = LiveSample(System.currentTimeMillis(), sampleValues)
+                    var shouldPersist = false
                     _state.update { old ->
-                        if (old.isRecording) old.copy(
-                            liveHistory = (old.liveHistory + LiveSample(System.currentTimeMillis(), sampleValues)).takeLast(300)
-                        ) else old
+                        if (old.isRecording) {
+                            shouldPersist = true
+                            old.copy(liveHistory = (old.liveHistory + sample).takeLast(300))
+                        } else old
+                    }
+                    val sessionId = activeSessionId
+                    val store = sessionStore
+                    if (shouldPersist && sessionId != null && store != null) {
+                        viewModelScope.launch(Dispatchers.IO) {
+                            runCatching { store.appendSample(sessionId, sample.timestampMillis, sample.values) }
+                                .onFailure { log("Session sample could not be saved: ${it.message}") }
+                        }
                     }
                 }
                 delay(1_000)
