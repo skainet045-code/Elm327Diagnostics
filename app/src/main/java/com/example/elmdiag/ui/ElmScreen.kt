@@ -86,6 +86,7 @@ import com.example.elmdiag.data.UsbElmTransport
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RussianVehicleCatalog
 import com.example.elmdiag.data.GlobalVehicleCatalog
+import com.example.elmdiag.data.EcuSystemCatalog
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.DtcCatalog
 import kotlinx.coroutines.delay
@@ -620,11 +621,27 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(activeVehicle?.displayName?.let { "Выбран: $it" } ?: "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики.", style = MaterialTheme.typography.bodySmall)
             }
             items(state.savedVehicles, key = { "vehicle-" + it.id }) { vehicle ->
+                var showSystemCatalog by remember(vehicle.id) { mutableStateOf(false) }
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(vehicle.displayName, style = MaterialTheme.typography.titleMedium)
                         Text(listOf(vehicle.year, vehicle.engine).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Данные автомобиля не указаны" }, style = MaterialTheme.typography.bodySmall)
                         Text(if (vehicle.vin.isNotBlank())  "VIN: " + vehicle.vin else "VIN не сохранён", style = MaterialTheme.typography.labelSmall)
+                        val systemCandidates = EcuSystemCatalog.candidatesFor(vehicle)
+                        Text("Системы автомобиля: ${systemCandidates.size} семейств-кандидатов", style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF))
+                        TextButton(onClick = { showSystemCatalog = !showSystemCatalog }) {
+                            Text(if (showSystemCatalog) "Скрыть системы и блоки" else "Показать системы и блоки")
+                        }
+                        if (showSystemCatalog) {
+                            Text("Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля.",
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                            systemCandidates.forEach { candidate ->
+                                Text("• ${candidate.family.title} — НЕ ПРОВЕРЕН",
+                                    style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6F1F5))
+                                Text(candidate.family.description + " Протоколы: " + candidate.family.typicalProtocols,
+                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                            }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { viewModel.selectVehicle(vehicle.id) }) { Text(if (state.activeVehicleId == vehicle.id) "Выбран" else "Выбрать") }
                             TextButton(onClick = { viewModel.deleteVehicle(vehicle.id) }) { Text(tr("Удалить", language)) }
