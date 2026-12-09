@@ -812,11 +812,18 @@ class MainViewModel : ViewModel() {
             try {
                 withContext(Dispatchers.IO) { store.deleteSession(sessionId) }
                 _state.update {
+                    val remaining = it.savedSessions.filterNot { session -> session.id == sessionId }
                     if (it.selectedSessionId == sessionId) it.copy(
-                        savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId },
+                        savedSessions = remaining,
                         selectedSessionId = null,
-                        selectedSessionSamples = emptyList()
-                    ) else it.copy(savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId })
+                        selectedSessionSamples = emptyList(),
+                        comparisonSessionId = null,
+                        comparisonSessionSamples = emptyList()
+                    ) else if (it.comparisonSessionId == sessionId) it.copy(
+                        savedSessions = remaining,
+                        comparisonSessionId = null,
+                        comparisonSessionSamples = emptyList()
+                    ) else it.copy(savedSessions = remaining)
                 }
             } catch (error: Exception) {
                 log("Не удалось удалить сохранённый сеанс: " + (error.message ?: "неизвестная ошибка"))
