@@ -18,3 +18,12 @@ data class Mode06TestResult(
 ) {
     val passed: Boolean get() = measuredValue in minimumLimit..maximumLimit
 }
+
+/** Raw adapter self-check responses; values are not interpreted beyond adapter-reported text. */
+data class AdapterDiagnostics(
+    val elmVersion: String,
+    val protocolDescription: String,
+    val protocolNumber: String,
+    val supplyVoltage: String,
+    val measuredAtMillis: Long
+)
