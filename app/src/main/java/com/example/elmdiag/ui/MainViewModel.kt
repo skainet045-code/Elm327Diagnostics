@@ -533,6 +533,7 @@ class MainViewModel : ViewModel() {
                 val number = activeProtocol.execute("ATDPN")
                 val voltage = activeProtocol.execute("ATRV")
                 listOf(version, description, number, voltage).forEach(::logExchange)
+                val assessment = AdapterProtocolClassifier.assess(number.response)
                 _state.update {
                     it.copy(
                         adapterDiagnostics = AdapterDiagnostics(
@@ -541,7 +542,8 @@ class MainViewModel : ViewModel() {
                             protocolNumber = number.response.ifBlank { "Не сообщается" },
                             supplyVoltage = voltage.response.ifBlank { "Не сообщается" },
                             measuredAtMillis = System.currentTimeMillis(),
-                            protocolAssessment = AdapterProtocolClassifier.assess(number.response).explanation
+                            protocolAssessment = assessment.explanation,
+                            adapterCapabilities = assessment.capabilities
                         ),
                         dashboardMessage = "Самопроверка адаптера завершена"
                     )
