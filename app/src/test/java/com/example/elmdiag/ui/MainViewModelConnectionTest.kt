@@ -84,6 +84,34 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun reconnectAfterDisconnectUsesNewTransport() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val first = FakeTransport()
+            val second = FakeTransport()
+
+            viewModel.connectWithTransport(first, "first")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.disconnect()
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.connected)
+            assertFalse(first.connected)
+            assertEquals(1, first.disconnectCalls)
+
+            viewModel.connectWithTransport(second, "second")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+            assertTrue(second.connected)
+            assertEquals(0, second.disconnectCalls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun clearingViewModelDuringConnectDisconnectsSelectedTransport() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
