@@ -43,6 +43,12 @@ class BluetoothBleTransport(
             val callback = object : BluetoothGattCallback() {
                 override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
                     if (status != BluetoothGatt.GATT_SUCCESS) {
+                        if (gatt === g) {
+                            writer = null
+                            gatt = null
+                        }
+                        synchronized(responseLock) { responseLock.notifyAll() }
+                        runCatching { g.close() }
                         if (continuation.isActive) {
                             continuation.resumeWithException(
                                 IllegalStateException("BLE connection failed with GATT status $status")
@@ -250,7 +256,19 @@ class BluetoothBleTransport(
                 while (!promptReceived && gatt != null && System.currentTimeMillis() < deadline) {
                     responseLock.wait(100)
                 }
-                if (!promptReceived) throw SocketTimeoutException("BLE ELM327 response timed out")
+                if (!promptReceived) {
+                    // A late notification after timeout could otherwise be mistaken for
+                    // the next command's response. Tear down this GATT session.
+                    if (gatt === activeGatt) {
+                        gatt = null
+                        writer = null
+                    }
+                    response.setLength(0)
+                    promptReceived = false
+                    runCatching { activeGatt.disconnect() }
+                    runCatching { activeGatt.close() }
+                    throw SocketTimeoutException("BLE ELM327 response timed out; connection closed")
+                }
                 response.toString()
             }
         }
