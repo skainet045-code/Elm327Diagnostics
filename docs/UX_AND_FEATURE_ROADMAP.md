@@ -57,6 +57,16 @@ Elm327Diagnostics should feel like a premium workshop instrument: calm, precise,
 - Optional custom PID definitions with schema validation, provenance, and per-vehicle compatibility.
 - Additional ECU modules only when the selected adapter/protocol and vehicle are known to support them.
 
+## Implemented in the current Android build
+
+- Wi-Fi TCP, Bluetooth Classic SPP, BLE Nordic UART Service, and USB serial transports.
+- Generic OBD-II supported-PID discovery and an expanded standardized live sensor catalog.
+- Stored, pending and permanent generic DTCs; VIN (Mode 09); readiness; Mode 02 freeze-frame; Mode 06 monitor test values and range checks.
+- NIGHTSHIFT dashboard, live trace and recording of actual ECU samples.
+- Local SQLite session history with start/end time, optional VIN, sample counts, interrupted-session recovery, reopen/delete, and CSV export.
+
+These are generic capabilities. Actual readings and monitor tests depend on ECU support. Manufacturer-specific modules, bidirectional tests, coding, programming and heavy-duty protocols remain future work requiring documented interfaces and physical validation.
+
 ## Open-source dependency policy
 
 Use maintained libraries where they remove real engineering risk; review license, maintenance activity, Android compatibility, security posture, transitive dependencies, and app size before adoption. Do not add libraries merely to increase feature count. Keep licenses and notices in the repository. Candidate areas include chart rendering, PDF generation, persistence/migrations, VIN decoding data sources, and structured logging; select a concrete dependency only after a short technical evaluation.
