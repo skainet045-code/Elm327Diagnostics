@@ -127,6 +127,8 @@ class ObdParserTest {
     @Test fun parsesSupportedPidBitmap() {
         assertTrue(parser.parseSupportedPids("4100BE1FA813", "00").containsAll(listOf("01", "04", "05", "0C", "0D")))
         assertTrue(parser.parseSupportedPids("NO DATA", "00").isEmpty())
+        assertTrue(parser.parseSupportedPids("4160 C0000000", "60").containsAll(listOf("61", "62")))
+        assertTrue(parser.parseSupportedPids("4160 C0000000", "60").isNotEmpty())
     }
 
     @Test fun rejectsIncompleteReplies() {
@@ -146,5 +148,38 @@ class ObdParserTest {
         assertEquals(null, parser.parseMode09EcuName("NO DATA"))
     }
 
+    @Test fun parsesExpandedStandardMode01SensorCoverage() {
+        val definitions = listOf(
+            PidDefinition("0A", "Fuel pressure", "kPa", formula = "pressure3"),
+            PidDefinition("22", "Fuel rail pressure", "kPa", formula = "rail_pressure"),
+            PidDefinition("2C", "Commanded EGR", "%", formula = "egr"),
+            PidDefinition("2D", "EGR error", "%", formula = "egr_error"),
+            PidDefinition("2E", "Purge", "%", formula = "purge"),
+            PidDefinition("30", "Warmups", "count", formula = "warmups"),
+            PidDefinition("31", "Distance", "km", formula = "distance"),
+            PidDefinition("32", "EVAP pressure", "Pa", formula = "evap_pressure"),
+            PidDefinition("3C", "Catalyst temperature", "°C", formula = "catalyst_temp"),
+            PidDefinition("44", "Equivalence ratio", "lambda", formula = "equivalence_ratio"),
+            PidDefinition("4D", "MIL time", "min", formula = "minutes"),
+            PidDefinition("5D", "Injection timing", "°", formula = "injection_timing"),
+            PidDefinition("61", "Engine torque", "%", formula = "torque"),
+            PidDefinition("63", "Reference torque", "Nm", formula = "reference_torque")
+        )
+        val expanded = ObdParser(definitions)
+        assertEquals(300.0, expanded.parseMode01("410A64").single().value, 0.001)
+        assertEquals(79.0, expanded.parseMode01("412203E8").single().value, 0.001)
+        assertEquals(50.196078, expanded.parseMode01("412C80").single().value, 0.00001)
+        assertEquals(0.0, expanded.parseMode01("412D80").single().value, 0.001)
+        assertEquals(100.0, expanded.parseMode01("412E FF").single().value, 0.001)
+        assertEquals(7.0, expanded.parseMode01("413007").single().value, 0.001)
+        assertEquals(258.0, expanded.parseMode01("41310102").single().value, 0.001)
+        assertEquals(0.25, expanded.parseMode01("41328000").single().value, 0.001)
+        assertEquals(60.0, expanded.parseMode01("413C03E8").single().value, 0.001)
+        assertEquals(1.0, expanded.parseMode01("41448000").single().value, 0.001)
+        assertEquals(258.0, expanded.parseMode01("414D0102").single().value, 0.001)
+        assertEquals(-2098.0, expanded.parseMode01("415D0100").single().value, 0.001)
+        assertEquals(-45.0, expanded.parseMode01("416150").single().value, 0.001)
+        assertEquals(500.0, expanded.parseMode01("416301F4").single().value, 0.001)
+    }
 
 }
