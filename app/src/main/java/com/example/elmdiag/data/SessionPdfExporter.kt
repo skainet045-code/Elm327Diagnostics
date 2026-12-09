@@ -7,9 +7,12 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
+import com.example.elmdiag.domain.PidDefinition
 
 data class SessionMetricSummary(
     val pid: String,
+    val name: String,
+    val unit: String,
     val count: Int,
     val minimum: Double,
     val maximum: Double,
@@ -19,18 +22,23 @@ data class SessionMetricSummary(
 
 /** Deterministic aggregation of recorded ECU samples for reports and comparisons. */
 object SessionReportSummary {
-    fun from(samples: List<SessionSample>): List<SessionMetricSummary> {
+    fun from(samples: List<SessionSample>, definitions: List<PidDefinition> = emptyList()): List<SessionMetricSummary> {
         val pids = samples.flatMap { it.values.keys }.distinct().sorted()
         return pids.mapNotNull { pid ->
             val values = samples.mapNotNull { it.values[pid] }.filter { it.isFinite() }
-            if (values.isEmpty()) null else SessionMetricSummary(
+            if (values.isEmpty()) null else {
+                val definition = definitions.firstOrNull { it.pid.equals(pid, ignoreCase = true) }
+                SessionMetricSummary(
                 pid = pid,
+                name = definition?.name ?: "PID $pid",
+                unit = definition?.unit.orEmpty(),
                 count = values.size,
                 minimum = values.minOrNull() ?: return@mapNotNull null,
                 maximum = values.maxOrNull() ?: return@mapNotNull null,
                 average = values.average(),
                 latest = values.last()
             )
+            }
         }
     }
 }
@@ -42,7 +50,7 @@ object SessionPdfExporter {
     private const val LEFT = 42f
     private const val BOTTOM = 790f
 
-    fun create(session: RecordedSession, samples: List<SessionSample>, vehicle: VehicleProfile? = null): ByteArray {
+    fun create(session: RecordedSession, samples: List<SessionSample>, vehicle: VehicleProfile? = null, definitions: List<PidDefinition> = emptyList()): ByteArray {
         val document = PdfDocument()
         val output = ByteArrayOutputStream()
         var pageNumber = 0
@@ -94,11 +102,12 @@ object SessionPdfExporter {
         write("Duration: ${duration / 60_000} min • Samples: ${samples.size}")
         section("RECORDED SENSOR SUMMARY")
         write("PID       Samples       Minimum       Average       Maximum       Latest", headingPaint, 20f)
-        val metrics = SessionReportSummary.from(samples)
+        val metrics = SessionReportSummary.from(samples, definitions)
         if (metrics.isEmpty()) write("No valid sensor samples were recorded.")
         metrics.forEach { metric ->
-            val row = String.format(Locale.US, "%-8s %7d %13.3f %13.3f %13.3f %13.3f",
-                metric.pid, metric.count, metric.minimum, metric.average, metric.maximum, metric.latest)
+            write("${metric.pid} • ${metric.name} ${if (metric.unit.isBlank()) "" else "(${metric.unit})"}", headingPaint, 17f)
+            val row = String.format(Locale.US, "N=%d   MIN=%.3f   AVG=%.3f   MAX=%.3f   LAST=%.3f",
+                metric.count, metric.minimum, metric.average, metric.maximum, metric.latest)
             write(row, bodyPaint, 17f)
         }
         section("DATA AND COMPATIBILITY NOTES")
