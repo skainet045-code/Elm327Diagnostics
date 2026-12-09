@@ -1619,7 +1619,20 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     }
                                 }
                         }
-                        Text("Отсутствие кодов в ответе не доказывает исправность автомобиля: часть блоков и неисправностей может быть недоступна стандартному OBD-II.",
+                        Button(
+                            onClick = viewModel::runHealthCheck,
+                            enabled = state.connected && !state.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                        ) {
+                            Text(if (state.busy) "ВЫПОЛНЯЕТСЯ ДИАГНОСТИКА…" else "ЗАПУСТИТЬ КОМПЛЕКСНУЮ ПРОВЕРКУ")
+                        }
+                        Text(
+                            state.healthScanMessage,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (state.healthScanCompletedAtMillis != null) Color(0xFF83E6C1) else Color(0xFF9BB0BC)
+                        )
+                        Text("Проверка использует стандартные сервисы OBD-II силового агрегата. Она не сканирует ABS, SRS, кузовные и другие фирменные блоки; отсутствие кодов не доказывает полную исправность автомобиля.",
                             style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                     }
                 }
