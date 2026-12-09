@@ -385,7 +385,14 @@ class MainViewModel : ViewModel() {
             val oldTransport = transport
             transport = null
             protocol = null
+            val sessionId = activeSessionId
+            activeSessionId = null
             try {
+                if (sessionId != null) {
+                    sessionStore?.let { store ->
+                        withContext(Dispatchers.IO) { store.finishSession(sessionId, System.currentTimeMillis()) }
+                    }
+                }
                 oldTransport?.disconnect()
                 log("Disconnected")
             } catch (error: Exception) {
@@ -406,6 +413,7 @@ class MainViewModel : ViewModel() {
                     )
                 }
             }
+            refreshSavedSessions()
         }
     }
 
