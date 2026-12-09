@@ -7,6 +7,7 @@ import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.ObdParser
+import com.example.elmdiag.domain.Mode06TestResult
 import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.domain.ReadinessStatus
 import com.example.elmdiag.domain.FreezeFrameSnapshot
@@ -37,6 +38,7 @@ data class ElmUiState(
     val vehicleVin: String? = null,
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
+    val mode06Results: List<Mode06TestResult> = emptyList(),
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
@@ -215,7 +217,35 @@ class MainViewModel : ViewModel() {
     }
 
 
-    /** Reads the ECU's generic Mode 02 freeze-frame (frame 00). */
+    /** Reads generic on-board monitor test results (Mode 06). Values remain raw absent verified ECU scaling. */
+    fun readMode06() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Connect to an adapter before reading Mode 06 monitor tests")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, dashboardMessage = "Reading on-board monitor tests…") }
+            try {
+                val exchange = activeProtocol.execute("06")
+                logExchange(exchange)
+                val results = ObdParser(catalog).parseMode06(exchange.response)
+                _state.update {
+                    it.copy(
+                        mode06Results = results,
+                        dashboardMessage = if (results.isEmpty()) "No valid Mode 06 monitor records returned" else "Loaded ${results.size} Mode 06 monitor test(s)"
+                    )
+                }
+            } catch (error: Exception) {
+                log("Mode 06 read failed: ${error.message ?: error::class.simpleName}")
+                _state.update { it.copy(dashboardMessage = "Monitor test results could not be read") }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** Reads the ECU's generic Mode 02 freeze-frame (frame 00).
     fun readFreezeFrame() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
@@ -339,6 +369,7 @@ class MainViewModel : ViewModel() {
                         vehicleVin = null,
                         readiness = null,
                         freezeFrame = null,
+                        mode06Results = emptyList(),
                         isRecording = false,
                         dashboardMessage = "Adapter disconnected"
                     )
