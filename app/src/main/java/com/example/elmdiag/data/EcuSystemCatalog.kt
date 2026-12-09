@@ -72,9 +72,9 @@ object EcuSystemCatalog {
         "tge", "tgl", "tgm", "tgx", "tgs", "fh", "fm", "canter", "eurocargo",
         "s-way", "sadko", "valдай", "valday"
     )
-    private val hybridTokens = listOf("hybrid", "phev", "hev", "prime", "plug-in", "e-power", "i-mmd")
+    private val hybridTokens = listOf("hybrid", "phev", "hev", "prime", "plug-in", "e-power", "i-mmd", "prius")
     private val electricTokens = listOf(
-        "electric", "ev", "bev", "e-tron", "ioniq 5", "ioniq 6", "leaf", "ariya",
+        "electric", "bev", "e-tron", "ioniq 5", "ioniq 6", "leaf", "ariya", "ev6", "ev9", "ev3", "ev5", "ev4",
         "model 3", "model s", "model x", "model y", "seal", "dolphin", "atto 3",
         "taycan", "id.3", "id.4", "id.7", "polestar", "rivian", "lucid", "vf "
     )
