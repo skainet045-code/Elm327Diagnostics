@@ -64,6 +64,26 @@ These are candidate families only. Vehicle class is not proof of installed hardw
 | LIN | Body sub-networks | Usually accessed through a gateway ECU | Treat as indirect OEM-gateway diagnostics unless dedicated hardware exists |
 | J2534 / RP1210 | Professional pass-through and commercial VCI | Vendor driver/API and platform-compatible integration | Windows DLLs are not Android libraries; use supported SDK/bridge |
 
+## Current app implementation status (2026-12-09)
+
+Implemented in the Android app:
+- `EcuSystemFamily` taxonomy with 24 system families.
+- `EcuSystemCatalog.candidatesFor(VehicleProfile)` creates a checklist for every garage vehicle.
+- The checklist adds hybrid, EV and commercial-vehicle families only when make/model/engine text contains matching terms.
+- Garage vehicle cards show candidate system names, purpose and typical protocols.
+- Candidate entries remain explicitly unverified; they are not treated as installed or supported ECUs.
+- Existing generic OBD-II responder scan remains separately labelled as a powertrain/emissions scan and does not claim ABS/SRS/body coverage.
+- Unit tests cover ordinary vehicles, EV/hybrid classification, false-positive prevention (e.g. Chevrolet is not classified as a hybrid merely because its name contains the letters "hev"), commercial vehicles and every make in the current global catalogue.
+
+Not yet implemented:
+- Manufacturer-specific ECU address maps, UDS/KWP/K-Line session definitions or proprietary DIDs.
+- Full-vehicle discovery beyond generic OBD-II powertrain responders.
+- Vehicle-specific DTC/live-data dictionaries for foreign makes.
+- Actuator tests, adaptations, resets and coding for foreign vehicles.
+- Physical validation on representative vehicles and adapters.
+
+The candidate classifier uses garage text only. It must not be used as evidence of drivetrain type when the vehicle profile is incomplete or ambiguous. The ECU scan and verified capability records remain the source of truth.
+
 ## Delivery plan
 
 1. Add the taxonomy and support-state model to the app data layer.
