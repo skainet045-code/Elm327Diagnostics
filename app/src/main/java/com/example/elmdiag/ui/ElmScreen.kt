@@ -741,6 +741,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+            }
             if (selectedTransport == TransportChoice.WIFI) {
                 item {
                     OutlinedTextField(
