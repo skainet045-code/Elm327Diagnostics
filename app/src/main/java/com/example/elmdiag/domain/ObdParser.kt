@@ -71,6 +71,12 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         return results
     }
 
+    /** Positive response to Mode 04 is service 44. Negative/no-data replies are not acknowledgements. */
+    fun parseClearDtcAcknowledgement(response: String): Boolean {
+        val bytes = normalize(response)
+        return bytes.indexOf("44") >= 0
+    }
+
     /** Parses Mode 01 PID 01: MIL state, DTC count, and raw readiness bytes B-D. */
     fun parseReadiness(response: String): ReadinessStatus? {
         val bytes = normalize(response)
