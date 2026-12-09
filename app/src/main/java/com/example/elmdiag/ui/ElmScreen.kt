@@ -491,7 +491,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             ) {
                 AppTab.values().forEach { tab ->
                     val ru = when (tab) { AppTab.OVERVIEW -> "Авто"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Журнал"; AppTab.SERVICE -> "Инструменты" }
-                    val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◉"; AppTab.FAULTS -> "⌁"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⋯" }
+                    val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◉"; AppTab.FAULTS -> "⚠"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⚙" }
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
