@@ -15,7 +15,7 @@ class SessionAnalyzerTest {
         val rpm = result.getValue("0C")
         assertEquals(3, rpm.sampleCount)
         assertEquals(800.0, rpm.minimum, 0.0)
-        assertEquals(1600.0, rpm.average, 0.0)
+        assertEquals(4600.0 / 3.0, rpm.average, 0.000001)
         assertEquals(2200.0, rpm.maximum, 0.0)
         assertEquals(800.0, rpm.first, 0.0)
         assertEquals(1600.0, rpm.last, 0.0)
