@@ -28,6 +28,7 @@ data class ElmUiState(
     val logs: List<TerminalLine> = emptyList(),
     val readings: Map<String, ObdReading> = emptyMap(),
     val troubleCodes: List<TroubleCode> = emptyList(),
+    val supportedPids: Set<String> = emptySet(),
     val dashboardMessage: String = "Connect to an OBD-II adapter to read live data"
 )
 
@@ -69,8 +70,23 @@ class MainViewModel : ViewModel() {
                 log("Connected to ${current.ip.trim()}:$portNumber")
                 newProtocol.initialize().forEach(::logExchange)
                 log("Adapter initialization completed")
-                _state.update { it.copy(dashboardMessage = "Reading supported live parameters") }
-                startPolling()
+
+                val parser = ObdParser(catalog)
+                val supported = discoverSupportedPids(newProtocol, parser)
+                _state.update { it.copy(supportedPids = supported) }
+                val pollable = catalog.filter { it.pid.uppercase().padStart(2, '0') in supported }
+                if (pollable.isEmpty()) {
+                    _state.update {
+                        it.copy(dashboardMessage = "ECU did not report any catalogued generic PIDs as supported")
+                    }
+                    log("No catalogued Mode 01 PIDs were reported as supported")
+                } else {
+                    _state.update {
+                        it.copy(dashboardMessage = "Reading ${pollable.size} supported live parameters")
+                    }
+                    log("ECU supports ${supported.size} standard PIDs; polling ${pollable.size} catalogued sensors")
+                    startPolling(newProtocol, parser, pollable)
+                }
             } catch (error: Exception) {
                 runCatching { newTransport.disconnect() }
                 transport = null
@@ -83,15 +99,30 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    private fun startPolling() {
-        pollingJob?.cancel()
-        val activeProtocol = protocol ?: return
-        val definitions = catalog
-        if (definitions.isEmpty()) {
-            _state.update { it.copy(dashboardMessage = "PID catalog unavailable; check app assets") }
-            return
+    private suspend fun discoverSupportedPids(activeProtocol: ElmProtocol, parser: ObdParser): Set<String> {
+        val supported = linkedSetOf<String>()
+        val first = activeProtocol.execute("0100")
+        logExchange(first)
+        supported += parser.parseSupportedPids(first.response, "00")
+        if ("20" in supported) {
+            val second = activeProtocol.execute("0120")
+            logExchange(second)
+            supported += parser.parseSupportedPids(second.response, "20")
         }
-        val parser = ObdParser(definitions)
+        if ("40" in supported) {
+            val third = activeProtocol.execute("0140")
+            logExchange(third)
+            supported += parser.parseSupportedPids(third.response, "40")
+        }
+        return supported
+    }
+
+    private fun startPolling(
+        activeProtocol: ElmProtocol,
+        parser: ObdParser,
+        definitions: List<PidDefinition>
+    ) {
+        pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
             while (transport?.isConnected() == true) {
                 for (definition in definitions) {
@@ -99,8 +130,7 @@ class MainViewModel : ViewModel() {
                     try {
                         val exchange = activeProtocol.execute("01${definition.pid}")
                         logExchange(exchange)
-                        val parsed = parser.parseMode01(exchange.response)
-                        parsed.forEach { reading ->
+                        parser.parseMode01(exchange.response).forEach { reading ->
                             _state.update { old ->
                                 old.copy(readings = old.readings + (reading.pid to reading))
                             }
@@ -131,7 +161,11 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         troubleCodes = codes,
-                        dashboardMessage = if (codes.isEmpty()) "No stored generic DTCs reported by ECU" else "${codes.size} trouble code(s) reported"
+                        dashboardMessage = if (codes.isEmpty()) {
+                            "ECU returned no stored generic DTCs; this does not rule out other faults"
+                        } else {
+                            "${codes.size} generic trouble code(s) reported"
+                        }
                     )
                 }
             } catch (error: Exception) {
@@ -177,7 +211,13 @@ class MainViewModel : ViewModel() {
                 log("Disconnect error: ${error.message}")
             } finally {
                 _state.update {
-                    it.copy(connected = false, readings = emptyMap(), dashboardMessage = "Adapter disconnected")
+                    it.copy(
+                        connected = false,
+                        readings = emptyMap(),
+                        supportedPids = emptySet(),
+                        troubleCodes = emptyList(),
+                        dashboardMessage = "Adapter disconnected"
+                    )
                 }
             }
         }
@@ -201,7 +241,7 @@ class MainViewModel : ViewModel() {
         val oldTransport = transport
         transport = null
         protocol = null
-        oldTransport?.let { viewModelScope.launch { runCatching { it.disconnect() } } }
+        oldTransport?.let { runCatching { it.disconnect() } }
         super.onCleared()
     }
 }
