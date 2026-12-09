@@ -735,7 +735,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             reading.pid.contains(sensorSearchQuery.trim(), ignoreCase = true) ||
                             reading.unit.contains(sensorSearchQuery.trim(), ignoreCase = true))
                 }
-                .sortedWith(compareByDescending<com.example.elmdiag.domain.SensorReading> { it.pid in favoriteSensorPids }.thenBy { it.pid })
+                .sortedWith(compareByDescending { it.pid in favoriteSensorPids }.thenBy { it.pid })
             if (filteredSensorReadings.isEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
