@@ -23,6 +23,7 @@ import android.graphics.pdf.PdfDocument
 import android.graphics.Color as AndroidColor
 import java.text.DateFormat
 import java.util.Date
+import com.example.elmdiag.data.SessionAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -935,6 +936,38 @@ fun ElmScreen(viewModel: MainViewModel) {
                             state.selectedSessionSamples.lastOrNull()?.let { sample ->
                                 Text(tr("Последний отсчёт: ", language) + sample.values.entries.take(4).joinToString(" • ") { it.key + " " + "%.1f".format(it.value) },
                                     style = MaterialTheme.typography.bodySmall)
+                            }
+                            val selectedSamples = state.selectedSessionSamples
+                            val sessionMetrics = remember(selectedSamples) { SessionAnalyzer.analyze(selectedSamples) }
+                            if (selectedSamples.isNotEmpty()) {
+                                val durationSeconds = ((selectedSamples.maxOf { it.timestampMillis } -
+                                    selectedSamples.minOf { it.timestampMillis }).coerceAtLeast(0L) / 1000L)
+                                Text(
+                                    "Длительность: " + durationSeconds / 60 + " мин " + durationSeconds % 60 +
+                                        " с • PID-каналов: " + sessionMetrics.size,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF9BB0BC)
+                                )
+                                Text("АНАЛИЗ ЗАПИСАННЫХ ПАРАМЕТРОВ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
+                                sessionMetrics.take(8).forEach { metric ->
+                                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1218))) {
+                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text("PID ${metric.pid}", style = MaterialTheme.typography.titleSmall)
+                                                Text("N=${metric.sampleCount}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                            }
+                                            Text("Мин ${"%.1f".format(metric.minimum)} • Среднее ${"%.1f".format(metric.average)} • Макс ${"%.1f".format(metric.maximum)}",
+                                                style = MaterialTheme.typography.bodySmall)
+                                            Text("Изменение: ${if (metric.change > 0) "+" else ""}${"%.1f".format(metric.change)} • начало ${"%.1f".format(metric.first)} → конец ${"%.1f".format(metric.last)}",
+                                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF62D6FF))
+                                        }
+                                    }
+                                }
+                                if (sessionMetrics.size > 8) {
+                                    Text("В отчёте и CSV доступны все ${sessionMetrics.size} PID-каналов.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                }
+                            } else {
+                                Text("В этом сеансе нет сохранённых отсчётов ЭБУ.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
                             }
                         }
                     }
