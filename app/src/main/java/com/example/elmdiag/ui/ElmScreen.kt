@@ -69,6 +69,7 @@ import androidx.core.content.ContextCompat
 import com.example.elmdiag.data.BluetoothBleTransport
 import com.example.elmdiag.data.BluetoothClassicTransport
 import com.example.elmdiag.data.UsbElmTransport
+import com.example.elmdiag.data.VehicleProfile
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -88,6 +89,13 @@ fun ElmScreen(viewModel: MainViewModel) {
     var scanActive by remember { mutableStateOf(false) }
     var deviceMessage by remember { mutableStateOf("") }
     var showClearCodesConfirmation by remember { mutableStateOf(false) }
+    var showAddVehicleDialog by remember { mutableStateOf(false) }
+    var vehicleName by remember { mutableStateOf("") }
+    var vehicleMake by remember { mutableStateOf("") }
+    var vehicleModel by remember { mutableStateOf("") }
+    var vehicleYear by remember { mutableStateOf("") }
+    var vehicleEngine by remember { mutableStateOf("") }
+    var vehicleVin by remember { mutableStateOf("") }
     var pendingCsvContent by remember { mutableStateOf("") }
     val csvExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
@@ -421,6 +429,27 @@ fun ElmScreen(viewModel: MainViewModel) {
                 if (state.busy) CircularProgressIndicator()
             }
             item {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("VEHICLE GARAGE", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                    TextButton(onClick = { showAddVehicleDialog = true }) { Text("Add vehicle") }
+                }
+                val activeVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
+                Text(activeVehicle?.displayName?.let { "Selected: $it" } ?: "No vehicle selected. Save a profile to attach VIN and session history.", style = MaterialTheme.typography.bodySmall)
+            }
+            items(state.savedVehicles, key = { "vehicle-" + it.id }) { vehicle ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(vehicle.displayName, style = MaterialTheme.typography.titleMedium)
+                        Text(listOf(vehicle.year, vehicle.engine).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Vehicle details not specified" }, style = MaterialTheme.typography.bodySmall)
+                        Text(if (vehicle.vin.isNotBlank()) "VIN  " + vehicle.vin else "VIN not saved", style = MaterialTheme.typography.labelSmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { viewModel.selectVehicle(vehicle.id) }) { Text(if (state.activeVehicleId == vehicle.id) "Selected" else "Select") }
+                            TextButton(onClick = { viewModel.deleteVehicle(vehicle.id) }) { Text("Delete") }
+                        }
+                    }
+                }
+            }
+            item {
                 Text("ADAPTER SELF-CHECK", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val adapterInfo = state.adapterDiagnostics
                 if (adapterInfo == null) {
@@ -536,6 +565,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)), color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
                         Text("Session #" + session.id + " • " + session.sampleCount + " samples • " + (if (session.endedAtMillis == null) "in progress" else "completed"), style = MaterialTheme.typography.bodySmall)
+                        state.savedVehicles.firstOrNull { it.id == session.vehicleId }?.let { Text("Vehicle: " + it.displayName, style = MaterialTheme.typography.labelSmall) }
                         session.vin?.let { Text("VIN  " + it, style = MaterialTheme.typography.labelSmall) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { viewModel.openSavedSession(session.id) }) { Text("Open") }
@@ -633,6 +663,48 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Text("Open source • Generic OBD-II • v0.2.0", style = MaterialTheme.typography.labelSmall)
             }
+        }
+        if (showAddVehicleDialog) {
+            AlertDialog(
+                onDismissRequest = { showAddVehicleDialog = false },
+                title = { Text("Add vehicle to garage") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = vehicleMake, onValueChange = { vehicleMake = it }, label = { Text("Make *") }, singleLine = true)
+                        OutlinedTextField(value = vehicleModel, onValueChange = { vehicleModel = it }, label = { Text("Model *") }, singleLine = true)
+                        OutlinedTextField(value = vehicleName, onValueChange = { vehicleName = it }, label = { Text("Garage name (optional)") }, singleLine = true)
+                        OutlinedTextField(value = vehicleYear, onValueChange = { vehicleYear = it }, label = { Text("Year") }, singleLine = true)
+                        OutlinedTextField(value = vehicleEngine, onValueChange = { vehicleEngine = it }, label = { Text("Engine") }, singleLine = true)
+                        OutlinedTextField(value = vehicleVin, onValueChange = { vehicleVin = it.uppercase().take(17) }, label = { Text("VIN (optional)") }, singleLine = true)
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = vehicleMake.isNotBlank() && vehicleModel.isNotBlank(),
+                        onClick = {
+                            val name = vehicleName.ifBlank { vehicleMake.trim() + " " + vehicleModel.trim() }
+                            viewModel.saveVehicle(VehicleProfile(
+                                name = name.trim(),
+                                make = vehicleMake.trim(),
+                                model = vehicleModel.trim(),
+                                year = vehicleYear.trim(),
+                                engine = vehicleEngine.trim(),
+                                vin = vehicleVin.trim()
+                            ))
+                            vehicleName = ""
+                            vehicleMake = ""
+                            vehicleModel = ""
+                            vehicleYear = ""
+                            vehicleEngine = ""
+                            vehicleVin = ""
+                            showAddVehicleDialog = false
+                        }
+                    ) { Text("Save vehicle") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAddVehicleDialog = false }) { Text("Cancel") }
+                }
+            )
         }
         if (showClearCodesConfirmation) {
             AlertDialog(
