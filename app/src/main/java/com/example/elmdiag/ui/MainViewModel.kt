@@ -200,10 +200,18 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(supportedPids = supported) }
                 val pollable = catalog.filter { it.pid.uppercase().padStart(2, '0') in supported }
                 if (pollable.isEmpty()) {
-                    _state.update {
-                        it.copy(dashboardMessage = "ЭБУ не сообщил о поддержке параметров из общего каталога")
+                    // Some adapters/ECUs fail to provide a usable 0100 bitmap even when
+                    // individual standard PIDs work. Probe a small safe set without
+                    // misrepresenting those PIDs as ECU-confirmed capabilities.
+                    val fallbackPids = setOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
+                    val probeable = catalog.filter {
+                        it.pid.uppercase().padStart(2, '0') in fallbackPids
                     }
-                    log("ЭБУ не подтвердил поддержку параметров Mode 01 из каталога")
+                    _state.update {
+                        it.copy(dashboardMessage = "Карта PID не получена; проверяем основные параметры ЭБУ")
+                    }
+                    log("Карта поддерживаемых PID не получена. Запускаем пробный опрос основных PID без отметки их как поддерживаемых")
+                    if (probeable.isNotEmpty()) startPolling(newProtocol, parser, probeable)
                 } else {
                     _state.update {
                         it.copy(dashboardMessage = "Чтение поддерживаемых параметров: ${pollable.size}")
