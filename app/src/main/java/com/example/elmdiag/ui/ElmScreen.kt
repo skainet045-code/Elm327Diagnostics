@@ -427,7 +427,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Text("No codes loaded. This does not confirm that the vehicle has no faults.", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            items(state.troubleCodes, key = { it.code }) { trouble ->
+            items(state.troubleCodes, key = { "${it.mode}-${it.code}" }) { trouble ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(trouble.code, style = MaterialTheme.typography.titleMedium)
