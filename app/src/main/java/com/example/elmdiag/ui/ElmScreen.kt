@@ -1,6 +1,9 @@
 package com.example.elmdiag.ui
 
-import androidx.compose.foundation.background
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +40,9 @@ import androidx.compose.ui.unit.dp
 fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
     val terminalState = rememberLazyListState()
+    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { }
 
     LaunchedEffect(state.logs.size) {
         if (state.logs.isNotEmpty()) terminalState.animateScrollToItem(state.logs.lastIndex)
@@ -50,7 +56,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                 if (state.connected) "Connected" else "Not connected",
                 color = if (state.connected) Color(0xFF2EAD65) else MaterialTheme.colorScheme.error
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = {
+                val permissions = if (Build.VERSION.SDK_INT >= 31) {
+                    arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+                } else {
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+                }
+                bluetoothPermissionLauncher.launch(permissions)
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text("Grant Bluetooth permissions")
+            }
+            Text(
+                "Bluetooth Classic uses SPP; BLE currently supports Nordic UART service UUIDs.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(12.dp))
 
             OutlinedTextField(
                 value = state.ip,
@@ -72,24 +93,17 @@ fun ElmScreen(viewModel: MainViewModel) {
             )
             Spacer(Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { if (state.connected) viewModel.disconnect() else viewModel.connect() },
                     enabled = !state.busy,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text(if (state.connected) "Disconnect" else "Connect")
-                }
+                ) { Text(if (state.connected) "Disconnect" else "Connect (Wi-Fi)") }
                 Button(
                     onClick = viewModel::testAtz,
                     enabled = state.connected && !state.busy,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text("Test (ATZ)")
-                }
+                ) { Text("Test (ATZ)") }
             }
 
             if (state.busy) {
@@ -98,14 +112,10 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
 
             Spacer(Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Terminal", style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = viewModel::clearLogs) { Text("Clear") }
             }
-
             Card(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 shape = RoundedCornerShape(12.dp),
@@ -116,10 +126,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     state = terminalState,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (state.logs.isEmpty()) {
-                        item {
-                            Text("ELM327 command and response log appears here", color = Color.LightGray)
-                        }
+                    if (state.logs.isEmpty()) item {
+                        Text("ELM327 command and response log appears here", color = Color.LightGray)
                     }
                     itemsIndexed(state.logs) { _, line ->
                         Text(
@@ -131,9 +139,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
-
             Spacer(Modifier.height(8.dp))
-            Text("Open source • v0.1.0", style = MaterialTheme.typography.labelSmall)
+            Text("Open source • v0.2.0", style = MaterialTheme.typography.labelSmall)
         }
     }
 }
