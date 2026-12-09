@@ -24,7 +24,7 @@ class ObdParserTest {
     }
 
     @Test fun decodesSparkIgnitionReadinessMonitors() {
-        val status = parser.parseReadiness("41 01 17 05 01")!!
+        val status = parser.parseReadiness("41 01 00 17 05 01")!!
         assertTrue(!status.compressionIgnition)
         val monitors = status.monitors.associateBy { it.name }
         assertEquals(5, monitors.size)
@@ -36,7 +36,7 @@ class ObdParserTest {
     }
 
     @Test fun decodesCompressionIgnitionReadinessMonitors() {
-        val status = parser.parseReadiness("41 01 0F 89 80")!!
+        val status = parser.parseReadiness("41 01 00 0F 89 80")!!
         assertTrue(status.compressionIgnition)
         val monitors = status.monitors.associateBy { it.name }
         assertEquals(6, monitors.size)
@@ -48,7 +48,7 @@ class ObdParserTest {
     }
 
     @Test fun omitsUnsupportedReadinessMonitors() {
-        val status = parser.parseReadiness("41 01 00 00 00")!!
+        val status = parser.parseReadiness("41 01 00 00 00 00")!!
         assertTrue(status.monitors.isEmpty())
     }
 
