@@ -524,6 +524,8 @@ class MainViewModel : ViewModel() {
             suspend fun request(command: String): String? {
                 return try {
                     activeProtocol.execute(command).also(::logExchange).response
+                } catch (error: CancellationException) {
+                    throw error
                 } catch (error: Exception) {
                     log("Команда $command недоступна: ${error.message ?: error::class.simpleName}")
                     null
@@ -667,6 +669,8 @@ class MainViewModel : ViewModel() {
                     )
                 }
                 log("Комплексная проверка OBD-II завершена; получено DTC: $codeCount")
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 val message = "Проверка завершилась с ошибкой: ${error.message ?: error::class.simpleName}"
                 _state.update { it.copy(healthScanMessage = message, dashboardMessage = message) }
