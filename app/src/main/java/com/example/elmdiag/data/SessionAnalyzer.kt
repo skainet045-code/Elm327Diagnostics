@@ -2,17 +2,6 @@ package com.example.elmdiag.data
 
 import kotlin.math.abs
 
-data class SessionMetric(
-    val pid: String,
-    val sampleCount: Int,
-    val minimum: Double,
-    val average: Double,
-    val maximum: Double,
-    val first: Double,
-    val last: Double,
-    val change: Double
-)
-
 /** Summarizes only recorded ECU values; missing PID samples are never interpolated. */
 object SessionAnalyzer {
     fun analyze(samples: List<SessionSample>): List<SessionMetric> {
@@ -33,7 +22,6 @@ object SessionAnalyzer {
             )
         }.sortedWith(
             compareByDescending<SessionMetric> { metric ->
-                // Prefer well-sampled channels; stable PID ordering breaks ties.
                 metric.sampleCount.toDouble() + abs(metric.change) * 0.000001
             }.thenBy { it.pid }
         )
