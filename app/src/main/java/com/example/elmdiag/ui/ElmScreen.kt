@@ -543,10 +543,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                 state.ecuIdentification?.let { identity ->
                     identity.ecuName?.let { Text("ECU name  $it", style = MaterialTheme.typography.bodySmall) }
                     identity.calibrationIds.forEachIndexed { index, value ->
-                        Text("Calibration ID \${index + 1}  $value", style = MaterialTheme.typography.bodySmall)
+                        Text("Calibration ID ${index + 1}  $value", style = MaterialTheme.typography.bodySmall)
                     }
                     identity.calibrationVerificationNumbers.forEachIndexed { index, value ->
-                        Text("CVN \${index + 1}  $value", style = MaterialTheme.typography.bodySmall)
+                        Text("CVN ${index + 1}  $value", style = MaterialTheme.typography.bodySmall)
                     }
                     Text("Calibration/CVN records are identifiers reported by the ECU; they are not a standalone authenticity verdict.", style = MaterialTheme.typography.labelSmall, color = Color(0xFFB7C7D1))
                 }
