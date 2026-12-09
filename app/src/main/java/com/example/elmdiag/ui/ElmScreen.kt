@@ -796,7 +796,6 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
-            }
             if (selectedTab == AppTab.SERVICE) {
             item {
                 Text(tr("САМОПРОВЕРКА АДАПТЕРА", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
