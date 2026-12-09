@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class TerminalLine(val text: String, val isCommand: Boolean = false)
+data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
 
 data class ElmUiState(
     val ip: String = WifiElmTransport.DEFAULT_HOST,
@@ -36,6 +37,8 @@ data class ElmUiState(
     val vehicleVin: String? = null,
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
+    val isRecording: Boolean = false,
+    val liveHistory: List<LiveSample> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
     val dashboardMessage: String = "Connect to an OBD-II adapter to read live data"
 )
@@ -140,12 +143,14 @@ class MainViewModel : ViewModel() {
         pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
             while (transport?.isConnected() == true) {
+                val sampleValues = linkedMapOf<String, Double>()
                 for (definition in definitions) {
                     if (transport?.isConnected() != true) break
                     try {
                         val exchange = activeProtocol.execute("01${definition.pid}")
                         logExchange(exchange)
                         parser.parseMode01(exchange.response).forEach { reading ->
+                            sampleValues[reading.pid] = reading.value
                             _state.update { old ->
                                 old.copy(readings = old.readings + (reading.pid to reading))
                             }
@@ -154,6 +159,13 @@ class MainViewModel : ViewModel() {
                         log("PID ${definition.pid} unavailable: ${error.message ?: error::class.simpleName}")
                     }
                     delay(150)
+                }
+                if (sampleValues.isNotEmpty()) {
+                    _state.update { old ->
+                        if (old.isRecording) old.copy(
+                            liveHistory = (old.liveHistory + LiveSample(System.currentTimeMillis(), sampleValues)).takeLast(300)
+                        ) else old
+                    }
                 }
                 delay(1_000)
             }
@@ -327,12 +339,20 @@ class MainViewModel : ViewModel() {
                         vehicleVin = null,
                         readiness = null,
                         freezeFrame = null,
+                        isRecording = false,
                         dashboardMessage = "Adapter disconnected"
                     )
                 }
             }
         }
     }
+
+    fun setRecording(enabled: Boolean) {
+        _state.update { it.copy(isRecording = enabled) }
+        log(if (enabled) "Live data recording started" else "Live data recording paused")
+    }
+
+    fun clearLiveHistory() = _state.update { it.copy(liveHistory = emptyList()) }
 
     fun clearLogs() = _state.update { it.copy(logs = emptyList()) }
 
