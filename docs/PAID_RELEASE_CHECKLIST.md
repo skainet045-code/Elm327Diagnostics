@@ -19,14 +19,17 @@ This checklist is a launch gate, not a claim that the items are already complete
 - [ ] Add crash-safe local session storage, export and recovery tests.
 
 ## Paid distribution
-- [ ] Create the Play Console app using the final application ID.
-- [ ] Select paid-download pricing and supported countries; no free tier and no ads.
-- [ ] Configure merchant/tax/payout details and review local consumer/refund obligations.
-- [ ] Complete Play target API, data safety, content rating, app access and other required declarations.
-- [ ] Prepare store listing, screenshots, feature graphic, privacy policy and support contact.
-- [ ] Upload a signed Android App Bundle (AAB), not a debug APK.
-- [ ] Complete internal/closed testing and any required Play review/testing period.
-- [ ] Verify purchase/download, updates, refunds and customer support processes.
+- [ ] Choose the first Russian storefront (RuStore is the current first target) and create the publisher account.
+- [ ] Confirm the final application ID, package ownership, publisher details and store-specific legal requirements.
+- [ ] Select paid-download pricing where supported; no free tier and no ads. Verify each storefront's current billing and payout rules.
+- [ ] Prepare signed APK/AAB according to that store's current requirements. For RuStore, validate the separate AAB signature workflow if using AAB.
+- [ ] Preserve the signing certificate and package identity across every update; document key custody and recovery.
+- [ ] Complete moderation declarations, privacy/data disclosures, age rating and required support contacts.
+- [ ] Prepare Russian store listing, description, screenshots, icon, privacy policy and support channel.
+- [ ] Test installation, first launch, adapter permissions and update-in-place from the store-delivered build.
+- [ ] Verify paid purchase/download, refunds and support processes for the chosen storefront.
+- [ ] Repeat compatibility and policy review separately for each additional Russian store.
+- [ ] Defer Google Play Console setup and Play-specific release requirements until the Google Play launch phase.
 
 ## Legal, privacy and support
 - [ ] Publish privacy policy and terms that match actual app behavior.
