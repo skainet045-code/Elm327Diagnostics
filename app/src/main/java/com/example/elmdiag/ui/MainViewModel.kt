@@ -2,6 +2,8 @@ package com.example.elmdiag.ui
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.text.DateFormat
+import java.util.Date
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elmdiag.data.WifiElmTransport
