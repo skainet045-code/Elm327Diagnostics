@@ -204,7 +204,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             "absolute_load" -> word * 100.0 / 255.0
             "fuel_rate" -> word * 0.05
             "rail_pressure" -> word * 0.079
-            "evap_pressure" -> word / 4.0 - 8192.0
+            "evap_pressure" -> (word - 32767) / 4.0
             "catalyst_temp" -> word / 10.0 - 40.0
             "equivalence_ratio" -> word / 32768.0
             "minutes", "reference_torque" -> word.toDouble()
