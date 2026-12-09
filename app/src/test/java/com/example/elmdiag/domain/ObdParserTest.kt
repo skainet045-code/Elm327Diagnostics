@@ -24,8 +24,18 @@ class ObdParserTest {
         assertEquals(50.196078, parser.parseMode01("410480").single().value, 0.00001)
     }
 
-    @Test fun parsesDtcAndSkipsPadding() {
+    @Test fun parsesStoredPendingAndPermanentDtcs() {
         assertEquals(listOf("P0133"), parser.parseMode03("43 01 33 00 00").map { it.code })
+        assertEquals(listOf("P0133"), parser.parseMode07("47 01 33 00 00").map { it.code })
+        assertEquals(listOf("P0133"), parser.parseMode0A("4A 01 33 00 00").map { it.code })
+        assertEquals(7, parser.parseMode07("47 01 33").single().mode)
+        assertEquals(10, parser.parseMode0A("4A 01 33").single().mode)
+    }
+
+    @Test fun rejectsEmptyOrMalformedDtcReplies() {
+        assertTrue(parser.parseMode03("43 00 00 00 00").isEmpty())
+        assertTrue(parser.parseMode07("NO DATA").isEmpty())
+        assertTrue(parser.parseMode0A("4A 01").isEmpty())
     }
 
     @Test fun parsesSupportedPidBitmap() {
@@ -33,7 +43,7 @@ class ObdParserTest {
         assertTrue(parser.parseSupportedPids("NO DATA", "00").isEmpty())
     }
 
-    @Test fun rejectsIncompleteAndUnsupportedReplies() {
+    @Test fun rejectsIncompleteReplies() {
         assertTrue(parser.parseMode01("410C1A").isEmpty())
         assertTrue(parser.parseMode01("NO DATA").isEmpty())
         assertTrue(parser.parseSupportedPids("4100ABC", "00").isEmpty())

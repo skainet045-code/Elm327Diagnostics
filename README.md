@@ -13,7 +13,7 @@ Open-source Android OBD-II diagnostics app built around a shared ELM327 transpor
 - OBD-II initialization and serialized command execution
 - Mode 01 support-bitmap discovery (0100/0120/0140) before live polling
 - Live dashboard for catalogued PIDs: calculated load, coolant temperature, RPM, speed, MAF and ECU voltage
-- Mode 03 stored generic DTC reading
+- Mode 03 stored, Mode 07 pending and Mode 0A permanent generic powertrain DTC reading
 - Editable bundled PID catalog at `app/src/main/assets/pids.json`
 - GitHub Actions builds a debug APK and runs unit tests for pull requests and pushes to `main`
 
@@ -52,7 +52,7 @@ Currently supported formulas are `rpm`, `temperature`, `speed`, `maf`, `load` an
 ## Safety and diagnostic limits
 
 - Use the app only while the vehicle is safely parked.
-- Mode 03 reads stored generic powertrain DTCs; code clearing is intentionally not implemented.
+- Modes 03, 07 and 0A read stored, pending and permanent generic powertrain DTCs respectively; code clearing is not implemented.
 - An empty generic DTC response does not prove that the vehicle has no faults.
 - Generic OBD-II is not a replacement for manufacturer-specific workshop diagnostics.
 - Never rely on a phone dashboard while driving.

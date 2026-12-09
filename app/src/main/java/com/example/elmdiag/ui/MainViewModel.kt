@@ -156,7 +156,13 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    fun readTroubleCodes() {
+    fun readTroubleCodes() = readTroubleCodesForMode(3)
+
+    fun readPendingTroubleCodes() = readTroubleCodesForMode(7)
+
+    fun readPermanentTroubleCodes() = readTroubleCodesForMode(10)
+
+    private fun readTroubleCodesForMode(mode: Int) {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
             log("Connect to an adapter before reading DTCs")
@@ -165,21 +171,28 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
             try {
-                val exchange = activeProtocol.execute("03")
+                val exchange = activeProtocol.execute(mode.toString(16).uppercase().padStart(2, '0'))
                 logExchange(exchange)
-                val codes = ObdParser(catalog).parseMode03(exchange.response)
-                _state.update {
-                    it.copy(
-                        troubleCodes = codes,
+                val parser = ObdParser(catalog)
+                val codes = when (mode) {
+                    3 -> parser.parseMode03(exchange.response)
+                    7 -> parser.parseMode07(exchange.response)
+                    10 -> parser.parseMode0A(exchange.response)
+                    else -> emptyList()
+                }
+                _state.update { current ->
+                    val retained = current.troubleCodes.filterNot { it.mode == mode }
+                    current.copy(
+                        troubleCodes = retained + codes,
                         dashboardMessage = if (codes.isEmpty()) {
-                            "ECU returned no stored generic DTCs; this does not rule out other faults"
+                            "ECU returned no Mode $mode generic DTCs; this does not rule out other faults"
                         } else {
-                            "${codes.size} generic trouble code(s) reported"
+                            "${codes.size} Mode $mode generic trouble code(s) reported"
                         }
                     )
                 }
             } catch (error: Exception) {
-                log("DTC read failed: ${error.message ?: error::class.simpleName}")
+                log("Mode $mode DTC read failed: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false) }
             }
