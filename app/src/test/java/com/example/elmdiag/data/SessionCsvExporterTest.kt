@@ -18,12 +18,12 @@ class SessionCsvExporterTest {
     }
 
     @Test fun quotesPidHeadersContainingCsvControlCharacters() {
-        val pid = "0C," + '\\r' + '\\n' + "\\\"x"
+        val pid = "0C," + '\r' + '\n' + "\"x"
         val csv = SessionCsvExporter.toCsv(
             listOf(SessionSample(3_000L, mapOf(pid to 12.0)))
         )
-        val expectedHeader = "timestamp_epoch_ms," + "\\\"PID_0C," + '\\r' + '\\n' + "\\\"\\\"x\\\""
-        assertEquals(expectedHeader + "\\n3000,12.0\\n", csv)
+        val expectedHeader = "timestamp_epoch_ms," + "\"PID_0C," + '\r' + '\n' + "\"\"x\""
+        assertEquals(expectedHeader + "\n3000,12.0\n", csv)
     }
 
     @Test fun exportsEmptySessionWithTimestampColumn() {
