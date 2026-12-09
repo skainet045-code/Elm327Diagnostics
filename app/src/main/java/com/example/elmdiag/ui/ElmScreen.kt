@@ -4,6 +4,9 @@ import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
 import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
@@ -84,6 +87,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     }
     val activeScanner = remember { mutableStateOf<BluetoothLeScanner?>(null) }
     val activeScanCallback = remember { mutableStateOf<ScanCallback?>(null) }
+    val classicReceiver = remember { mutableStateOf<BroadcastReceiver?>(null) }
 
     fun stopBleScan() {
         val scanner = activeScanner.value
@@ -93,6 +97,9 @@ fun ElmScreen(viewModel: MainViewModel) {
         }
         activeScanner.value = null
         activeScanCallback.value = null
+        runCatching { bluetoothAdapter?.cancelDiscovery() }
+        classicReceiver.value?.let { receiver -> runCatching { context.unregisterReceiver(receiver) } }
+        classicReceiver.value = null
         scanActive = false
     }
 
@@ -108,13 +115,42 @@ fun ElmScreen(viewModel: MainViewModel) {
             deviceMessage = "Разрешите доступ к Bluetooth, чтобы увидеть сопряжённые адаптеры."
             return
         }
-        val scanner = bluetoothAdapter?.bluetoothLeScanner
-        if (scanner == null) {
+        val adapter = bluetoothAdapter
+        if (adapter == null || !adapter.isEnabled) {
             scanActive = false
-            deviceMessage = if (bluetoothDevices.isEmpty()) "Bluetooth недоступен. Проверьте, что он включён." else "Найдены сопряжённые устройства. BLE-поиск недоступен."
-            selectedBluetooth = bluetoothDevices.firstOrNull()
+            deviceMessage = "Включите Bluetooth на телефоне и повторите поиск."
             return
         }
+        // Classic discovery complements the paired list; BLE scan runs in the same user flow.
+        try {
+            val filter = IntentFilter(BluetoothDevice.ACTION_FOUND)
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(ctx: Context?, intent: Intent?) {
+                    if (intent?.action != BluetoothDevice.ACTION_FOUND) return
+                    val device = if (Build.VERSION.SDK_INT >= 33) {
+                        intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+                    } ?: return
+                    val name = runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: device.address
+                    if (bluetoothDevices.none { it.kind == BluetoothKind.CLASSIC && it.device.address == device.address }) {
+                        val candidate = BluetoothCandidate(device, BluetoothKind.CLASSIC, name)
+                        bluetoothDevices.add(candidate)
+                        if (selectedBluetooth == null) selectedBluetooth = candidate
+                    }
+                }
+            }
+            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            classicReceiver.value = receiver
+            runCatching { adapter.cancelDiscovery() }
+            adapter.startDiscovery()
+        } catch (error: SecurityException) {
+            deviceMessage = "Нет разрешения на поиск Bluetooth-устройств."
+        } catch (error: Exception) {
+            deviceMessage = "Не удалось запустить поиск Bluetooth: ${error.message}"
+        }
+        val scanner = adapter.bluetoothLeScanner
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 Handler(Looper.getMainLooper()).post {
@@ -136,17 +172,19 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
         }
         try {
-            scanner.startScan(callback)
-            activeScanner.value = scanner
-            activeScanCallback.value = callback
+            if (scanner != null) {
+                scanner.startScan(callback)
+                activeScanner.value = scanner
+                activeScanCallback.value = callback
+            }
             scanActive = true
-            deviceMessage = "Ищем Bluetooth-адаптеры: поиск завершится автоматически через 12 секунд."
+            deviceMessage = "Ищем Bluetooth-адаптеры поблизости и среди сопряжённых. Поиск завершится автоматически через 12 секунд."
             scope.launch {
                 delay(12_000)
                 if (activeScanCallback.value === callback) {
                     stopBleScan()
                     deviceMessage = if (bluetoothDevices.isEmpty())
-                        "Адаптеры не найдены. Для Bluetooth Classic сначала выполните сопряжение в настройках Android."
+                        "Адаптеры не найдены. Проверьте питание адаптера и включённый Bluetooth телефона."
                     else "Поиск завершён. Выберите адаптер и нажмите «Подключить»."
                 }
             }
@@ -271,11 +309,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                         RadioButton(selected = selectedBluetooth?.device?.address == candidate.device.address && selectedBluetooth?.kind == candidate.kind, onClick = { selectedBluetooth = candidate })
                         Column {
                             Text(candidate.displayName)
-                            Text("${if (candidate.kind == BluetoothKind.CLASSIC) "Сопряжённый Bluetooth" else "Bluetooth LE"} • ${candidate.device.address}", style = MaterialTheme.typography.labelSmall)
+                            Text(candidate.device.address, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
-                if (bluetoothDevices.isEmpty() && !scanActive) item { Text("Нажмите «Найти адаптеры». Для Bluetooth Classic сначала выполните сопряжение в настройках Android.", style = MaterialTheme.typography.bodySmall) }
+                if (bluetoothDevices.isEmpty() && !scanActive) item { Text("Нажмите «Найти адаптеры», чтобы выполнить автоматический поиск.", style = MaterialTheme.typography.bodySmall) }
             }
             if (selectedTransport == TransportChoice.USB) {
                 item {
