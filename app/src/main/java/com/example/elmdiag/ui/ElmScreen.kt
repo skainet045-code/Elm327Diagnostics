@@ -124,10 +124,10 @@ fun ElmScreen(viewModel: MainViewModel) {
             runCatching {
                 val session = report.session
                 val lines = buildList {
-                    add("ELM327 DIAGNOSTICS — SESSION REPORT" to true)
+                    add("ОТЧЁТ ДИАГНОСТИКИ ELM327 — СЕАНС" to true)
                     add("Сеанс №" + session.id to false)
                     add( "Начало: " + DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)) to false)
-                    add( "Окончание: " + (session.endedAtMillis?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "In progress") to false)
+                    add( "Окончание: " + (session.endedAtMillis?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "Выполняется") to false)
                     add( "Автомобиль: " + (report.vehicle?.displayName ?: "не привязан") to false)
                     add("VIN: " + (session.vin ?: "не указано") to false)
                     add( "Записано отсчётов: " + session.sampleCount to false)
@@ -138,13 +138,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                     } else {
                         report.metrics.forEach { metric ->
                             add("PID " + metric.pid + " | N=" + metric.sampleCount +
-                                " | MIN=" + "%.2f".format(metric.minimum) +
-                                " | AVG=" + "%.2f".format(metric.average) +
-                                " | MAX=" + "%.2f".format(metric.maximum) to false)
+                                " | МИН=" + "%.2f".format(metric.minimum) +
+                                " | СРЕДН=" + "%.2f".format(metric.average) +
+                                " | МАКС=" + "%.2f".format(metric.maximum) to false)
                         }
                     }
                     add("" to false)
-                    add("Values are decoded from actual generic OBD-II ECU responses. PID units are not printed in this summary; consult the app's PID catalog. Availability depends on ECU support." to false)
+                    add("Значения получены из реальных ответов ЭБУ по стандарту OBD-II. Единицы измерения указаны в каталоге PID. Доступность зависит от поддержки ЭБУ." to false)
                     add( "Создано: " + DateFormat.getDateTimeInstance().format(Date()) to false)
                 }
                 val pdf = PdfDocument()
@@ -174,7 +174,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 } finally {
                     pdf.close()
                 }
-            }.onFailure { deviceMessage = "PDF export failed: " + (it.message ?: "unknown error") }
+            }.onFailure { deviceMessage = "Ошибка экспорта PDF: " + (it.message ?: "неизвестная ошибка") }
         }
     }
     val bluetoothDevices = remember { mutableStateListOf<BluetoothCandidate>() }
@@ -441,7 +441,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Row(modifier = Modifier.fillMaxWidth()) {
                         RadioButton(selected = selectedUsb?.deviceId == device.deviceId, onClick = { selectedUsb = device })
                         Column {
-                            Text(device.productName ?: "USB device ${device.deviceId}")
+                            Text(device.productName ?: "USB-устройство ${device.deviceId}")
                             Text("VID ${device.vendorId} • PID ${device.productId}", style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -467,10 +467,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 }
                                 TransportChoice.USB -> {
                                     val device = selectedUsb
-                                    if (device == null) deviceMessage = "Refresh USB devices and select an adapter first."
+                                    if (device == null) deviceMessage = "Обновите список USB-устройств и выберите адаптер."
                                     else viewModel.connectWithTransport(
                                         UsbElmTransport(context, device),
-                                        "USB serial"
+                                        "USB-последовательный порт"
                                     )
                                 }
                             }
@@ -692,7 +692,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 if (freezeFrame == null) {
                     Text("Не считан — зависит от поддержки ЭБУ и наличия сохранённого стоп-кадра", style = MaterialTheme.typography.bodySmall)
                 } else {
-                    Text("Trigger DTC: ${freezeFrame.triggerCode?.code ?: "not reported"}", style = MaterialTheme.typography.titleMedium)
+                    Text("Код, вызвавший стоп-кадр: ${freezeFrame.triggerCode?.code ?: "не указан"}", style = MaterialTheme.typography.titleMedium)
                     if (freezeFrame.readings.isEmpty()) Text("ЭБУ не вернул поддерживаемые параметры стоп-кадра", style = MaterialTheme.typography.bodySmall)
                     freezeFrame.readings.forEach { reading ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
