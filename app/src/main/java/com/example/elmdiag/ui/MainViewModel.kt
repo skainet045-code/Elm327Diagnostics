@@ -108,7 +108,7 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(savedVehicles = vehicles, activeVehicleId = id, vehicleVin = profile.vin.takeIf { it.isNotBlank() }) }
                 log("Профиль автомобиля сохранён: " + profile.displayName)
             } catch (error: Exception) {
-                log("Не удалось сохранить профиль автомобиля: " + (error.message ?: "unknown error"))
+                log("Не удалось сохранить профиль автомобиля: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
@@ -140,7 +140,7 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: Exception) {
-                log("Не удалось удалить профиль автомобиля: " + (error.message ?: "unknown error"))
+                log("Не удалось удалить профиль автомобиля: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
@@ -648,7 +648,7 @@ class MainViewModel : ViewModel() {
                     refreshSavedSessions()
                 } catch (error: Exception) {
                     _state.update { it.copy(busy = false, isRecording = false) }
-                    log("Не удалось начать запись сеанса: " + (error.message ?: "unknown error"))
+                    log("Не удалось начать запись сеанса: " + (error.message ?: "неизвестная ошибка"))
                 }
             }
         } else {
@@ -664,7 +664,7 @@ class MainViewModel : ViewModel() {
                         }
                         refreshSavedSessions()
                     } catch (error: Exception) {
-                        log("Не удалось завершить сеанс записи: " + (error.message ?: "unknown error"))
+                        log("Не удалось завершить сеанс записи: " + (error.message ?: "неизвестная ошибка"))
                     }
                 }
             }
@@ -687,7 +687,7 @@ class MainViewModel : ViewModel() {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
                 _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples) }
             } catch (error: Exception) {
-                log("Не удалось открыть сохранённый сеанс: " + (error.message ?: "unknown error"))
+                log("Не удалось открыть сохранённый сеанс: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
@@ -711,7 +711,7 @@ class MainViewModel : ViewModel() {
                     ) else it.copy(savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId })
                 }
             } catch (error: Exception) {
-                log("Не удалось удалить сохранённый сеанс: " + (error.message ?: "unknown error"))
+                log("Не удалось удалить сохранённый сеанс: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
@@ -724,7 +724,7 @@ class MainViewModel : ViewModel() {
                 val csv = SessionCsvExporter.toCsv(samples)
                 onReady(csv)
             } catch (error: Exception) {
-                log("Не удалось экспортировать CSV: " + (error.message ?: "unknown error"))
+                log("Не удалось экспортировать CSV: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
@@ -738,7 +738,7 @@ class MainViewModel : ViewModel() {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
                 onReady(SessionReportExporter.build(session, vehicle, samples))
             } catch (error: Exception) {
-                log("Не удалось подготовить PDF-отчёт: " + (error.message ?: "unknown error"))
+                log("Не удалось подготовить PDF-отчёт: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
