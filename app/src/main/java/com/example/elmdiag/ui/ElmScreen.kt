@@ -486,7 +486,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text("Test ATZ") }
-                    TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text("Read VIN (09)") }
+                    TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text("ECU info (09)") }
                     TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text("Readiness (01)") }
                     TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text("Freeze frame (02)") }
                     TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text("Monitor tests (06)") }
@@ -540,6 +540,16 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 Text("VEHICLE IDENTITY", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN not read — availability depends on ECU support", style = MaterialTheme.typography.bodyMedium)
+                state.ecuIdentification?.let { identity ->
+                    identity.ecuName?.let { Text("ECU name  $it", style = MaterialTheme.typography.bodySmall) }
+                    identity.calibrationIds.forEachIndexed { index, value ->
+                        Text("Calibration ID ${index + 1}  $value", style = MaterialTheme.typography.bodySmall)
+                    }
+                    identity.calibrationVerificationNumbers.forEachIndexed { index, value ->
+                        Text("CVN ${index + 1}  $value", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text("Calibration/CVN records are identifiers reported by the ECU; they are not a standalone authenticity verdict.", style = MaterialTheme.typography.labelSmall, color = Color(0xFFB7C7D1))
+                }
             }
             item {
                 Text("LIVE INSTRUMENTS", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))

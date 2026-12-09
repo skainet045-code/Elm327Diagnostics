@@ -134,4 +134,17 @@ class ObdParserTest {
         assertTrue(parser.parseMode01("NO DATA").isEmpty())
         assertTrue(parser.parseSupportedPids("4100ABC", "00").isEmpty())
     }
+
+    @Test fun parsesMode09CalibrationIdsCvnsAndEcuName() {
+        val calibration = "49 04 01 " + "41 42 43 44 45 46 47 48 31 32 33 34 35 36 37 38"
+        assertEquals(listOf("ABCDEFGH12345678"), parser.parseMode09CalibrationIds(calibration))
+        assertEquals(listOf("1234ABCD"), parser.parseMode09Cvns("49 06 01 12 34 AB CD"))
+        val ecuName = "49 0A 01 " + "45 43 55 20 4E 41 4D 45 20 20 20 20 20 20 20 20 20 20 20 20"
+        assertEquals("ECU NAME", parser.parseMode09EcuName(ecuName))
+        assertTrue(parser.parseMode09CalibrationIds("NO DATA").isEmpty())
+        assertTrue(parser.parseMode09Cvns("4906011234").isEmpty())
+        assertEquals(null, parser.parseMode09EcuName("NO DATA"))
+    }
+
+
 }
