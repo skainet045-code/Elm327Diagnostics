@@ -62,7 +62,7 @@ Elm327Diagnostics should feel like a premium workshop instrument: calm, precise,
 - Wi-Fi TCP, Bluetooth Classic SPP, BLE Nordic UART Service, and USB serial transports.
 - Generic OBD-II supported-PID discovery and an expanded standardized live sensor catalog.
 - Stored, pending and permanent generic DTCs; VIN (Mode 09); readiness; Mode 02 freeze-frame; Mode 06 monitor test values and range checks.
-- NIGHTSHIFT dashboard, live trace and recording of actual ECU samples.
+- NIGHTSHIFT dashboard, selectable per-PID live/session playback graphs, recording of actual ECU samples, and local history with CSV/PDF reports.
 - Local SQLite session history with start/end time, optional VIN, sample counts, interrupted-session recovery, reopen/delete, and CSV export.
 
 - Local vehicle garage with make/model/year/engine/VIN profiles, persistent active-vehicle selection, VIN mismatch protection, and recording-to-vehicle association.
