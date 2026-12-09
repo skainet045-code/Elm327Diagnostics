@@ -74,6 +74,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
     /** Positive response to Mode 04 is service 44. Negative/no-data replies are not acknowledgements. */
     fun parseClearDtcAcknowledgement(response: String): Boolean {
         val bytes = normalize(response)
+        if (bytes.contains("7F04")) return false
         return bytes.indexOf("44") >= 0
     }
 
