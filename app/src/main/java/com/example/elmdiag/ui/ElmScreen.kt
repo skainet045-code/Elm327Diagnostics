@@ -600,8 +600,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         PrioraHeroRender()
                         val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
-                        Text(garageVehicle?.displayName ?: tr("ELM327 Диагностика", language), style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
-                        Text(tr(if (garageVehicle != null) "ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН" else "ВАШ АВТОМОБИЛЬ • ВАШИ ДАННЫЕ", language), style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.2.sp)
+                        Text(garageVehicle?.displayName ?: "LADA PRIORA", style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
+                        Text(if (garageVehicle != null) tr("ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН", language) else "DESIGN REFERENCE  /  VAZ-2170", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.2.sp)
                         if (garageVehicle != null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 if (garageVehicle.year.isNotBlank()) {
