@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -551,11 +552,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text("LIVE TRACE", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val isSessionPlayback = state.selectedSessionId != null && !state.isRecording
                 val chartHistory = if (isSessionPlayback) state.selectedSessionSamples.map { LiveSample(it.timestampMillis, it.values) } else state.liveHistory
-                val chartReading = state.readings["0C"] ?: state.readings.values.firstOrNull()
-                val chartPid = if (isSessionPlayback) {
-                    if (chartHistory.any { "0C" in it.values }) "0C"
-                    else chartHistory.firstOrNull()?.values?.keys?.sorted()?.firstOrNull()
-                } else chartReading?.pid
+                val availableChartPids = if (isSessionPlayback) {
+                    chartHistory.flatMap { it.values.keys }.distinct().sorted()
+                } else state.readings.keys.sorted()
+                val chartPid = state.selectedChartPid?.takeIf { it in availableChartPids }
+                    ?: if ("0C" in availableChartPids) "0C" else availableChartPids.firstOrNull()
+                val chartReading = chartPid?.let { state.readings[it] }
                 val chartValues = chartPid?.let { pid -> chartHistory.mapNotNull { it.values[pid] } }.orEmpty()
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -566,6 +568,20 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                             Text(if (state.isRecording) "REC • ${state.liveHistory.size}/300" else "${chartHistory.size} samples",
                                 color = if (state.isRecording) Color(0xFFFFB454) else Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                        }
+                        if (availableChartPids.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                availableChartPids.forEach { pid ->
+                                    FilterChip(
+                                        selected = chartPid == pid,
+                                        onClick = { viewModel.selectChartPid(pid) },
+                                        label = { Text(state.readings[pid]?.name ?: "PID $pid") }
+                                    )
+                                }
+                            }
                         }
                         if (chartValues.size >= 2) {
                             val minValue = chartValues.minOrNull() ?: 0.0
