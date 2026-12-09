@@ -396,6 +396,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text("Read VIN (09)") }
                     TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text("Readiness (01)") }
                     TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text("Freeze frame (02)") }
+                    TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text("Monitor tests (06)") }
                     TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text("Stored DTCs") }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -503,6 +504,27 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(reading.name)
                             Text("${"%.1f".format(reading.value)} ${reading.unit}", color = Color(0xFFE6F1F5))
+                        }
+                    }
+                }
+            }
+            item {
+                Text("ON-BOARD MONITOR TESTS • MODE 06", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                if (state.mode06Results.isEmpty()) {
+                    Text("Not read — availability and monitor coverage depend on ECU support", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text("Raw standardized values; units/scaling are not assumed without a verified ECU profile.", style = MaterialTheme.typography.bodySmall)
+                    state.mode06Results.forEach { result ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Monitor ${result.monitorId.toString(16).uppercase().padStart(2, '0')} • Test ${result.testId.toString(16).uppercase().padStart(2, '0')}", style = MaterialTheme.typography.titleSmall)
+                                    Text(if (result.passed) "WITHIN LIMIT" else "OUT OF LIMIT",
+                                        color = if (result.passed) Color(0xFF62D6FF) else Color(0xFFFFB454),
+                                        style = MaterialTheme.typography.labelSmall)
+                                }
+                                Text("Value ${result.measuredValue}  •  Range ${result.minimumLimit}–${result.maximumLimit}")
+                            }
                         }
                     }
                 }
