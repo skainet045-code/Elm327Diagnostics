@@ -49,19 +49,19 @@ class MainActivity : ComponentActivity() {
                 labelSmall = TextStyle(fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.45.sp)
             )
             MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFF62D6FF),
-                onPrimary = Color(0xFF00212B),
-                secondary = Color(0xFFFFB454),
-                tertiary = Color(0xFF65D5FF),
-                onSecondary = Color(0xFF2A1700),
-                background = Color(0xFF090D12),
+                primary = Color(0xFF7BE0D0),
+                onPrimary = Color(0xFF06231F),
+                secondary = Color(0xFFFFB86B),
+                tertiary = Color(0xFF72CFFF),
+                onSecondary = Color(0xFF2B1907),
+                background = Color(0xFF080C10),
                 onBackground = Color(0xFFE6F1F5),
-                surface = Color(0xFF111A22),
+                surface = Color(0xFF111820),
                 onSurface = Color(0xFFE6F1F5),
-                surfaceVariant = Color(0xFF1B2933),
-                onSurfaceVariant = Color(0xFF9BB0BC),
-                outline = Color(0xFF263744),
-                error = Color(0xFFFF6B6B)
+                surfaceVariant = Color(0xFF1B2831),
+                onSurfaceVariant = Color(0xFFA3B4BE),
+                outline = Color(0xFF344651),
+                error = Color(0xFFFF7770)
             ), typography = nightshiftTypography, shapes = Shapes(
                 extraSmall = RoundedCornerShape(8.dp),
                 small = RoundedCornerShape(12.dp),
