@@ -42,6 +42,21 @@ class ObdParserTest {
         assertEquals(null, parser.parseMode02Reading("NO DATA", PidDefinition("0C", "RPM", "rpm", formula = "rpm")))
     }
 
+    @Test fun parsesMode06MonitorTestRecords() {
+        val results = parser.parseMode06("46 01 01 00 64 00 32 00 C8 02 10 01 2C 00 64 00 C8")
+        assertEquals(2, results.size)
+        assertEquals(1, results[0].monitorId)
+        assertEquals(1, results[0].testId)
+        assertEquals(100, results[0].measuredValue)
+        assertEquals(50, results[0].minimumLimit)
+        assertEquals(200, results[0].maximumLimit)
+        assertTrue(results[0].passed)
+        assertEquals(300, results[1].measuredValue)
+        assertTrue(!results[1].passed)
+        assertTrue(parser.parseMode06("NO DATA").isEmpty())
+        assertTrue(parser.parseMode06("4601010064").isEmpty())
+    }
+
     @Test fun parsesCommonLivePids() {
         assertEquals(1726.0, parser.parseMode01("41 0C 1A F8").single().value, 0.001)
         assertEquals(90.0, parser.parseMode01("41 05 82").single().value, 0.001)
