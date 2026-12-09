@@ -79,6 +79,14 @@ object EcuSystemCatalog {
         "taycan", "id.3", "id.4", "id.7", "polestar", "rivian", "lucid", "vf "
     )
 
+    private fun containsVehicleTerm(text: String, term: String): Boolean {
+        return if (term.length <= 4 && term.all { it.isLetterOrDigit() }) {
+            Regex("(^|[^a-z0-9])" + Regex.escape(term) + "([^a-z0-9]|$)").containsMatchIn(text)
+        } else {
+            text.contains(term)
+        }
+    }
+
     fun candidatesFor(vehicle: VehicleProfile): List<EcuSystemCandidate> {
         val make = vehicle.make.lowercase()
         val model = vehicle.model.lowercase()
@@ -88,8 +96,8 @@ object EcuSystemCatalog {
             EcuSystemCandidate(family, "Типовой кандидат для проверки на этом автомобиле")
         }.toMutableList()
 
-        val isHybrid = hybridTokens.any { identity.contains(it) }
-        val isElectric = electricTokens.any { identity.contains(it) } ||
+        val isHybrid = hybridTokens.any { containsVehicleTerm(identity, it) }
+        val isElectric = electricTokens.any { containsVehicleTerm(identity, it) } ||
             (engine.contains("элект") && !isHybrid)
         if (isHybrid) {
             result += listOf(EcuSystemFamily.HYBRID, EcuSystemFamily.HIGH_VOLTAGE_BATTERY,
@@ -101,13 +109,13 @@ object EcuSystemCatalog {
                 .map { EcuSystemCandidate(it, "В названии/описании автомобиля обнаружен признак электрической силовой установки") }
         }
 
-        if (commercialMakeTokens.any { make.contains(it) } || commercialModelTokens.any { model.contains(it) }) {
+        if (commercialMakeTokens.any { containsVehicleTerm(make, it) } || commercialModelTokens.any { containsVehicleTerm(model, it) }) {
             result += EcuSystemCandidate(EcuSystemFamily.HEAVY_DUTY,
                 "Марка или модель может относиться к коммерческому транспорту; нужен соответствующий VCI")
             result += EcuSystemCandidate(EcuSystemFamily.TRAILER,
                 "Дополнительный блок возможен при наличии прицепного/кузовного оборудования")
         }
-        if (listOf("motorcycle", "мотоцикл", "scooter").any { identity.contains(it) }) {
+        if (listOf("motorcycle", "мотоцикл", "scooter").any { containsVehicleTerm(identity, it) }) {
             result += EcuSystemCandidate(EcuSystemFamily.MOTORCYCLE,
                 "Обнаружен признак мототехники; обычный ELM327 может быть несовместим")
         }
