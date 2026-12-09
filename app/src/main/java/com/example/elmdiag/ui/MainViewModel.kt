@@ -29,6 +29,7 @@ import com.example.elmdiag.domain.DtcCatalog
 import com.example.elmdiag.domain.EcuIdentification
 import com.example.elmdiag.domain.EcuPidSupport
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -222,7 +223,9 @@ class MainViewModel : ViewModel() {
             } catch (error: CancellationException) {
                 // Do not swallow coroutine cancellation: ViewModel shutdown and future
                 // connection lifecycle operations must be able to stop this attempt cleanly.
-                runCatching { selectedTransport.disconnect() }
+                withContext(NonCancellable) {
+                    runCatching { selectedTransport.disconnect() }
+                }
                 if (transport === selectedTransport) {
                     transport = null
                     protocol = null
