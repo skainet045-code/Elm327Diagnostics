@@ -44,6 +44,7 @@ fun ElmScreen(viewModel: MainViewModel) {
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(
+            state = terminalState,
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -57,6 +58,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                     "Live OBD-II data is informational. Read values only while the vehicle is safely parked.",
                     style = MaterialTheme.typography.bodySmall
                 )
+                if (state.connected) {
+                    Text(
+                        "ECU-reported supported PIDs: ${state.supportedPids.size}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             item {
                 OutlinedTextField(
