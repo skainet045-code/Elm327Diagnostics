@@ -21,26 +21,28 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val index = bytes.indexOf(marker)
         if (index < 0 || bytes.length < index + 6) return emptyList()
         val count = bytes.substring(index + 4, index + 6).toIntOrNull(16) ?: return emptyList()
-        if (count == 0) return emptyList()
+        if (count !in 1..255) return emptyList()
         val payload = bytes.substring(index + 6)
         val recordHexLength = recordBytes * 2
-        val available = minOf(count, payload.length / recordHexLength)
-        if (available == 0) return emptyList()
-        return buildList {
-            repeat(available) { item ->
-                val hex = payload.substring(item * recordHexLength, (item + 1) * recordHexLength)
-                val value = if (ascii) {
-                    val decoded = buildString {
-                        hex.chunked(2).forEach { pair ->
-                            val char = pair.toIntOrNull(16)?.toChar() ?: return@forEach
-                            if (char.code in 0x20..0x7E) append(char)
-                        }
-                    }.trim().trim('\u0000')
-                    decoded.takeIf { it.isNotBlank() }
-                } else hex
-                value?.let(::add)
-            }
+        // The count byte is authoritative. Never present a partial set as a complete ECU identity.
+        if (payload.length < count * recordHexLength) return emptyList()
+        val records = mutableListOf<String>()
+        repeat(count) { item ->
+            val hex = payload.substring(item * recordHexLength, (item + 1) * recordHexLength)
+            val value = if (ascii) {
+                val decoded = buildString {
+                    hex.chunked(2).forEach { pair ->
+                        val code = pair.toIntOrNull(16) ?: return emptyList()
+                        // Permit printable ASCII and NUL padding only; do not silently drop bytes.
+                        if (code != 0 && code !in 0x20..0x7E) return emptyList()
+                        if (code != 0) append(code.toChar())
+                    }
+                }.trim()
+                decoded.takeIf { it.isNotBlank() }
+            } else hex
+            value?.let(records::add)
         }
+        return records
     }
 
     /**
@@ -53,21 +55,23 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val marker = bytes.indexOf("4902")
         if (marker < 0 || bytes.length < marker + 6) return emptyList()
         val count = bytes.substring(marker + 4, marker + 6).toIntOrNull(16) ?: return emptyList()
-        if (count !in 1..16) return emptyList()
+        if (count !in 1..255) return emptyList()
         val payload = bytes.substring(marker + 6)
         val requiredLength = count * 34
         if (payload.length < requiredLength) return emptyList()
         val vins = mutableListOf<String>()
         repeat(count) { item ->
             val record = payload.substring(item * 34, (item + 1) * 34)
-            val chars = mutableListOf<Char>()
-            for (index in 0 until 17) {
-                val value = record.substring(index * 2, index * 2 + 2).toIntOrNull(16) ?: break
-                if (value !in 0x30..0x39 && value !in 0x41..0x5A) break
-                chars += value.toChar()
+            val vin = buildString {
+                for (index in 0 until 17) {
+                    val value = record.substring(index * 2, index * 2 + 2).toIntOrNull(16)
+                        ?: return emptyList()
+                    if (value !in 0x30..0x39 && value !in 0x41..0x5A) return emptyList()
+                    append(value.toChar())
+                }
             }
-            val vin = chars.joinToString("")
-            if (vin.matches(Regex("[A-HJ-NPR-Z0-9]{17}"))) vins += vin
+            if (!vin.matches(Regex("[A-HJ-NPR-Z0-9]{17}"))) return emptyList()
+            vins += vin
         }
         return vins.distinct()
     }
