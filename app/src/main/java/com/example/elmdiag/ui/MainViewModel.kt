@@ -219,11 +219,28 @@ class MainViewModel : ViewModel() {
                     log("ЭБУ поддерживает стандартных PID: ${supported.size}; опрашиваем датчиков: ${pollable.size}")
                     startPolling(newProtocol, parser, pollable)
                 }
+            } catch (error: CancellationException) {
+                // Do not swallow coroutine cancellation: ViewModel shutdown and future
+                // connection lifecycle operations must be able to stop this attempt cleanly.
+                runCatching { selectedTransport.disconnect() }
+                if (transport === selectedTransport) {
+                    transport = null
+                    protocol = null
+                }
+                _state.update {
+                    it.copy(
+                        connected = transport?.isConnected() == true,
+                        dashboardMessage = "Подключение отменено"
+                    )
+                }
+                throw error
             } catch (error: Exception) {
                 runCatching { selectedTransport.disconnect() }
-                transport = null
-                protocol = null
-                _state.update { it.copy(connected = false, dashboardMessage = "Не удалось подключиться") }
+                if (transport === selectedTransport) {
+                    transport = null
+                    protocol = null
+                }
+                _state.update { it.copy(connected = transport?.isConnected() == true, dashboardMessage = "Не удалось подключиться") }
                 log("Ошибка подключения/инициализации: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false, connected = transport?.isConnected() == true) }
