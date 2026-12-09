@@ -62,9 +62,9 @@ Do not claim universal compatibility. Publish a tested compatibility matrix by v
 
 ## Commercial model
 
-Initial recommendation: launch as a paid Google Play app with a single full-featured entitlement, no free tier and no ads. Do not decide subscription versus lifetime pricing until support costs, update obligations, market research and the final feature scope are understood. A paid upfront Play listing and in-app subscriptions are different billing models; choose and configure one deliberately.
+Initial distribution priority: Russian Android app stores, starting with RuStore and then other suitable Russian storefronts. Google Play is a later expansion channel, not a launch dependency. Keep the product as one paid full-featured edition: no free tier and no ads. Do not decide subscription versus one-time purchase until store capabilities, support costs, update obligations and market research are understood.
 
-The Play Console owner must create the app record, reserve the final package name, configure price/countries/tax and payout profile, complete required declarations, provide a privacy policy/support URL, and supply store assets. Never commit signing keys, service credentials or private Play Console data to the repository.
+Prepare a store-neutral signed release pipeline, then validate each storefront separately. RuStore currently documents APK and AAB uploads, digital signing requirements, package/version continuity and store-console moderation; AAB upload also requires separate signature setup. Keep signing keys secure and plan certificate continuity before the first release. Other Russian stores may have different package, signing, billing, SDK and moderation requirements—do not assume one binary or payment integration is accepted everywhere. The owner must create publisher accounts, complete required legal/tax/payment details, supply store metadata/assets, privacy policy and support contacts. Google Play-specific setup is deferred until that channel is approved.
 
 ## Licensing decision required before launch
 
