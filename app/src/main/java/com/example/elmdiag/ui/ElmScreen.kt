@@ -1151,15 +1151,47 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             items(state.savedSessions, key = { "session-" + it.id }) { session ->
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                val sessionVehicle = state.savedVehicles.firstOrNull { it.id == session.vehicleId }
+                val sessionFinished = session.endedAtMillis != null
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)), color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
-                        Text(tr("Сеанс №", language) + session.id + " • " + session.sampleCount + " отсчётов • " + (if (session.endedAtMillis == null) "выполняется" else "завершён"), style = MaterialTheme.typography.bodySmall)
-                        state.savedVehicles.firstOrNull { it.id == session.vehicleId }?.let { Text( "Автомобиль: " + it.displayName, style = MaterialTheme.typography.labelSmall) }
-                        session.vin?.let { Text( "VIN: " + it, style = MaterialTheme.typography.labelSmall) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("СЕАНС №${session.id}", style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF62D6FF), letterSpacing = 1.2.sp)
+                            Surface(color = if (sessionFinished) Color(0xFF18313A) else Color(0xFF3A2A19),
+                                shape = MaterialTheme.shapes.small) {
+                                Text(if (sessionFinished) "ЗАВЕРШЁН" else "ВЫПОЛНЯЕТСЯ",
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (sessionFinished) Color(0xFF8FE3FF) else Color(0xFFFFB454))
+                            }
+                        }
+                        Text(DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)),
+                            color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleLarge)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(modifier = Modifier.weight(1f), color = Color(0xFF0B151E), shape = MaterialTheme.shapes.medium) {
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("ОТСЧЁТЫ ЭБУ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
+                                    Text(session.sampleCount.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                                }
+                            }
+                            Surface(modifier = Modifier.weight(1f), color = Color(0xFF0B151E), shape = MaterialTheme.shapes.medium) {
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("АВТОМОБИЛЬ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
+                                    Text(sessionVehicle?.displayName ?: "Не указан", style = MaterialTheme.typography.titleSmall,
+                                        color = Color(0xFFE6F1F5), maxLines = 2)
+                                }
+                            }
+                        }
+                        session.vin?.let { vin ->
+                            Text("VIN  $vin", style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF9BB0BC), fontFamily = FontFamily.Monospace)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             TextButton(onClick = { viewModel.openSavedSession(session.id) }) { Text(tr("Открыть", language)) }
                             TextButton(onClick = {
                                 viewModel.exportSessionCsv(session.id) { csv ->
@@ -1173,7 +1205,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     pdfExportLauncher.launch("elm-session-" + session.id + ".pdf")
                                 }
                             }) { Text(tr("Отчёт PDF", language)) }
-                            TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = session.endedAtMillis != null) { Text(tr("Удалить", language)) }
+                            TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = sessionFinished) { Text(tr("Удалить", language)) }
                         }
                         if (state.selectedSessionId == session.id) {
                             Text(tr("Выбранный сеанс • ", language) + state.selectedSessionSamples.size + " samples", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelMedium)
