@@ -29,7 +29,11 @@ object AdapterProtocolClassifier {
 
     fun assess(atdpnResponse: String): AdapterProtocolAssessment {
         val response = atdpnResponse.trim().uppercase().removePrefix("ATDPN").trim()
-        val token = if (response.matches(Regex("A?[0-9A-B]"))) response.removePrefix("A") else ""
+        val token = when {
+            response.matches(Regex("[0-9A-B]")) -> response
+            response.matches(Regex("A[0-9-B]")) -> response.drop(1)
+            else -> ""
+        }
         val protocol = protocols[token]
         if (protocol == null) return AdapterProtocolAssessment(
             token, DetectedLinkProtocol.UNKNOWN, emptySet(),
