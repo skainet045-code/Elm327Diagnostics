@@ -41,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -72,7 +71,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val terminalState = rememberLazyListState()
+    val pageListState = rememberLazyListState()
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
     var selectedBluetooth by remember { mutableStateOf<BluetoothDevice?>(null) }
     var selectedUsb by remember { mutableStateOf<UsbDevice?>(null) }
@@ -205,13 +204,9 @@ fun ElmScreen(viewModel: MainViewModel) {
         onDispose { stopBleScan() }
     }
 
-    LaunchedEffect(state.logs.size) {
-        if (state.logs.isNotEmpty()) terminalState.animateScrollToItem(state.logs.lastIndex)
-    }
-
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(
-            state = terminalState,
+            state = pageListState,
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
