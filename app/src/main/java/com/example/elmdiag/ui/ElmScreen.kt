@@ -1254,10 +1254,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text(tr("ИСТОРИЯ СЕАНСОВ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                Text(tr("Записи хранятся локально на устройстве. Сеанс можно экспортировать в CSV или PDF.", language), style = MaterialTheme.typography.bodySmall)
-                if (state.savedSessions.isEmpty()) {
-                    Text(tr("Сохранённых сеансов пока нет. Подключитесь и начните запись, чтобы создать сеанс.", language), style = MaterialTheme.typography.bodySmall)
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(tr("ИСТОРИЯ СЕАНСОВ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                    Text(tr("Локальный архив измерений ЭБУ. Каждый сеанс можно открыть, сравнить и экспортировать в CSV или PDF.", language),
+                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                    if (state.savedSessions.isEmpty()) {
+                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("NO RECORDINGS YET", style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF62D6FF), letterSpacing = 1.3.sp)
+                                Text("История пока пуста", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                                Text("Подключите адаптер и запустите запись параметров. Приложение сохранит реальные отсчёты и временные метки — без искусственно восстановленных значений.",
+                                    style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            }
+                        }
+                    }
                 }
             }
             items(state.savedSessions, key = { "session-" + it.id }) { session ->
