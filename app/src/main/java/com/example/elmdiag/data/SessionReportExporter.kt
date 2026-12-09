@@ -5,7 +5,10 @@ data class SessionMetric(
     val sampleCount: Int,
     val minimum: Double,
     val average: Double,
-    val maximum: Double
+    val maximum: Double,
+    val first: Double = minimum,
+    val last: Double = maximum,
+    val change: Double = last - first
 )
 
 data class SessionReport(
@@ -20,18 +23,5 @@ object SessionReportExporter {
         session: RecordedSession,
         vehicle: VehicleProfile?,
         samples: List<SessionSample>
-    ): SessionReport {
-        val pids = samples.flatMap { it.values.keys }.distinct().sorted()
-        val metrics = pids.mapNotNull { pid ->
-            val values = samples.mapNotNull { it.values[pid] }
-            if (values.isEmpty()) null else SessionMetric(
-                pid = pid,
-                sampleCount = values.size,
-                minimum = values.minOrNull() ?: return@mapNotNull null,
-                average = values.average(),
-                maximum = values.maxOrNull() ?: return@mapNotNull null
-            )
-        }
-        return SessionReport(session, vehicle, metrics)
-    }
+    ): SessionReport = SessionReport(session, vehicle, SessionAnalyzer.analyze(samples))
 }
