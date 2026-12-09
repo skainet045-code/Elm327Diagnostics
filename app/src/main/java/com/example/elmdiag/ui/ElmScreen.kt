@@ -1092,23 +1092,40 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             } else {
                 items(filteredSensorReadings, key = { it.pid }) { reading ->
-                    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 15.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(reading.name, style = MaterialTheme.typography.titleMedium)
-                                Text(tr("Параметр PID ${reading.pid}", language), style = MaterialTheme.typography.labelSmall)
-                            }
-                            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                                Text("%.1f".format(reading.value) + " ${reading.unit}", style = MaterialTheme.typography.titleLarge)
-                                TextButton(onClick = { toggleFavoriteSensor(reading.pid) }) {
-                                    Text(if (reading.pid in favoriteSensorPids) "★ " + tr("В избранном", language) else "☆ " + tr("В избранное", language))
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(reading.name, style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5))
+                                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Surface(color = Color(0xFF1A2C38), shape = MaterialTheme.shapes.small) {
+                                        Text("PID ${reading.pid}", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                    }
+                                    Text("LIVE VALUE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.sp)
                                 }
+                            }
+                            Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = Color(0xFF62D6FF), maxLines = 1)
+                                Surface(color = Color(0xFF15303A), shape = MaterialTheme.shapes.small) {
+                                    Text(reading.unit.ifBlank { "—" }, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        style = MaterialTheme.typography.labelSmall, color = Color(0xFFBCEEFF))
+                                }
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 5.dp),
+                            horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = { toggleFavoriteSensor(reading.pid) }) {
+                                Text(if (reading.pid in favoriteSensorPids) "★ " + tr("В избранном", language) else "☆ " + tr("В избранное", language),
+                                    color = if (reading.pid in favoriteSensorPids) Color(0xFFFFB454) else Color(0xFF9BB0BC))
                             }
                         }
                     }
