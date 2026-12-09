@@ -24,6 +24,7 @@ import com.example.elmdiag.domain.FreezeFrameSnapshot
 import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
 import com.example.elmdiag.domain.DtcCatalog
+import com.example.elmdiag.domain.EcuIdentification
 import com.example.elmdiag.domain.EcuPidSupport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,7 @@ data class ElmUiState(
     val readings: Map<String, ObdReading> = emptyMap(),
     val troubleCodes: List<TroubleCode> = emptyList(),
     val vehicleVin: String? = null,
+    val ecuIdentification: EcuIdentification? = null,
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode06Results: List<Mode06TestResult> = emptyList(),
@@ -642,6 +644,7 @@ class MainViewModel : ViewModel() {
                         powertrainEcuScanMessage = null,
                         troubleCodes = emptyList(),
                         vehicleVin = null,
+                        ecuIdentification = null,
                         readiness = null,
                         freezeFrame = null,
                         mode06Results = emptyList(),
