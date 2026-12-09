@@ -31,7 +31,7 @@ class UsbElmTransport(private val context:Context, private val selectedDevice:Us
    if(intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED,false)) { if(cont.isActive) cont.resume(Unit) }
    else if(cont.isActive) cont.resumeWithException(SecurityException("USB permission denied"))
   } }
-  if(Build.VERSION.SDK_INT>=33) context.registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED) else @Suppress("DEPRECATION") context.registerReceiver(receiver,filter)
+  if(Build.VERSION.SDK_INT>=33) { context.registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED) } else { @Suppress("DEPRECATION") context.registerReceiver(receiver,filter) }
   val pi=PendingIntent.getBroadcast(context,0,Intent(ACTION).setPackage(context.packageName),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   manager.requestPermission(device,pi); cont.invokeOnCancellation { runCatching { context.unregisterReceiver(receiver) } }
  }
