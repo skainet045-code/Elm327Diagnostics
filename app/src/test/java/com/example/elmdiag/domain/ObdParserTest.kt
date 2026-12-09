@@ -127,8 +127,8 @@ class ObdParserTest {
     @Test fun parsesSupportedPidBitmap() {
         assertTrue(parser.parseSupportedPids("4100BE1FA813", "00").containsAll(listOf("01", "04", "05", "0C", "0D")))
         assertTrue(parser.parseSupportedPids("NO DATA", "00").isEmpty())
-        assertTrue(parser.parseSupportedPids("4160 00000003", "60").containsAll(listOf("61", "62")))
-        assertTrue(parser.parseSupportedPids("4160 00000003", "60").isNotEmpty())
+        assertTrue(parser.parseSupportedPids("4160 C0000000", "60").containsAll(listOf("61", "62")))
+        assertTrue(parser.parseSupportedPids("4160 C0000000", "60").isNotEmpty())
     }
 
     @Test fun rejectsIncompleteReplies() {
