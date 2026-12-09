@@ -62,9 +62,9 @@ import com.example.elmdiag.data.UsbElmTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class TransportChoice(val title: String) {
-    WIFI("Wi-Fi"), CLASSIC("Bluetooth Classic"), BLE("Bluetooth LE"), USB("USB")
-}
+private enum class TransportChoice(val title: String) { WIFI("Wi-Fi"), BLUETOOTH("Bluetooth"), USB("USB") }
+private enum class BluetoothKind { CLASSIC, BLE }
+private data class BluetoothCandidate(val device: BluetoothDevice, val kind: BluetoothKind, val displayName: String)
 
 @Composable
 fun ElmScreen(viewModel: MainViewModel) {
@@ -73,12 +73,11 @@ fun ElmScreen(viewModel: MainViewModel) {
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
-    var selectedBluetooth by remember { mutableStateOf<BluetoothDevice?>(null) }
+    var selectedBluetooth by remember { mutableStateOf<BluetoothCandidate?>(null) }
     var selectedUsb by remember { mutableStateOf<UsbDevice?>(null) }
     var scanActive by remember { mutableStateOf(false) }
     var deviceMessage by remember { mutableStateOf("") }
-    val classicDevices = remember { mutableStateListOf<BluetoothDevice>() }
-    val bleDevices = remember { mutableStateListOf<BluetoothDevice>() }
+    val bluetoothDevices = remember { mutableStateListOf<BluetoothCandidate>() }
     val usbManager = remember(context) { context.getSystemService(Context.USB_SERVICE) as UsbManager }
     val bluetoothAdapter = remember(context) {
         (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
@@ -97,44 +96,42 @@ fun ElmScreen(viewModel: MainViewModel) {
         scanActive = false
     }
 
-    fun loadClassicDevices() {
+    fun startBluetoothDiscovery() {
+        bluetoothDevices.clear()
+        selectedBluetooth = null
         try {
-            classicDevices.clear()
-            classicDevices.addAll(bluetoothAdapter?.bondedDevices?.toList().orEmpty())
-            selectedBluetooth = classicDevices.firstOrNull()
-            deviceMessage = if (classicDevices.isEmpty()) {
-                "No paired Bluetooth devices. Pair your ELM327 in Android Bluetooth settings first."
-            } else {
-                "Select a paired adapter."
+            bluetoothAdapter?.bondedDevices?.forEach { device ->
+                val name = runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: device.address
+                bluetoothDevices.add(BluetoothCandidate(device, BluetoothKind.CLASSIC, name))
             }
         } catch (error: SecurityException) {
-            deviceMessage = "Bluetooth permission is required to list paired devices."
-        }
-    }
-
-    fun startBleScan() {
-        val scanner = bluetoothAdapter?.bluetoothLeScanner
-        if (scanner == null) {
-            deviceMessage = "Bluetooth LE scanning is unavailable on this device."
+            deviceMessage = "Разрешите доступ к Bluetooth, чтобы увидеть сопряжённые адаптеры."
             return
         }
-        bleDevices.clear()
-        selectedBluetooth = null
+        val scanner = bluetoothAdapter?.bluetoothLeScanner
+        if (scanner == null) {
+            scanActive = false
+            deviceMessage = if (bluetoothDevices.isEmpty()) "Bluetooth недоступен. Проверьте, что он включён." else "Найдены сопряжённые устройства. BLE-поиск недоступен."
+            selectedBluetooth = bluetoothDevices.firstOrNull()
+            return
+        }
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 Handler(Looper.getMainLooper()).post {
                     val device = result.device
-                    if (bleDevices.none { it.address == device.address }) {
-                        bleDevices.add(device)
-                        if (selectedBluetooth == null) selectedBluetooth = device
+                    if (bluetoothDevices.none { it.kind == BluetoothKind.BLE && it.device.address == device.address }) {
+                        val name = runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() }
+                            ?: result.scanRecord?.deviceName?.takeIf { it.isNotBlank() } ?: device.address
+                        val candidate = BluetoothCandidate(device, BluetoothKind.BLE, name)
+                        bluetoothDevices.add(candidate)
+                        if (selectedBluetooth == null) selectedBluetooth = candidate
                     }
                 }
             }
-
             override fun onScanFailed(errorCode: Int) {
                 Handler(Looper.getMainLooper()).post {
-                    deviceMessage = "BLE scan failed (code $errorCode)."
-                    scanActive = false
+                    stopBleScan()
+                    deviceMessage = "Bluetooth-поиск завершился с ошибкой ($errorCode). Сопряжённые устройства всё ещё доступны."
                 }
             }
         }
@@ -143,22 +140,22 @@ fun ElmScreen(viewModel: MainViewModel) {
             activeScanner.value = scanner
             activeScanCallback.value = callback
             scanActive = true
-            deviceMessage = "Scanning for BLE adapters for 12 seconds…"
+            deviceMessage = "Ищем Bluetooth-адаптеры: поиск завершится автоматически через 12 секунд."
             scope.launch {
                 delay(12_000)
                 if (activeScanCallback.value === callback) {
                     stopBleScan()
-                    deviceMessage = if (bleDevices.isEmpty()) {
-                        "No BLE devices found. This app currently supports BLE adapters exposing Nordic UART Service."
-                    } else {
-                        "Scan complete. Select your adapter."
-                    }
+                    deviceMessage = if (bluetoothDevices.isEmpty())
+                        "Адаптеры не найдены. Для Bluetooth Classic сначала выполните сопряжение в настройках Android."
+                    else "Поиск завершён. Выберите адаптер и нажмите «Подключить»."
                 }
             }
         } catch (error: SecurityException) {
-            deviceMessage = "Bluetooth scan permission was denied."
+            stopBleScan()
+            deviceMessage = "Нет разрешения на поиск Bluetooth. Разрешите доступ и повторите попытку."
         } catch (error: Exception) {
-            deviceMessage = "Could not start BLE scan: ${error.message}"
+            stopBleScan()
+            deviceMessage = "Не удалось запустить Bluetooth-поиск: ${error.message}"
         }
     }
 
@@ -167,8 +164,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     ) { results ->
         if (results.values.all { it }) {
             when (selectedTransport) {
-                TransportChoice.CLASSIC -> loadClassicDevices()
-                TransportChoice.BLE -> startBleScan()
+                TransportChoice.BLUETOOTH -> startBluetoothDiscovery()
                 else -> Unit
             }
         } else {
@@ -178,11 +174,9 @@ fun ElmScreen(viewModel: MainViewModel) {
 
     fun requestTransportAccess() {
         val required = when {
-            Build.VERSION.SDK_INT >= 31 && selectedTransport == TransportChoice.CLASSIC ->
-                arrayOf(Manifest.permission.BLUETOOTH_CONNECT)
-            Build.VERSION.SDK_INT >= 31 && selectedTransport == TransportChoice.BLE ->
+            Build.VERSION.SDK_INT >= 31 && selectedTransport == TransportChoice.BLUETOOTH ->
                 arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-            Build.VERSION.SDK_INT < 31 && selectedTransport == TransportChoice.BLE ->
+            Build.VERSION.SDK_INT < 31 && selectedTransport == TransportChoice.BLUETOOTH ->
                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
             else -> emptyArray()
         }
@@ -193,8 +187,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             permissionLauncher.launch(missing.toTypedArray())
         } else {
             when (selectedTransport) {
-                TransportChoice.CLASSIC -> loadClassicDevices()
-                TransportChoice.BLE -> startBleScan()
+                TransportChoice.BLUETOOTH -> startBluetoothDiscovery()
                 else -> Unit
             }
         }
@@ -265,46 +258,24 @@ fun ElmScreen(viewModel: MainViewModel) {
                     )
                 }
             }
-            if (selectedTransport == TransportChoice.CLASSIC) {
+            if (selectedTransport == TransportChoice.BLUETOOTH) {
                 item {
-                    Text("Bluetooth Classic uses SPP/RFCOMM. Pair the adapter in Android settings first.")
-                    Button(onClick = ::requestTransportAccess, enabled = !state.connected && !state.busy) {
-                        Text("Load paired devices")
-                    }
-                }
-                items(classicDevices, key = { it.address }) { device ->
-                    val label = try { device.name ?: device.address } catch (_: SecurityException) { device.address }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-                        RadioButton(selected = selectedBluetooth?.address == device.address, onClick = { selectedBluetooth = device })
-                        Column {
-                            Text(label)
-                            Text(device.address, style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-            if (selectedTransport == TransportChoice.BLE) {
-                item {
-                    Text("BLE currently supports adapters exposing the Nordic UART Service (NUS) profile.")
+                    Text("Одно меню для Bluetooth-адаптеров. Сопряжённые устройства Classic и устройства BLE ищутся вместе.")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = ::requestTransportAccess, enabled = !scanActive && !state.connected && !state.busy) {
-                            Text("Scan BLE devices")
-                        }
-                        if (scanActive) {
-                            TextButton(onClick = ::stopBleScan) { Text("Stop scan") }
-                        }
+                        Button(onClick = ::requestTransportAccess, enabled = !scanActive && !state.connected && !state.busy) { Text("Найти адаптеры") }
+                        if (scanActive) TextButton(onClick = ::stopBleScan) { Text("Остановить") }
                     }
                 }
-                items(bleDevices, key = { it.address }) { device ->
-                    val label = try { device.name ?: device.address } catch (_: SecurityException) { device.address }
+                items(bluetoothDevices, key = { "${it.kind}-${it.device.address}" }) { candidate ->
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        RadioButton(selected = selectedBluetooth?.address == device.address, onClick = { selectedBluetooth = device })
+                        RadioButton(selected = selectedBluetooth?.device?.address == candidate.device.address && selectedBluetooth?.kind == candidate.kind, onClick = { selectedBluetooth = candidate })
                         Column {
-                            Text(label)
-                            Text(device.address, style = MaterialTheme.typography.labelSmall)
+                            Text(candidate.displayName)
+                            Text("${if (candidate.kind == BluetoothKind.CLASSIC) "Сопряжённый Bluetooth" else "Bluetooth LE"} • ${candidate.device.address}", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
+                if (bluetoothDevices.isEmpty() && !scanActive) item { Text("Нажмите «Найти адаптеры». Для Bluetooth Classic сначала выполните сопряжение в настройках Android.", style = MaterialTheme.typography.bodySmall) }
             }
             if (selectedTransport == TransportChoice.USB) {
                 item {
@@ -338,20 +309,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onClick = {
                             when (selectedTransport) {
                                 TransportChoice.WIFI -> viewModel.connect()
-                                TransportChoice.CLASSIC -> {
-                                    val device = selectedBluetooth
-                                    if (device == null) deviceMessage = "Select a paired Bluetooth adapter."
-                                    else viewModel.connectWithTransport(
-                                        BluetoothClassicTransport(device),
-                                        "Bluetooth Classic ${device.address}"
-                                    )
-                                }
-                                TransportChoice.BLE -> {
-                                    val device = selectedBluetooth
-                                    if (device == null) deviceMessage = "Scan and select a BLE adapter first."
-                                    else viewModel.connectWithTransport(
-                                        BluetoothBleTransport(context, device),
-                                        "Bluetooth LE ${device.address}"
+                                TransportChoice.BLUETOOTH -> {
+                                    val candidate = selectedBluetooth
+                                    if (candidate == null) deviceMessage = "Сначала найдите и выберите Bluetooth-адаптер."
+                                    else if (candidate.kind == BluetoothKind.CLASSIC) viewModel.connectWithTransport(
+                                        BluetoothClassicTransport(candidate.device), "Bluetooth ${candidate.device.address}"
+                                    ) else viewModel.connectWithTransport(
+                                        BluetoothBleTransport(context, candidate.device), "Bluetooth ${candidate.device.address}"
                                     )
                                 }
                                 TransportChoice.USB -> {
