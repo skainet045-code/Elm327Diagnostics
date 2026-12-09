@@ -483,6 +483,8 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    fun closeSavedSession() = _state.update { it.copy(selectedSessionId = null, selectedSessionSamples = emptyList()) }
+
     fun deleteSavedSession(sessionId: Long) {
         val store = sessionStore ?: return
         viewModelScope.launch {
