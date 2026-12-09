@@ -546,6 +546,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(state.dashboardMessage, style = MaterialTheme.typography.bodySmall)
                 if (state.connected) {
                     Text("ECU-reported supported PIDs: ${state.supportedPids.size}", style = MaterialTheme.typography.labelSmall)
+                    Button(onClick = viewModel::scanPowertrainEcus, enabled = !state.busy) {
+                        Text("Scan OBD-II ECU responders")
+                    }
+                }
+                state.powertrainEcuScanMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                state.powertrainEcus.forEach { ecu ->
+                    Text("ECU ${ecu.address} • ${ecu.supportedPids.size} supported PIDs", style = MaterialTheme.typography.labelSmall)
                 }
             }
             item {

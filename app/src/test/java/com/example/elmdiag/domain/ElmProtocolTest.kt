@@ -32,6 +32,34 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun executeSequenceRunsCleanupWithoutPollingInterleave() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        val exchanges = ElmProtocol(fake).executeSequence(listOf("ATH1", "0100"), cleanupCommand = "ATH0")
+        assertEquals(listOf("ATH1", "0100", "ATH0"), fake.commands)
+        assertEquals(3, exchanges.size)
+    }
+
+    @Test
+    fun executeSequenceAttemptsCleanupAfterFailure() = runBlocking {
+        val fake = object : ElmTransport {
+            private var connected = false
+            val commands = mutableListOf<String>()
+            override suspend fun connect() { connected = true }
+            override suspend fun disconnect() { connected = false }
+            override fun isConnected() = connected
+            override suspend fun sendCommand(cmd: String): String {
+                commands += cmd
+                if (cmd == "0100") error("simulated failure")
+                return "OK>"
+            }
+        }
+        fake.connect()
+        runCatching { ElmProtocol(fake).executeSequence(listOf("ATH1", "0100"), cleanupCommand = "ATH0") }
+        assertEquals(listOf("ATH1", "0100", "ATH0"), fake.commands)
+    }
+
+    @Test
     fun testAtzReturnsExchange() = runBlocking {
         val fake = FakeTransport()
         fake.connect()

@@ -23,6 +23,34 @@ class ElmProtocol(private val transport: ElmTransport) {
         ElmExchange("ATZ", executeCommand("ATZ"))
     }
 
+    /**
+     * Runs a group of AT/OBD commands atomically so polling cannot interleave.
+     * The optional cleanup command is attempted even when a command in the group fails.
+     */
+    suspend fun executeSequence(commands: List<String>, cleanupCommand: String? = null): List<ElmExchange> =
+        commandMutex.withLock {
+            require(commands.isNotEmpty()) { "Command sequence must not be empty" }
+            val exchanges = mutableListOf<ElmExchange>()
+            var failure: Throwable? = null
+            try {
+                commands.forEach { command ->
+                    require(command.isNotBlank()) { "Command must not be blank" }
+                    exchanges += ElmExchange(command, executeCommand(command))
+                }
+            } catch (error: Throwable) {
+                failure = error
+            }
+            if (cleanupCommand != null && transport.isConnected()) {
+                try {
+                    exchanges += ElmExchange(cleanupCommand, executeCommand(cleanupCommand))
+                } catch (cleanupError: Throwable) {
+                    if (failure == null) failure = cleanupError else failure?.addSuppressed(cleanupError)
+                }
+            }
+            failure?.let { throw it }
+            exchanges
+        }
+
     /** Executes an OBD/AT command through the same serialized command channel. */
     suspend fun execute(command: String): ElmExchange = commandMutex.withLock {
         require(command.isNotBlank()) { "Command must not be blank" }

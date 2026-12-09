@@ -48,6 +48,21 @@ class ObdParser(private val definitions: List<PidDefinition>) {
     }
 
     /**
+     * Extracts individual CAN responders from an ELM response with headers enabled.
+     * Supports 11-bit (3 hex digit) and 29-bit (8 hex digit) CAN identifiers.
+     * Only generic OBD-II Mode 01 PID 00 responders are reported.
+     */
+    fun parseEcuPidSupport(response: String): List<EcuPidSupport> {
+        val bytes = normalize(response)
+        val frame = Regex("([0-9A-F]{3}|[0-9A-F]{8})06(4100[0-9A-F]{8})")
+        return frame.findAll(bytes).mapNotNull { match ->
+            val address = match.groupValues[1]
+            val pids = parseSupportedPids(match.groupValues[2], "00")
+            pids.takeIf { it.isNotEmpty() }?.let { EcuPidSupport(address, it) }
+        }.distinctBy { it.address }.toList()
+    }
+
+    /**
      * Parses standardized Mode 06 records: MID, TID, test value, minimum and maximum
      * (the three values are unsigned 16-bit integers). Unknown units are deliberately
      * left raw; ECU-specific scaling must come from a verified monitor definition.

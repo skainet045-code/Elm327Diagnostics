@@ -42,6 +42,16 @@ class ObdParserTest {
         assertEquals(null, parser.parseMode02Reading("NO DATA", PidDefinition("0C", "RPM", "rpm", formula = "rpm")))
     }
 
+    @Test fun parsesMultipleElevenAndTwentyNineBitEcuResponders() {
+        val responders = parser.parseEcuPidSupport(
+            "7E8 06 41 00 BE 1F A8 13 7E9 06 41 00 80 00 00 01 18DAF110 06 41 00 80 00 00 00"
+        )
+        assertEquals(3, responders.size)
+        assertEquals(listOf("7E8", "7E9", "18DAF110"), responders.map { it.address })
+        assertTrue(responders.all { it.supportedPids.isNotEmpty() })
+        assertTrue(parser.parseEcuPidSupport("7E8 06 41 00 BE 1F A8").isEmpty())
+    }
+
     @Test fun parsesMode06MonitorTestRecords() {
         val results = parser.parseMode06("46 01 01 00 64 00 32 00 C8 02 10 01 2C 00 64 00 C8")
         assertEquals(2, results.size)

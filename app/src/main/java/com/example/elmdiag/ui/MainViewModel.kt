@@ -24,6 +24,7 @@ import com.example.elmdiag.domain.FreezeFrameSnapshot
 import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
 import com.example.elmdiag.domain.DtcCatalog
+import com.example.elmdiag.domain.EcuPidSupport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -61,6 +62,8 @@ data class ElmUiState(
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
+    val powertrainEcus: List<EcuPidSupport> = emptyList(),
+    val powertrainEcuScanMessage: String? = null,
     val dashboardMessage: String = "Connect to an OBD-II adapter to read live data"
 )
 
@@ -364,6 +367,45 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Discovers responders to the standardized functional OBD-II PID 00 request.
+     * This is a powertrain/emissions ECU scan, not a full-vehicle module scan.
+     */
+    fun scanPowertrainEcus() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Connect to an adapter before scanning OBD-II ECU responders")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, powertrainEcuScanMessage = "Scanning generic OBD-II responders…") }
+            try {
+                val exchanges = activeProtocol.executeSequence(
+                    commands = listOf("ATH1", "0100"),
+                    cleanupCommand = "ATH0"
+                )
+                exchanges.forEach(::logExchange)
+                val response = exchanges.firstOrNull { it.command == "0100" }?.response.orEmpty()
+                val responders = ObdParser(catalog).parseEcuPidSupport(response)
+                _state.update {
+                    it.copy(
+                        powertrainEcus = responders,
+                        powertrainEcuScanMessage = if (responders.isEmpty()) {
+                            "No individual ECU headers were returned. The adapter/ECU may not expose responder IDs; this does not mean no other vehicle modules exist."
+                        } else {
+                            "Found ${responders.size} generic OBD-II powertrain responder(s). This scan does not cover ABS, SRS, body or other OEM modules."
+                        }
+                    )
+                }
+            } catch (error: Exception) {
+                log("OBD-II ECU responder scan failed: ${error.message ?: error::class.simpleName}")
+                _state.update { it.copy(powertrainEcuScanMessage = "ECU responder scan failed") }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
     /** Reads adapter identity, negotiated protocol and adapter-reported supply voltage. */
     fun readAdapterDiagnostics() {
         val activeProtocol = protocol
@@ -564,6 +606,8 @@ class MainViewModel : ViewModel() {
                         connected = false,
                         readings = emptyMap(),
                         supportedPids = emptySet(),
+                        powertrainEcus = emptyList(),
+                        powertrainEcuScanMessage = null,
                         troubleCodes = emptyList(),
                         vehicleVin = null,
                         readiness = null,

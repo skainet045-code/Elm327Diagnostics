@@ -27,3 +27,6 @@ data class AdapterDiagnostics(
     val supplyVoltage: String,
     val measuredAtMillis: Long
 )
+
+/** ECU that answered a generic functional OBD-II PID support request. */
+data class EcuPidSupport(val address: String, val supportedPids: Set<String>)
