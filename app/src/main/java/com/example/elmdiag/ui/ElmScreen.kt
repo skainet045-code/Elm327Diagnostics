@@ -943,7 +943,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     style = MaterialTheme.typography.bodySmall)
                             }
                             val selectedSamples = state.selectedSessionSamples
-                            val comparisonCandidates = state.savedSessions.filter { it.id != session.id && it.endedAtMillis != null }
+                            val comparisonCandidates = state.savedSessions.filter { candidate -> candidate.id != session.id && candidate.endedAtMillis != null && (candidate.vehicleId == session.vehicleId || (!session.vin.isNullOrBlank() && candidate.vin == session.vin)) }
                             val comparisonSession = state.savedSessions.firstOrNull { it.id == state.comparisonSessionId }
                             Text("СРАВНЕНИЕ С ДРУГИМ СЕАНСОМ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
                             if (comparisonCandidates.isEmpty()) {
@@ -978,12 +978,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                     Text("Недостаточно данных для сравнения • до: ${metric.beforeSampleCount}, после: ${metric.afterSampleCount}",
                                                         style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
                                                 } else {
-                                                    Text("Среднее: ${"%.2f".format(metric.beforeAverage)} → ${"%.2f".format(metric.afterAverage)}",
+                                                    Text("Среднее A → B: ${"%.2f".format(metric.beforeAverage)} → ${"%.2f".format(metric.afterAverage)}",
                                                         style = MaterialTheme.typography.bodySmall)
                                                     Text("Разница: ${if (metric.difference > 0) "+" else ""}${"%.2f".format(metric.difference)}" +
                                                         (metric.percentChange?.let { " (${if (it > 0) "+" else ""}${"%.1f".format(it)}%)" } ?: " (база 0)"),
                                                         style = MaterialTheme.typography.bodySmall, color = Color(0xFF62D6FF))
-                                                    Text("Отсчётов: ${metric.beforeSampleCount} / ${metric.afterSampleCount}",
+                                                    Text("Отсчётов A / B: ${metric.beforeSampleCount} / ${metric.afterSampleCount}",
                                                         style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
                                                 }
                                             }
