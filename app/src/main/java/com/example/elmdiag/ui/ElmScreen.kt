@@ -80,6 +80,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.elmdiag.data.BluetoothBleTransport
 import com.example.elmdiag.data.BluetoothClassicTransport
@@ -418,8 +419,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("NIGHTSHIFT", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF), letterSpacing = androidx.compose.ui.unit.TextUnit(2f, androidx.compose.ui.unit.TextUnitType.Sp))
-                        Text("VEHICLE DIAGNOSTICS", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp))
+                        Text("NIGHTSHIFT", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF), letterSpacing = 2.sp)
+                        Text("VEHICLE DIAGNOSTICS", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.2.sp)
                     }
                     Surface(
                         color = if (state.connected) Color(0xFF12313A) else Color(0xFF2B241A),
@@ -512,7 +513,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         }
                         Text(tr("ELM327 Диагностика", language), style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
-                        Text("PRECISION • LIVE ECU TELEMETRY", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = androidx.compose.ui.unit.TextUnit(1.4f, androidx.compose.ui.unit.TextUnitType.Sp))
+                        Text("PRECISION • LIVE ECU TELEMETRY", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.4.sp)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(if (state.connected) "СИСТЕМА В СЕТИ" else "АДАПТЕР НЕ ПОДКЛЮЧЁН",
                                 color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454),
