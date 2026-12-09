@@ -31,6 +31,7 @@ data class ElmUiState(
     val logs: List<TerminalLine> = emptyList(),
     val readings: Map<String, ObdReading> = emptyMap(),
     val troubleCodes: List<TroubleCode> = emptyList(),
+    val vehicleVin: String? = null,
     val supportedPids: Set<String> = emptySet(),
     val dashboardMessage: String = "Connect to an OBD-II adapter to read live data"
 )
@@ -156,6 +157,29 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /** Reads the standardized VIN when the ECU supports Mode 09 PID 02. */
+    fun readVehicleInfo() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Connect to an adapter before reading vehicle information")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, dashboardMessage = "Reading vehicle identification…") }
+            try {
+                val exchange = activeProtocol.execute("0902")
+                logExchange(exchange)
+                val vin = ObdParser(catalog).parseVinMode09(exchange.response)
+                _state.update { current -> current.copy(vehicleVin = vin, dashboardMessage = if (vin == null) "The ECU did not provide a complete valid VIN via generic Mode 09" else "Vehicle identification read successfully") }
+            } catch (error: Exception) {
+                log("Mode 09 VIN read failed: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "Vehicle identification could not be read") }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
     fun readTroubleCodes() = readTroubleCodesForMode(3)
 
     fun readPendingTroubleCodes() = readTroubleCodesForMode(7)
@@ -239,6 +263,7 @@ class MainViewModel : ViewModel() {
                         readings = emptyMap(),
                         supportedPids = emptySet(),
                         troubleCodes = emptyList(),
+                        vehicleVin = null,
                         dashboardMessage = "Adapter disconnected"
                     )
                 }
