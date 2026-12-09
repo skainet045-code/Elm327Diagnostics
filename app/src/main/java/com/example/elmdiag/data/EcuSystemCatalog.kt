@@ -1,0 +1,126 @@
+package com.example.elmdiag.data
+
+/**
+ * Vehicle-system taxonomy used to build a truthful per-vehicle inspection checklist.
+ *
+ * A candidate is not proof that the ECU is installed, reachable or supported. Only a
+ * successful scan with a recorded ECU identity may move a system into the detected inventory.
+ */
+enum class EcuSystemFamily(
+    val title: String,
+    val description: String,
+    val typicalProtocols: String
+) {
+    ENGINE("Двигатель / ECM", "Бензиновый, дизельный или газовый контроллер двигателя.", "OBD-II, K-Line, CAN / UDS"),
+    TRANSMISSION("Трансмиссия / TCM", "АКПП, МКПП с электронным управлением, DCT/DSG, CVT.", "CAN / UDS, KWP"),
+    ABS_ESC("ABS / ESC / ESP", "Антиблокировочная система и курсовая устойчивость.", "CAN / UDS, K-Line"),
+    SRS("SRS / Airbag", "Подушки безопасности, преднатяжители, датчики удара.", "CAN / UDS, K-Line"),
+    BODY("BCM / кузовная электроника", "Центральный кузовной модуль, двери, свет, замки.", "CAN / UDS, LIN через gateway"),
+    STEERING("EPS / рулевое управление", "Электроусилитель, датчик угла руля, задняя управляемая ось.", "CAN / UDS"),
+    CLIMATE("HVAC / климат", "Климат-контроль, отопитель, компрессор и заслонки.", "CAN / UDS, K-Line"),
+    GATEWAY("Gateway / сеть автомобиля", "Шлюз CAN/Ethernet и распределение диагностических сообщений.", "CAN, DoIP"),
+    INSTRUMENTS("Панель приборов / HUD", "Комбинация приборов, дисплей и проекционный экран.", "CAN / UDS"),
+    PARKING("EPB / парковочные системы", "Электронный стояночный тормоз и парковочные ассистенты.", "CAN / UDS"),
+    TPMS("TPMS / давление шин", "Контроль давления и температуры шин.", "CAN / UDS, RF через отдельный приёмник"),
+    ADAS("ADAS / ассистенты водителя", "Камеры, радары, удержание полосы и адаптивный круиз.", "CAN / UDS, DoIP"),
+    IMMOBILIZER("Иммобилайзер / доступ", "Ключи, бесключевой доступ и блокировка запуска.", "CAN / UDS"),
+    BATTERY_12V("АКБ / энергоменеджмент 12 В", "Датчик батареи, IBS и управление зарядом.", "CAN / UDS, LIN"),
+    EMISSIONS("Экология / DPF / SCR", "Сажевый фильтр, EGR, NOx и SCR/AdBlue на соответствующих ДВС.", "OBD-II, CAN / UDS"),
+    HYBRID("Гибридная система / HCU", "Гибридный контроллер и управление потоками энергии.", "CAN / UDS"),
+    HIGH_VOLTAGE_BATTERY("Высоковольтная батарея / BMS", "Контроль ячеек, температур, изоляции и контакторов.", "CAN / UDS, OEM"),
+    INVERTER_MOTOR("Инвертор / электропривод", "Инвертор, тяговый электродвигатель и силовая электроника.", "CAN / UDS, OEM"),
+    CHARGING("Зарядка / OBC / DC-DC", "Бортовое зарядное устройство и преобразователь DC-DC.", "CAN / UDS, OEM"),
+    THERMAL("Термоменеджмент", "Насосы, контуры охлаждения, тепловой насос и батарейный климат.", "CAN / UDS"),
+    INFOTAINMENT("Мультимедиа / телематика", "Головное устройство, навигация и телематический модуль.", "CAN / UDS, DoIP"),
+    TRAILER("Прицеп / дополнительное оборудование", "Модуль фаркопа, прицепа и кузовного оборудования.", "CAN / UDS, J1939"),
+    HEAVY_DUTY("Коммерческие системы", "EBS, ретардер, кузовной контроллер и вспомогательные модули.", "J1939 / J1708, RP1210"),
+    MOTORCYCLE("Мотоциклетные системы", "Двигатель, ABS, приборы и электронные ассистенты мотоцикла.", "OEM CAN / K-Line")
+}
+
+data class EcuSystemCandidate(
+    val family: EcuSystemFamily,
+    val reason: String,
+    val verified: Boolean = false
+)
+
+object EcuSystemCatalog {
+    private val commonFamilies = listOf(
+        EcuSystemFamily.ENGINE,
+        EcuSystemFamily.TRANSMISSION,
+        EcuSystemFamily.ABS_ESC,
+        EcuSystemFamily.SRS,
+        EcuSystemFamily.BODY,
+        EcuSystemFamily.STEERING,
+        EcuSystemFamily.CLIMATE,
+        EcuSystemFamily.GATEWAY,
+        EcuSystemFamily.INSTRUMENTS,
+        EcuSystemFamily.PARKING,
+        EcuSystemFamily.TPMS,
+        EcuSystemFamily.ADAS,
+        EcuSystemFamily.IMMOBILIZER,
+        EcuSystemFamily.BATTERY_12V,
+        EcuSystemFamily.EMISSIONS,
+        EcuSystemFamily.INFOTAINMENT
+    )
+
+    private val commercialMakeTokens = listOf(
+        "truck", "trucks", "fuso", "iveco", "scania", "daf", "man", "ashok leyland",
+        "foton", "jmc", "gaz", "газ", "уаз", "volvo trucks", "renault trucks"
+    )
+    private val commercialModelTokens = listOf(
+        "transit", "sprinter", "daily", "ducato", "master", "gazelle", "газель",
+        "tge", "tgl", "tgm", "tgx", "tgs", "fh", "fm", "canter", "eurocargo",
+        "s-way", "sadko", "valдай", "valday"
+    )
+    private val hybridTokens = listOf("hybrid", "phev", "hev", "prime", "plug-in", "e-power", "i-mmd", "prius")
+    private val electricTokens = listOf(
+        "electric", "bev", "e-tron", "ioniq 5", "ioniq 6", "leaf", "ariya", "ev6", "ev9", "ev3", "ev5", "ev4",
+        "model 3", "model s", "model x", "model y", "seal", "dolphin", "atto 3",
+        "taycan", "id.3", "id.4", "id.7", "polestar", "rivian", "lucid", "vf "
+    )
+
+    private fun containsVehicleTerm(text: String, term: String): Boolean {
+        return if (term.length <= 4 && term.all { it.isLetterOrDigit() }) {
+            Regex("(^|[^a-z0-9])" + Regex.escape(term) + "([^a-z0-9]|$)").containsMatchIn(text)
+        } else {
+            text.contains(term)
+        }
+    }
+
+    fun candidatesFor(vehicle: VehicleProfile): List<EcuSystemCandidate> {
+        val make = vehicle.make.lowercase()
+        val model = vehicle.model.lowercase()
+        val engine = vehicle.engine.lowercase()
+        val identity = "$make $model $engine"
+        val result = commonFamilies.map { family ->
+            EcuSystemCandidate(family, "Типовой кандидат для проверки на этом автомобиле")
+        }.toMutableList()
+
+        val isHybrid = hybridTokens.any { containsVehicleTerm(identity, it) }
+        val isElectric = electricTokens.any { containsVehicleTerm(identity, it) } ||
+            (engine.contains("элект") && !isHybrid)
+        if (isHybrid) {
+            result += listOf(EcuSystemFamily.HYBRID, EcuSystemFamily.HIGH_VOLTAGE_BATTERY,
+                EcuSystemFamily.INVERTER_MOTOR, EcuSystemFamily.CHARGING, EcuSystemFamily.THERMAL)
+                .map { EcuSystemCandidate(it, "В названии/описании автомобиля обнаружен признак гибридной силовой установки") }
+        } else if (isElectric) {
+            result += listOf(EcuSystemFamily.HIGH_VOLTAGE_BATTERY, EcuSystemFamily.INVERTER_MOTOR,
+                EcuSystemFamily.CHARGING, EcuSystemFamily.THERMAL)
+                .map { EcuSystemCandidate(it, "В названии/описании автомобиля обнаружен признак электрической силовой установки") }
+        }
+
+        if (commercialMakeTokens.any { containsVehicleTerm(make, it) } || commercialModelTokens.any { containsVehicleTerm(model, it) }) {
+            result += EcuSystemCandidate(EcuSystemFamily.HEAVY_DUTY,
+                "Марка или модель может относиться к коммерческому транспорту; нужен соответствующий VCI")
+            result += EcuSystemCandidate(EcuSystemFamily.TRAILER,
+                "Дополнительный блок возможен при наличии прицепного/кузовного оборудования")
+        }
+        if (listOf("motorcycle", "мотоцикл", "scooter").any { containsVehicleTerm(identity, it) }) {
+            result += EcuSystemCandidate(EcuSystemFamily.MOTORCYCLE,
+                "Обнаружен признак мототехники; обычный ELM327 может быть несовместим")
+        }
+        return result.distinctBy { it.family }
+    }
+
+    fun allFamilies(): List<EcuSystemFamily> = EcuSystemFamily.entries
+}
