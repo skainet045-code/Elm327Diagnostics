@@ -17,6 +17,9 @@ import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -117,6 +120,44 @@ private fun tr(ru: String, language: UiLanguage): String {
 }
 
 private enum class TransportChoice(val title: String) { WIFI("Wi-Fi"), BLUETOOTH("Bluetooth"), USB("USB") }
+
+private fun playEngineStartSound() {
+    Thread {
+        val sampleRate = 22050
+        val durationSeconds = 2.8
+        val samples = ShortArray((sampleRate * durationSeconds).toInt())
+        var phase = 0.0
+        for (i in samples.indices) {
+            val t = i.toDouble() / sampleRate
+            val rpmHz = when {
+                t < 0.35 -> 34.0 + 105.0 * (t / 0.35)
+                t < 1.15 -> 139.0 - 72.0 * ((t - 0.35) / 0.8)
+                else -> 67.0 + 3.0 * kotlin.math.sin((t - 1.15) * 2.8)
+            }
+            phase += 2.0 * Math.PI * rpmHz / sampleRate
+            val engine = kotlin.math.sin(phase) +
+                0.52 * kotlin.math.sin(phase * 2.0 + 0.25) +
+                0.28 * kotlin.math.sin(phase * 3.0 + 0.6) +
+                0.13 * kotlin.math.sin(phase * 4.0 + 1.1)
+            val envelope = (t / 0.045).coerceIn(0.0, 1.0) * if (t > 1.15) 0.72 else 1.0
+            val burble = 0.12 * kotlin.math.sin(phase * 0.5) * kotlin.math.sin(phase * 7.0)
+            samples[i] = ((engine * 0.19 + burble) * envelope * Short.MAX_VALUE).toInt().coerceIn(-32767, 32767).toShort()
+        }
+        var track: AudioTrack? = null
+        try {
+            track = AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, samples.size * 2, AudioTrack.MODE_STATIC)
+            track.write(samples, 0, samples.size)
+            track.play()
+            Thread.sleep((durationSeconds * 1000).toLong())
+        } catch (_: Exception) {
+        } finally {
+            runCatching { track?.stop() }
+            runCatching { track?.release() }
+        }
+    }.apply { name = "elm-engine-start-sfx"; isDaemon = true }.start()
+}
+
 private enum class BluetoothKind { CLASSIC, BLE }
 private data class BluetoothCandidate(val device: BluetoothDevice, val kind: BluetoothKind, val displayName: String)
 
@@ -174,6 +215,8 @@ fun ElmScreen(viewModel: MainViewModel) {
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
             .edit().putStringSet("favorite_pids", updated).apply()
     }
+
+    LaunchedEffect(state.connected) { if (state.connected) playEngineStartSound() }
 
     LaunchedEffect(favoriteSensorPids, dashboardPreset) {
         viewModel.setPriorityPids(favoriteSensorPids + dashboardPreset.pids.orEmpty())
@@ -598,10 +641,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
                         }
-                        PrioraHeroRender()
+                        PrioraHeroRender(state.connected)
                         val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
-                        Text(garageVehicle?.displayName ?: "LADA PRIORA", style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
-                        Text(if (garageVehicle != null) tr("ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН", language) else "DESIGN REFERENCE  /  VAZ-2170", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.2.sp)
+                        Text(garageVehicle?.displayName ?: "LADA KALINA 2 SPORT", style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
+                        Text(if (garageVehicle != null) tr("ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН", language) else "SPORT HATCHBACK  /  VAZ-2192", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.2.sp)
                         if (garageVehicle != null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 if (garageVehicle.year.isNotBlank()) {
@@ -1883,7 +1926,7 @@ fun ElmScreen(viewModel: MainViewModel) {
 
 
 @Composable
-private fun PrioraHeroRender() {
+private fun PrioraHeroRender(engineRunning: Boolean) {
     Canvas(Modifier.fillMaxWidth().height(190.dp)) {
         val w = size.width
         val h = size.height
@@ -2012,8 +2055,19 @@ private fun PrioraHeroRender() {
             lineTo(w * 0.105f, h * 0.60f)
             close()
         }
-        drawPath(headlamp, Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFF9BEAFF), Color(0xFF3B9ED4)), start = point(0.12f, 0.55f), end = point(0.22f, 0.61f)))
-        drawPath(headlamp, Color(0xFFDAF7FF), style = Stroke(h * 0.006f))
+        if (engineRunning) {
+            drawOval(
+                Brush.radialGradient(listOf(Color(0x88DDF7FF), Color(0x33A9E8FF), Color(0x001E8ED0))),
+                topLeft = point(-0.02f, 0.48f),
+                size = androidx.compose.ui.geometry.Size(w * 0.39f, h * 0.42f)
+            )
+        }
+        drawPath(headlamp, Brush.linearGradient(
+            if (engineRunning) listOf(Color(0xFFFFFFFF), Color(0xFFF2FCFF), Color(0xFFB8F0FF))
+            else listOf(Color(0xFF8DA8B8), Color(0xFF557D93), Color(0xFF294B61)),
+            start = point(0.12f, 0.55f), end = point(0.22f, 0.61f)
+        ))
+        drawPath(headlamp, if (engineRunning) Color(0xFFFFFFFF) else Color(0xFF7895A8), style = Stroke(h * 0.006f))
         drawPath(Path().apply {
             moveTo(w * 0.11f, h * 0.59f)
             lineTo(w * 0.04f, h * 0.55f)
