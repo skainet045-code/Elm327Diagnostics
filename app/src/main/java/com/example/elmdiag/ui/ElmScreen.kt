@@ -158,6 +158,38 @@ private fun playEngineStartSound() {
     }.apply { name = "elm-engine-start-sfx"; isDaemon = true }.start()
 }
 
+private fun playEngineStopSound() {
+    Thread {
+        val sampleRate = 22050
+        val durationSeconds = 2.2
+        val samples = ShortArray((sampleRate * durationSeconds).toInt())
+        var phase = 0.0
+        for (i in samples.indices) {
+            val t = i.toDouble() / sampleRate
+            val hz = when {
+                t < 0.45 -> 70.0 - 20.0 * (t / 0.45)
+                t < 1.35 -> 50.0 - 31.0 * ((t - 0.45) / 0.9)
+                else -> 19.0 * (1.0 - (t - 1.35) / 0.85).coerceIn(0.0, 1.0)
+            }
+            phase += 2.0 * Math.PI * hz / sampleRate
+            val engine = kotlin.math.sin(phase) + 0.48 * kotlin.math.sin(phase * 2.0 + 0.2) + 0.24 * kotlin.math.sin(phase * 3.0 + 0.55) + 0.10 * kotlin.math.sin(phase * 4.0 + 0.9)
+            val fade = if (t < 1.35) 0.72 else ((2.2 - t) / 0.85).coerceIn(0.0, 1.0)
+            val burble = 0.10 * kotlin.math.sin(phase * 0.45) * kotlin.math.sin(phase * 5.0)
+            samples[i] = ((engine * 0.17 + burble) * fade * Short.MAX_VALUE).toInt().coerceIn(-32767, 32767).toShort()
+        }
+        var track: AudioTrack? = null
+        try {
+            track = AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, samples.size * 2, AudioTrack.MODE_STATIC)
+            track.write(samples, 0, samples.size)
+            track.play()
+            Thread.sleep((durationSeconds * 1000).toLong())
+        } catch (_: Exception) {
+        } finally {
+            runCatching { track?.stop() }
+            runCatching { track?.release() }
+        }
+    }.apply { name = "elm-engine-stop-sfx"; isDaemon = true }.start()
+}
 private enum class BluetoothKind { CLASSIC, BLE }
 private data class BluetoothCandidate(val device: BluetoothDevice, val kind: BluetoothKind, val displayName: String)
 
@@ -216,7 +248,12 @@ fun ElmScreen(viewModel: MainViewModel) {
             .edit().putStringSet("favorite_pids", updated).apply()
     }
 
-    LaunchedEffect(state.connected) { if (state.connected) playEngineStartSound() }
+    var wasConnected by remember { mutableStateOf(state.connected) }
+    LaunchedEffect(state.connected) {
+        if (state.connected && !wasConnected) playEngineStartSound()
+        if (!state.connected && wasConnected) playEngineStopSound()
+        wasConnected = state.connected
+    }
 
     LaunchedEffect(favoriteSensorPids, dashboardPreset) {
         viewModel.setPriorityPids(favoriteSensorPids + dashboardPreset.pids.orEmpty())
