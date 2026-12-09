@@ -113,7 +113,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         if (uri != null) {
             runCatching {
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsvContent) }
-            }.onFailure { deviceMessage = "CSV export failed: " + (it.message ?: "unknown error") }
+            }.onFailure { deviceMessage = "Ошибка экспорта CSV: " + (it.message ?: "неизвестная ошибка") }
         }
     }
     val pdfExportLauncher = rememberLauncherForActivityResult(
@@ -124,28 +124,28 @@ fun ElmScreen(viewModel: MainViewModel) {
             runCatching {
                 val session = report.session
                 val lines = buildList {
-                    add("ELM327 DIAGNOSTICS — SESSION REPORT" to true)
-                    add("Session #" + session.id to false)
-                    add("Started: " + DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)) to false)
-                    add("Finished: " + (session.endedAtMillis?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "In progress") to false)
-                    add("Vehicle: " + (report.vehicle?.displayName ?: "Not linked") to false)
-                    add("VIN: " + (session.vin ?: "Not reported") to false)
-                    add("Recorded samples: " + session.sampleCount to false)
+                    add("ОТЧЁТ ДИАГНОСТИКИ ELM327 — СЕАНС" to true)
+                    add("Сеанс №" + session.id to false)
+                    add( "Начало: " + DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)) to false)
+                    add( "Окончание: " + (session.endedAtMillis?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "Выполняется") to false)
+                    add( "Автомобиль: " + (report.vehicle?.displayName ?: "не привязан") to false)
+                    add("VIN: " + (session.vin ?: "не указано") to false)
+                    add( "Записано отсчётов: " + session.sampleCount to false)
                     add("" to false)
-                    add("LIVE DATA SUMMARY" to true)
+                    add("СВОДКА ПАРАМЕТРОВ" to true)
                     if (report.metrics.isEmpty()) {
-                        add("No valid ECU samples were recorded in this session." to false)
+                        add("В этом сеансе нет корректных отсчётов ЭБУ." to false)
                     } else {
                         report.metrics.forEach { metric ->
                             add("PID " + metric.pid + " | N=" + metric.sampleCount +
-                                " | MIN=" + "%.2f".format(metric.minimum) +
-                                " | AVG=" + "%.2f".format(metric.average) +
-                                " | MAX=" + "%.2f".format(metric.maximum) to false)
+                                " | МИН=" + "%.2f".format(metric.minimum) +
+                                " | СРЕДН=" + "%.2f".format(metric.average) +
+                                " | МАКС=" + "%.2f".format(metric.maximum) to false)
                         }
                     }
                     add("" to false)
-                    add("Values are decoded from actual generic OBD-II ECU responses. PID units are not printed in this summary; consult the app's PID catalog. Availability depends on ECU support." to false)
-                    add("Generated: " + DateFormat.getDateTimeInstance().format(Date()) to false)
+                    add("Значения получены из реальных ответов ЭБУ по стандарту OBD-II. Единицы измерения указаны в каталоге PID. Доступность зависит от поддержки ЭБУ." to false)
+                    add( "Создано: " + DateFormat.getDateTimeInstance().format(Date()) to false)
                 }
                 val pdf = PdfDocument()
                 try {
@@ -169,12 +169,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                     pdf.finishPage(page)
                     val output = context.contentResolver.openOutputStream(uri)
-                        ?: error("Could not open the selected PDF destination")
+                        ?: error("Не удалось открыть выбранное место сохранения PDF")
                     output.use { pdf.writeTo(it) }
                 } finally {
                     pdf.close()
                 }
-            }.onFailure { deviceMessage = "PDF export failed: " + (it.message ?: "unknown error") }
+            }.onFailure { deviceMessage = "Ошибка экспорта PDF: " + (it.message ?: "неизвестная ошибка") }
         }
     }
     val bluetoothDevices = remember { mutableStateListOf<BluetoothCandidate>() }
@@ -303,7 +303,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 else -> Unit
             }
         } else {
-            deviceMessage = "Permission denied. Enable the required permission in Android settings to use this transport."
+            deviceMessage = "Доступ запрещён. Разрешите необходимый доступ в настройках Android."
         }
     }
 
@@ -345,24 +345,24 @@ fun ElmScreen(viewModel: MainViewModel) {
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("N I G H T S H I F T   /   O B D - I I", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelSmall)
-                        Text("ELM327 Diagnostics", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFE6F1F5))
+                        Text("ELM327 Диагностика", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFE6F1F5))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(if (state.connected) "SYSTEM ONLINE" else "ADAPTER OFFLINE",
+                            Text(if (state.connected) "СИСТЕМА В СЕТИ" else "АДАПТЕР НЕ ПОДКЛЮЧЁН",
                                 color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454),
                                 style = MaterialTheme.typography.labelLarge)
-                            Text(if (state.busy) "WORKING" else "READY",
+                            Text(if (state.busy) "РАБОТАЕТ" else "ГОТОВО",
                                 color = if (state.busy) Color(0xFFFFB454) else Color(0xFF9BB0BC),
                                 style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
                 Text(
-                    "Generic OBD-II readings are informational. Diagnose only while safely parked.",
+                    "Универсальные данные OBD-II носят справочный характер. Выполняйте диагностику только на безопасно припаркованном автомобиле.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
             item {
-                Text("Connection type", style = MaterialTheme.typography.titleLarge)
+                Text("Тип подключения", style = MaterialTheme.typography.titleLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TransportChoice.entries.forEach { choice ->
                         FilterChip(
@@ -388,7 +388,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         value = state.ip,
                         onValueChange = viewModel::updateIp,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Adapter IP address") },
+                        label = { Text("IP-адрес адаптера") },
                         singleLine = true,
                         enabled = !state.connected && !state.busy
                     )
@@ -398,7 +398,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         value = state.port,
                         onValueChange = viewModel::updatePort,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("TCP port") },
+                        label = { Text("TCP-порт") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         enabled = !state.connected && !state.busy
@@ -426,22 +426,22 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTransport == TransportChoice.USB) {
                 item {
-                    Text("Connect a USB host-compatible serial adapter. Permission is requested when connecting.")
+                    Text("Подключите USB-адаптер с поддержкой USB Host. Разрешение будет запрошено при подключении.")
                     Button(
                         onClick = {
                             selectedUsb = null
                             val devices = usbManager.deviceList.values.toList()
                             selectedUsb = devices.firstOrNull()
-                            deviceMessage = if (devices.isEmpty()) "No USB devices attached." else "Select a USB serial adapter."
+                            deviceMessage = if (devices.isEmpty()) "USB-устройства не подключены." else "Выберите USB-последовательный адаптер."
                         },
                         enabled = !state.connected && !state.busy
-                    ) { Text("Refresh USB devices") }
+                    ) { Text("Обновить список USB-устройств") }
                 }
                 items(usbManager.deviceList.values.toList(), key = { it.deviceId }) { device ->
                     Row(modifier = Modifier.fillMaxWidth()) {
                         RadioButton(selected = selectedUsb?.deviceId == device.deviceId, onClick = { selectedUsb = device })
                         Column {
-                            Text(device.productName ?: "USB device ${device.deviceId}")
+                            Text(device.productName ?: "USB-устройство ${device.deviceId}")
                             Text("VID ${device.vendorId} • PID ${device.productId}", style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -467,106 +467,107 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 }
                                 TransportChoice.USB -> {
                                     val device = selectedUsb
-                                    if (device == null) deviceMessage = "Refresh USB devices and select an adapter first."
+                                    if (device == null) deviceMessage = "Обновите список USB-устройств и выберите адаптер."
                                     else viewModel.connectWithTransport(
                                         UsbElmTransport(context, device),
-                                        "USB serial"
+                                        "USB-последовательный порт"
                                     )
                                 }
                             }
                         },
                         enabled = !state.busy && !state.connected,
                         modifier = Modifier.weight(1f)
-                    ) { Text("Connect") }
+                    ) { Text("Подключить") }
                     Button(
                         onClick = viewModel::disconnect,
                         enabled = state.connected && !state.busy,
                         modifier = Modifier.weight(1f)
-                    ) { Text("Disconnect") }
+                    ) { Text("Отключить") }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text("Test ATZ") }
-                    TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text("ECU info (09)") }
-                    TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text("Readiness (01)") }
-                    TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text("Freeze frame (02)") }
-                    TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text("Monitor tests (06)") }
-                    TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text("Stored DTCs") }
+                    TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text("Проверить ATZ") }
+                    TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text("Считать VIN (09)") }
+                    TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text("Готовность систем (01)") }
+                    TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text("Стоп-кадр (02)") }
+                    TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text("Тесты мониторов (06)") }
+                    TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text("Сохранённые ошибки") }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = viewModel::readPendingTroubleCodes, enabled = state.connected && !state.busy) { Text("Pending (07)") }
-                    TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = state.connected && !state.busy) { Text("Adapter check") }
-                    TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy) { Text("Permanent (0A)") }
+                    TextButton(onClick = viewModel::readPendingTroubleCodes, enabled = state.connected && !state.busy) { Text("Ожидающие ошибки (07)") }
+                    TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = state.connected && !state.busy) { Text("Проверка адаптера") }
+                    TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy) { Text("Постоянные ошибки (0A)") }
                 }
                 if (state.busy) CircularProgressIndicator()
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("VEHICLE GARAGE", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                    TextButton(onClick = { showAddVehicleDialog = true }) { Text("Add vehicle") }
+                    Text("ГАРАЖ АВТОМОБИЛЕЙ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                    TextButton(onClick = { showAddVehicleDialog = true }) { Text("Добавить автомобиль") }
                 }
                 val activeVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
-                Text(activeVehicle?.displayName?.let { "Selected: $it" } ?: "No vehicle selected. Save a profile to attach VIN and session history.", style = MaterialTheme.typography.bodySmall)
+                Text(activeVehicle?.displayName?.let { "Выбран: $it" } ?: "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики.", style = MaterialTheme.typography.bodySmall)
             }
             items(state.savedVehicles, key = { "vehicle-" + it.id }) { vehicle ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(vehicle.displayName, style = MaterialTheme.typography.titleMedium)
-                        Text(listOf(vehicle.year, vehicle.engine).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Vehicle details not specified" }, style = MaterialTheme.typography.bodySmall)
-                        Text(if (vehicle.vin.isNotBlank()) "VIN  " + vehicle.vin else "VIN not saved", style = MaterialTheme.typography.labelSmall)
+                        Text(listOf(vehicle.year, vehicle.engine).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Данные автомобиля не указаны" }, style = MaterialTheme.typography.bodySmall)
+                        Text(if (vehicle.vin.isNotBlank())  "VIN: " + vehicle.vin else "VIN не сохранён", style = MaterialTheme.typography.labelSmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { viewModel.selectVehicle(vehicle.id) }) { Text(if (state.activeVehicleId == vehicle.id) "Selected" else "Select") }
-                            TextButton(onClick = { viewModel.deleteVehicle(vehicle.id) }) { Text("Delete") }
+                            TextButton(onClick = { viewModel.selectVehicle(vehicle.id) }) { Text(if (state.activeVehicleId == vehicle.id) "Выбран" else "Выбрать") }
+                            TextButton(onClick = { viewModel.deleteVehicle(vehicle.id) }) { Text("Удалить") }
                         }
                     }
                 }
             }
             item {
-                Text("ADAPTER SELF-CHECK", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text("САМОПРОВЕРКА АДАПТЕРА", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val adapterInfo = state.adapterDiagnostics
                 if (adapterInfo == null) {
-                    Text("Not checked — reports the adapter's own firmware/protocol/voltage response, not vehicle ECU voltage.", style = MaterialTheme.typography.bodySmall)
+                    Text("Проверка не выполнялась. Здесь отображаются прошивка, протокол и напряжение самого адаптера, а не ЭБУ автомобиля.", style = MaterialTheme.typography.bodySmall)
                 } else {
-                    Text("Firmware: ${adapterInfo.elmVersion}")
-                    Text("Protocol: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})")
-                    Text("Adapter voltage: ${adapterInfo.supplyVoltage}")
+                    Text("Прошивка: ${adapterInfo.elmVersion}")
+                    Text("Протокол: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})")
+                    Text("Напряжение адаптера: ${adapterInfo.supplyVoltage}")
                 }
             }
             item {
-                Text("EMISSIONS READINESS", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
+                Text("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
                 val readiness = state.readiness
-                Text(readiness?.let { "MIL: ${if (it.milOn) "ON" else "OFF"}  •  Stored DTC count: ${it.storedDtcCount}" } ?: "Not read — availability depends on ECU support")
-                readiness?.let { Text("Monitor status bytes (B–D): ${it.statusBytes}", style = MaterialTheme.typography.bodySmall) }
+                Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ")
+                readiness?.let { Text("Байты состояния мониторов (B–D): ${it.statusBytes}", style = MaterialTheme.typography.bodySmall) }
             }
             item {
-                Text("VEHICLE IDENTITY", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN not read — availability depends on ECU support", style = MaterialTheme.typography.bodyMedium)
+                Text("ДАННЫЕ АВТОМОБИЛЯ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
                 state.ecuIdentification?.let { identity ->
-                    identity.ecuName?.let { Text("ECU name  $it", style = MaterialTheme.typography.bodySmall) }
+                    identity.ecuName?.let { Text("Название ЭБУ: $it", style = MaterialTheme.typography.bodySmall) }
                     identity.calibrationIds.forEachIndexed { index, value ->
-                        Text("Calibration ID ${index + 1}  $value", style = MaterialTheme.typography.bodySmall)
+                        Text("Идентификатор калибровки ${index + 1}: $value", style = MaterialTheme.typography.bodySmall)
                     }
                     identity.calibrationVerificationNumbers.forEachIndexed { index, value ->
-                        Text("CVN ${index + 1}  $value", style = MaterialTheme.typography.bodySmall)
+                        Text("CVN ${index + 1}: $value", style = MaterialTheme.typography.bodySmall)
                     }
-                    Text("Calibration/CVN records are identifiers reported by the ECU; they are not a standalone authenticity verdict.", style = MaterialTheme.typography.labelSmall, color = Color(0xFFB7C7D1))
+                    Text("Идентификаторы калибровки/CVN переданы самим ЭБУ и сами по себе не подтверждают подлинность прошивки.",
+                        style = MaterialTheme.typography.labelSmall, color = Color(0xFFB7C7D1))
                 }
             }
             item {
-                Text("LIVE INSTRUMENTS", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text("ТЕКУЩИЕ ПАРАМЕТРЫ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text(state.dashboardMessage, style = MaterialTheme.typography.bodySmall)
                 if (state.connected) {
-                    Text("ECU-reported supported PIDs: ${state.supportedPids.size}", style = MaterialTheme.typography.labelSmall)
+                    Text("Параметров OBD-II, поддерживаемых ЭБУ: ${state.supportedPids.size}", style = MaterialTheme.typography.labelSmall)
                     Button(onClick = viewModel::scanPowertrainEcus, enabled = !state.busy) {
-                        Text("Scan OBD-II ECU responders")
+                        Text("Найти отвечающие ЭБУ OBD-II")
                     }
                 }
                 state.powertrainEcuScanMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 state.powertrainEcus.forEach { ecu ->
-                    Text("ECU ${ecu.address} • ${ecu.supportedPids.size} supported PIDs", style = MaterialTheme.typography.labelSmall)
+                    Text("ЭБУ ${ecu.address} • параметров: ${ecu.supportedPids.size}", style = MaterialTheme.typography.labelSmall)
                 }
             }
             item {
-                Text("LIVE TRACE", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text("ГРАФИК ПАРАМЕТРОВ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val isSessionPlayback = state.selectedSessionId != null && !state.isRecording
                 val chartHistory = if (isSessionPlayback) state.selectedSessionSamples.map { LiveSample(it.timestampMillis, it.values) } else state.liveHistory
                 val availableChartPids = if (isSessionPlayback) {
@@ -580,10 +581,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text(chartPid?.let { state.readings[it]?.name ?: "PID $it" } ?: "Waiting for live samples", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
-                                Text(if (chartPid != null) (if (isSessionPlayback) "SESSION PLAYBACK • " else "") + "PID $chartPid" + (chartPid?.let { state.readings[it]?.unit }?.let { " • $it" } ?: "") else "No supported readings yet", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text(chartPid?.let { state.readings[it]?.name ?: "Параметр PID $it" } ?: "Ожидание данных от ЭБУ", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
+                                Text(if (chartPid != null) (if (isSessionPlayback) "ВОСПРОИЗВЕДЕНИЕ СЕАНСА • " else "") + "PID $chartPid" + (chartPid?.let { state.readings[it]?.unit }?.let { " • $it" } ?: "") else "No supported readings yet", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                             }
-                            Text(if (state.isRecording) "REC • ${state.liveHistory.size}/300" else "${chartHistory.size} samples",
+                            Text(if (state.isRecording) "ЗАПИСЬ • ${state.liveHistory.size}/300" else "Отсчётов: ${chartHistory.size}",
                                 color = if (state.isRecording) Color(0xFFFFB454) else Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                         }
                         if (availableChartPids.isNotEmpty()) {
@@ -595,7 +596,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     FilterChip(
                                         selected = chartPid == pid,
                                         onClick = { viewModel.selectChartPid(pid) },
-                                        label = { Text(state.readings[pid]?.name ?: "PID $pid") }
+                                        label = { Text(state.readings[pid]?.name ?: "Параметр PID $pid") }
                                     )
                                 }
                             }
@@ -615,17 +616,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 drawPath(path, Color(0xFF62D6FF), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("MIN ${"%.1f".format(minValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
-                                Text("MAX ${"%.1f".format(maxValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text("МИН ${"%.1f".format(minValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text("МАКС ${"%.1f".format(maxValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                             }
                         } else {
-                            Text("Start recording while connected. The chart uses actual ECU samples only.", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
+                            Text("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { viewModel.setRecording(!state.isRecording) }, enabled = state.connected && (state.isRecording || !state.busy)) {
-                                Text(if (state.isRecording) "Pause recording" else "Record live data")
+                                Text(if (state.isRecording) "Приостановить запись" else "Записать параметры")
                             }
-                            TextButton(onClick = viewModel::clearLiveHistory, enabled = state.liveHistory.isNotEmpty() && !state.isRecording) { Text("Clear trace") }
+                            TextButton(onClick = viewModel::clearLiveHistory, enabled = state.liveHistory.isNotEmpty() && !state.isRecording) { Text("Очистить график") }
                         }
                     }
                 }
@@ -634,7 +635,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            "No sensor readings yet. Unsupported PIDs are not displayed as zero. Generic OBD-II coverage depends on the vehicle ECU.",
+                            "Данные датчиков пока не получены. Неподдерживаемые параметры не подменяются нулями. Набор параметров зависит от ЭБУ автомобиля.",
                             modifier = Modifier.padding(16.dp),
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -649,7 +650,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(reading.name, style = MaterialTheme.typography.titleMedium)
-                                Text("PID ${reading.pid}", style = MaterialTheme.typography.labelSmall)
+                                Text("Параметр PID ${reading.pid}", style = MaterialTheme.typography.labelSmall)
                             }
                             Text("${"%.1f".format(reading.value)} ${reading.unit}", style = MaterialTheme.typography.titleLarge)
                         }
@@ -657,39 +658,39 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text("SESSION HISTORY", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                Text("Recordings are stored locally on this device. Export a session as CSV for analysis.", style = MaterialTheme.typography.bodySmall)
+                Text("ИСТОРИЯ СЕАНСОВ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text("Записи хранятся локально на устройстве. Сеанс можно экспортировать в CSV или PDF.", style = MaterialTheme.typography.bodySmall)
                 if (state.savedSessions.isEmpty()) {
-                    Text("No saved sessions yet. Start recording while connected to create one.", style = MaterialTheme.typography.bodySmall)
+                    Text("Сохранённых сеансов пока нет. Подключитесь и начните запись, чтобы создать сеанс.", style = MaterialTheme.typography.bodySmall)
                 }
             }
             items(state.savedSessions, key = { "session-" + it.id }) { session ->
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)), color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
-                        Text("Session #" + session.id + " • " + session.sampleCount + " samples • " + (if (session.endedAtMillis == null) "in progress" else "completed"), style = MaterialTheme.typography.bodySmall)
-                        state.savedVehicles.firstOrNull { it.id == session.vehicleId }?.let { Text("Vehicle: " + it.displayName, style = MaterialTheme.typography.labelSmall) }
-                        session.vin?.let { Text("VIN  " + it, style = MaterialTheme.typography.labelSmall) }
+                        Text("Сеанс №" + session.id + " • " + session.sampleCount + " отсчётов • " + (if (session.endedAtMillis == null) "выполняется" else "завершён"), style = MaterialTheme.typography.bodySmall)
+                        state.savedVehicles.firstOrNull { it.id == session.vehicleId }?.let { Text( "Автомобиль: " + it.displayName, style = MaterialTheme.typography.labelSmall) }
+                        session.vin?.let { Text( "VIN: " + it, style = MaterialTheme.typography.labelSmall) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { viewModel.openSavedSession(session.id) }) { Text("Open") }
+                            TextButton(onClick = { viewModel.openSavedSession(session.id) }) { Text("Открыть") }
                             TextButton(onClick = {
                                 viewModel.exportSessionCsv(session.id) { csv ->
                                     pendingCsvContent = csv
                                     csvExportLauncher.launch("elm-session-" + session.id + ".csv")
                                 }
-                            }) { Text("Export CSV") }
+                            }) { Text("Экспорт CSV") }
                             TextButton(onClick = {
                                 viewModel.exportSessionReport(session.id) { report ->
                                     pendingPdfReport = report
                                     pdfExportLauncher.launch("elm-session-" + session.id + ".pdf")
                                 }
-                            }) { Text("PDF report") }
-                            TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = session.endedAtMillis != null) { Text("Delete") }
+                            }) { Text("Отчёт PDF") }
+                            TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = session.endedAtMillis != null) { Text("Удалить") }
                         }
                         if (state.selectedSessionId == session.id) {
-                            Text("Selected session • " + state.selectedSessionSamples.size + " samples", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelMedium)
+                            Text("Выбранный сеанс • " + state.selectedSessionSamples.size + " samples", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelMedium)
                             state.selectedSessionSamples.lastOrNull()?.let { sample ->
-                                Text("Latest sample: " + sample.values.entries.take(4).joinToString(" • ") { it.key + " " + "%.1f".format(it.value) },
+                                Text("Последний отсчёт: " + sample.values.entries.take(4).joinToString(" • ") { it.key + " " + "%.1f".format(it.value) },
                                     style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -697,13 +698,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text("FREEZE FRAME • MODE 02", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text("СТОП-КАДР • MODE 02", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val freezeFrame = state.freezeFrame
                 if (freezeFrame == null) {
-                    Text("Not read — availability depends on ECU support and stored freeze-frame data", style = MaterialTheme.typography.bodySmall)
+                    Text("Не считан — зависит от поддержки ЭБУ и наличия сохранённого стоп-кадра", style = MaterialTheme.typography.bodySmall)
                 } else {
-                    Text("Trigger DTC: ${freezeFrame.triggerCode?.code ?: "not reported"}", style = MaterialTheme.typography.titleMedium)
-                    if (freezeFrame.readings.isEmpty()) Text("No supported snapshot parameters were returned", style = MaterialTheme.typography.bodySmall)
+                    Text("Код, вызвавший стоп-кадр: ${freezeFrame.triggerCode?.code ?: "не указан"}", style = MaterialTheme.typography.titleMedium)
+                    if (freezeFrame.readings.isEmpty()) Text("ЭБУ не вернул поддерживаемые параметры стоп-кадра", style = MaterialTheme.typography.bodySmall)
                     freezeFrame.readings.forEach { reading ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(reading.name)
@@ -713,21 +714,21 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text("ON-BOARD MONITOR TESTS • MODE 06", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text("ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 if (state.mode06Results.isEmpty()) {
-                    Text("Not read — availability and monitor coverage depend on ECU support", style = MaterialTheme.typography.bodySmall)
+                    Text("Не считано — доступность тестов зависит от ЭБУ", style = MaterialTheme.typography.bodySmall)
                 } else {
-                    Text("Raw standardized values; units/scaling are not assumed without a verified ECU profile.", style = MaterialTheme.typography.bodySmall)
+                    Text("Сырые стандартизированные значения. Единицы и масштабирование не предполагаются без проверенного профиля ЭБУ.", style = MaterialTheme.typography.bodySmall)
                     state.mode06Results.forEach { result ->
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Monitor ${result.monitorId.toString(16).uppercase().padStart(2, '0')} • Test ${result.testId.toString(16).uppercase().padStart(2, '0')}", style = MaterialTheme.typography.titleSmall)
-                                    Text(if (result.passed) "WITHIN LIMIT" else "OUT OF LIMIT",
+                                    Text("Монитор ${result.monitorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}", style = MaterialTheme.typography.titleSmall)
+                                    Text(if (result.passed) "В ПРЕДЕЛАХ НОРМЫ" else "ВНЕ ДИАПАЗОНА",
                                         color = if (result.passed) Color(0xFF62D6FF) else Color(0xFFFFB454),
                                         style = MaterialTheme.typography.labelSmall)
                                 }
-                                Text("Value ${result.measuredValue}  •  Range ${result.minimumLimit}–${result.maximumLimit}")
+                                Text("Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit}")
                             }
                         }
                     }
@@ -735,11 +736,11 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("FAULT MEMORY", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
-                    TextButton(onClick = { showClearCodesConfirmation = true }, enabled = state.connected && !state.busy) { Text("Clear stored/pending") }
+                    Text("ПАМЯТЬ ОШИБОК", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
+                    TextButton(onClick = { showClearCodesConfirmation = true }, enabled = state.connected && !state.busy) { Text("Сбросить сохранённые/ожидающие") }
                 }
                 if (state.troubleCodes.isEmpty()) {
-                    Text("No codes loaded. This does not confirm that the vehicle has no faults.", style = MaterialTheme.typography.bodySmall)
+                    Text("Ошибки не считаны. Это не означает, что неисправностей в автомобиле нет.", style = MaterialTheme.typography.bodySmall)
                 }
             }
             items(state.troubleCodes, key = { "${it.mode}-${it.code}" }) { trouble ->
@@ -752,12 +753,12 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("ELM TERMINAL", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                    TextButton(onClick = viewModel::clearLogs) { Text("Clear") }
+                    Text("ТЕРМИНАЛ ELM", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                    TextButton(onClick = viewModel::clearLogs) { Text("Очистить") }
                 }
             }
             if (state.logs.isEmpty()) {
-                item { Text("ELM327 command and response log appears here", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text("Здесь отображаются команды ELM327 и ответы адаптера", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 itemsIndexed(state.logs) { _, line ->
                     Text(
@@ -770,21 +771,21 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Spacer(Modifier.height(8.dp))
-                Text("Open source • Generic OBD-II • v0.2.0", style = MaterialTheme.typography.labelSmall)
+                Text("Открытый код • Универсальный OBD-II • v0.2.0", style = MaterialTheme.typography.labelSmall)
             }
         }
         if (showAddVehicleDialog) {
             AlertDialog(
                 onDismissRequest = { showAddVehicleDialog = false },
-                title = { Text("Add vehicle to garage") },
+                title = { Text("Добавить автомобиль в гараж") },
                 text = {
                     Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = vehicleMake, onValueChange = { vehicleMake = it }, label = { Text("Make *") }, singleLine = true)
-                        OutlinedTextField(value = vehicleModel, onValueChange = { vehicleModel = it }, label = { Text("Model *") }, singleLine = true)
-                        OutlinedTextField(value = vehicleName, onValueChange = { vehicleName = it }, label = { Text("Garage name (optional)") }, singleLine = true)
-                        OutlinedTextField(value = vehicleYear, onValueChange = { vehicleYear = it }, label = { Text("Year") }, singleLine = true)
-                        OutlinedTextField(value = vehicleEngine, onValueChange = { vehicleEngine = it }, label = { Text("Engine") }, singleLine = true)
-                        OutlinedTextField(value = vehicleVin, onValueChange = { vehicleVin = it.uppercase().take(17) }, label = { Text("VIN (optional)") }, singleLine = true)
+                        OutlinedTextField(value = vehicleMake, onValueChange = { vehicleMake = it }, label = { Text("Марка *") }, singleLine = true)
+                        OutlinedTextField(value = vehicleModel, onValueChange = { vehicleModel = it }, label = { Text("Модель *") }, singleLine = true)
+                        OutlinedTextField(value = vehicleName, onValueChange = { vehicleName = it }, label = { Text("Название в гараже (необязательно)") }, singleLine = true)
+                        OutlinedTextField(value = vehicleYear, onValueChange = { vehicleYear = it }, label = { Text("Год выпуска") }, singleLine = true)
+                        OutlinedTextField(value = vehicleEngine, onValueChange = { vehicleEngine = it }, label = { Text("Двигатель") }, singleLine = true)
+                        OutlinedTextField(value = vehicleVin, onValueChange = { vehicleVin = it.uppercase().take(17) }, label = { Text("VIN (необязательно)") }, singleLine = true)
                     }
                 },
                 confirmButton = {
@@ -808,17 +809,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                             vehicleVin = ""
                             showAddVehicleDialog = false
                         }
-                    ) { Text("Save vehicle") }
+                    ) { Text("Сохранить автомобиль") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showAddVehicleDialog = false }) { Text("Cancel") }
+                    TextButton(onClick = { showAddVehicleDialog = false }) { Text("Отмена") }
                 }
             )
         }
         if (showClearCodesConfirmation) {
             AlertDialog(
                 onDismissRequest = { showClearCodesConfirmation = false },
-                title = { Text("Clear stored and pending fault codes?") },
+                title = { Text("Сбросить сохранённые и ожидающие ошибки?") },
                 text = {
                     Text("The ECU's Mode 04 reset can erase stored/pending emissions DTCs and freeze-frame data and reset readiness monitors. Permanent DTCs are not cleared by this app. Perform this only when safely parked and after saving any information needed for diagnosis.")
                 },
@@ -826,10 +827,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                     TextButton(onClick = {
                         showClearCodesConfirmation = false
                         viewModel.clearStoredAndPendingCodes()
-                    }) { Text("Confirm reset") }
+                    }) { Text("Подтвердить сброс") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showClearCodesConfirmation = false }) { Text("Cancel") }
+                    TextButton(onClick = { showClearCodesConfirmation = false }) { Text("Отмена") }
                 }
             )
         }
