@@ -228,20 +228,36 @@ fun ElmScreen(viewModel: MainViewModel) {
                     var pageNumber = 1
                     var page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
                     var y = 52f
+                    fun nextPage() {
+                        pdf.finishPage(page)
+                        pageNumber += 1
+                        page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
+                        y = 52f
+                    }
                     lines.forEach { (line, isHeading) ->
-                        if (y > 790f) {
-                            pdf.finishPage(page)
-                            pageNumber += 1
-                            page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
-                            y = 52f
-                        }
                         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                             color = AndroidColor.BLACK
                             textSize = if (isHeading) 17f else 10.5f
                             typeface = Typeface.create("sans-serif", if (isHeading) Typeface.BOLD else Typeface.NORMAL)
                         }
-                        page.canvas.drawText(line.take(100), 40f, y, paint)
-                        y += if (isHeading) 30f else 21f
+                        val maxWidth = 515f
+                        val wrapped = if (line.isBlank()) listOf("") else buildList {
+                            var current = ""
+                            line.split(Regex("\\s+")).forEach { word ->
+                                val candidate = if (current.isEmpty()) word else "$current $word"
+                                if (current.isNotEmpty() && paint.measureText(candidate) > maxWidth) {
+                                    add(current)
+                                    current = word
+                                } else current = candidate
+                            }
+                            if (current.isNotEmpty()) add(current)
+                        }
+                        wrapped.forEach { visualLine ->
+                            val lineHeight = if (isHeading) 30f else 17f
+                            if (y + lineHeight > 790f) nextPage()
+                            if (visualLine.isNotEmpty()) page.canvas.drawText(visualLine, 40f, y, paint)
+                            y += lineHeight
+                        }
                     }
                     pdf.finishPage(page)
                     val output = context.contentResolver.openOutputStream(uri)
