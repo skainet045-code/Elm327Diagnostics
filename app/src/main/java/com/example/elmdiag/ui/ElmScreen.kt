@@ -450,7 +450,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             ) {
                 AppTab.values().forEach { tab ->
                     val ru = when (tab) { AppTab.OVERVIEW -> "Авто"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Журнал"; AppTab.SERVICE -> "Инструменты" }
-                    val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◉"; AppTab.FAULTS -> "⌁"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⌘" }
+                    val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◈"; AppTab.FAULTS -> "⚠"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⚙" }
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
@@ -907,8 +907,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                     ?: if ("0C" in availableChartPids) "0C" else availableChartPids.firstOrNull()
                 val chartReading = chartPid?.let { state.readings[it] }
                 val chartValues = chartPid?.let { pid -> chartHistory.mapNotNull { it.values[pid] } }.orEmpty()
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
                                 Text(chartPid?.let { state.readings[it]?.name ?: "Параметр PID $it" } ?: "Ожидание данных от ЭБУ", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
@@ -1098,8 +1099,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             items(state.savedSessions, key = { "session-" + it.id }) { session ->
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)), color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
                         Text(tr("Сеанс №", language) + session.id + " • " + session.sampleCount + " отсчётов • " + (if (session.endedAtMillis == null) "выполняется" else "завершён"), style = MaterialTheme.typography.bodySmall)
                         state.savedVehicles.firstOrNull { it.id == session.vehicleId }?.let { Text( "Автомобиль: " + it.displayName, style = MaterialTheme.typography.labelSmall) }
@@ -1155,7 +1158,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     Text("В обоих сеансах нет корректных числовых отсчётов.", style = MaterialTheme.typography.bodySmall)
                                 } else {
                                     comparisonMetrics.forEach { metric ->
-                                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1218))) {
+                                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                                            colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1720))) {
                                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                                 Text("PID ${metric.pid}", style = MaterialTheme.typography.titleSmall)
                                                 if (metric.difference == null) {
@@ -1289,8 +1293,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 } else {
                     Text(tr("Сырые значения SAE. Масштаб и единицы зависят от ID теста и не угадываются без проверенного описания ЭБУ.", language), style = MaterialTheme.typography.bodySmall)
                     state.mode05Results.forEach { result ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(tr("Датчик ${result.sensorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}", language), style = MaterialTheme.typography.titleSmall)
                                     Text(if (result.passed) "В ПРЕДЕЛАХ ДИАПАЗОНА" else "ВНЕ ДИАПАЗОНА",
