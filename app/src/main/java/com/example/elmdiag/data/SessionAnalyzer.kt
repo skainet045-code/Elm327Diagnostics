@@ -31,9 +31,11 @@ object SessionAnalyzer {
                 last = values.last(),
                 change = values.last() - values.first()
             )
-        }.sortedByDescending { metric ->
-            // Prefer well-sampled channels; stable PID ordering breaks ties.
-            metric.sampleCount.toDouble() + abs(metric.change) * 0.000001
-        }.thenBy { it.pid }
+        }.sortedWith(
+            compareByDescending<SessionMetric> { metric ->
+                // Prefer well-sampled channels; stable PID ordering breaks ties.
+                metric.sampleCount.toDouble() + abs(metric.change) * 0.000001
+            }.thenBy { it.pid }
+        )
     }
 }
