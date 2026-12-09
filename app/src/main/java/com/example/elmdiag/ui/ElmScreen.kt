@@ -175,8 +175,8 @@ fun ElmScreen(viewModel: MainViewModel) {
             if (scanner != null) {
                 scanner.startScan(callback)
                 activeScanner.value = scanner
-                activeScanCallback.value = callback
             }
+            activeScanCallback.value = callback
             scanActive = true
             deviceMessage = "Ищем Bluetooth-адаптеры поблизости и среди сопряжённых. Поиск завершится автоматически через 12 секунд."
             scope.launch {
