@@ -19,6 +19,17 @@ data class Mode06TestResult(
     val passed: Boolean get() = measuredValue in minimumLimit..maximumLimit
 }
 
+/** Standardized Mode 05 oxygen-sensor monitor result. Raw values are retained without ECU-specific scaling. */
+data class Mode05OxygenSensorTestResult(
+    val testId: Int,
+    val sensorId: Int,
+    val measuredValue: Int,
+    val minimumLimit: Int,
+    val maximumLimit: Int
+) {
+    val passed: Boolean get() = measuredValue in minimumLimit..maximumLimit
+}
+
 /** Raw adapter self-check responses; values are not interpreted beyond adapter-reported text. */
 data class AdapterDiagnostics(
     val elmVersion: String,
