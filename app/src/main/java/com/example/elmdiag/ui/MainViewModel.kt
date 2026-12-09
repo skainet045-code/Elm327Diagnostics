@@ -23,6 +23,7 @@ import com.example.elmdiag.domain.ReadinessStatus
 import com.example.elmdiag.domain.FreezeFrameSnapshot
 import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
+import com.example.elmdiag.domain.DtcCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -449,7 +450,7 @@ class MainViewModel : ViewModel() {
                 val parser = ObdParser(catalog)
                 val dtcExchange = activeProtocol.execute("0202")
                 logExchange(dtcExchange)
-                val triggerCode = parser.parseFreezeFrameDtc(dtcExchange.response)
+                val triggerCode = parser.parseFreezeFrameDtc(dtcExchange.response)?.let(DtcCatalog::enrich)
                 val definitions = catalog.filter { it.pid.uppercase().padStart(2, '0') in _state.value.supportedPids }
                 val readings = mutableListOf<ObdReading>()
                 for (definition in definitions) {
@@ -497,7 +498,7 @@ class MainViewModel : ViewModel() {
                     7 -> parser.parseMode07(exchange.response)
                     10 -> parser.parseMode0A(exchange.response)
                     else -> emptyList()
-                }
+                }.map(DtcCatalog::enrich)
                 _state.update { current ->
                     val retained = current.troubleCodes.filterNot { it.mode == mode }
                     current.copy(
