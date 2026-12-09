@@ -84,6 +84,7 @@ import com.example.elmdiag.data.BluetoothBleTransport
 import com.example.elmdiag.data.BluetoothClassicTransport
 import com.example.elmdiag.data.UsbElmTransport
 import com.example.elmdiag.data.VehicleProfile
+import com.example.elmdiag.data.RussianVehicleCatalog
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.DtcCatalog
 import kotlinx.coroutines.delay
@@ -173,6 +174,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var vehicleYear by remember { mutableStateOf("") }
     var vehicleEngine by remember { mutableStateOf("") }
     var vehicleVin by remember { mutableStateOf("") }
+    var showVehicleEcuCatalog by remember { mutableStateOf(false) }
     var pendingCsvContent by remember { mutableStateOf("") }
     var pendingPdfReport by remember { mutableStateOf<SessionReport?>(null) }
     val csvExportLauncher = rememberLauncherForActivityResult(
@@ -1209,16 +1211,50 @@ fun ElmScreen(viewModel: MainViewModel) {
         }
         if (showAddVehicleDialog) {
             AlertDialog(
-                onDismissRequest = { showAddVehicleDialog = false },
+                onDismissRequest = { showAddVehicleDialog = false; showVehicleEcuCatalog = false },
                 title = { Text(tr("Добавить автомобиль в гараж", language)) },
                 text = {
                     Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("КАТАЛОГ РОССИЙСКИХ МАРОК", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            RussianVehicleCatalog.makes.forEach { make ->
+                                FilterChip(selected = vehicleMake == make.name, onClick = { vehicleMake = make.name; vehicleModel = "" }, label = { Text(make.name) })
+                            }
+                        }
+                        val catalogModels = RussianVehicleCatalog.modelsFor(vehicleMake)
+                        if (catalogModels.isNotEmpty()) {
+                            Text("МОДЕЛЬ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                catalogModels.forEach { model ->
+                                    FilterChip(selected = vehicleModel == model, onClick = { vehicleModel = model }, label = { Text(model) })
+                                }
+                            }
+                        }
                         OutlinedTextField(value = vehicleMake, onValueChange = { vehicleMake = it }, label = { Text(tr("Марка *", language)) }, singleLine = true)
                         OutlinedTextField(value = vehicleModel, onValueChange = { vehicleModel = it }, label = { Text(tr("Модель *", language)) }, singleLine = true)
                         OutlinedTextField(value = vehicleName, onValueChange = { vehicleName = it }, label = { Text(tr("Название в гараже (необязательно)", language)) }, singleLine = true)
                         OutlinedTextField(value = vehicleYear, onValueChange = { vehicleYear = it }, label = { Text(tr("Год выпуска", language)) }, singleLine = true)
                         OutlinedTextField(value = vehicleEngine, onValueChange = { vehicleEngine = it }, label = { Text(tr("Двигатель", language)) }, singleLine = true)
                         OutlinedTextField(value = vehicleVin, onValueChange = { vehicleVin = it.uppercase().take(17) }, label = { Text(tr("VIN (необязательно)", language)) }, singleLine = true)
+                        val ecuProfiles = RussianVehicleCatalog.controllersFor(vehicleMake)
+                        if (ecuProfiles.isNotEmpty()) {
+                            Text("ПРОФИЛИ ЭБУ В ПУБЛИЧНОМ КАТАЛОГЕ: " + ecuProfiles.size, style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF))
+                            Text("Это справочник семейств блоков, а не подтверждение совместимости с выбранной моделью. Точный ЭБУ нужно определить на автомобиле.",
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                            TextButton(onClick = { showVehicleEcuCatalog = !showVehicleEcuCatalog }) {
+                                Text(if (showVehicleEcuCatalog) "Скрыть список блоков" else "Показать список блоков")
+                            }
+                            if (showVehicleEcuCatalog) {
+                                ecuProfiles.groupBy { it.system }.forEach { (system, entries) ->
+                                    Text(system.title, style = MaterialTheme.typography.titleSmall, color = Color(0xFFE6F1F5))
+                                    entries.forEach { entry ->
+                                        Text("• " + entry.controller + " — " + entry.adapter.title +
+                                            (if (entry.note.isNotBlank()) " • " + entry.note else ""),
+                                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 confirmButton = {
@@ -1240,6 +1276,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             vehicleYear = ""
                             vehicleEngine = ""
                             vehicleVin = ""
+                            showVehicleEcuCatalog = false
                             showAddVehicleDialog = false
                         }
                     ) { Text(tr("Сохранить автомобиль", language)) }
