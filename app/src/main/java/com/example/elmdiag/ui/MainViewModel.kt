@@ -257,6 +257,8 @@ class MainViewModel : ViewModel() {
             val defaultFastPids = listOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
             var backgroundCursor = 0
             val lastFailureLogAt = mutableMapOf<String, Long>()
+            // Keep raw ECU replies visible when the adapter is connected but parsing yields no readings.
+            val lastUnparsedResponseLogAt = mutableMapOf<String, Long>()
 
             while (transport?.isConnected() == true) {
                 val sampleValues = linkedMapOf<String, Double>()
@@ -289,7 +291,17 @@ class MainViewModel : ViewModel() {
                     val pid = definition.pid.uppercase().padStart(2, '0')
                     try {
                         val exchange = activeProtocol.execute("01$pid")
-                        parser.parseMode01(exchange.response).forEach { reading ->
+                        val parsedReadings = parser.parseMode01(exchange.response)
+                        if (parsedReadings.isEmpty()) {
+                            val now = System.currentTimeMillis()
+                            val lastLogged = lastUnparsedResponseLogAt[pid] ?: 0L
+                            if (now - lastLogged >= 15_000L) {
+                                val raw = exchange.response.ifBlank { "<пустой ответ>" }.take(120)
+                                log("PID $pid: ответ ЭБУ не распознан парсером: $raw")
+                                lastUnparsedResponseLogAt[pid] = now
+                            }
+                        }
+                        parsedReadings.forEach { reading ->
                             sampleValues[reading.pid] = reading.value
                             updatedReadings[reading.pid] = reading
                         }
