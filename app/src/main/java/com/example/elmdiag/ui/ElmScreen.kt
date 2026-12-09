@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -86,6 +87,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var selectedUsb by remember { mutableStateOf<UsbDevice?>(null) }
     var scanActive by remember { mutableStateOf(false) }
     var deviceMessage by remember { mutableStateOf("") }
+    var showClearCodesConfirmation by remember { mutableStateOf(false) }
     var pendingCsvContent by remember { mutableStateOf("") }
     val csvExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
@@ -413,9 +415,21 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = viewModel::readPendingTroubleCodes, enabled = state.connected && !state.busy) { Text("Pending (07)") }
+                    TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = state.connected && !state.busy) { Text("Adapter check") }
                     TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy) { Text("Permanent (0A)") }
                 }
                 if (state.busy) CircularProgressIndicator()
+            }
+            item {
+                Text("ADAPTER SELF-CHECK", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                val adapterInfo = state.adapterDiagnostics
+                if (adapterInfo == null) {
+                    Text("Not checked — reports the adapter's own firmware/protocol/voltage response, not vehicle ECU voltage.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text("Firmware: ${adapterInfo.elmVersion}")
+                    Text("Protocol: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})")
+                    Text("Adapter voltage: ${adapterInfo.supplyVoltage}")
+                }
             }
             item {
                 Text("EMISSIONS READINESS", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
@@ -581,7 +595,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text("FAULT MEMORY", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("FAULT MEMORY", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
+                    TextButton(onClick = { showClearCodesConfirmation = true }, enabled = state.connected && !state.busy) { Text("Clear stored/pending") }
+                }
                 if (state.troubleCodes.isEmpty()) {
                     Text("No codes loaded. This does not confirm that the vehicle has no faults.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -616,6 +633,24 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Text("Open source • Generic OBD-II • v0.2.0", style = MaterialTheme.typography.labelSmall)
             }
+        }
+        if (showClearCodesConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showClearCodesConfirmation = false },
+                title = { Text("Clear stored and pending fault codes?") },
+                text = {
+                    Text("The ECU's Mode 04 reset can erase stored/pending emissions DTCs and freeze-frame data and reset readiness monitors. Permanent DTCs are not cleared by this app. Perform this only when safely parked and after saving any information needed for diagnosis.")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showClearCodesConfirmation = false
+                        viewModel.clearStoredAndPendingCodes()
+                    }) { Text("Confirm reset") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearCodesConfirmation = false }) { Text("Cancel") }
+                }
+            )
         }
     }
 }
