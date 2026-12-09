@@ -173,7 +173,7 @@ class ObdParserTest {
         assertEquals(100.0, expanded.parseMode01("412E FF").single().value, 0.001)
         assertEquals(7.0, expanded.parseMode01("413007").single().value, 0.001)
         assertEquals(258.0, expanded.parseMode01("41310102").single().value, 0.001)
-        assertEquals(0.0, expanded.parseMode01("41328000").single().value, 0.001)
+        assertEquals(0.25, expanded.parseMode01("41328000").single().value, 0.001)
         assertEquals(60.0, expanded.parseMode01("413C03E8").single().value, 0.001)
         assertEquals(1.0, expanded.parseMode01("41448000").single().value, 0.001)
         assertEquals(258.0, expanded.parseMode01("414D0102").single().value, 0.001)
