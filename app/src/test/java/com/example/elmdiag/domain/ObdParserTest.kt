@@ -30,6 +30,18 @@ class ObdParserTest {
         assertEquals(null, parser.parseVinMode09("490201314F3847444D3941584B50303432373838"))
     }
 
+    @Test fun parsesMode02FreezeFrameDtcAndReadings() {
+        val trigger = parser.parseFreezeFrameDtc("42 02 00 01 33")
+        assertEquals("P0133", trigger?.code)
+        assertEquals(2, trigger?.mode)
+        val rpm = parser.parseMode02Reading("42 0C 00 1A F8", PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+        assertEquals(1726.0, rpm?.value ?: -1.0, 0.001)
+        val speed = parser.parseMode02Reading("42 0D 00 32", PidDefinition("0D", "Speed", "km/h", formula = "speed"))
+        assertEquals(50.0, speed?.value ?: -1.0, 0.001)
+        assertEquals(null, parser.parseFreezeFrameDtc("NO DATA"))
+        assertEquals(null, parser.parseMode02Reading("NO DATA", PidDefinition("0C", "RPM", "rpm", formula = "rpm")))
+    }
+
     @Test fun parsesCommonLivePids() {
         assertEquals(1726.0, parser.parseMode01("41 0C 1A F8").single().value, 0.001)
         assertEquals(90.0, parser.parseMode01("41 05 82").single().value, 0.001)

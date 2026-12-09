@@ -78,6 +78,60 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         )
     }
 
+
+    /** Parses the DTC recorded in the generic OBD-II freeze-frame (Mode 02 PID 02). */
+    fun parseFreezeFrameDtc(response: String): TroubleCode? {
+        val bytes = normalize(response)
+        val marker = bytes.indexOf("4202")
+        if (marker < 0 || bytes.length < marker + 10) return null
+        val payload = bytes.substring(marker + 6, marker + 10)
+        val a = payload.byteAt(0) ?: return null
+        val b = payload.byteAt(2) ?: return null
+        if (a == 0 && b == 0) return null
+        return TroubleCode(decodeDtc(a, b), mode = 2)
+    }
+
+    /** Parses one Mode 02 PID response for the explicitly requested frame number. */
+    fun parseMode02Reading(response: String, definition: PidDefinition, frame: String = "00"): ObdReading? {
+        val pid = definition.pid.uppercase().padStart(2, '0')
+        val marker = "42$pid${frame.uppercase().padStart(2, '0')}"
+        val bytes = normalize(response)
+        val index = bytes.indexOf(marker)
+        if (index < 0) return null
+        val data = bytes.substring(index + marker.length)
+        val requiredBytes = when (definition.formula) {
+            "rpm", "maf", "voltage" -> 2
+            "temperature", "speed", "load" -> 1
+            else -> return null
+        }
+        if (data.length < requiredBytes * 2) return null
+        val a = data.byteAt(0) ?: return null
+        val b = if (requiredBytes == 2) data.byteAt(2) ?: return null else 0
+        val value = when (definition.formula) {
+            "rpm" -> (a * 256 + b) / 4.0
+            "temperature" -> a - 40.0
+            "speed" -> a.toDouble()
+            "maf" -> (a * 256 + b) / 100.0
+            "load" -> a * 100.0 / 255.0
+            "voltage" -> (a * 256 + b) / 1000.0
+            else -> return null
+        }
+        return ObdReading(pid, definition.name, value, definition.unit)
+    }
+
+    private fun decodeDtc(a: Int, b: Int): String {
+        val prefix = when ((a shr 6) and 3) {
+            0 -> 'P'
+            1 -> 'C'
+            2 -> 'B'
+            else -> 'U'
+        }
+        return prefix.toString() + ((a shr 4) and 3).toString() +
+            (a and 15).toString(16).uppercase() +
+            (b shr 4).toString(16).uppercase() +
+            (b and 15).toString(16).uppercase()
+    }
+
     fun parseMode03(response: String): List<TroubleCode> = parseTroubleCodes(response, 3)
     fun parseMode07(response: String): List<TroubleCode> = parseTroubleCodes(response, 7)
     fun parseMode0A(response: String): List<TroubleCode> = parseTroubleCodes(response, 10)
@@ -99,18 +153,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             val a = payload.byteAt(index) ?: break
             val b = payload.byteAt(index + 2) ?: break
             if (a != 0 || b != 0) {
-                val prefix = when ((a shr 6) and 3) {
-                    0 -> 'P'
-                    1 -> 'C'
-                    2 -> 'B'
-                    else -> 'U'
-                }
-                val code = prefix.toString() +
-                    ((a shr 4) and 3).toString() +
-                    (a and 15).toString(16).uppercase() +
-                    (b shr 4).toString(16).uppercase() +
-                    (b and 15).toString(16).uppercase()
-                result += TroubleCode(code = code, mode = mode)
+                result += TroubleCode(code = decodeDtc(a, b), mode = mode)
             }
             index += 4
         }
