@@ -307,7 +307,7 @@ class MainViewModel : ViewModel() {
                     return try {
                         activeProtocol.execute(command).also(::logExchange).response
                     } catch (error: Exception) {
-                        log("Mode 09 PID \${command.takeLast(2)} unavailable: " + (error.message ?: "unsupported"))
+                        log("Mode 09 PID ${command.takeLast(2)} unavailable: " + (error.message ?: "unsupported"))
                         ""
                     }
                 }
