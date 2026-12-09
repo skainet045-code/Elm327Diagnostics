@@ -2,6 +2,47 @@ package com.example.elmdiag.domain
 
 /** Defensive parser for standard OBD-II replies. */
 class ObdParser(private val definitions: List<PidDefinition>) {
+
+    /** Mode 09 PID 04: one or more 16-byte calibration identification strings. */
+    fun parseMode09CalibrationIds(response: String): List<String> =
+        parseMode09Records(response, "04", 16, ascii = true)
+
+    /** Mode 09 PID 06: one or more 4-byte calibration verification numbers (raw hexadecimal). */
+    fun parseMode09Cvns(response: String): List<String> =
+        parseMode09Records(response, "06", 4, ascii = false)
+
+    /** Mode 09 PID 0A: ECU name is a 20-byte ASCII field. */
+    fun parseMode09EcuName(response: String): String? =
+        parseMode09Records(response, "0A", 20, ascii = true).firstOrNull()
+
+    private fun parseMode09Records(response: String, pid: String, recordBytes: Int, ascii: Boolean): List<String> {
+        val bytes = normalize(response)
+        val marker = "49$pid"
+        val index = bytes.indexOf(marker)
+        if (index < 0 || bytes.length < index + 6) return emptyList()
+        val count = bytes.substring(index + 4, index + 6).toIntOrNull(16) ?: return emptyList()
+        if (count == 0) return emptyList()
+        val payload = bytes.substring(index + 6)
+        val recordHexLength = recordBytes * 2
+        val available = minOf(count, payload.length / recordHexLength)
+        if (available == 0) return emptyList()
+        return buildList {
+            repeat(available) { item ->
+                val hex = payload.substring(item * recordHexLength, (item + 1) * recordHexLength)
+                val value = if (ascii) {
+                    val decoded = buildString {
+                        hex.chunked(2).forEach { pair ->
+                            val char = pair.toIntOrNull(16)?.toChar() ?: return@forEach
+                            if (char.code in 0x20..0x7E) append(char)
+                        }
+                    }.trim().trim('\u0000')
+                    decoded.takeIf { it.isNotBlank() }
+                } else hex
+                value?.let(::add)
+            }
+        }
+    }
+
     /** Reads standardized VIN data from Mode 09 PID 02. */
     fun parseVinMode09(response: String): String? {
         val bytes = normalize(response)
