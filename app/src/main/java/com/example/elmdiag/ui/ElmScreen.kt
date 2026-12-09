@@ -642,6 +642,43 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
+                val favoriteReadings = state.readings.values
+                    .filter { it.pid in favoriteSensorPids }
+                    .sortedBy { it.pid.toIntOrNull(16) ?: 99999 }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(tr("БЫСТРЫЙ ДОСТУП • ИЗБРАННЫЕ ДАТЧИКИ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                    if (favoriteReadings.isEmpty()) {
+                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(tr("Здесь будут ваши основные показатели", language), style = MaterialTheme.typography.titleMedium)
+                                Text(tr("Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ.", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            }
+                        }
+                    } else {
+                        favoriteReadings.chunked(2).forEach { pair ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pair.forEach { reading ->
+                                    Card(
+                                        modifier = Modifier.weight(1f),
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))
+                                    ) {
+                                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(reading.name, style = MaterialTheme.typography.labelMedium, color = Color(0xFF9BB0BC), maxLines = 2)
+                                            Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = Color(0xFFE6F1F5), maxLines = 1)
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text(reading.unit, style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF))
+                                                Text("PID ${reading.pid}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
+                                            }
+                                        }
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+            item {
                 Text(tr("ГРАФИК ПАРАМЕТРОВ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val isSessionPlayback = state.selectedSessionId != null && !state.isRecording
                 val chartHistory = if (isSessionPlayback) state.selectedSessionSamples.map { LiveSample(it.timestampMillis, it.values) } else state.liveHistory
