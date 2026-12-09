@@ -367,7 +367,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("N I G H T S H I F T   /   O B D - I I", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelSmall)
+                            Text(tr("N I G H T S H I F T   /   O B D - I I", language), color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelSmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
@@ -389,7 +389,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 )
             }
             item {
-                Text("Тип подключения", style = MaterialTheme.typography.titleLarge)
+                Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TransportChoice.entries.forEach { choice ->
                         FilterChip(
@@ -415,7 +415,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         value = state.ip,
                         onValueChange = viewModel::updateIp,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("IP-адрес адаптера") },
+                        label = { Text(tr("IP-адрес адаптера", language)) },
                         singleLine = true,
                         enabled = !state.connected && !state.busy
                     )
@@ -425,7 +425,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         value = state.port,
                         onValueChange = viewModel::updatePort,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("TCP-порт") },
+                        label = { Text(tr("TCP-порт", language)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         enabled = !state.connected && !state.busy
@@ -434,10 +434,10 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTransport == TransportChoice.BLUETOOTH) {
                 item {
-                    Text("Одно меню для Bluetooth-адаптеров. Сопряжённые устройства Classic и устройства BLE ищутся вместе.")
+                    Text(tr("Одно меню для Bluetooth-адаптеров. Сопряжённые устройства Classic и устройства BLE ищутся вместе.", language))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = ::requestTransportAccess, enabled = !scanActive && !state.connected && !state.busy) { Text("Найти адаптеры") }
-                        if (scanActive) TextButton(onClick = ::stopBleScan) { Text("Остановить") }
+                        Button(onClick = ::requestTransportAccess, enabled = !scanActive && !state.connected && !state.busy) { Text(tr("Найти адаптеры", language)) }
+                        if (scanActive) TextButton(onClick = ::stopBleScan) { Text(tr("Остановить", language)) }
                     }
                 }
                 items(bluetoothDevices, key = { "${it.kind}-${it.device.address}" }) { candidate ->
@@ -449,11 +449,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                     }
                 }
-                if (bluetoothDevices.isEmpty() && !scanActive) item { Text("Нажмите «Найти адаптеры», чтобы выполнить автоматический поиск.", style = MaterialTheme.typography.bodySmall) }
+                if (bluetoothDevices.isEmpty() && !scanActive) item { Text(tr("Нажмите «Найти адаптеры», чтобы выполнить автоматический поиск.", language), style = MaterialTheme.typography.bodySmall) }
             }
             if (selectedTransport == TransportChoice.USB) {
                 item {
-                    Text("Подключите USB-адаптер с поддержкой USB Host. Разрешение будет запрошено при подключении.")
+                    Text(tr("Подключите USB-адаптер с поддержкой USB Host. Разрешение будет запрошено при подключении.", language))
                     Button(
                         onClick = {
                             selectedUsb = null
@@ -462,14 +462,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                             deviceMessage = if (devices.isEmpty()) "USB-устройства не подключены." else "Выберите USB-последовательный адаптер."
                         },
                         enabled = !state.connected && !state.busy
-                    ) { Text("Обновить список USB-устройств") }
+                    ) { Text(tr("Обновить список USB-устройств", language)) }
                 }
                 items(usbManager.deviceList.values.toList(), key = { it.deviceId }) { device ->
                     Row(modifier = Modifier.fillMaxWidth()) {
                         RadioButton(selected = selectedUsb?.deviceId == device.deviceId, onClick = { selectedUsb = device })
                         Column {
                             Text(device.productName ?: "USB-устройство ${device.deviceId}")
-                            Text("VID ${device.vendorId} • PID ${device.productId}", style = MaterialTheme.typography.labelSmall)
+                            Text(tr("VID ${device.vendorId} • PID ${device.productId}", language), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -504,32 +504,32 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         enabled = !state.busy && !state.connected,
                         modifier = Modifier.weight(1f)
-                    ) { Text("Подключить") }
+                    ) { Text(tr("Подключить", language)) }
                     Button(
                         onClick = viewModel::disconnect,
                         enabled = state.connected && !state.busy,
                         modifier = Modifier.weight(1f)
-                    ) { Text("Отключить") }
+                    ) { Text(tr("Отключить", language)) }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text("Проверить ATZ") }
-                    TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text("Считать VIN (09)") }
-                    TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text("Готовность систем (01)") }
-                    TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text("Стоп-кадр (02)") }
-                    TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text("Тесты мониторов (06)") }
-                    TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text("Сохранённые ошибки") }
+                    TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text(tr("Проверить ATZ", language)) }
+                    TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text(tr("Считать VIN (09)", language)) }
+                    TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text(tr("Готовность систем (01)", language)) }
+                    TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text(tr("Стоп-кадр (02)", language)) }
+                    TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text(tr("Тесты мониторов (06)", language)) }
+                    TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Сохранённые ошибки", language)) }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = viewModel::readPendingTroubleCodes, enabled = state.connected && !state.busy) { Text("Ожидающие ошибки (07)") }
-                    TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = state.connected && !state.busy) { Text("Проверка адаптера") }
-                    TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy) { Text("Постоянные ошибки (0A)") }
+                    TextButton(onClick = viewModel::readPendingTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Ожидающие ошибки (07)", language)) }
+                    TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = state.connected && !state.busy) { Text(tr("Проверка адаптера", language)) }
+                    TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Постоянные ошибки (0A)", language)) }
                 }
                 if (state.busy) CircularProgressIndicator()
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("ГАРАЖ АВТОМОБИЛЕЙ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                    TextButton(onClick = { showAddVehicleDialog = true }) { Text("Добавить автомобиль") }
+                    Text(tr("ГАРАЖ АВТОМОБИЛЕЙ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                    TextButton(onClick = { showAddVehicleDialog = true }) { Text(tr("Добавить автомобиль", language)) }
                 }
                 val activeVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
                 Text(activeVehicle?.displayName?.let { "Выбран: $it" } ?: "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики.", style = MaterialTheme.typography.bodySmall)
@@ -542,7 +542,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text(if (vehicle.vin.isNotBlank())  "VIN: " + vehicle.vin else "VIN не сохранён", style = MaterialTheme.typography.labelSmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { viewModel.selectVehicle(vehicle.id) }) { Text(if (state.activeVehicleId == vehicle.id) "Выбран" else "Выбрать") }
-                            TextButton(onClick = { viewModel.deleteVehicle(vehicle.id) }) { Text("Удалить") }
+                            TextButton(onClick = { viewModel.deleteVehicle(vehicle.id) }) { Text(tr("Удалить", language)) }
                         }
                     }
                 }
@@ -550,55 +550,55 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.SERVICE) {
             item {
-                Text("САМОПРОВЕРКА АДАПТЕРА", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text(tr("САМОПРОВЕРКА АДАПТЕРА", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val adapterInfo = state.adapterDiagnostics
                 if (adapterInfo == null) {
-                    Text("Проверка не выполнялась. Здесь отображаются прошивка, протокол и напряжение самого адаптера, а не ЭБУ автомобиля.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Проверка не выполнялась. Здесь отображаются прошивка, протокол и напряжение самого адаптера, а не ЭБУ автомобиля.", language), style = MaterialTheme.typography.bodySmall)
                 } else {
-                    Text("Прошивка: ${adapterInfo.elmVersion}")
-                    Text("Протокол: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})")
-                    Text("Напряжение адаптера: ${adapterInfo.supplyVoltage}")
+                    Text(tr("Прошивка: ${adapterInfo.elmVersion}", language))
+                    Text(tr("Протокол: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})", language))
+                    Text(tr("Напряжение адаптера: ${adapterInfo.supplyVoltage}", language))
                 }
             }
             item {
-                Text("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
+                Text(tr("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
                 val readiness = state.readiness
                 Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ")
-                readiness?.let { Text("Байты состояния мониторов (B–D): ${it.statusBytes}", style = MaterialTheme.typography.bodySmall) }
+                readiness?.let { Text(tr("Байты состояния мониторов (B–D): ${it.statusBytes}", language), style = MaterialTheme.typography.bodySmall) }
             }
             }
             if (selectedTab == AppTab.DATA) {
             item {
-                Text("ДАННЫЕ АВТОМОБИЛЯ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text(tr("ДАННЫЕ АВТОМОБИЛЯ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
                 state.ecuIdentification?.let { identity ->
-                    identity.ecuName?.let { Text("Название ЭБУ: $it", style = MaterialTheme.typography.bodySmall) }
+                    identity.ecuName?.let { Text(tr("Название ЭБУ: $it", language), style = MaterialTheme.typography.bodySmall) }
                     identity.calibrationIds.forEachIndexed { index, value ->
-                        Text("Идентификатор калибровки ${index + 1}: $value", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Идентификатор калибровки ${index + 1}: $value", language), style = MaterialTheme.typography.bodySmall)
                     }
                     identity.calibrationVerificationNumbers.forEachIndexed { index, value ->
-                        Text("CVN ${index + 1}: $value", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("CVN ${index + 1}: $value", language), style = MaterialTheme.typography.bodySmall)
                     }
-                    Text("Идентификаторы калибровки/CVN переданы самим ЭБУ и сами по себе не подтверждают подлинность прошивки.",
+                    Text(tr("Идентификаторы калибровки/CVN переданы самим ЭБУ и сами по себе не подтверждают подлинность прошивки.", language),
                         style = MaterialTheme.typography.labelSmall, color = Color(0xFFB7C7D1))
                 }
             }
             item {
-                Text("ТЕКУЩИЕ ПАРАМЕТРЫ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text(tr("ТЕКУЩИЕ ПАРАМЕТРЫ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text(state.dashboardMessage, style = MaterialTheme.typography.bodySmall)
                 if (state.connected) {
-                    Text("Параметров OBD-II, поддерживаемых ЭБУ: ${state.supportedPids.size}", style = MaterialTheme.typography.labelSmall)
+                    Text(tr("Параметров OBD-II, поддерживаемых ЭБУ: ${state.supportedPids.size}", language), style = MaterialTheme.typography.labelSmall)
                     Button(onClick = viewModel::scanPowertrainEcus, enabled = !state.busy) {
-                        Text("Найти отвечающие ЭБУ OBD-II")
+                        Text(tr("Найти отвечающие ЭБУ OBD-II", language))
                     }
                 }
                 state.powertrainEcuScanMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 state.powertrainEcus.forEach { ecu ->
-                    Text("ЭБУ ${ecu.address} • параметров: ${ecu.supportedPids.size}", style = MaterialTheme.typography.labelSmall)
+                    Text(tr("ЭБУ ${ecu.address} • параметров: ${ecu.supportedPids.size}", language), style = MaterialTheme.typography.labelSmall)
                 }
             }
             item {
-                Text("ГРАФИК ПАРАМЕТРОВ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text(tr("ГРАФИК ПАРАМЕТРОВ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val isSessionPlayback = state.selectedSessionId != null && !state.isRecording
                 val chartHistory = if (isSessionPlayback) state.selectedSessionSamples.map { LiveSample(it.timestampMillis, it.values) } else state.liveHistory
                 val availableChartPids = if (isSessionPlayback) {
@@ -647,17 +647,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 drawPath(path, Color(0xFF62D6FF), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("МИН ${"%.1f".format(minValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
-                                Text("МАКС ${"%.1f".format(maxValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text(tr("МИН ${", language)%.1f".format(minValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text(tr("МАКС ${", language)%.1f".format(maxValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                             }
                         } else {
-                            Text("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", language), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { viewModel.setRecording(!state.isRecording) }, enabled = state.connected && (state.isRecording || !state.busy)) {
                                 Text(if (state.isRecording) "Приостановить запись" else "Записать параметры")
                             }
-                            TextButton(onClick = viewModel::clearLiveHistory, enabled = state.liveHistory.isNotEmpty() && !state.isRecording) { Text("Очистить график") }
+                            TextButton(onClick = viewModel::clearLiveHistory, enabled = state.liveHistory.isNotEmpty() && !state.isRecording) { Text(tr("Очистить график", language)) }
                         }
                     }
                 }
@@ -681,9 +681,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(reading.name, style = MaterialTheme.typography.titleMedium)
-                                Text("Параметр PID ${reading.pid}", style = MaterialTheme.typography.labelSmall)
+                                Text(tr("Параметр PID ${reading.pid}", language), style = MaterialTheme.typography.labelSmall)
                             }
-                            Text("${"%.1f".format(reading.value)} ${reading.unit}", style = MaterialTheme.typography.titleLarge)
+                            Text(tr("${", language)%.1f".format(reading.value)} ${reading.unit}", style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 }
@@ -691,39 +691,39 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.SESSIONS) {
             item {
-                Text("ИСТОРИЯ СЕАНСОВ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                Text("Записи хранятся локально на устройстве. Сеанс можно экспортировать в CSV или PDF.", style = MaterialTheme.typography.bodySmall)
+                Text(tr("ИСТОРИЯ СЕАНСОВ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text(tr("Записи хранятся локально на устройстве. Сеанс можно экспортировать в CSV или PDF.", language), style = MaterialTheme.typography.bodySmall)
                 if (state.savedSessions.isEmpty()) {
-                    Text("Сохранённых сеансов пока нет. Подключитесь и начните запись, чтобы создать сеанс.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Сохранённых сеансов пока нет. Подключитесь и начните запись, чтобы создать сеанс.", language), style = MaterialTheme.typography.bodySmall)
                 }
             }
             items(state.savedSessions, key = { "session-" + it.id }) { session ->
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)), color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
-                        Text("Сеанс №" + session.id + " • " + session.sampleCount + " отсчётов • " + (if (session.endedAtMillis == null) "выполняется" else "завершён"), style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Сеанс №", language) + session.id + " • " + session.sampleCount + " отсчётов • " + (if (session.endedAtMillis == null) "выполняется" else "завершён"), style = MaterialTheme.typography.bodySmall)
                         state.savedVehicles.firstOrNull { it.id == session.vehicleId }?.let { Text( "Автомобиль: " + it.displayName, style = MaterialTheme.typography.labelSmall) }
                         session.vin?.let { Text( "VIN: " + it, style = MaterialTheme.typography.labelSmall) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { viewModel.openSavedSession(session.id) }) { Text("Открыть") }
+                            TextButton(onClick = { viewModel.openSavedSession(session.id) }) { Text(tr("Открыть", language)) }
                             TextButton(onClick = {
                                 viewModel.exportSessionCsv(session.id) { csv ->
                                     pendingCsvContent = csv
                                     csvExportLauncher.launch("elm-session-" + session.id + ".csv")
                                 }
-                            }) { Text("Экспорт CSV") }
+                            }) { Text(tr("Экспорт CSV", language)) }
                             TextButton(onClick = {
                                 viewModel.exportSessionReport(session.id) { report ->
                                     pendingPdfReport = report
                                     pdfExportLauncher.launch("elm-session-" + session.id + ".pdf")
                                 }
-                            }) { Text("Отчёт PDF") }
-                            TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = session.endedAtMillis != null) { Text("Удалить") }
+                            }) { Text(tr("Отчёт PDF", language)) }
+                            TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = session.endedAtMillis != null) { Text(tr("Удалить", language)) }
                         }
                         if (state.selectedSessionId == session.id) {
-                            Text("Выбранный сеанс • " + state.selectedSessionSamples.size + " samples", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelMedium)
+                            Text(tr("Выбранный сеанс • ", language) + state.selectedSessionSamples.size + " samples", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelMedium)
                             state.selectedSessionSamples.lastOrNull()?.let { sample ->
-                                Text("Последний отсчёт: " + sample.values.entries.take(4).joinToString(" • ") { it.key + " " + "%.1f".format(it.value) },
+                                Text(tr("Последний отсчёт: ", language) + sample.values.entries.take(4).joinToString(" • ") { it.key + " " + "%.1f".format(it.value) },
                                     style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -733,37 +733,37 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.FAULTS) {
             item {
-                Text("СТОП-КАДР • MODE 02", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text(tr("СТОП-КАДР • MODE 02", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val freezeFrame = state.freezeFrame
                 if (freezeFrame == null) {
-                    Text("Не считан — зависит от поддержки ЭБУ и наличия сохранённого стоп-кадра", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Не считан — зависит от поддержки ЭБУ и наличия сохранённого стоп-кадра", language), style = MaterialTheme.typography.bodySmall)
                 } else {
-                    Text("Код, вызвавший стоп-кадр: ${freezeFrame.triggerCode?.code ?: "не указан"}", style = MaterialTheme.typography.titleMedium)
-                    if (freezeFrame.readings.isEmpty()) Text("ЭБУ не вернул поддерживаемые параметры стоп-кадра", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Код, вызвавший стоп-кадр: ${freezeFrame.triggerCode?.code ?: ", language)не указан"}", style = MaterialTheme.typography.titleMedium)
+                    if (freezeFrame.readings.isEmpty()) Text(tr("ЭБУ не вернул поддерживаемые параметры стоп-кадра", language), style = MaterialTheme.typography.bodySmall)
                     freezeFrame.readings.forEach { reading ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(reading.name)
-                            Text("${"%.1f".format(reading.value)} ${reading.unit}", color = Color(0xFFE6F1F5))
+                            Text(tr("${", language)%.1f".format(reading.value)} ${reading.unit}", color = Color(0xFFE6F1F5))
                         }
                     }
                 }
             }
             item {
-                Text("ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text(tr("ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 if (state.mode06Results.isEmpty()) {
-                    Text("Не считано — доступность тестов зависит от ЭБУ", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Не считано — доступность тестов зависит от ЭБУ", language), style = MaterialTheme.typography.bodySmall)
                 } else {
-                    Text("Сырые стандартизированные значения. Единицы и масштабирование не предполагаются без проверенного профиля ЭБУ.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Сырые стандартизированные значения. Единицы и масштабирование не предполагаются без проверенного профиля ЭБУ.", language), style = MaterialTheme.typography.bodySmall)
                     state.mode06Results.forEach { result ->
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Монитор ${result.monitorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}", style = MaterialTheme.typography.titleSmall)
+                                    Text(tr("Монитор ${result.monitorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}", language), style = MaterialTheme.typography.titleSmall)
                                     Text(if (result.passed) "В ПРЕДЕЛАХ НОРМЫ" else "ВНЕ ДИАПАЗОНА",
                                         color = if (result.passed) Color(0xFF62D6FF) else Color(0xFFFFB454),
                                         style = MaterialTheme.typography.labelSmall)
                                 }
-                                Text("Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit}")
+                                Text(tr("Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit}", language))
                             }
                         }
                     }
@@ -771,11 +771,11 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("ПАМЯТЬ ОШИБОК", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
-                    TextButton(onClick = { showClearCodesConfirmation = true }, enabled = state.connected && !state.busy) { Text("Сбросить сохранённые/ожидающие") }
+                    Text(tr("ПАМЯТЬ ОШИБОК", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
+                    TextButton(onClick = { showClearCodesConfirmation = true }, enabled = state.connected && !state.busy) { Text(tr("Сбросить сохранённые/ожидающие", language)) }
                 }
                 if (state.troubleCodes.isEmpty()) {
-                    Text("Ошибки не считаны. Это не означает, что неисправностей в автомобиле нет.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Ошибки не считаны. Это не означает, что неисправностей в автомобиле нет.", language), style = MaterialTheme.typography.bodySmall)
                 }
             }
             items(state.troubleCodes, key = { "${it.mode}-${it.code}" }) { trouble ->
@@ -790,12 +790,12 @@ fun ElmScreen(viewModel: MainViewModel) {
             if (selectedTab == AppTab.SERVICE) {
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("ТЕРМИНАЛ ELM", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                    TextButton(onClick = viewModel::clearLogs) { Text("Очистить") }
+                    Text(tr("ТЕРМИНАЛ ELM", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                    TextButton(onClick = viewModel::clearLogs) { Text(tr("Очистить", language)) }
                 }
             }
             if (state.logs.isEmpty()) {
-                item { Text("Здесь отображаются команды ELM327 и ответы адаптера", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(tr("Здесь отображаются команды ELM327 и ответы адаптера", language), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 itemsIndexed(state.logs) { _, line ->
                     Text(
@@ -809,21 +809,21 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Spacer(Modifier.height(8.dp))
-                Text("Открытый код • Универсальный OBD-II • v0.2.0", style = MaterialTheme.typography.labelSmall)
+                Text(tr("Открытый код • Универсальный OBD-II • v0.2.0", language), style = MaterialTheme.typography.labelSmall)
             }
         }
         if (showAddVehicleDialog) {
             AlertDialog(
                 onDismissRequest = { showAddVehicleDialog = false },
-                title = { Text("Добавить автомобиль в гараж") },
+                title = { Text(tr("Добавить автомобиль в гараж", language)) },
                 text = {
                     Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = vehicleMake, onValueChange = { vehicleMake = it }, label = { Text("Марка *") }, singleLine = true)
-                        OutlinedTextField(value = vehicleModel, onValueChange = { vehicleModel = it }, label = { Text("Модель *") }, singleLine = true)
-                        OutlinedTextField(value = vehicleName, onValueChange = { vehicleName = it }, label = { Text("Название в гараже (необязательно)") }, singleLine = true)
-                        OutlinedTextField(value = vehicleYear, onValueChange = { vehicleYear = it }, label = { Text("Год выпуска") }, singleLine = true)
-                        OutlinedTextField(value = vehicleEngine, onValueChange = { vehicleEngine = it }, label = { Text("Двигатель") }, singleLine = true)
-                        OutlinedTextField(value = vehicleVin, onValueChange = { vehicleVin = it.uppercase().take(17) }, label = { Text("VIN (необязательно)") }, singleLine = true)
+                        OutlinedTextField(value = vehicleMake, onValueChange = { vehicleMake = it }, label = { Text(tr("Марка *", language)) }, singleLine = true)
+                        OutlinedTextField(value = vehicleModel, onValueChange = { vehicleModel = it }, label = { Text(tr("Модель *", language)) }, singleLine = true)
+                        OutlinedTextField(value = vehicleName, onValueChange = { vehicleName = it }, label = { Text(tr("Название в гараже (необязательно)", language)) }, singleLine = true)
+                        OutlinedTextField(value = vehicleYear, onValueChange = { vehicleYear = it }, label = { Text(tr("Год выпуска", language)) }, singleLine = true)
+                        OutlinedTextField(value = vehicleEngine, onValueChange = { vehicleEngine = it }, label = { Text(tr("Двигатель", language)) }, singleLine = true)
+                        OutlinedTextField(value = vehicleVin, onValueChange = { vehicleVin = it.uppercase().take(17) }, label = { Text(tr("VIN (необязательно)", language)) }, singleLine = true)
                     }
                 },
                 confirmButton = {
@@ -847,28 +847,28 @@ fun ElmScreen(viewModel: MainViewModel) {
                             vehicleVin = ""
                             showAddVehicleDialog = false
                         }
-                    ) { Text("Сохранить автомобиль") }
+                    ) { Text(tr("Сохранить автомобиль", language)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showAddVehicleDialog = false }) { Text("Отмена") }
+                    TextButton(onClick = { showAddVehicleDialog = false }) { Text(tr("Отмена", language)) }
                 }
             )
         }
         if (showClearCodesConfirmation) {
             AlertDialog(
                 onDismissRequest = { showClearCodesConfirmation = false },
-                title = { Text("Сбросить сохранённые и ожидающие ошибки?") },
+                title = { Text(tr("Сбросить сохранённые и ожидающие ошибки?", language)) },
                 text = {
-                    Text("The ECU's Mode 04 reset can erase stored/pending emissions DTCs and freeze-frame data and reset readiness monitors. Permanent DTCs are not cleared by this app. Perform this only when safely parked and after saving any information needed for diagnosis.")
+                    Text(tr("The ECU's Mode 04 reset can erase stored/pending emissions DTCs and freeze-frame data and reset readiness monitors. Permanent DTCs are not cleared by this app. Perform this only when safely parked and after saving any information needed for diagnosis.", language))
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         showClearCodesConfirmation = false
                         viewModel.clearStoredAndPendingCodes()
-                    }) { Text("Подтвердить сброс") }
+                    }) { Text(tr("Подтвердить сброс", language)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showClearCodesConfirmation = false }) { Text("Отмена") }
+                    TextButton(onClick = { showClearCodesConfirmation = false }) { Text(tr("Отмена", language)) }
                 }
             )
         }
