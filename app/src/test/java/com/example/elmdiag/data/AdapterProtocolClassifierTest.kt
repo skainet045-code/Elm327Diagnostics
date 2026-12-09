@@ -1,5 +1,7 @@
 package com.example.elmdiag.data
 
+import com.example.elmdiag.domain.AdapterCapability
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
