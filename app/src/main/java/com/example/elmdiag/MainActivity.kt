@@ -6,10 +6,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.elmdiag.ui.ElmScreen
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.data.PidCatalogLoader
@@ -19,14 +23,36 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(7, 13, 19)
+        window.navigationBarColor = android.graphics.Color.rgb(7, 13, 19)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
         viewModel.initializeSessionStore(applicationContext)
         runCatching { viewModel.setPidCatalog(PidCatalogLoader(applicationContext).load()) }
             .onFailure { android.util.Log.e("Elm327Diagnostics", "PID catalog load failed", it) }
         setContent {
+            val nightshiftTypography = Typography().copy(
+                displayLarge = TextStyle(fontSize = 54.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp),
+                headlineLarge = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.55).sp),
+                headlineMedium = TextStyle(fontSize = 25.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp),
+                headlineSmall = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+                titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
+                titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+                titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+                bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal),
+                bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal),
+                bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
+                labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.15.sp),
+                labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
+                labelSmall = TextStyle(fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.45.sp)
+            )
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Color(0xFF62D6FF),
                 onPrimary = Color(0xFF00212B),
                 secondary = Color(0xFFFFB454),
+                tertiary = Color(0xFF65D5FF),
                 onSecondary = Color(0xFF2A1700),
                 background = Color(0xFF090D12),
                 onBackground = Color(0xFFE6F1F5),
@@ -36,7 +62,7 @@ class MainActivity : ComponentActivity() {
                 onSurfaceVariant = Color(0xFF9BB0BC),
                 outline = Color(0xFF263744),
                 error = Color(0xFFFF6B6B)
-            ), shapes = Shapes(
+            ), typography = nightshiftTypography, shapes = Shapes(
                 extraSmall = RoundedCornerShape(8.dp),
                 small = RoundedCornerShape(12.dp),
                 medium = RoundedCornerShape(18.dp),
