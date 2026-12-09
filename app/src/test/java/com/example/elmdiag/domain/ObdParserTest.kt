@@ -43,6 +43,25 @@ class ObdParserTest {
         assertEquals(null, parser.parseVinMode09(response))
     }
 
+    @Test fun rejectsIncompleteOrMalformedMode09IdentityRecordSets() {
+        val fullCalid = "49 04 02 " +
+            "41 42 43 44 45 46 47 48 31 32 33 34 35 36 37 38 " +
+            "51 52 53 54 55 56 57 58 39 30 31 32 33 34 35 36"
+        assertEquals(2, parser.parseMode09CalibrationIds(fullCalid).size)
+        assertTrue(parser.parseMode09CalibrationIds("490402414243444546474831323334353637").isEmpty())
+        assertTrue(parser.parseMode09CalibrationIds("490401014243444546474831323334353637").isEmpty())
+    }
+
+    @Test fun doesNotSelectOneValidVinWhenAnotherReportedRecordIsInvalid() {
+        val valid = "1M8GDM9AXKP042788"
+        val invalid = "1M8GDM9AXKP04278I"
+        val response = "490202" +
+            valid.toByteArray(Charsets.US_ASCII).joinToString("") { "%02X".format(it.toInt() and 0xFF) } +
+            invalid.toByteArray(Charsets.US_ASCII).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+        assertTrue(parser.parseMode09Vins(response).isEmpty())
+        assertEquals(null, parser.parseVinMode09(response))
+    }
+
     @Test fun parsesMode02FreezeFrameDtcAndReadings() {
         val trigger = parser.parseFreezeFrameDtc("42 02 00 01 33")
         assertEquals("P0133", trigger?.code)
