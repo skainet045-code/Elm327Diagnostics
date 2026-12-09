@@ -1,0 +1,27 @@
+package com.example.elmdiag.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DtcCatalogTest {
+    @Test fun providesRussianExplanationForCommonGenericCodes() {
+        val enriched = DtcCatalog.enrich(TroubleCode("P0304"))
+        assertTrue(enriched.description.contains("цилиндр 4"))
+        assertTrue(enriched.description.contains("компрессию"))
+        assertTrue(enriched.description.contains("Приоритет"))
+    }
+
+    @Test fun identifiesTransmissionAndCatalystCodes() {
+        assertTrue(DtcCatalog.enrich(TroubleCode("P0700")).description.contains("трансмиссии"))
+        assertTrue(DtcCatalog.enrich(TroubleCode("P0420")).description.contains("каталитического нейтрализатора"))
+    }
+
+    @Test fun unknownCodesArePreservedWithoutInventedMeaning() {
+        val original = TroubleCode("U3000", mode = 7)
+        val enriched = DtcCatalog.enrich(original)
+        assertEquals(original.code, enriched.code)
+        assertEquals(original.mode, enriched.mode)
+        assertTrue(enriched.description.contains("отсутствует в локальном справочнике"))
+    }
+}
