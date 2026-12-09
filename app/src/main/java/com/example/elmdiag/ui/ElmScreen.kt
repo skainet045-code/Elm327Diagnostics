@@ -528,7 +528,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     csvExportLauncher.launch("elm-session-" + session.id + ".csv")
                                 }
                             }) { Text("Export CSV") }
-                            TextButton(onClick = { viewModel.deleteSavedSession(session.id) }) { Text("Delete") }
+                            TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = session.endedAtMillis != null) { Text("Delete") }
                         }
                         if (state.selectedSessionId == session.id) {
                             Text("Selected session • " + state.selectedSessionSamples.size + " samples", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelMedium)
