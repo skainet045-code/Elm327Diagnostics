@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,6 +54,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -415,6 +419,50 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(state.dashboardMessage, style = MaterialTheme.typography.bodySmall)
                 if (state.connected) {
                     Text("ECU-reported supported PIDs: ${state.supportedPids.size}", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            item {
+                Text("LIVE TRACE", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                val chartReading = state.readings["0C"] ?: state.readings.values.firstOrNull()
+                val chartValues = chartReading?.let { selected -> state.liveHistory.mapNotNull { it.values[selected.pid] } }.orEmpty()
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column {
+                                Text(chartReading?.name ?: "Waiting for live samples", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
+                                Text(if (chartReading != null) "PID ${chartReading.pid} • ${chartReading.unit}" else "No supported readings yet", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                            }
+                            Text(if (state.isRecording) "REC • ${state.liveHistory.size}/300" else "${state.liveHistory.size} samples",
+                                color = if (state.isRecording) Color(0xFFFFB454) else Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                        }
+                        if (chartValues.size >= 2) {
+                            val minValue = chartValues.minOrNull() ?: 0.0
+                            val maxValue = chartValues.maxOrNull() ?: 1.0
+                            Canvas(modifier = Modifier.fillMaxWidth().height(112.dp)) {
+                                val range = (maxValue - minValue).takeIf { it > 0.000001 } ?: 1.0
+                                val path = Path()
+                                chartValues.forEachIndexed { index, value ->
+                                    val x = size.width * index / (chartValues.size - 1)
+                                    val y = size.height - (((value - minValue) / range).toFloat() * (size.height - 8f) + 4f)
+                                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                }
+                                drawLine(Color(0xFF30424D), androidx.compose.ui.geometry.Offset(0f, size.height - 1f), androidx.compose.ui.geometry.Offset(size.width, size.height - 1f), strokeWidth = 1.dp.toPx())
+                                drawPath(path, Color(0xFF62D6FF), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("MIN ${"%.1f".format(minValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text("MAX ${"%.1f".format(maxValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                            }
+                        } else {
+                            Text("Start recording while connected. The chart uses actual ECU samples only.", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { viewModel.setRecording(!state.isRecording) }, enabled = state.connected && (state.isRecording || !state.busy)) {
+                                Text(if (state.isRecording) "Pause recording" else "Record live data")
+                            }
+                            TextButton(onClick = viewModel::clearLiveHistory, enabled = state.liveHistory.isNotEmpty() && !state.isRecording) { Text("Clear trace") }
+                        }
+                    }
                 }
             }
             if (state.readings.isEmpty()) {
