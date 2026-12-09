@@ -654,56 +654,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Text(tr("ЭБУ ${ecu.address} • параметров: ${ecu.supportedPids.size}", language), style = MaterialTheme.typography.labelSmall)
                 }
 
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(tr("НЕСКОЛЬКО ГРАФИКОВ", language), style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5))
-                        Text(tr("Выберите до трёх параметров. Каждый график имеет собственную шкалу — единицы измерения не смешиваются.", language),
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            availableChartPids.forEach { pid ->
-                                FilterChip(
-                                    selected = pid in selectedGraphPids,
-                                    onClick = { toggleGraphPid(pid) },
-                                    enabled = pid in selectedGraphPids || selectedGraphPids.size < 3,
-                                    label = { Text(state.readings[pid]?.name ?: "PID $pid") }
-                                )
-                            }
-                        }
-                        val activeGraphPids = selectedGraphPids.filter { it in availableChartPids }.take(3)
-                        if (activeGraphPids.isEmpty()) {
-                            Text(tr("Отметьте параметры выше, чтобы сравнивать их динамику во время записи или просмотра сеанса.", language),
-                                style = MaterialTheme.typography.bodySmall)
-                        } else {
-                            activeGraphPids.forEach { pid ->
-                                val values = chartHistory.mapNotNull { it.values[pid] }
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(state.readings[pid]?.name ?: "PID $pid", style = MaterialTheme.typography.labelLarge)
-                                        Text("PID $pid • ${state.readings[pid]?.unit.orEmpty()}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF))
-                                    }
-                                    if (values.size >= 2) {
-                                        val low = values.minOrNull() ?: 0.0
-                                        val high = values.maxOrNull() ?: 1.0
-                                        Canvas(modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                                            val range = (high - low).takeIf { it > 0.000001 } ?: 1.0
-                                            val path = Path()
-                                            values.forEachIndexed { index, value ->
-                                                val x = size.width * index / (values.size - 1)
-                                                val y = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
-                                                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                                            }
-                                            drawPath(path, Color(0xFF62D6FF), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-                                        }
-                                        Text("MIN ${"%.1f".format(low)}   •   MAX ${"%.1f".format(high)}   •   N=${values.size}",
-                                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
-                                    } else {
-                                        Text(tr("Недостаточно отсчётов для графика", language), style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+
             }
             item {
                 val favoriteReadings = state.readings.values
@@ -803,6 +754,56 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(if (state.isRecording) "Приостановить запись" else "Записать параметры")
                             }
                             TextButton(onClick = viewModel::clearLiveHistory, enabled = state.liveHistory.isNotEmpty() && !state.isRecording) { Text(tr("Очистить график", language)) }
+                        }
+                    }
+                }
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(tr("НЕСКОЛЬКО ГРАФИКОВ", language), style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5))
+                        Text(tr("Выберите до трёх параметров. Каждый график имеет собственную шкалу — единицы измерения не смешиваются.", language),
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            availableChartPids.forEach { pid ->
+                                FilterChip(
+                                    selected = pid in selectedGraphPids,
+                                    onClick = { toggleGraphPid(pid) },
+                                    enabled = pid in selectedGraphPids || selectedGraphPids.size < 3,
+                                    label = { Text(state.readings[pid]?.name ?: "PID $pid") }
+                                )
+                            }
+                        }
+                        val activeGraphPids = selectedGraphPids.filter { it in availableChartPids }.take(3)
+                        if (activeGraphPids.isEmpty()) {
+                            Text(tr("Отметьте параметры выше, чтобы сравнивать их динамику во время записи или просмотра сеанса.", language),
+                                style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            activeGraphPids.forEach { pid ->
+                                val values = chartHistory.mapNotNull { it.values[pid] }
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(state.readings[pid]?.name ?: "PID $pid", style = MaterialTheme.typography.labelLarge)
+                                        Text("PID $pid • ${state.readings[pid]?.unit.orEmpty()}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF))
+                                    }
+                                    if (values.size >= 2) {
+                                        val low = values.minOrNull() ?: 0.0
+                                        val high = values.maxOrNull() ?: 1.0
+                                        Canvas(modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                                            val range = (high - low).takeIf { it > 0.000001 } ?: 1.0
+                                            val path = Path()
+                                            values.forEachIndexed { index, value ->
+                                                val x = size.width * index / (values.size - 1)
+                                                val y = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
+                                                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                            }
+                                            drawPath(path, Color(0xFF62D6FF), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                                        }
+                                        Text("MIN ${"%.1f".format(low)}   •   MAX ${"%.1f".format(high)}   •   N=${values.size}",
+                                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                    } else {
+                                        Text(tr("Недостаточно отсчётов для графика", language), style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                    }
+                                }
+                            }
                         }
                     }
                 }
