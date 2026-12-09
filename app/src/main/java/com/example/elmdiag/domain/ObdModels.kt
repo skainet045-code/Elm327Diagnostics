@@ -30,6 +30,9 @@ data class Mode05OxygenSensorTestResult(
     val passed: Boolean get() = measuredValue in minimumLimit..maximumLimit
 }
 
+/** Adapter capabilities inferred only from the selected standardized OBD link protocol. */
+enum class AdapterCapability { ELM327_OBD2, KLINE, CAN_ISOTP, J1850, HEAVY_DUTY_J1939, DOIP, OEM_VCI }
+
 /** Adapter self-check; protocol assessment is limited to the reported OBD link layer. */
 data class AdapterDiagnostics(
     val elmVersion: String,
@@ -37,7 +40,8 @@ data class AdapterDiagnostics(
     val protocolNumber: String,
     val supplyVoltage: String,
     val measuredAtMillis: Long,
-    val protocolAssessment: String = "Протокол не классифицирован"
+    val protocolAssessment: String = "Протокол не классифицирован",
+    val adapterCapabilities: Set<AdapterCapability> = emptySet()
 )
 
 /** ECU that answered a generic functional OBD-II PID support request. */
