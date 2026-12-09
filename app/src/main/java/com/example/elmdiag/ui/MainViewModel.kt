@@ -60,17 +60,24 @@ class MainViewModel : ViewModel() {
             log("Invalid IP address or TCP port")
             return
         }
+        connectWithTransport(
+            WifiElmTransport(current.ip.trim(), portNumber),
+            "Wi-Fi TCP (${current.ip.trim()}:$portNumber)"
+        )
+    }
 
+    /** Connects any supported transport through the same ELM protocol and OBD pipeline. */
+    fun connectWithTransport(selectedTransport: ElmTransport, label: String) {
+        if (_state.value.busy || _state.value.connected) return
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Connecting…") }
-            val newTransport = WifiElmTransport(current.ip.trim(), portNumber)
+            _state.update { it.copy(busy = true, dashboardMessage = "Connecting via $label…") }
             try {
-                newTransport.connect()
-                transport = newTransport
-                val newProtocol = ElmProtocol(newTransport)
+                selectedTransport.connect()
+                transport = selectedTransport
+                val newProtocol = ElmProtocol(selectedTransport)
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
-                log("Connected to ${current.ip.trim()}:$portNumber")
+                log("Connected via $label")
                 newProtocol.initialize().forEach(::logExchange)
                 log("Adapter initialization completed")
 
@@ -91,7 +98,7 @@ class MainViewModel : ViewModel() {
                     startPolling(newProtocol, parser, pollable)
                 }
             } catch (error: Exception) {
-                runCatching { newTransport.disconnect() }
+                runCatching { selectedTransport.disconnect() }
                 transport = null
                 protocol = null
                 _state.update { it.copy(connected = false, dashboardMessage = "Connection failed") }
