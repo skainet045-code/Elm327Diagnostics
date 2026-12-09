@@ -660,6 +660,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Text(tr("Прошивка: ${adapterInfo.elmVersion}", language))
                     Text(tr("Протокол: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})", language))
                     Text(adapterInfo.protocolAssessment, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                    val capabilityLabels = adapterInfo.adapterCapabilities.mapNotNull { capability ->
+                        when (capability) {
+                            com.example.elmdiag.domain.AdapterCapability.ELM327_OBD2 -> "Generic OBD-II"
+                            com.example.elmdiag.domain.AdapterCapability.KLINE -> "K-Line"
+                            com.example.elmdiag.domain.AdapterCapability.J1850 -> "J1850"
+                            else -> null
+                        }
+                    }
+                    Text("Определённые возможности: " + capabilityLabels.ifEmpty { listOf("нет") }.joinToString(" • "),
+                        style = MaterialTheme.typography.bodySmall)
+                    Text("UDS / OEM / DoIP не подтверждаются одним ATDPN.",
+                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                     Text(tr("Напряжение адаптера: ${adapterInfo.supplyVoltage}", language))
                 }
             }

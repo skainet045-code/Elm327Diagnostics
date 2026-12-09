@@ -1,5 +1,7 @@
 package com.example.elmdiag.data
 
+import com.example.elmdiag.domain.AdapterCapability
+
 /**
  * Operations are enabled per exact ECU profile, never from make/model selection alone.
  * This registry is deliberately conservative: every identity field must match exactly.
@@ -24,15 +26,6 @@ enum class EcuProtocol {
     OEM
 }
 
-enum class AdapterCapability {
-    ELM327_OBD2,
-    KLINE,
-    CAN_ISOTP,
-    J1850,
-    HEAVY_DUTY_J1939,
-    DOIP,
-    OEM_VCI
-}
 
 data class ObservedEcuIdentity(
     val make: String,
