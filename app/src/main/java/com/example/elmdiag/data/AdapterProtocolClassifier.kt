@@ -1,5 +1,7 @@
 package com.example.elmdiag.data
 
+import com.example.elmdiag.domain.AdapterCapability
+
 /**
  * Conservative interpretation of the ELM ATDPN response.
  * A selected OBD link layer does not prove OEM addressing, UDS sessions or ECU-profile support.
