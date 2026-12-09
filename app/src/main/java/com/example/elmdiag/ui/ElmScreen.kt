@@ -1063,6 +1063,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
+                PremiumTelemetryPanel(readings = state.readings)
+            }
+            item {
                 NightshiftSectionTitle(tr("ДАННЫЕ АВТОМОБИЛЯ", language))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан однозначно — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
                 state.ecuIdentification?.let { identity ->
