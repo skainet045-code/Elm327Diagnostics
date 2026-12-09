@@ -6,12 +6,26 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONObject
 
+data class VehicleProfile(
+    val id: Long = 0,
+    val name: String,
+    val make: String,
+    val model: String,
+    val year: String = "",
+    val engine: String = "",
+    val vin: String = "",
+    val createdAtMillis: Long = System.currentTimeMillis()
+) {
+    val displayName: String get() = name.ifBlank { listOf(make, model).filter { it.isNotBlank() }.joinToString(" ") }
+}
+
 data class RecordedSession(
     val id: Long,
     val startedAtMillis: Long,
     val endedAtMillis: Long?,
     val vin: String?,
-    val sampleCount: Int
+    val sampleCount: Int,
+    val vehicleId: Long? = null
 )
 
 data class SessionSample(
@@ -19,7 +33,7 @@ data class SessionSample(
     val values: Map<String, Double>
 )
 
-/** Local-only SQLite storage for diagnostic recording sessions and actual ECU samples. */
+/** Local-only SQLite storage for garage profiles, recording sessions and actual ECU samples. */
 class SessionStore(context: Context) : SQLiteOpenHelper(
     context.applicationContext,
     DATABASE_NAME,
@@ -32,15 +46,49 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
     }
 
     override fun onCreate(db: SQLiteDatabase) {
+        createVehiclesTable(db)
+        createSessionsTable(db)
+        createSamplesTable(db)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            createVehiclesTable(db)
+            db.execSQL("ALTER TABLE sessions ADD COLUMN vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL")
+            db.execSQL("CREATE INDEX idx_sessions_vehicle ON sessions(vehicle_id)")
+        }
+    }
+
+    private fun createVehiclesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE vehicles (
+                _id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                make TEXT NOT NULL,
+                model TEXT NOT NULL,
+                year TEXT,
+                engine TEXT,
+                vin TEXT,
+                created_at INTEGER NOT NULL
+            )""".trimIndent()
+        )
+    }
+
+    private fun createSessionsTable(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE sessions (
                 _id INTEGER PRIMARY KEY AUTOINCREMENT,
                 started_at INTEGER NOT NULL,
                 ended_at INTEGER,
                 vin TEXT,
-                sample_count INTEGER NOT NULL DEFAULT 0
+                sample_count INTEGER NOT NULL DEFAULT 0,
+                vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL
             )""".trimIndent()
         )
+        db.execSQL("CREATE INDEX idx_sessions_vehicle ON sessions(vehicle_id)")
+    }
+
+    private fun createSamplesTable(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE samples (
                 _id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,14 +101,62 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         db.execSQL("CREATE INDEX idx_samples_session_time ON samples(session_id, timestamp)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Versioned migrations are added here before future schema changes.
+    fun saveVehicle(vehicle: VehicleProfile): Long {
+        val values = ContentValues().apply {
+            put("name", vehicle.name)
+            put("make", vehicle.make)
+            put("model", vehicle.model)
+            put("year", vehicle.year)
+            put("engine", vehicle.engine)
+            put("vin", vehicle.vin)
+            if (vehicle.id == 0L) put("created_at", vehicle.createdAtMillis)
+        }
+        val db = writableDatabase
+        return if (vehicle.id > 0) {
+            db.update("vehicles", values, "_id = ?", arrayOf(vehicle.id.toString()))
+            vehicle.id
+        } else {
+            db.insertOrThrow("vehicles", null, values)
+        }
     }
 
-    fun startSession(startedAtMillis: Long, vin: String?): Long {
+    fun listVehicles(): List<VehicleProfile> {
+        val result = mutableListOf<VehicleProfile>()
+        readableDatabase.query(
+            "vehicles",
+            arrayOf("_id", "name", "make", "model", "year", "engine", "vin", "created_at"),
+            null, null, null, null, "created_at DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += VehicleProfile(
+                    id = cursor.getLong(0),
+                    name = cursor.getString(1),
+                    make = cursor.getString(2),
+                    model = cursor.getString(3),
+                    year = cursor.getString(4) ?: "",
+                    engine = cursor.getString(5) ?: "",
+                    vin = cursor.getString(6) ?: "",
+                    createdAtMillis = cursor.getLong(7)
+                )
+            }
+        }
+        return result
+    }
+
+    fun deleteVehicle(vehicleId: Long) {
+        writableDatabase.delete("vehicles", "_id = ?", arrayOf(vehicleId.toString()))
+    }
+
+    fun updateVehicleVin(vehicleId: Long, vin: String) {
+        val values = ContentValues().apply { put("vin", vin) }
+        writableDatabase.update("vehicles", values, "_id = ?", arrayOf(vehicleId.toString()))
+    }
+
+    fun startSession(startedAtMillis: Long, vin: String?, vehicleId: Long?): Long {
         val values = ContentValues().apply {
             put("started_at", startedAtMillis)
             if (vin == null) putNull("vin") else put("vin", vin)
+            if (vehicleId == null) putNull("vehicle_id") else put("vehicle_id", vehicleId)
         }
         val db = writableDatabase
         val id = db.insertOrThrow("sessions", null, values)
@@ -101,7 +197,7 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         val result = mutableListOf<RecordedSession>()
         readableDatabase.query(
             "sessions",
-            arrayOf("_id", "started_at", "ended_at", "vin", "sample_count"),
+            arrayOf("_id", "started_at", "ended_at", "vin", "sample_count", "vehicle_id"),
             null, null, null, null, "started_at DESC", "100"
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -110,7 +206,8 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
                     startedAtMillis = cursor.getLong(1),
                     endedAtMillis = if (cursor.isNull(2)) null else cursor.getLong(2),
                     vin = if (cursor.isNull(3)) null else cursor.getString(3),
-                    sampleCount = cursor.getInt(4)
+                    sampleCount = cursor.getInt(4),
+                    vehicleId = if (cursor.isNull(5)) null else cursor.getLong(5)
                 )
             }
         }
@@ -146,6 +243,6 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
 
     companion object {
         private const val DATABASE_NAME = "elm_diagnostics_sessions.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
     }
 }

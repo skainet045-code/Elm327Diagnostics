@@ -65,6 +65,10 @@ Elm327Diagnostics should feel like a premium workshop instrument: calm, precise,
 - NIGHTSHIFT dashboard, live trace and recording of actual ECU samples.
 - Local SQLite session history with start/end time, optional VIN, sample counts, interrupted-session recovery, reopen/delete, and CSV export.
 
+- Local vehicle garage with make/model/year/engine/VIN profiles, persistent active-vehicle selection, VIN mismatch protection, and recording-to-vehicle association.
+- Adapter self-check via ATI/ATDP/ATDPN/ATRV; adapter-reported voltage is clearly distinguished from ECU sensor voltage.
+- Confirmed Mode 04 reset for generic stored/pending emissions DTCs; permanent DTCs are retained and readiness/freeze-frame context is cleared only after ECU acknowledgement.
+
 These are generic capabilities. Actual readings and monitor tests depend on ECU support. Manufacturer-specific modules, bidirectional tests, coding, programming and heavy-duty protocols remain future work requiring documented interfaces and physical validation.
 
 ## Open-source dependency policy

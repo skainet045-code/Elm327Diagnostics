@@ -1,10 +1,12 @@
 package com.example.elmdiag.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elmdiag.data.WifiElmTransport
 import com.example.elmdiag.data.SessionStore
+import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.data.SessionSample
 import com.example.elmdiag.data.SessionCsvExporter
@@ -48,6 +50,8 @@ data class ElmUiState(
     val mode06Results: List<Mode06TestResult> = emptyList(),
     val adapterDiagnostics: AdapterDiagnostics? = null,
     val savedSessions: List<RecordedSession> = emptyList(),
+    val savedVehicles: List<VehicleProfile> = emptyList(),
+    val activeVehicleId: Long? = null,
     val selectedSessionId: Long? = null,
     val selectedSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
@@ -65,18 +69,72 @@ class MainViewModel : ViewModel() {
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
     private var sessionStore: SessionStore? = null
+    private var garagePreferences: SharedPreferences? = null
     @Volatile private var activeSessionId: Long? = null
 
     fun initializeSessionStore(context: Context) {
         if (sessionStore != null) return
-        val store = SessionStore(context.applicationContext)
+        val appContext = context.applicationContext
+        val store = SessionStore(appContext)
         sessionStore = store
+        garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
         viewModelScope.launch {
-            val sessions = withContext(Dispatchers.IO) {
+            val (vehicles, sessions) = withContext(Dispatchers.IO) {
                 store.closeInterruptedSessions(System.currentTimeMillis())
-                store.listSessions()
+                store.listVehicles() to store.listSessions()
             }
-            _state.update { it.copy(savedSessions = sessions) }
+            val savedSelection = garagePreferences?.getLong("active_vehicle_id", -1L)?.takeIf { id -> vehicles.any { it.id == id } }
+            val selectedVin = vehicles.firstOrNull { it.id == savedSelection }?.vin?.takeIf { it.isNotBlank() }
+            _state.update {
+                it.copy(savedVehicles = vehicles, savedSessions = sessions, activeVehicleId = savedSelection, vehicleVin = selectedVin)
+            }
+        }
+    }
+
+    fun saveVehicle(profile: VehicleProfile) {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                val id = withContext(Dispatchers.IO) { store.saveVehicle(profile) }
+                val vehicles = withContext(Dispatchers.IO) { store.listVehicles() }
+                garagePreferences?.edit()?.putLong("active_vehicle_id", id)?.apply()
+                _state.update { it.copy(savedVehicles = vehicles, activeVehicleId = id, vehicleVin = profile.vin.takeIf { it.isNotBlank() }) }
+                log("Vehicle profile saved: " + profile.displayName)
+            } catch (error: Exception) {
+                log("Could not save vehicle profile: " + (error.message ?: "unknown error"))
+            }
+        }
+    }
+
+    fun selectVehicle(vehicleId: Long?) {
+        garagePreferences?.edit()?.apply {
+            if (vehicleId == null) remove("active_vehicle_id") else putLong("active_vehicle_id", vehicleId)
+        }?.apply()
+        _state.update { it.copy(activeVehicleId = vehicleId, vehicleVin = null) }
+        val vehicle = _state.value.savedVehicles.firstOrNull { it.id == vehicleId }
+        if (vehicle?.vin?.isNotBlank() == true) {
+            _state.update { it.copy(vehicleVin = vehicle.vin) }
+        }
+    }
+
+    fun deleteVehicle(vehicleId: Long) {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { store.deleteVehicle(vehicleId) }
+                val vehicles = withContext(Dispatchers.IO) { store.listVehicles() }
+                val wasActive = _state.value.activeVehicleId == vehicleId
+                if (wasActive) garagePreferences?.edit()?.remove("active_vehicle_id")?.apply()
+                _state.update {
+                    it.copy(
+                        savedVehicles = vehicles,
+                        activeVehicleId = if (wasActive) null else it.activeVehicleId,
+                        vehicleVin = if (wasActive) null else it.vehicleVin
+                    )
+                }
+            } catch (error: Exception) {
+                log("Could not delete vehicle profile: " + (error.message ?: "unknown error"))
+            }
         }
     }
 
@@ -226,6 +284,18 @@ class MainViewModel : ViewModel() {
                 logExchange(exchange)
                 val vin = ObdParser(catalog).parseVinMode09(exchange.response)
                 _state.update { current -> current.copy(vehicleVin = vin, dashboardMessage = if (vin == null) "The ECU did not provide a complete valid VIN via generic Mode 09" else "Vehicle identification read successfully") }
+                val selectedVehicleId = _state.value.activeVehicleId
+                val selectedVehicle = _state.value.savedVehicles.firstOrNull { it.id == selectedVehicleId }
+                if (vin != null && selectedVehicle != null) {
+                    if (selectedVehicle.vin.isBlank()) {
+                        withContext(Dispatchers.IO) { sessionStore?.updateVehicleVin(selectedVehicle.id, vin) }
+                        _state.update { current ->
+                            current.copy(savedVehicles = current.savedVehicles.map { if (it.id == selectedVehicle.id) it.copy(vin = vin) else it })
+                        }
+                    } else if (selectedVehicle.vin != vin) {
+                        log("VIN mismatch: connected vehicle does not match the selected garage profile")
+                    }
+                }
             } catch (error: Exception) {
                 log("Mode 09 VIN read failed: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Vehicle identification could not be read") }
@@ -509,7 +579,13 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(busy = true) }
                 try {
                     val startedAt = System.currentTimeMillis()
-                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, _state.value.vehicleVin) }
+                    val current = _state.value
+                    val selectedVehicle = current.savedVehicles.firstOrNull { it.id == current.activeVehicleId }
+                    val sessionVin = current.vehicleVin ?: selectedVehicle?.vin?.takeIf { it.isNotBlank() }
+                    val vehicleMatches = selectedVehicle == null || selectedVehicle.vin.isBlank() ||
+                        current.vehicleVin.isNullOrBlank() || selectedVehicle.vin == current.vehicleVin
+                    val sessionVehicleId = current.activeVehicleId.takeIf { vehicleMatches }
+                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, sessionVehicleId) }
                     activeSessionId = id
                     _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList()) }
                     log("Live data recording started • session #" + id)
