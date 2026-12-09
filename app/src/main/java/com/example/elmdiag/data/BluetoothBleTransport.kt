@@ -44,7 +44,7 @@ class BluetoothBleTransport(private val context:Context, private val device:Blue
    gatt=created; cont.invokeOnCancellation { runCatching { created.close() } }
   }
  }
- override suspend fun disconnect()=withContext(Dispatchers.IO) { val old=gatt; gatt=null; writer=null; runCatching { old?.disconnect() }; runCatching { old?.close() } }
+ override suspend fun disconnect() { withContext(Dispatchers.IO) { val old=gatt; gatt=null; writer=null; runCatching { old?.disconnect() }; runCatching { old?.close() }; Unit } }
  override fun isConnected()=gatt!=null && writer!=null
  override suspend fun sendCommand(cmd:String)=withContext(Dispatchers.IO) {
   require(cmd.isNotBlank()); val g=gatt ?: error("BLE not connected"); val c=writer ?: error("BLE write characteristic unavailable")
