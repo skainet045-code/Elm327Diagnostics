@@ -26,6 +26,8 @@ This checklist is a launch gate, not a claim that the items are already complete
 - [ ] Preserve the signing certificate and package identity across every update; document key custody and recovery.
 - [ ] Complete moderation declarations, privacy/data disclosures, age rating and required support contacts.
 - [ ] Prepare Russian store listing, description, screenshots, icon, privacy policy and support channel.
+- [ ] Add Russian introductory/help content (or another moderation-accessible language as allowed by the store) and verify the store description is in Russian.
+- [ ] Prepare reviewer test access/tokens or a review mode if required for a paid app by the storefront; do not make moderation depend on unavailable external services.
 - [ ] Test installation, first launch, adapter permissions and update-in-place from the store-delivered build.
 - [ ] Verify paid purchase/download, refunds and support processes for the chosen storefront.
 - [ ] Repeat compatibility and policy review separately for each additional Russian store.
