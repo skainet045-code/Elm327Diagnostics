@@ -26,6 +26,7 @@ import com.example.elmdiag.domain.TroubleCode
 import com.example.elmdiag.domain.DtcCatalog
 import com.example.elmdiag.domain.EcuIdentification
 import com.example.elmdiag.domain.EcuPidSupport
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -77,6 +78,7 @@ class MainViewModel : ViewModel() {
     private var protocol: ElmProtocol? = null
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
+    @Volatile private var preferredPollingPids: List<String> = emptyList()
     private var sessionStore: SessionStore? = null
     private var garagePreferences: SharedPreferences? = null
     @Volatile private var activeSessionId: Long? = null
@@ -150,6 +152,10 @@ class MainViewModel : ViewModel() {
     fun setPidCatalog(definitions: List<PidDefinition>) {
         catalog = definitions
         log("Загружено параметров PID: ${definitions.size}")
+    }
+
+    fun setPriorityPids(pids: Set<String>) {
+        preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct()
     }
 
     fun updateIp(value: String) = _state.update { it.copy(ip = value) }
@@ -242,40 +248,68 @@ class MainViewModel : ViewModel() {
     ) {
         pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
+            val definitionsByPid = definitions.associateBy { it.pid.uppercase().padStart(2, '0') }
+            val defaultFastPids = listOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
+            val fastPidSet = (preferredPollingPids + defaultFastPids).toSet()
+            val backgroundDefinitions = definitions.filterNot {
+                it.pid.uppercase().padStart(2, '0') in fastPidSet
+            }
+            var backgroundCursor = 0
+            val lastFailureLogAt = mutableMapOf<String, Long>()
+
             while (transport?.isConnected() == true) {
                 val sampleValues = linkedMapOf<String, Double>()
-                for (definition in definitions) {
+                val updatedReadings = linkedMapOf<String, ObdReading>()
+                val fastPids = (
+                    preferredPollingPids +
+                        listOfNotNull(_state.value.selectedChartPid) +
+                        defaultFastPids
+                    ).distinct().mapNotNull { definitionsByPid[it] }.take(8)
+                val backgroundCount = minOf(2, backgroundDefinitions.size)
+                val backgroundBatch = if (backgroundCount == 0) {
+                    emptyList()
+                } else {
+                    (0 until backgroundCount).map { offset ->
+                        backgroundDefinitions[(backgroundCursor + offset) % backgroundDefinitions.size]
+                    }.also {
+                        backgroundCursor = (backgroundCursor + backgroundCount) % backgroundDefinitions.size
+                    }
+                }
+
+                for (definition in fastPids + backgroundBatch) {
                     if (transport?.isConnected() != true) break
+                    val pid = definition.pid.uppercase().padStart(2, '0')
                     try {
-                        val exchange = activeProtocol.execute("01${definition.pid}")
-                        logExchange(exchange)
+                        val exchange = activeProtocol.execute("01$pid")
                         parser.parseMode01(exchange.response).forEach { reading ->
                             sampleValues[reading.pid] = reading.value
-                            _state.update { old ->
-                                val selectedPid = when {
-                                    old.selectedChartPid == null -> reading.pid
-                                    reading.pid == "0C" && old.selectedChartPid != "0C" -> "0C"
-                                    else -> old.selectedChartPid
-                                }
-                                old.copy(
-                                    readings = old.readings + (reading.pid to reading),
-                                    selectedChartPid = selectedPid
-                                )
-                            }
+                            updatedReadings[reading.pid] = reading
                         }
                     } catch (error: Exception) {
-                        log("PID ${definition.pid} недоступен: ${error.message ?: error::class.simpleName}")
+                        if (error is CancellationException) throw error
+                        val now = System.currentTimeMillis()
+                        val lastLogged = lastFailureLogAt[pid] ?: 0L
+                        if (now - lastLogged >= 15_000L) {
+                            log("PID $pid временно недоступен: ${error.message ?: error::class.simpleName}")
+                            lastFailureLogAt[pid] = now
+                        }
                     }
-                    delay(150)
                 }
-                if (sampleValues.isNotEmpty()) {
+
+                if (updatedReadings.isNotEmpty() || sampleValues.isNotEmpty()) {
                     val sample = LiveSample(System.currentTimeMillis(), sampleValues)
                     var shouldPersist = false
                     _state.update { old ->
-                        if (old.isRecording) {
-                            shouldPersist = true
-                            old.copy(liveHistory = (old.liveHistory + sample).takeLast(300))
-                        } else old
+                        val selectedPid = old.selectedChartPid
+                            ?: updatedReadings.keys.firstOrNull()
+                        shouldPersist = old.isRecording && sampleValues.isNotEmpty()
+                        old.copy(
+                            readings = old.readings + updatedReadings,
+                            selectedChartPid = selectedPid,
+                            liveHistory = if (shouldPersist) {
+                                (old.liveHistory + sample).takeLast(300)
+                            } else old.liveHistory
+                        )
                     }
                     val sessionId = activeSessionId
                     val store = sessionStore
@@ -286,7 +320,10 @@ class MainViewModel : ViewModel() {
                         }
                     }
                 }
-                delay(1_000)
+
+                // The ECU response time is the natural pacing mechanism; keep only a short
+                // idle gap instead of sleeping after every PID and again after every full scan.
+                delay(100)
             }
             _state.update { it.copy(connected = transport?.isConnected() == true) }
         }
