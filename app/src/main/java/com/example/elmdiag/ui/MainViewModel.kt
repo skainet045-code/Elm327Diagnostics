@@ -245,7 +245,7 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    /** Reads the ECU's generic Mode 02 freeze-frame (frame 00).
+    /** Reads the ECU's generic Mode 02 freeze-frame (frame 00). */
     fun readFreezeFrame() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
