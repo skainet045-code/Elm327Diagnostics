@@ -1,0 +1,36 @@
+package com.example.elmdiag.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GlobalVehicleCatalogTest {
+    @Test fun includesMajorManufacturersAcrossWorldRegions() {
+        assertTrue(GlobalVehicleCatalog.makes.size >= 90)
+        val regions = GlobalVehicleCatalog.makes.map { it.region }.toSet()
+        assertTrue(regions.containsAll(setOf("Европа", "Азия", "Северная Америка", "Океания", "Южная Америка")))
+        listOf("Toyota", "BMW", "Ford", "BYD", "Hyundai", "LADA / ВАЗ", "Tata", "VinFast")
+            .forEach { make -> assertNotNull("Missing make: $make", GlobalVehicleCatalog.makes.firstOrNull { it.name == make }) }
+    }
+
+    @Test fun searchesByMakeAliasCountryAndModel() {
+        assertTrue(GlobalVehicleCatalog.search("Тойота").any { it.name == "Toyota" })
+        assertTrue(GlobalVehicleCatalog.search("Япония").any { it.name == "Honda" })
+        assertTrue(GlobalVehicleCatalog.search("Land Cruiser").any { it.name == "Toyota" })
+        assertTrue(GlobalVehicleCatalog.search("VW").any { it.name == "Volkswagen" })
+    }
+
+    @Test fun returnsRepresentativeModelsAndKeepsManualEntryPossible() {
+        assertTrue(GlobalVehicleCatalog.modelsFor("Toyota").contains("Land Cruiser"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("Mercedes-Benz").contains("Sprinter"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("BYD").contains("Seal"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("Unknown manufacturer").isEmpty())
+    }
+
+    @Test fun makeNamesAreUniqueAndModelListsAreNotEmpty() {
+        assertEquals(GlobalVehicleCatalog.makes.size, GlobalVehicleCatalog.makes.map { it.name.lowercase() }.toSet().size)
+        assertFalse(GlobalVehicleCatalog.makes.any { it.models.isEmpty() })
+    }
+}
