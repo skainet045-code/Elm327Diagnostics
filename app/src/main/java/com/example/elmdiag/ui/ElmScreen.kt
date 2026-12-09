@@ -1428,31 +1428,67 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             items(filteredTroubleCodes, key = { "${it.mode}-${it.code}" }) { trouble ->
                 val definition = DtcCatalog.definition(trouble.code)
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(trouble.code, style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
-                            Text(when (trouble.mode) { 7 -> "ОЖИДАЮЩАЯ"; 10 -> "ПОСТОЯННАЯ"; else -> "СОХРАНЁННАЯ" },
-                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF))
+                val severityColor = when (definition?.severity) {
+                    com.example.elmdiag.domain.DtcSeverity.URGENT -> Color(0xFFFF8A65)
+                    com.example.elmdiag.domain.DtcSeverity.ATTENTION -> Color(0xFFFFB454)
+                    com.example.elmdiag.domain.DtcSeverity.INFO -> Color(0xFF62D6FF)
+                    null -> Color(0xFF9BB0BC)
+                }
+                val modeLabel = when (trouble.mode) { 7 -> "ОЖИДАЮЩАЯ"; 10 -> "ПОСТОЯННАЯ"; else -> "СОХРАНЁННАЯ" }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("КОД НЕИСПРАВНОСТИ", style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF718794), letterSpacing = 1.2.sp)
+                                Text(trouble.code, style = MaterialTheme.typography.headlineSmall, color = Color(0xFFFFB454))
+                            }
+                            Surface(color = Color(0xFF1A2C38), shape = MaterialTheme.shapes.small) {
+                                Text(modeLabel, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFFBCEEFF))
+                            }
                         }
                         if (definition != null) {
-                            Text(definition.title, style = MaterialTheme.typography.titleMedium)
-                            Text(definition.explanation, style = MaterialTheme.typography.bodyMedium)
-                            Text("Возможные причины", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
-                            Text(definition.commonCauses, style = MaterialTheme.typography.bodySmall)
-                            Text("Что проверить", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
-                            Text(definition.recommendedChecks, style = MaterialTheme.typography.bodySmall)
-                            Text("Приоритет: " + when (definition.severity) {
-                                com.example.elmdiag.domain.DtcSeverity.INFO -> "информационный"
-                                com.example.elmdiag.domain.DtcSeverity.ATTENTION -> "требует проверки"
-                                com.example.elmdiag.domain.DtcSeverity.URGENT -> "проверить до дальнейшей эксплуатации"
-                            }, style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFB454))
+                            Surface(color = severityColor.copy(alpha = 0.12f), shape = MaterialTheme.shapes.small) {
+                                Text(
+                                    when (definition.severity) {
+                                        com.example.elmdiag.domain.DtcSeverity.INFO -> "ИНФОРМАЦИОННЫЙ ПРИОРИТЕТ"
+                                        com.example.elmdiag.domain.DtcSeverity.ATTENTION -> "ТРЕБУЕТ ПРОВЕРКИ"
+                                        com.example.elmdiag.domain.DtcSeverity.URGENT -> "ВЫСОКИЙ ПРИОРИТЕТ • ПРОВЕРИТЬ"
+                                    },
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelSmall, color = severityColor
+                                )
+                            }
+                            Text(definition.title, style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5))
+                            Text(definition.explanation, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB7C7D1))
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("ВОЗМОЖНЫЕ ПРИЧИНЫ", style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF62D6FF), letterSpacing = 0.8.sp)
+                                Text(definition.commonCauses, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("ЧТО ПРОВЕРИТЬ", style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF62D6FF), letterSpacing = 0.8.sp)
+                                Text(definition.recommendedChecks, style = MaterialTheme.typography.bodySmall)
+                            }
                         } else {
-                            Text(trouble.description.ifBlank { "Нет локальной расшифровки. Проверьте код по документации конкретного автомобиля." })
+                            Text(trouble.description.ifBlank { "Нет локальной расшифровки. Проверьте код по документации конкретного автомобиля." },
+                                style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB7C7D1))
+                            Text("Для этого кода нет проверенного локального описания.",
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFB454))
                         }
-                        Text("Справочная информация. Код сам по себе не подтверждает причину неисправности.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Справочная информация. Код сам по себе не подтверждает причину неисправности.",
+                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
                     }
                 }
+            }
             }
             }
             if (selectedTab == AppTab.SERVICE) {
