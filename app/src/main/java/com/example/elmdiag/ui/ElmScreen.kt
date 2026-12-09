@@ -625,6 +625,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 )
             }
             item {
+                PremiumTelemetryPanel(readings = state.readings)
+            }
+            item {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF), letterSpacing = 1.5.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.DATA to tr("Живые данные", language), AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
@@ -1709,6 +1712,71 @@ fun ElmScreen(viewModel: MainViewModel) {
                     TextButton(onClick = { showClearCodesConfirmation = false }) { Text(tr("Отмена", language)) }
                 }
             )
+        }
+    }
+}
+
+
+@Composable
+private fun PremiumTelemetryPanel(
+    readings: Map<String, com.example.elmdiag.domain.ObdReading>
+) {
+    val rpm = readings["0C"]
+    val speed = readings["0D"]
+    val coolant = readings["05"]
+    val voltage = readings["42"]
+    val load = readings["04"]
+    val throttle = readings["11"]
+    val accent = Color(0xFF48C8FF)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("LIVE VEHICLE TELEMETRY", color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.7.sp)
+                Text("Приборная панель", color = Color(0xFFEAF4FA), style = MaterialTheme.typography.titleLarge)
+            }
+            Text("\${readings.size} PID", color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PremiumGaugeCard(Modifier.weight(1f), "ОБОРОТЫ", rpm?.let { "%.0f".format(it.value) } ?: "—", rpm?.unit ?: "об/мин", rpm?.value?.div(8000.0)?.toFloat()?.coerceIn(0f, 1f) ?: 0f, accent)
+            PremiumGaugeCard(Modifier.weight(1f), "СКОРОСТЬ", speed?.let { "%.0f".format(it.value) } ?: "—", speed?.unit ?: "км/ч", speed?.value?.div(240.0)?.toFloat()?.coerceIn(0f, 1f) ?: 0f, Color(0xFF35D6A0))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PremiumMetricCard(Modifier.weight(1f), "ТЕМПЕРАТУРА ОЖ", coolant, Color(0xFFFF806F))
+            PremiumMetricCard(Modifier.weight(1f), "НАПРЯЖЕНИЕ", voltage, Color(0xFF55B9FF))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PremiumMetricCard(Modifier.weight(1f), "НАГРУЗКА", load, Color(0xFFB38CFF))
+            PremiumMetricCard(Modifier.weight(1f), "ПОЛОЖЕНИЕ ДРОССЕЛЯ", throttle, Color(0xFFFFB85C))
+        }
+        Text(if (readings.isEmpty()) "Показания появятся после подключения адаптера. Здесь отображаются только данные, полученные непосредственно от ЭБУ." else "LIVE DATA • значения поступают непосредственно от блока управления", color = Color(0xFF91A9B9), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, unit: String, fraction: Float, tint: Color) {
+    Card(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF101D2A)), elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.1.sp)
+            Text(value, color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Monospace)
+            Text(unit, color = tint, style = MaterialTheme.typography.labelMedium)
+            Canvas(Modifier.fillMaxWidth().height(9.dp)) {
+                drawRoundRect(Color(0xFF263747), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+                if (fraction > 0f) drawRoundRect(tint, size = androidx.compose.ui.geometry.Size(size.width * fraction, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PremiumMetricCard(modifier: Modifier, title: String, reading: com.example.elmdiag.domain.ObdReading?, tint: Color) {
+    Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.5.sp, maxLines = 1)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                Text(reading?.let { "%.1f".format(it.value) } ?: "—", color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
+                if (reading != null) Text(" \${reading.unit}", color = tint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp))
+            }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(3.dp).background(tint))
         }
     }
 }
