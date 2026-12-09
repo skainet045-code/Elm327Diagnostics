@@ -10,7 +10,10 @@ import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -241,7 +244,11 @@ class MainViewModel : ViewModel() {
         val oldTransport = transport
         transport = null
         protocol = null
-        oldTransport?.let { runCatching { it.disconnect() } }
+        oldTransport?.let { adapter ->
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                runCatching { adapter.disconnect() }
+            }
+        }
         super.onCleared()
     }
 }
