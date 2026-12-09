@@ -17,6 +17,8 @@ import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import java.text.DateFormat
+import java.util.Date
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -84,6 +86,16 @@ fun ElmScreen(viewModel: MainViewModel) {
     var selectedUsb by remember { mutableStateOf<UsbDevice?>(null) }
     var scanActive by remember { mutableStateOf(false) }
     var deviceMessage by remember { mutableStateOf("") }
+    var pendingCsvContent by remember { mutableStateOf("") }
+    val csvExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsvContent) }
+            }.onFailure { deviceMessage = "CSV export failed: " + (it.message ?: "unknown error") }
+        }
+    }
     val bluetoothDevices = remember { mutableStateListOf<BluetoothCandidate>() }
     val usbManager = remember(context) { context.getSystemService(Context.USB_SERVICE) as UsbManager }
     val bluetoothAdapter = remember(context) {
@@ -424,16 +436,22 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Text("LIVE TRACE", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                val isSessionPlayback = state.selectedSessionId != null && !state.isRecording
+                val chartHistory = if (isSessionPlayback) state.selectedSessionSamples.map { LiveSample(it.timestampMillis, it.values) } else state.liveHistory
                 val chartReading = state.readings["0C"] ?: state.readings.values.firstOrNull()
-                val chartValues = chartReading?.let { selected -> state.liveHistory.mapNotNull { it.values[selected.pid] } }.orEmpty()
+                val chartPid = if (isSessionPlayback) {
+                    if (chartHistory.any { "0C" in it.values }) "0C"
+                    else chartHistory.firstOrNull()?.values?.keys?.sorted()?.firstOrNull()
+                } else chartReading?.pid
+                val chartValues = chartPid?.let { pid -> chartHistory.mapNotNull { it.values[pid] } }.orEmpty()
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text(chartReading?.name ?: "Waiting for live samples", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
-                                Text(if (chartReading != null) "PID ${chartReading.pid} • ${chartReading.unit}" else "No supported readings yet", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text(chartPid?.let { state.readings[it]?.name ?: "PID $it" } ?: "Waiting for live samples", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
+                                Text(if (chartPid != null) (if (isSessionPlayback) "SESSION PLAYBACK • " else "") + "PID $chartPid" + (chartPid?.let { state.readings[it]?.unit }?.let { " • $it" } ?: "") else "No supported readings yet", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                             }
-                            Text(if (state.isRecording) "REC • ${state.liveHistory.size}/300" else "${state.liveHistory.size} samples",
+                            Text(if (state.isRecording) "REC • ${state.liveHistory.size}/300" else "${chartHistory.size} samples",
                                 color = if (state.isRecording) Color(0xFFFFB454) else Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                         }
                         if (chartValues.size >= 2) {
@@ -488,6 +506,39 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text("PID ${reading.pid}", style = MaterialTheme.typography.labelSmall)
                             }
                             Text("${"%.1f".format(reading.value)} ${reading.unit}", style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+            }
+            item {
+                Text("SESSION HISTORY", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                Text("Recordings are stored locally on this device. Export a session as CSV for analysis.", style = MaterialTheme.typography.bodySmall)
+                if (state.savedSessions.isEmpty()) {
+                    Text("No saved sessions yet. Start recording while connected to create one.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            items(state.savedSessions, key = { "session-" + it.id }) { session ->
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)), color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
+                        Text("Session #" + session.id + " • " + session.sampleCount + " samples • " + (if (session.endedAtMillis == null) "in progress" else "completed"), style = MaterialTheme.typography.bodySmall)
+                        session.vin?.let { Text("VIN  " + it, style = MaterialTheme.typography.labelSmall) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { viewModel.openSavedSession(session.id) }) { Text("Open") }
+                            TextButton(onClick = {
+                                viewModel.exportSessionCsv(session.id) { csv ->
+                                    pendingCsvContent = csv
+                                    csvExportLauncher.launch("elm-session-" + session.id + ".csv")
+                                }
+                            }) { Text("Export CSV") }
+                            TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = session.endedAtMillis != null) { Text("Delete") }
+                        }
+                        if (state.selectedSessionId == session.id) {
+                            Text("Selected session • " + state.selectedSessionSamples.size + " samples", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelMedium)
+                            state.selectedSessionSamples.lastOrNull()?.let { sample ->
+                                Text("Latest sample: " + sample.values.entries.take(4).joinToString(" • ") { it.key + " " + "%.1f".format(it.value) },
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }

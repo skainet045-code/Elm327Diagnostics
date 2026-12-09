@@ -1,8 +1,13 @@
 package com.example.elmdiag.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elmdiag.data.WifiElmTransport
+import com.example.elmdiag.data.SessionStore
+import com.example.elmdiag.data.RecordedSession
+import com.example.elmdiag.data.SessionSample
+import com.example.elmdiag.data.SessionCsvExporter
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.ElmTransport
@@ -23,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class TerminalLine(val text: String, val isCommand: Boolean = false)
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
@@ -39,6 +45,9 @@ data class ElmUiState(
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode06Results: List<Mode06TestResult> = emptyList(),
+    val savedSessions: List<RecordedSession> = emptyList(),
+    val selectedSessionId: Long? = null,
+    val selectedSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
@@ -53,6 +62,21 @@ class MainViewModel : ViewModel() {
     private var protocol: ElmProtocol? = null
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
+    private var sessionStore: SessionStore? = null
+    @Volatile private var activeSessionId: Long? = null
+
+    fun initializeSessionStore(context: Context) {
+        if (sessionStore != null) return
+        val store = SessionStore(context.applicationContext)
+        sessionStore = store
+        viewModelScope.launch {
+            val sessions = withContext(Dispatchers.IO) {
+                store.closeInterruptedSessions(System.currentTimeMillis())
+                store.listSessions()
+            }
+            _state.update { it.copy(savedSessions = sessions) }
+        }
+    }
 
     fun setPidCatalog(definitions: List<PidDefinition>) {
         catalog = definitions
@@ -163,10 +187,21 @@ class MainViewModel : ViewModel() {
                     delay(150)
                 }
                 if (sampleValues.isNotEmpty()) {
+                    val sample = LiveSample(System.currentTimeMillis(), sampleValues)
+                    var shouldPersist = false
                     _state.update { old ->
-                        if (old.isRecording) old.copy(
-                            liveHistory = (old.liveHistory + LiveSample(System.currentTimeMillis(), sampleValues)).takeLast(300)
-                        ) else old
+                        if (old.isRecording) {
+                            shouldPersist = true
+                            old.copy(liveHistory = (old.liveHistory + sample).takeLast(300))
+                        } else old
+                    }
+                    val sessionId = activeSessionId
+                    val store = sessionStore
+                    if (shouldPersist && sessionId != null && store != null) {
+                        viewModelScope.launch(Dispatchers.IO) {
+                            runCatching { store.appendSample(sessionId, sample.timestampMillis, sample.values) }
+                                .onFailure { log("Session sample could not be saved: ${it.message}") }
+                        }
                     }
                 }
                 delay(1_000)
@@ -354,7 +389,14 @@ class MainViewModel : ViewModel() {
             val oldTransport = transport
             transport = null
             protocol = null
+            val sessionId = activeSessionId
+            activeSessionId = null
             try {
+                if (sessionId != null) {
+                    sessionStore?.let { store ->
+                        withContext(Dispatchers.IO) { store.finishSession(sessionId, System.currentTimeMillis()) }
+                    }
+                }
                 oldTransport?.disconnect()
                 log("Disconnected")
             } catch (error: Exception) {
@@ -375,12 +417,108 @@ class MainViewModel : ViewModel() {
                     )
                 }
             }
+            refreshSavedSessions()
         }
     }
 
     fun setRecording(enabled: Boolean) {
-        _state.update { it.copy(isRecording = enabled) }
-        log(if (enabled) "Live data recording started" else "Live data recording paused")
+        if (enabled) {
+            if (_state.value.isRecording || _state.value.busy) return
+            val store = sessionStore
+            if (store == null) {
+                log("Local session storage is not initialized")
+                return
+            }
+            viewModelScope.launch {
+                _state.update { it.copy(busy = true) }
+                try {
+                    val startedAt = System.currentTimeMillis()
+                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, _state.value.vehicleVin) }
+                    activeSessionId = id
+                    _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList()) }
+                    log("Live data recording started • session #" + id)
+                    refreshSavedSessions()
+                } catch (error: Exception) {
+                    _state.update { it.copy(busy = false, isRecording = false) }
+                    log("Could not start recording session: " + (error.message ?: "unknown error"))
+                }
+            }
+        } else {
+            val id = activeSessionId
+            activeSessionId = null
+            _state.update { it.copy(isRecording = false) }
+            if (id != null) {
+                val store = sessionStore
+                viewModelScope.launch {
+                    try {
+                        if (store != null) withContext(Dispatchers.IO) {
+                            store.finishSession(id, System.currentTimeMillis())
+                        }
+                        refreshSavedSessions()
+                    } catch (error: Exception) {
+                        log("Could not finish recording session: " + (error.message ?: "unknown error"))
+                    }
+                }
+            }
+            log("Live data recording paused")
+        }
+    }
+
+    fun refreshSavedSessions() {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            val sessions = withContext(Dispatchers.IO) { store.listSessions() }
+            _state.update { it.copy(savedSessions = sessions) }
+        }
+    }
+
+    fun openSavedSession(sessionId: Long) {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
+                _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples) }
+            } catch (error: Exception) {
+                log("Could not open saved session: " + (error.message ?: "unknown error"))
+            }
+        }
+    }
+
+    fun closeSavedSession() = _state.update { it.copy(selectedSessionId = null, selectedSessionSamples = emptyList()) }
+
+    fun deleteSavedSession(sessionId: Long) {
+        if (activeSessionId == sessionId) {
+            log("Pause recording before deleting the active session")
+            return
+        }
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { store.deleteSession(sessionId) }
+                _state.update {
+                    if (it.selectedSessionId == sessionId) it.copy(
+                        savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId },
+                        selectedSessionId = null,
+                        selectedSessionSamples = emptyList()
+                    ) else it.copy(savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId })
+                }
+            } catch (error: Exception) {
+                log("Could not delete saved session: " + (error.message ?: "unknown error"))
+            }
+        }
+    }
+
+    fun exportSessionCsv(sessionId: Long, onReady: (String) -> Unit) {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
+                val csv = SessionCsvExporter.toCsv(samples)
+                onReady(csv)
+            } catch (error: Exception) {
+                log("CSV export failed: " + (error.message ?: "unknown error"))
+            }
+        }
     }
 
     fun clearLiveHistory() = _state.update { it.copy(liveHistory = emptyList()) }
