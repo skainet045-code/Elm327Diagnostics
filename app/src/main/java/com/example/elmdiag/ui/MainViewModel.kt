@@ -516,7 +516,7 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             val parser = ObdParser(catalog)
             var completed = 0
-            val total = 8
+            val total = 7
             _state.update {
                 it.copy(busy = true, healthScanMessage = "Подготовка диагностического сеанса…",
                     healthScanCompletedAtMillis = null)
