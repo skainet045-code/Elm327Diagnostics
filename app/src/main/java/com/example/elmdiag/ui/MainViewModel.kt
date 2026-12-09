@@ -9,6 +9,7 @@ import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.domain.ReadinessStatus
+import com.example.elmdiag.domain.FreezeFrameSnapshot
 import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +35,7 @@ data class ElmUiState(
     val troubleCodes: List<TroubleCode> = emptyList(),
     val vehicleVin: String? = null,
     val readiness: ReadinessStatus? = null,
+    val freezeFrame: FreezeFrameSnapshot? = null,
     val supportedPids: Set<String> = emptySet(),
     val dashboardMessage: String = "Connect to an OBD-II adapter to read live data"
 )
@@ -200,6 +202,45 @@ class MainViewModel : ViewModel() {
         }
     }
 
+
+    /** Reads the ECU's generic Mode 02 freeze-frame (frame 00). */
+    fun readFreezeFrame() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Connect to an adapter before reading freeze-frame data")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, dashboardMessage = "Reading freeze-frame data…") }
+            try {
+                val parser = ObdParser(catalog)
+                val dtcExchange = activeProtocol.execute("0202")
+                logExchange(dtcExchange)
+                val triggerCode = parser.parseFreezeFrameDtc(dtcExchange.response)
+                val definitions = catalog.filter { it.pid.uppercase().padStart(2, '0') in _state.value.supportedPids }
+                val readings = mutableListOf<ObdReading>()
+                for (definition in definitions) {
+                    val command = "02" + definition.pid.uppercase().padStart(2, '0') + "00"
+                    try {
+                        val exchange = activeProtocol.execute(command)
+                        logExchange(exchange)
+                        parser.parseMode02Reading(exchange.response, definition)?.let(readings::add)
+                    } catch (error: Exception) {
+                        log("Freeze-frame PID ${definition.pid} unavailable: ${error.message ?: error::class.simpleName}")
+                    }
+                }
+                val snapshot = if (triggerCode != null || readings.isNotEmpty()) FreezeFrameSnapshot(triggerCode, readings) else null
+                _state.update {
+                    it.copy(freezeFrame = snapshot, dashboardMessage = if (snapshot == null)
+                        "No valid generic Mode 02 freeze-frame data was returned" else "Freeze-frame data updated")
+                }
+            } catch (error: Exception) {
+                log("Mode 02 freeze-frame read failed: ${error.message ?: error::class.simpleName}")
+                _state.update { it.copy(dashboardMessage = "Freeze-frame data could not be read") }
+            } finally { _state.update { it.copy(busy = false) } }
+        }
+    }
+
     fun readTroubleCodes() = readTroubleCodesForMode(3)
 
     fun readPendingTroubleCodes() = readTroubleCodesForMode(7)
@@ -285,6 +326,7 @@ class MainViewModel : ViewModel() {
                         troubleCodes = emptyList(),
                         vehicleVin = null,
                         readiness = null,
+                        freezeFrame = null,
                         dashboardMessage = "Adapter disconnected"
                     )
                 }
