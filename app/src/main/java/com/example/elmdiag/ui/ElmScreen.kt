@@ -512,6 +512,34 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
                         }
+                        Canvas(modifier = Modifier.fillMaxWidth().height(150.dp)) {
+                            val w = size.width
+                            val h = size.height
+                            drawCircle(Color(0x223ABDEB), radius = h * 0.48f, center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.58f))
+                            drawCircle(Color(0x183ABDEB), radius = h * 0.66f, center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.58f))
+                            val body = Path().apply {
+                                moveTo(w * 0.13f, h * 0.69f); lineTo(w * 0.20f, h * 0.48f)
+                                quadraticTo(w * 0.24f, h * 0.39f, w * 0.36f, h * 0.35f)
+                                lineTo(w * 0.64f, h * 0.35f); quadraticTo(w * 0.76f, h * 0.39f, w * 0.80f, h * 0.48f)
+                                lineTo(w * 0.87f, h * 0.69f); quadraticTo(w * 0.88f, h * 0.78f, w * 0.80f, h * 0.80f)
+                                lineTo(w * 0.20f, h * 0.80f); quadraticTo(w * 0.12f, h * 0.78f, w * 0.13f, h * 0.69f); close()
+                            }
+                            drawPath(body, Color(0xFF172B3B))
+                            drawPath(body, Color(0xFF48C9F4), style = Stroke(width = 2.2f))
+                            val glass = Path().apply {
+                                moveTo(w * 0.29f, h * 0.48f); quadraticTo(w * 0.33f, h * 0.40f, w * 0.40f, h * 0.40f)
+                                lineTo(w * 0.60f, h * 0.40f); quadraticTo(w * 0.68f, h * 0.40f, w * 0.71f, h * 0.48f); close()
+                            }
+                            drawPath(glass, Color(0xFF09131F))
+                            drawPath(glass, Color(0xFF367D9D), style = Stroke(width = 1.5f))
+                            drawLine(Color(0xFF367D9D), androidx.compose.ui.geometry.Offset(w * 0.50f, h * 0.40f), androidx.compose.ui.geometry.Offset(w * 0.50f, h * 0.77f), strokeWidth = 1.4f)
+                            drawRoundRect(Color(0xFF69DFFF), androidx.compose.ui.geometry.Offset(w * 0.16f, h * 0.61f), androidx.compose.ui.geometry.Size(w * 0.12f, h * 0.035f), androidx.compose.ui.geometry.CornerRadius(8f))
+                            drawRoundRect(Color(0xFF69DFFF), androidx.compose.ui.geometry.Offset(w * 0.72f, h * 0.61f), androidx.compose.ui.geometry.Size(w * 0.12f, h * 0.035f), androidx.compose.ui.geometry.CornerRadius(8f))
+                            drawCircle(Color(0xFF05090E), h * 0.13f, androidx.compose.ui.geometry.Offset(w * 0.29f, h * 0.78f))
+                            drawCircle(Color(0xFF05090E), h * 0.13f, androidx.compose.ui.geometry.Offset(w * 0.71f, h * 0.78f))
+                            drawCircle(Color(0xFF5B7180), h * 0.065f, androidx.compose.ui.geometry.Offset(w * 0.29f, h * 0.78f))
+                            drawCircle(Color(0xFF5B7180), h * 0.065f, androidx.compose.ui.geometry.Offset(w * 0.71f, h * 0.78f))
+                        }
                         Text(tr("ELM327 Диагностика", language), style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
                         Text("PRECISION • LIVE ECU TELEMETRY", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.4.sp)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -528,6 +556,31 @@ fun ElmScreen(viewModel: MainViewModel) {
                     "Универсальные данные OBD-II носят справочный характер. Выполняйте диагностику только на безопасно припаркованном автомобиле.",
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
+            item {
+                Text("БЫСТРЫЙ ДОСТУП", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF), letterSpacing = 1.5.sp)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(AppTab.DATA to "Живые данные", AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
+                        Card(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF111D29))) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) Color(0xFF62D6FF) else Color(0xFFFFB454), style = MaterialTheme.typography.headlineMedium)
+                                Text(label, style = MaterialTheme.typography.titleSmall)
+                                TextButton(onClick = { selectedTab = tab }) { Text("Открыть") }
+                            }
+                        }
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(AppTab.SESSIONS to "Журнал", AppTab.SERVICE to "Инструменты").forEach { (tab, label) ->
+                        Card(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF111D29))) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(if (tab == AppTab.SESSIONS) "▤" else "⌘", color = Color(0xFF62D6FF), style = MaterialTheme.typography.headlineMedium)
+                                Text(label, style = MaterialTheme.typography.titleSmall)
+                                TextButton(onClick = { selectedTab = tab }) { Text("Открыть") }
+                            }
+                        }
+                    }
+                }
             }
             item {
                 Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge)
