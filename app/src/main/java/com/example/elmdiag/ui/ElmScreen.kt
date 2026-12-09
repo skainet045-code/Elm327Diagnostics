@@ -898,7 +898,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.SERVICE) {
             item {
-                Text(tr("САМОПРОВЕРКА АДАПТЕРА", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                NightshiftSectionTitle(tr("САМОПРОВЕРКА АДАПТЕРА", language))
                 val adapterInfo = state.adapterDiagnostics
                 if (adapterInfo == null) {
                     Text(tr("Проверка не выполнялась. Здесь отображаются прошивка, протокол и напряжение самого адаптера, а не ЭБУ автомобиля.", language), style = MaterialTheme.typography.bodySmall)
@@ -947,7 +947,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text(tr("ДАННЫЕ АВТОМОБИЛЯ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                NightshiftSectionTitle(tr("ДАННЫЕ АВТОМОБИЛЯ", language))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан однозначно — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
                 state.ecuIdentification?.let { identity ->
                     if (identity.vinCandidates.size > 1) {
@@ -969,7 +969,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text(tr("ТЕКУЩИЕ ПАРАМЕТРЫ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                NightshiftSectionTitle(tr("ТЕКУЩИЕ ПАРАМЕТРЫ", language))
                 Text(state.dashboardMessage, style = MaterialTheme.typography.bodySmall)
                 if (state.connected) {
                     Text(tr("Параметров OBD-II, поддерживаемых ЭБУ: ${state.supportedPids.size}", language), style = MaterialTheme.typography.labelSmall)
@@ -989,7 +989,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     .filter { reading -> dashboardPreset.pids?.contains(reading.pid) ?: true }
                     .sortedWith(compareBy< com.example.elmdiag.domain.ObdReading> { if (it.pid in favoriteSensorPids) 0 else 1 }.thenBy { it.pid.toIntOrNull(16) ?: 99999 })
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(tr("ПАНЕЛЬ БЫСТРОГО ДОСТУПА", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                    NightshiftSectionTitle(tr("ПАНЕЛЬ БЫСТРОГО ДОСТУПА", language))
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         DashboardPreset.entries.forEach { preset ->
                             FilterChip(
@@ -1032,7 +1032,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text(tr("ГРАФИК ПАРАМЕТРОВ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                NightshiftSectionTitle(tr("ГРАФИК ПАРАМЕТРОВ", language))
                 val isSessionPlayback = state.selectedSessionId != null && !state.isRecording
                 val chartHistory = if (isSessionPlayback) state.selectedSessionSamples.map { LiveSample(it.timestampMillis, it.values) } else state.liveHistory
                 val availableChartPids = if (isSessionPlayback) {
@@ -1167,7 +1167,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text(tr("ПОИСК И ИЗБРАННОЕ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                NightshiftSectionTitle(tr("ПОИСК И ИЗБРАННОЕ", language))
                 OutlinedTextField(
                     value = sensorSearchQuery,
                     onValueChange = { sensorSearchQuery = it },
@@ -1264,7 +1264,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(tr("ИСТОРИЯ СЕАНСОВ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                    NightshiftSectionTitle(tr("ИСТОРИЯ СЕАНСОВ", language))
                     Text(tr("Локальный архив измерений ЭБУ. Каждый сеанс можно открыть, сравнить и экспортировать в CSV или PDF.", language),
                         style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                     if (state.savedSessions.isEmpty()) {
@@ -1520,7 +1520,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text(tr("СТОП-КАДР • MODE 02", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                NightshiftSectionTitle(tr("СТОП-КАДР • MODE 02", language))
                 val freezeFrame = state.freezeFrame
                 if (freezeFrame == null) {
                     Text(tr("Не считан — зависит от поддержки ЭБУ и наличия сохранённого стоп-кадра", language), style = MaterialTheme.typography.bodySmall)
@@ -1536,7 +1536,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text(tr("ТЕСТЫ КИСЛОРОДНЫХ ДАТЧИКОВ • MODE 05", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                NightshiftSectionTitle(tr("ТЕСТЫ КИСЛОРОДНЫХ ДАТЧИКОВ • MODE 05", language))
                 if (state.mode05Results.isEmpty()) {
                     Text(tr("Не считано или ЭБУ не поддерживает Mode 05. На многих CAN-автомобилях используется Mode 06.", language), style = MaterialTheme.typography.bodySmall)
                 } else {
@@ -1558,7 +1558,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text(tr("ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                NightshiftSectionTitle(tr("ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06", language))
                 if (state.mode06Results.isEmpty()) {
                     Text(tr("Не считано — доступность тестов зависит от ЭБУ", language), style = MaterialTheme.typography.bodySmall)
                 } else {
@@ -1860,6 +1860,17 @@ fun ElmScreen(viewModel: MainViewModel) {
 @Composable
 
 @Composable
+@Composable
+private fun NightshiftSectionTitle(title: String, accent: Color = Color(0xFF65D5FF)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.width(3.dp).height(25.dp).background(accent, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+        )
+        Text(title, style = MaterialTheme.typography.titleLarge, color = Color(0xFFEAF3F8))
+    }
+}
+
 private fun NightshiftPageHero(
     eyebrow: String, title: String, subtitle: String, metricValue: String,
     metricLabel: String, connected: Boolean, accent: Color
