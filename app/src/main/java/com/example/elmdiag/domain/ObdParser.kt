@@ -2,6 +2,24 @@ package com.example.elmdiag.domain
 
 /** Defensive parser for standard OBD-II replies. */
 class ObdParser(private val definitions: List<PidDefinition>) {
+    /** Reads standardized VIN data from Mode 09 PID 02. */
+    fun parseVinMode09(response: String): String? {
+        val bytes = normalize(response)
+        val marker = bytes.indexOf("4902")
+        if (marker < 0 || bytes.length < marker + 6) return null
+        // 49 02 is followed by the number of data items, then 17 VIN bytes.
+        val payload = bytes.substring(marker + 6)
+        if (payload.length < 34) return null
+        val vin = buildString {
+            for (index in 0 until 17) {
+                val value = payload.substring(index * 2, index * 2 + 2).toIntOrNull(16) ?: return null
+                if (value !in 0x30..0x39 && value !in 0x41..0x5A) return null
+                append(value.toChar())
+            }
+        }
+        return vin.takeIf { it.matches(Regex("[A-HJ-NPR-Z0-9]{17}")) }
+    }
+
     fun parseMode01(response: String): List<ObdReading> {
         val bytes = normalize(response)
         val definition = definitions.firstOrNull { def -> bytes.contains("41" + def.pid.uppercase().padStart(2, '0')) } ?: return emptyList()

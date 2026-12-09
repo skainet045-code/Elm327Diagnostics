@@ -377,6 +377,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text("Test ATZ") }
+                    TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text("Read VIN (09)") }
                     TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text("Stored DTCs") }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -384,6 +385,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                     TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy) { Text("Permanent (0A)") }
                 }
                 if (state.busy) CircularProgressIndicator()
+            }
+            item {
+                Text("Vehicle identification", style = MaterialTheme.typography.titleLarge)
+                Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN not read — availability depends on ECU support", style = MaterialTheme.typography.bodyMedium)
             }
             item {
                 Text("Live dashboard", style = MaterialTheme.typography.titleLarge)
