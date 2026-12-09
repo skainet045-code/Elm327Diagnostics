@@ -6,7 +6,7 @@ class ObdParser(private val definitions:List<PidDefinition>) {
   val pid=bytes.substring(marker+2,marker+4); val def=definitions.firstOrNull { it.pid.equals(pid,true) } ?: return emptyList()
   val data=bytes.substring(marker+4); val a=data.byteAt(0) ?: return emptyList(); val b=data.byteAt(2) ?: 0
   val value=when(def.formula) { "rpm" -> (a*256+b)/4.0; "temperature" -> a-40.0; "speed" -> a.toDouble(); "maf" -> (a*256+b)/100.0; "load" -> a*100.0/255.0; "voltage" -> (a*256+b)/1000.0; else -> return emptyList() }
-  listOf(ObdReading(pid,def.name,value,def.unit))
+  return listOf(ObdReading(pid,def.name,value,def.unit))
  }
  fun parseMode03(response:String):List<TroubleCode> {
   val bytes=normalize(response); val marker=bytes.indexOf("43"); if(marker<0) return emptyList()
