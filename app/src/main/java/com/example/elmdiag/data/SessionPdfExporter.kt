@@ -42,7 +42,7 @@ object SessionPdfExporter {
     private const val LEFT = 42f
     private const val BOTTOM = 790f
 
-    fun create(session: RecordedSession, samples: List<SessionSample>): ByteArray {
+    fun create(session: RecordedSession, samples: List<SessionSample>, vehicle: VehicleProfile? = null): ByteArray {
         val document = PdfDocument()
         val output = ByteArrayOutputStream()
         var pageNumber = 0
@@ -85,6 +85,7 @@ object SessionPdfExporter {
 
         write("ELM327 DIAGNOSTIC REPORT", titlePaint, 32f)
         write("Session #${session.id}", headingPaint)
+        write("Vehicle: ${vehicle?.displayName ?: "Not linked"}")
         write("Vehicle VIN: ${session.vin ?: "Not available"}")
         write("Started: ${DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis))}")
         val ended = session.endedAtMillis
