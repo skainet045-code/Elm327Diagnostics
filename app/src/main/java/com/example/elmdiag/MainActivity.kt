@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        viewModel.initializeSessionStore(applicationContext)
         runCatching { viewModel.setPidCatalog(PidCatalogLoader(applicationContext).load()) }
             .onFailure { android.util.Log.e("Elm327Diagnostics", "PID catalog load failed", it) }
         setContent {
