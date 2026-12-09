@@ -24,6 +24,7 @@ import android.graphics.Color as AndroidColor
 import java.text.DateFormat
 import java.util.Date
 import com.example.elmdiag.data.SessionAnalyzer
+import com.example.elmdiag.data.SessionComparisonAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -942,6 +943,56 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     style = MaterialTheme.typography.bodySmall)
                             }
                             val selectedSamples = state.selectedSessionSamples
+                            val comparisonCandidates = state.savedSessions.filter { candidate -> candidate.id != session.id && candidate.endedAtMillis != null && ((session.vehicleId != null && candidate.vehicleId == session.vehicleId) || (!session.vin.isNullOrBlank() && candidate.vin == session.vin)) }
+                            val comparisonSession = state.savedSessions.firstOrNull { it.id == state.comparisonSessionId }
+                            Text("СРАВНЕНИЕ С ДРУГИМ СЕАНСОМ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
+                            if (comparisonCandidates.isEmpty()) {
+                                Text("Для сравнения нужен ещё один завершённый сеанс.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            } else {
+                                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    comparisonCandidates.forEach { candidate ->
+                                        FilterChip(
+                                            selected = state.comparisonSessionId == candidate.id,
+                                            onClick = { viewModel.compareSavedSessions(candidate.id) },
+                                            label = { Text("№${candidate.id} • ${DateFormat.getDateInstance().format(Date(candidate.startedAtMillis))}") }
+                                        )
+                                    }
+                                }
+                            }
+                            if (comparisonSession != null) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Сеанс №${session.id} ↔ №${comparisonSession.id}", style = MaterialTheme.typography.titleSmall)
+                                    TextButton(onClick = viewModel::clearSessionComparison) { Text("Сбросить") }
+                                }
+                                val comparisonMetrics = remember(selectedSamples, state.comparisonSessionSamples) {
+                                    SessionComparisonAnalyzer.compare(selectedSamples, state.comparisonSessionSamples)
+                                }
+                                if (comparisonMetrics.isEmpty()) {
+                                    Text("В обоих сеансах нет корректных числовых отсчётов.", style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    comparisonMetrics.forEach { metric ->
+                                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1218))) {
+                                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Text("PID ${metric.pid}", style = MaterialTheme.typography.titleSmall)
+                                                if (metric.difference == null) {
+                                                    Text("Недостаточно данных для сравнения • A: ${metric.beforeSampleCount}, B: ${metric.afterSampleCount}",
+                                                        style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                                                } else {
+                                                    Text("Среднее A → B: ${"%.2f".format(metric.beforeAverage)} → ${"%.2f".format(metric.afterAverage)}",
+                                                        style = MaterialTheme.typography.bodySmall)
+                                                    Text("Разница: ${if (metric.difference > 0) "+" else ""}${"%.2f".format(metric.difference)}" +
+                                                        (metric.percentChange?.let { " (${if (it > 0) "+" else ""}${"%.1f".format(it)}%)" } ?: " (база 0)"),
+                                                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF62D6FF))
+                                                    Text("Отсчётов A / B: ${metric.beforeSampleCount} / ${metric.afterSampleCount}",
+                                                        style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Text("Сравниваются средние значения фактически записанных отсчётов. Это не оценка исправности: условия поездки, нагрузка и температура могут различаться.",
+                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                            }
                             val sessionMetrics = remember(selectedSamples) { SessionAnalyzer.analyze(selectedSamples) }
                             val playbackPids = remember(selectedSamples) {
                                 selectedSamples.flatMap { it.values.keys }.distinct().sorted()

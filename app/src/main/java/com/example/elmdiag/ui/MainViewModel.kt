@@ -62,6 +62,8 @@ data class ElmUiState(
     val selectedSessionId: Long? = null,
     val selectedChartPid: String? = null,
     val selectedSessionSamples: List<SessionSample> = emptyList(),
+    val comparisonSessionId: Long? = null,
+    val comparisonSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
@@ -765,14 +767,40 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples) }
+                _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples, comparisonSessionId = null, comparisonSessionSamples = emptyList()) }
             } catch (error: Exception) {
                 log("Не удалось открыть сохранённый сеанс: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
 
-    fun closeSavedSession() = _state.update { it.copy(selectedSessionId = null, selectedSessionSamples = emptyList()) }
+    fun compareSavedSessions(sessionId: Long) {
+        val primaryId = _state.value.selectedSessionId ?: return
+        if (sessionId == primaryId) return
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
+                _state.update {
+                    if (it.selectedSessionId == primaryId) it.copy(
+                        comparisonSessionId = sessionId,
+                        comparisonSessionSamples = samples
+                    ) else it
+                }
+            } catch (error: Exception) {
+                log("Не удалось загрузить сеанс для сравнения: " + (error.message ?: "неизвестная ошибка"))
+            }
+        }
+    }
+
+    fun clearSessionComparison() = _state.update {
+        it.copy(comparisonSessionId = null, comparisonSessionSamples = emptyList())
+    }
+
+    fun closeSavedSession() = _state.update {
+        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(),
+            comparisonSessionId = null, comparisonSessionSamples = emptyList())
+    }
 
     fun deleteSavedSession(sessionId: Long) {
         if (activeSessionId == sessionId) {
@@ -784,11 +812,18 @@ class MainViewModel : ViewModel() {
             try {
                 withContext(Dispatchers.IO) { store.deleteSession(sessionId) }
                 _state.update {
+                    val remaining = it.savedSessions.filterNot { session -> session.id == sessionId }
                     if (it.selectedSessionId == sessionId) it.copy(
-                        savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId },
+                        savedSessions = remaining,
                         selectedSessionId = null,
-                        selectedSessionSamples = emptyList()
-                    ) else it.copy(savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId })
+                        selectedSessionSamples = emptyList(),
+                        comparisonSessionId = null,
+                        comparisonSessionSamples = emptyList()
+                    ) else if (it.comparisonSessionId == sessionId) it.copy(
+                        savedSessions = remaining,
+                        comparisonSessionId = null,
+                        comparisonSessionSamples = emptyList()
+                    ) else it.copy(savedSessions = remaining)
                 }
             } catch (error: Exception) {
                 log("Не удалось удалить сохранённый сеанс: " + (error.message ?: "неизвестная ошибка"))
