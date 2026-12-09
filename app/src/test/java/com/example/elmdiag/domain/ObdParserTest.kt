@@ -70,7 +70,7 @@ class ObdParserTest {
         assertEquals(50.196078, expanded.parseMode01("412F80").single().value, 0.00001)
         assertEquals(100.0, expanded.parseMode01("414300FF").single().value, 0.001)
         assertEquals(12.8, expanded.parseMode01("415E0100").single().value, 0.001)
-        assertTrue(expanded.parseMode01("410601").isEmpty())
+        assertEquals(-99.21875, expanded.parseMode01("410601").single().value, 0.001)
     }
 
     @Test fun parsesCalculatedLoad() {
