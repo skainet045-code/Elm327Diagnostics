@@ -7,6 +7,7 @@ import com.example.elmdiag.data.WifiElmTransport
 import com.example.elmdiag.data.SessionStore
 import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.data.SessionSample
+import com.example.elmdiag.data.SessionCsvExporter
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.ElmTransport
@@ -508,25 +509,13 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                val pids = samples.flatMap { it.values.keys }.distinct().sorted()
-                val csv = buildString {
-                    append((listOf("timestamp_epoch_ms") + pids.map { "PID_" + it }).joinToString(","))
-                    append('\n')
-                    samples.forEach { sample ->
-                        val fields = listOf(sample.timestampMillis.toString()) + pids.map { sample.values[it]?.toString().orEmpty() }
-                        append(fields.joinToString(",") { csvEscape(it) })
-                        append('\n')
-                    }
-                }
+                val csv = SessionCsvExporter.toCsv(samples)
                 onReady(csv)
             } catch (error: Exception) {
                 log("CSV export failed: " + (error.message ?: "unknown error"))
             }
         }
     }
-
-    private fun csvEscape(value: String): String =
-        if (value.any { it == ',' || it == '"' || it == '\n' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
 
     fun clearLiveHistory() = _state.update { it.copy(liveHistory = emptyList()) }
 
