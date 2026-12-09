@@ -684,7 +684,7 @@ class MainViewModel : ViewModel() {
                     val vehicle = session.vehicleId?.let { id -> store.listVehicles().firstOrNull { it.id == id } }
                     Triple(session, store.loadSamples(sessionId), vehicle)
                 }
-                val report = withContext(Dispatchers.IO) { SessionPdfExporter.create(session, samples, vehicle) }
+                val report = withContext(Dispatchers.IO) { SessionPdfExporter.create(session, samples, vehicle, catalog) }
                 onReady(report)
             } catch (error: Exception) {
                 log("PDF export failed: " + (error.message ?: "unknown error"))
