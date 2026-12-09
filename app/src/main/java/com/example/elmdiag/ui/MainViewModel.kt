@@ -69,7 +69,10 @@ class MainViewModel : ViewModel() {
         val store = SessionStore(context.applicationContext)
         sessionStore = store
         viewModelScope.launch {
-            val sessions = withContext(Dispatchers.IO) { store.listSessions() }
+            val sessions = withContext(Dispatchers.IO) {
+                store.closeInterruptedSessions(System.currentTimeMillis())
+                store.listSessions()
+            }
             _state.update { it.copy(savedSessions = sessions) }
         }
     }
@@ -521,7 +524,7 @@ class MainViewModel : ViewModel() {
     }
 
     private fun csvEscape(value: String): String =
-        if (value.any { it == ',' || it == '"' || it == '\n' }) "\"\${value.replace("\"", "\"\"")}\"" else value
+        if (value.any { it == ',' || it == '"' || it == '\n' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
 
     fun clearLiveHistory() = _state.update { it.copy(liveHistory = emptyList()) }
 
