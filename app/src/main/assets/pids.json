@@ -1,0 +1,8 @@
+[
+ {"pid":"04","name":"Engine load","unit":"%","description":"Calculated engine load","formula":"load"},
+ {"pid":"05","name":"Coolant temperature","unit":"°C","description":"Engine coolant temperature","formula":"temperature"},
+ {"pid":"0C","name":"Engine RPM","unit":"rpm","description":"Engine revolutions per minute","formula":"rpm"},
+ {"pid":"0D","name":"Vehicle speed","unit":"km/h","description":"Vehicle speed","formula":"speed"},
+ {"pid":"10","name":"MAF air flow","unit":"g/s","description":"Mass air flow rate","formula":"maf"},
+ {"pid":"42","name":"Control module voltage","unit":"V","description":"ECU supply voltage","formula":"voltage"}
+]
