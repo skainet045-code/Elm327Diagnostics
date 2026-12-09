@@ -10,6 +10,8 @@ import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.data.SessionSample
 import com.example.elmdiag.data.SessionCsvExporter
+import com.example.elmdiag.data.SessionReport
+import com.example.elmdiag.data.SessionReportExporter
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
@@ -669,6 +671,20 @@ class MainViewModel : ViewModel() {
                 onReady(csv)
             } catch (error: Exception) {
                 log("CSV export failed: " + (error.message ?: "unknown error"))
+            }
+        }
+    }
+
+    fun exportSessionReport(sessionId: Long, onReady: (SessionReport) -> Unit) {
+        val store = sessionStore ?: return
+        val session = _state.value.savedSessions.firstOrNull { it.id == sessionId } ?: return
+        val vehicle = _state.value.savedVehicles.firstOrNull { it.id == session.vehicleId }
+        viewModelScope.launch {
+            try {
+                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
+                onReady(SessionReportExporter.build(session, vehicle, samples))
+            } catch (error: Exception) {
+                log("PDF report preparation failed: " + (error.message ?: "unknown error"))
             }
         }
     }
