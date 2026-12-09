@@ -18,6 +18,7 @@ import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.Mode06TestResult
+import com.example.elmdiag.domain.Mode05OxygenSensorTestResult
 import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.domain.ReadinessStatus
 import com.example.elmdiag.domain.FreezeFrameSnapshot
@@ -54,6 +55,7 @@ data class ElmUiState(
     val ecuIdentification: EcuIdentification? = null,
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
+    val mode05Results: List<Mode05OxygenSensorTestResult> = emptyList(),
     val mode06Results: List<Mode06TestResult> = emptyList(),
     val adapterDiagnostics: AdapterDiagnostics? = null,
     val savedSessions: List<RecordedSession> = emptyList(),
@@ -419,6 +421,34 @@ class MainViewModel : ViewModel() {
         }
     }
 
+
+    /** Reads legacy oxygen-sensor monitor results (Mode 05); many CAN ECUs use Mode 06 instead. */
+    fun readMode05() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для чтения тестов кислородных датчиков Mode 05 подключите адаптер")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, dashboardMessage = "Чтение тестов кислородных датчиков…") }
+            try {
+                val exchange = activeProtocol.execute("05")
+                logExchange(exchange)
+                val results = ObdParser(catalog).parseMode05(exchange.response)
+                _state.update {
+                    it.copy(
+                        mode05Results = results,
+                        dashboardMessage = if (results.isEmpty()) "ЭБУ не вернул записи Mode 05 (для многих CAN ЭБУ это ожидаемо)" else "Получено тестов кислородных датчиков: ${results.size}"
+                    )
+                }
+            } catch (error: Exception) {
+                log("Ошибка чтения Mode 05: ${error.message ?: error::class.simpleName}")
+                _state.update { it.copy(dashboardMessage = "Не удалось прочитать тесты кислородных датчиков") }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
 
     /** Reads generic on-board monitor test results (Mode 06). Values remain raw absent verified ECU scaling. */
     fun readMode06() {
