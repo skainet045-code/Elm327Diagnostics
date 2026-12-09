@@ -1,0 +1,38 @@
+package com.example.elmdiag.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EcuSystemCatalogTest {
+    @Test fun exposesBroadGlobalSystemTaxonomy() {
+        assertTrue(EcuSystemCatalog.allFamilies().size >= 20)
+        assertTrue(EcuSystemCatalog.allFamilies().containsAll(listOf(
+            EcuSystemFamily.ENGINE, EcuSystemFamily.ABS_ESC, EcuSystemFamily.SRS,
+            EcuSystemFamily.BODY, EcuSystemFamily.ADAS, EcuSystemFamily.HYBRID,
+            EcuSystemFamily.HIGH_VOLTAGE_BATTERY, EcuSystemFamily.HEAVY_DUTY
+        )))
+    }
+
+    @Test fun passengerCarSystemsAreCandidatesNotClaimedAsInstalled() {
+        val vehicle = VehicleProfile(name = "Toyota Corolla", make = "Toyota", model = "Corolla")
+        val candidates = EcuSystemCatalog.candidatesFor(vehicle)
+        assertTrue(candidates.any { it.family == EcuSystemFamily.ENGINE })
+        assertTrue(candidates.any { it.family == EcuSystemFamily.ABS_ESC })
+        assertTrue(candidates.none { it.verified })
+        assertEquals(candidates.size, candidates.map { it.family }.distinct().size)
+    }
+
+    @Test fun electricAndHybridVehiclesGetRelevantAdditionalFamilies() {
+        val ev = VehicleProfile(name = "Tesla Model 3", make = "Tesla", model = "Model 3")
+        val hybrid = VehicleProfile(name = "Toyota Prius", make = "Toyota", model = "Prius", engine = "Hybrid")
+        assertTrue(EcuSystemCatalog.candidatesFor(ev).any { it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY })
+        assertTrue(EcuSystemCatalog.candidatesFor(hybrid).any { it.family == EcuSystemFamily.HYBRID })
+    }
+
+    @Test fun commercialVehicleGetsHeavyDutyCandidates() {
+        val truck = VehicleProfile(name = "Iveco Daily", make = "Iveco", model = "Daily")
+        assertTrue(EcuSystemCatalog.candidatesFor(truck).any { it.family == EcuSystemFamily.HEAVY_DUTY })
+    }
+}
