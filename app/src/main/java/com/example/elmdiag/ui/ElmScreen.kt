@@ -1625,7 +1625,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             modifier = Modifier.fillMaxWidth(),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
                         ) {
-                            Text(if (state.busy) "ВЫПОЛНЯЕТСЯ ДИАГНОСТИКА…" else "ЗАПУСТИТЬ КОМПЛЕКСНУЮ ПРОВЕРКУ")
+                            Text("ЗАПУСТИТЬ КОМПЛЕКСНУЮ ПРОВЕРКУ")
                         }
                         Text(
                             state.healthScanMessage,
