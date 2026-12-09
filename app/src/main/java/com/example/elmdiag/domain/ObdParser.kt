@@ -26,23 +26,23 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val recordHexLength = recordBytes * 2
         // The count byte is authoritative. Never present a partial set as a complete ECU identity.
         if (payload.length < count * recordHexLength) return emptyList()
-        return buildList {
-            repeat(count) { item ->
-                val hex = payload.substring(item * recordHexLength, (item + 1) * recordHexLength)
-                val value = if (ascii) {
-                    val decoded = buildString {
-                        hex.chunked(2).forEach { pair ->
-                            val code = pair.toIntOrNull(16) ?: return@buildList
-                            // Permit printable ASCII and NUL padding only; do not silently drop bytes.
-                            if (code != 0 && code !in 0x20..0x7E) return@buildList
-                            if (code != 0) append(code.toChar())
-                        }
-                    }.trim()
-                    decoded.takeIf { it.isNotBlank() }
-                } else hex
-                value?.let(::add)
-            }
+        val records = mutableListOf<String>()
+        repeat(count) { item ->
+            val hex = payload.substring(item * recordHexLength, (item + 1) * recordHexLength)
+            val value = if (ascii) {
+                val decoded = buildString {
+                    hex.chunked(2).forEach { pair ->
+                        val code = pair.toIntOrNull(16) ?: return emptyList()
+                        // Permit printable ASCII and NUL padding only; do not silently drop bytes.
+                        if (code != 0 && code !in 0x20..0x7E) return emptyList()
+                        if (code != 0) append(code.toChar())
+                    }
+                }.trim()
+                decoded.takeIf { it.isNotBlank() }
+            } else hex
+            value?.let(records::add)
         }
+        return records
     }
 
     /**
