@@ -579,6 +579,21 @@ fun ElmScreen(viewModel: MainViewModel) {
                         val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
                         Text(garageVehicle?.displayName ?: tr("ELM327 Диагностика", language), style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
                         Text(if (garageVehicle != null) "ACTIVE VEHICLE PROFILE" else "YOUR VEHICLE • YOUR DATA", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.2.sp)
+                        if (garageVehicle != null) {
+                            val vehicleDetails = listOf(garageVehicle.year, garageVehicle.engine).filter { it.isNotBlank() }
+                            if (vehicleDetails.isNotEmpty()) {
+                                Text(vehicleDetails.joinToString("  •  "), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB4C7D1))
+                            }
+                            if (garageVehicle.vin.isNotBlank()) {
+                                val maskedVin = "•••••••••••" + garageVehicle.vin.takeLast(6)
+                                Text("VIN  $maskedVin", style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF718794), fontFamily = FontFamily.Monospace)
+                            }
+                        } else {
+                            TextButton(onClick = { selectedTab = AppTab.OVERVIEW; showAddVehicleDialog = true }) {
+                                Text("＋  ДОБАВИТЬ АВТОМОБИЛЬ", color = Color(0xFF62D6FF))
+                            }
+                        }
                         Text("PRECISION • LIVE ECU TELEMETRY", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.4.sp)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(if (state.connected) "СИСТЕМА В СЕТИ" else "АДАПТЕР НЕ ПОДКЛЮЧЁН",
