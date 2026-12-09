@@ -116,6 +116,20 @@ fun ElmScreen(viewModel: MainViewModel) {
     var showClearCodesConfirmation by remember { mutableStateOf(false) }
     var dtcSearchQuery by remember { mutableStateOf("") }
     var dtcModeFilter by remember { mutableStateOf(0) }
+    var sensorSearchQuery by remember { mutableStateOf("") }
+    var showFavoriteSensorsOnly by remember { mutableStateOf(false) }
+    var favoriteSensorPids by remember {
+        mutableStateOf(
+            context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+                .getStringSet("favorite_pids", emptySet())?.toSet() ?: emptySet()
+        )
+    }
+    fun toggleFavoriteSensor(pid: String) {
+        val updated = if (pid in favoriteSensorPids) favoriteSensorPids - pid else favoriteSensorPids + pid
+        favoriteSensorPids = updated
+        context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+            .edit().putStringSet("favorite_pids", updated).apply()
+    }
     var showAddVehicleDialog by remember { mutableStateOf(false) }
     var vehicleName by remember { mutableStateOf("") }
     var vehicleMake by remember { mutableStateOf("") }
@@ -692,28 +706,65 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
-            if (state.readings.isEmpty()) {
+            item {
+                Text(tr("ПОИСК И ИЗБРАННОЕ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                OutlinedTextField(
+                    value = sensorSearchQuery,
+                    onValueChange = { sensorSearchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(tr("Найти параметр", language)) },
+                    placeholder = { Text("RPM, температура, PID 0C…") },
+                    singleLine = true
+                )
+                FilterChip(
+                    selected = showFavoriteSensorsOnly,
+                    onClick = { showFavoriteSensorsOnly = !showFavoriteSensorsOnly },
+                    label = { Text(if (showFavoriteSensorsOnly) tr("Только избранные", language) else tr("Все параметры", language)) }
+                )
+                Text(
+                    tr("Избранных: ${favoriteSensorPids.size} • Доступно сейчас: ${state.readings.size}", language),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            val filteredSensorReadings = state.readings.values
+                .filter { reading ->
+                    (!showFavoriteSensorsOnly || reading.pid in favoriteSensorPids) &&
+                        (sensorSearchQuery.isBlank() ||
+                            reading.name.contains(sensorSearchQuery.trim(), ignoreCase = true) ||
+                            reading.pid.contains(sensorSearchQuery.trim(), ignoreCase = true) ||
+                            reading.unit.contains(sensorSearchQuery.trim(), ignoreCase = true))
+                }
+                .sortedBy { reading -> (if (reading.pid in favoriteSensorPids) 0 else 1) * 100000 + (reading.pid.toIntOrNull(16) ?: 99999) }
+            if (filteredSensorReadings.isEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            "Данные датчиков пока не получены. Неподдерживаемые параметры не подменяются нулями. Набор параметров зависит от ЭБУ автомобиля.",
+                            if (state.readings.isEmpty()) tr("Данные датчиков пока не получены. Подключитесь к ЭБУ: список строится только по реально поддерживаемым параметрам.", language)
+                            else tr("По этому запросу параметры не найдены. Проверьте поиск или снимите фильтр избранного.", language),
                             modifier = Modifier.padding(16.dp),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
             } else {
-                items(state.readings.values.sortedBy { it.pid }, key = { it.pid }) { reading ->
+                items(filteredSensorReadings, key = { it.pid }) { reading ->
                     Card(modifier = Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(reading.name, style = MaterialTheme.typography.titleMedium)
                                 Text(tr("Параметр PID ${reading.pid}", language), style = MaterialTheme.typography.labelSmall)
                             }
-                            Text("%.1f".format(reading.value) + " ${reading.unit}", style = MaterialTheme.typography.titleLarge)
+                            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                                Text("%.1f".format(reading.value) + " ${reading.unit}", style = MaterialTheme.typography.titleLarge)
+                                TextButton(onClick = { toggleFavoriteSensor(reading.pid) }) {
+                                    Text(if (reading.pid in favoriteSensorPids) "★ " + tr("В избранном", language) else "☆ " + tr("В избранное", language))
+                                }
+                            }
                         }
                     }
                 }
