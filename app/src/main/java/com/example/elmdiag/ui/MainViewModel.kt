@@ -12,6 +12,7 @@ import com.example.elmdiag.data.SessionSample
 import com.example.elmdiag.data.SessionCsvExporter
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.data.SessionReportExporter
+import com.example.elmdiag.domain.EcuIdentification
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
@@ -48,6 +49,7 @@ data class ElmUiState(
     val readings: Map<String, ObdReading> = emptyMap(),
     val troubleCodes: List<TroubleCode> = emptyList(),
     val vehicleVin: String? = null,
+    val ecuIdentification: EcuIdentification? = null,
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode06Results: List<Mode06TestResult> = emptyList(),
@@ -283,6 +285,7 @@ class MainViewModel : ViewModel() {
     }
 
     /** Reads the standardized VIN when the ECU supports Mode 09 PID 02. */
+    /** Reads generic Mode 09 VIN and optional calibration/CVN/ECU-name records. */
     fun readVehicleInfo() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
@@ -290,12 +293,43 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Reading vehicle identification…") }
+            _state.update { it.copy(busy = true, dashboardMessage = "Reading ECU identity…") }
             try {
-                val exchange = activeProtocol.execute("0902")
-                logExchange(exchange)
-                val vin = ObdParser(catalog).parseVinMode09(exchange.response)
-                _state.update { current -> current.copy(vehicleVin = vin, dashboardMessage = if (vin == null) "The ECU did not provide a complete valid VIN via generic Mode 09" else "Vehicle identification read successfully") }
+                val parser = ObdParser(catalog)
+                val vinExchange = activeProtocol.execute("0902")
+                logExchange(vinExchange)
+                val vin = parser.parseVinMode09(vinExchange.response)
+
+                suspend fun optionalPid(command: String): String {
+                    return try {
+                        activeProtocol.execute(command).also(::logExchange).response
+                    } catch (error: Exception) {
+                        log("Mode 09 PID \${command.takeLast(2)} unavailable: " + (error.message ?: "unsupported"))
+                        ""
+                    }
+                }
+                val calibrationResponse = optionalPid("0904")
+                val cvnResponse = optionalPid("0906")
+                val ecuNameResponse = optionalPid("090A")
+                val identity = EcuIdentification(
+                    calibrationIds = parser.parseMode09CalibrationIds(calibrationResponse),
+                    calibrationVerificationNumbers = parser.parseMode09Cvns(cvnResponse),
+                    ecuName = parser.parseMode09EcuName(ecuNameResponse)
+                )
+                _state.update { current ->
+                    current.copy(
+                        vehicleVin = vin,
+                        ecuIdentification = identity.takeIf {
+                            it.calibrationIds.isNotEmpty() ||
+                                it.calibrationVerificationNumbers.isNotEmpty() ||
+                                it.ecuName != null
+                        },
+                        dashboardMessage = if (vin == null && identity.calibrationIds.isEmpty() &&
+                            identity.calibrationVerificationNumbers.isEmpty() && identity.ecuName == null)
+                            "ECU did not provide generic Mode 09 identification records"
+                        else "ECU identification data updated"
+                    )
+                }
                 val selectedVehicleId = _state.value.activeVehicleId
                 val selectedVehicle = _state.value.savedVehicles.firstOrNull { it.id == selectedVehicleId }
                 if (vin != null && selectedVehicle != null) {
@@ -309,8 +343,8 @@ class MainViewModel : ViewModel() {
                     }
                 }
             } catch (error: Exception) {
-                log("Mode 09 VIN read failed: " + (error.message ?: error::class.simpleName))
-                _state.update { it.copy(dashboardMessage = "Vehicle identification could not be read") }
+                log("Mode 09 identification read failed: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "ECU identification could not be read") }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
