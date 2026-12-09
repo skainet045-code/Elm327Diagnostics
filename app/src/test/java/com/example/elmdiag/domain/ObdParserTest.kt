@@ -57,6 +57,14 @@ class ObdParserTest {
         assertTrue(parser.parseMode06("4601010064").isEmpty())
     }
 
+    @Test fun recognizesMode04ClearAcknowledgementOnly() {
+        assertTrue(parser.parseClearDtcAcknowledgement("44"))
+        assertTrue(parser.parseClearDtcAcknowledgement("7E8 44"))
+        assertTrue(!parser.parseClearDtcAcknowledgement("NO DATA"))
+        assertTrue(!parser.parseClearDtcAcknowledgement("7F 04 44"))
+        assertTrue(!parser.parseClearDtcAcknowledgement("7F 04 11"))
+    }
+
     @Test fun parsesCommonLivePids() {
         assertEquals(1726.0, parser.parseMode01("41 0C 1A F8").single().value, 0.001)
         assertEquals(90.0, parser.parseMode01("41 05 82").single().value, 0.001)
