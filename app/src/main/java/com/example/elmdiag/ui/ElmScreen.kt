@@ -242,11 +242,23 @@ fun ElmScreen(viewModel: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Text("ELM327 Diagnostics", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    if (state.connected) "Connected" else "Not connected",
-                    color = if (state.connected) Color(0xFF2EAD65) else MaterialTheme.colorScheme.error
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("N I G H T S H I F T   /   O B D - I I", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelSmall)
+                        Text("ELM327 Diagnostics", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFE6F1F5))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(if (state.connected) "SYSTEM ONLINE" else "ADAPTER OFFLINE",
+                                color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454),
+                                style = MaterialTheme.typography.labelLarge)
+                            Text(if (state.busy) "WORKING" else "READY",
+                                color = if (state.busy) Color(0xFFFFB454) else Color(0xFF9BB0BC),
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
                 Text(
                     "Generic OBD-II readings are informational. Diagnose only while safely parked.",
                     style = MaterialTheme.typography.bodySmall
@@ -388,17 +400,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                 if (state.busy) CircularProgressIndicator()
             }
             item {
-                Text("Emissions readiness", style = MaterialTheme.typography.titleLarge)
+                Text("EMISSIONS READINESS", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
                 val readiness = state.readiness
                 Text(readiness?.let { "MIL: ${if (it.milOn) "ON" else "OFF"}  •  Stored DTC count: ${it.storedDtcCount}" } ?: "Not read — availability depends on ECU support")
                 readiness?.let { Text("Monitor status bytes (B–D): ${it.statusBytes}", style = MaterialTheme.typography.bodySmall) }
             }
             item {
-                Text("Vehicle identification", style = MaterialTheme.typography.titleLarge)
+                Text("VEHICLE IDENTITY", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN not read — availability depends on ECU support", style = MaterialTheme.typography.bodyMedium)
             }
             item {
-                Text("Live dashboard", style = MaterialTheme.typography.titleLarge)
+                Text("LIVE INSTRUMENTS", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text(state.dashboardMessage, style = MaterialTheme.typography.bodySmall)
                 if (state.connected) {
                     Text("ECU-reported supported PIDs: ${state.supportedPids.size}", style = MaterialTheme.typography.labelSmall)
@@ -431,7 +443,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text("Diagnostic trouble codes", style = MaterialTheme.typography.titleLarge)
+                Text("FAULT MEMORY", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
                 if (state.troubleCodes.isEmpty()) {
                     Text("No codes loaded. This does not confirm that the vehicle has no faults.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -446,7 +458,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Terminal", style = MaterialTheme.typography.titleLarge)
+                    Text("ELM TERMINAL", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                     TextButton(onClick = viewModel::clearLogs) { Text("Clear") }
                 }
             }
