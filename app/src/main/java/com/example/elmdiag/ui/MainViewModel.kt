@@ -353,7 +353,39 @@ class MainViewModel : ViewModel() {
                 // idle gap instead of sleeping after every PID and again after every full scan.
                 delay(100)
             }
-            _state.update { it.copy(connected = transport?.isConnected() == true) }
+            val disconnectedTransport = transport
+            if (disconnectedTransport != null && !disconnectedTransport.isConnected()) {
+                // A transport can fail while polling without the user pressing Disconnect.
+                // Drop stale references and close any remaining resources so the UI cannot
+                // keep offering commands against a dead adapter session.
+                transport = null
+                protocol = null
+                runCatching { disconnectedTransport.disconnect() }
+                val interruptedSessionId = activeSessionId
+                activeSessionId = null
+                if (interruptedSessionId != null) {
+                    sessionStore?.let { store ->
+                        runCatching {
+                            withContext(Dispatchers.IO) {
+                                store.finishSession(interruptedSessionId, System.currentTimeMillis())
+                            }
+                        }.onFailure {
+                            log("Не удалось завершить сеанс после потери связи: ${it.message}")
+                        }
+                    }
+                }
+                _state.update {
+                    it.copy(
+                        connected = false,
+                        isRecording = false,
+                        dashboardMessage = "Связь с адаптером потеряна. Переподключите адаптер."
+                    )
+                }
+                log("Связь с адаптером потеряна; опрос остановлен, сеанс закрыт")
+                refreshSavedSessions()
+            } else {
+                _state.update { it.copy(connected = transport?.isConnected() == true) }
+            }
         }
     }
 
