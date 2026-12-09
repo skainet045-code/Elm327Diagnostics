@@ -391,6 +391,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text("Test ATZ") }
                     TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text("Read VIN (09)") }
                     TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text("Readiness (01)") }
+                    TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text("Freeze frame (02)") }
                     TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text("Stored DTCs") }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -438,6 +439,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text("PID ${reading.pid}", style = MaterialTheme.typography.labelSmall)
                             }
                             Text("${"%.1f".format(reading.value)} ${reading.unit}", style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+            }
+            item {
+                Text("FREEZE FRAME • MODE 02", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                val freezeFrame = state.freezeFrame
+                if (freezeFrame == null) {
+                    Text("Not read — availability depends on ECU support and stored freeze-frame data", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text("Trigger DTC: ${freezeFrame.triggerCode?.code ?: "not reported"}", style = MaterialTheme.typography.titleMedium)
+                    if (freezeFrame.readings.isEmpty()) Text("No supported snapshot parameters were returned", style = MaterialTheme.typography.bodySmall)
+                    freezeFrame.readings.forEach { reading ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(reading.name)
+                            Text("${"%.1f".format(reading.value)} ${reading.unit}", color = Color(0xFFE6F1F5))
                         }
                     }
                 }
