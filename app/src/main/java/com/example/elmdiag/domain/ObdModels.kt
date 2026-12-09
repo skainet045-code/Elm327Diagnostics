@@ -30,13 +30,14 @@ data class Mode05OxygenSensorTestResult(
     val passed: Boolean get() = measuredValue in minimumLimit..maximumLimit
 }
 
-/** Raw adapter self-check responses; values are not interpreted beyond adapter-reported text. */
+/** Adapter self-check; protocol assessment is limited to the reported OBD link layer. */
 data class AdapterDiagnostics(
     val elmVersion: String,
     val protocolDescription: String,
     val protocolNumber: String,
     val supplyVoltage: String,
-    val measuredAtMillis: Long
+    val measuredAtMillis: Long,
+    val protocolAssessment: String = "Протокол не классифицирован"
 )
 
 /** ECU that answered a generic functional OBD-II PID support request. */
