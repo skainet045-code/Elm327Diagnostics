@@ -40,10 +40,10 @@ class ObdParserTest {
         assertTrue(status.compressionIgnition)
         val monitors = status.monitors.associateBy { it.name }
         assertEquals(6, monitors.size)
-        assertTrue(!monitors.getValue("Катализатор NMHC").complete)
+        assertTrue(monitors.getValue("Катализатор NMHC").complete)
         assertTrue(monitors.getValue("NOx / SCR").complete)
         assertTrue(monitors.getValue("Наддув").complete)
-        assertTrue(monitors.getValue("EGR / VVT").complete)
+        assertTrue(!monitors.getValue("EGR / VVT").complete)
         assertTrue(!monitors.containsKey("Катализатор"))
     }
 
