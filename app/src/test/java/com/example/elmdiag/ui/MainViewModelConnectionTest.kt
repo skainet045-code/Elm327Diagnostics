@@ -1,0 +1,109 @@
+package com.example.elmdiag.ui
+
+import androidx.lifecycle.ViewModelStore
+import com.example.elmdiag.domain.ElmTransport
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainViewModelConnectionTest {
+    private class FakeTransport(
+        private val failOnCommand: String? = null,
+        private val suspendConnect: Boolean = false
+    ) : ElmTransport {
+        var connected = false
+            private set
+        var disconnectCalls = 0
+            private set
+
+        override suspend fun connect() {
+            if (suspendConnect) awaitCancellation()
+            connected = true
+        }
+
+        override suspend fun disconnect() {
+            disconnectCalls++
+            connected = false
+        }
+
+        override fun isConnected(): Boolean = connected
+
+        override suspend fun sendCommand(cmd: String): String {
+            if (cmd == failOnCommand) error("simulated $cmd failure")
+            return if (cmd == "ATZ") "ELM327 v1.5" else "OK"
+        }
+    }
+
+    @Test
+    fun successfulInitializationLeavesTransportConnected() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport()
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertFalse(viewModel.state.value.busy)
+            assertTrue(fake.connected)
+            assertEquals(0, fake.disconnectCalls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun initializationFailureDisconnectsTransportAndResetsUi() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(failOnCommand = "ATE0")
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.connected)
+            assertFalse(viewModel.state.value.busy)
+            assertFalse(fake.connected)
+            assertEquals(1, fake.disconnectCalls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun clearingViewModelDuringConnectDisconnectsSelectedTransport() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val store = ViewModelStore()
+            val fake = FakeTransport(suspendConnect = true)
+            store.put("main", viewModel)
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.busy)
+
+            store.clear()
+            advanceUntilIdle()
+
+            assertFalse(fake.connected)
+            assertEquals(1, fake.disconnectCalls)
+            assertFalse(viewModel.state.value.connected)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+}
