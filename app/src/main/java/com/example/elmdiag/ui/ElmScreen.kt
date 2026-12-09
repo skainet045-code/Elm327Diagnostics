@@ -1,9 +1,5 @@
 package com.example.elmdiag.ui
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,107 +37,137 @@ import androidx.compose.ui.unit.dp
 fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
     val terminalState = rememberLazyListState()
-    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { }
 
     LaunchedEffect(state.logs.size) {
         if (state.logs.isNotEmpty()) terminalState.animateScrollToItem(state.logs.lastIndex)
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            Text("ELM327 Diagnostics", style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                if (state.connected) "Connected" else "Not connected",
-                color = if (state.connected) Color(0xFF2EAD65) else MaterialTheme.colorScheme.error
-            )
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = {
-                val permissions = if (Build.VERSION.SDK_INT >= 31) {
-                    arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
-                } else {
-                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Text("ELM327 Diagnostics", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    if (state.connected) "Connected • Wi-Fi TCP" else "Not connected",
+                    color = if (state.connected) Color(0xFF2EAD65) else MaterialTheme.colorScheme.error
+                )
+                Text(
+                    "Live OBD-II data is informational. Read values only while the vehicle is safely parked.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            item {
+                OutlinedTextField(
+                    value = state.ip,
+                    onValueChange = viewModel::updateIp,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Adapter IP address") },
+                    singleLine = true,
+                    enabled = !state.connected && !state.busy
+                )
+            }
+            item {
+                OutlinedTextField(
+                    value = state.port,
+                    onValueChange = viewModel::updatePort,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("TCP port") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    enabled = !state.connected && !state.busy
+                )
+            }
+            item {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { if (state.connected) viewModel.disconnect() else viewModel.connect() },
+                        enabled = !state.busy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(if (state.connected) "Disconnect" else "Connect Wi-Fi") }
+                    Button(
+                        onClick = viewModel::testAtz,
+                        enabled = state.connected && !state.busy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Test ATZ") }
                 }
-                bluetoothPermissionLauncher.launch(permissions)
-            }, modifier = Modifier.fillMaxWidth()) {
-                Text("Grant Bluetooth permissions")
+                if (state.busy) CircularProgressIndicator()
             }
-            Text(
-                "Bluetooth Classic uses SPP; BLE currently supports Nordic UART service UUIDs.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = state.ip,
-                onValueChange = viewModel::updateIp,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Adapter IP address") },
-                singleLine = true,
-                enabled = !state.connected && !state.busy
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = state.port,
-                onValueChange = viewModel::updatePort,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("TCP port") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                enabled = !state.connected && !state.busy
-            )
-            Spacer(Modifier.height(12.dp))
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { if (state.connected) viewModel.disconnect() else viewModel.connect() },
-                    enabled = !state.busy,
-                    modifier = Modifier.weight(1f)
-                ) { Text(if (state.connected) "Disconnect" else "Connect (Wi-Fi)") }
-                Button(
-                    onClick = viewModel::testAtz,
-                    enabled = state.connected && !state.busy,
-                    modifier = Modifier.weight(1f)
-                ) { Text("Test (ATZ)") }
+            item {
+                Text("Live dashboard", style = MaterialTheme.typography.titleLarge)
+                Text(state.dashboardMessage, style = MaterialTheme.typography.bodySmall)
             }
-
-            if (state.busy) {
-                Spacer(Modifier.height(8.dp))
-                CircularProgressIndicator()
-            }
-
-            Spacer(Modifier.height(16.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Terminal", style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = viewModel::clearLogs) { Text("Clear") }
-            }
-            Card(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF101820))
-            ) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(12.dp),
-                    state = terminalState,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (state.logs.isEmpty()) item {
-                        Text("ELM327 command and response log appears here", color = Color.LightGray)
-                    }
-                    itemsIndexed(state.logs) { _, line ->
+            if (state.readings.isEmpty()) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = line.text,
-                            color = if (line.isCommand) Color(0xFF62D6FF) else Color(0xFFB8E994),
-                            fontFamily = FontFamily.Monospace,
-                            style = MaterialTheme.typography.bodySmall
+                            "No sensor readings yet. Connect to a compatible OBD-II ECU; unsupported PIDs remain unavailable rather than being shown as zero.",
+                            modifier = Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
+            } else {
+                items(state.readings.values.sortedBy { it.pid }, key = { it.pid }) { reading ->
+                    Card(modifier = Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(reading.name, style = MaterialTheme.typography.titleMedium)
+                                Text("PID ${reading.pid}", style = MaterialTheme.typography.labelSmall)
+                            }
+                            Text(
+                                "${"%.1f".format(reading.value)} ${reading.unit}",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
+                    }
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            Text("Open source • v0.2.0", style = MaterialTheme.typography.labelSmall)
+            item {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Diagnostic trouble codes", style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) {
+                        Text("Read Mode 03")
+                    }
+                }
+                if (state.troubleCodes.isEmpty()) {
+                    Text("No codes loaded. This is not confirmation that the vehicle has no faults.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            items(state.troubleCodes, key = { it.code }) { trouble ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(trouble.code, style = MaterialTheme.typography.titleMedium)
+                        if (trouble.description.isNotBlank()) Text(trouble.description)
+                    }
+                }
+            }
+            item {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Terminal", style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = viewModel::clearLogs) { Text("Clear") }
+                }
+            }
+            if (state.logs.isEmpty()) {
+                item { Text("ELM327 command and response log appears here", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            } else {
+                itemsIndexed(state.logs) { _, line ->
+                    Text(
+                        text = line.text,
+                        color = if (line.isCommand) Color(0xFF62D6FF) else Color(0xFFB8E994),
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            item {
+                Spacer(Modifier.height(8.dp))
+                Text("Open source • v0.2.0 • Generic OBD-II coverage", style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
