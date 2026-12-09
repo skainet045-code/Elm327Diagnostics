@@ -27,3 +27,10 @@ data class AdapterDiagnostics(
     val supplyVoltage: String,
     val measuredAtMillis: Long
 )
+
+/** Additional generic Mode 09 identity records; values are kept exactly as ECU reports them. */
+data class EcuIdentification(
+    val calibrationIds: List<String> = emptyList(),
+    val calibrationVerificationNumbers: List<String> = emptyList(),
+    val ecuName: String? = null
+)
