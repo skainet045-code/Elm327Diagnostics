@@ -104,6 +104,30 @@ class ObdParser(private val definitions: List<PidDefinition>) {
     }
 
     /**
+     * Parses legacy standardized Mode 05 oxygen-sensor records:
+     * TID, oxygen-sensor ID, measured value, minimum and maximum (unsigned 16-bit).
+     * Values remain raw because the applicable test-ID scaling is not inferred.
+     */
+    fun parseMode05(response: String): List<Mode05OxygenSensorTestResult> {
+        val bytes = normalize(response)
+        val marker = bytes.indexOf("45")
+        if (marker < 0) return emptyList()
+        val payload = bytes.substring(marker + 2)
+        val results = mutableListOf<Mode05OxygenSensorTestResult>()
+        var index = 0
+        while (index + 16 <= payload.length) {
+            val testId = payload.substring(index, index + 2).toIntOrNull(16) ?: break
+            val sensorId = payload.substring(index + 2, index + 4).toIntOrNull(16) ?: break
+            val measured = payload.substring(index + 4, index + 8).toIntOrNull(16) ?: break
+            val minimum = payload.substring(index + 8, index + 12).toIntOrNull(16) ?: break
+            val maximum = payload.substring(index + 12, index + 16).toIntOrNull(16) ?: break
+            results += Mode05OxygenSensorTestResult(testId, sensorId, measured, minimum, maximum)
+            index += 16
+        }
+        return results
+    }
+
+    /**
      * Parses standardized Mode 06 records: MID, TID, test value, minimum and maximum
      * (the three values are unsigned 16-bit integers). Unknown units are deliberately
      * left raw; ECU-specific scaling must come from a verified monitor definition.
