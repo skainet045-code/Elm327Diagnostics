@@ -2039,8 +2039,6 @@ private fun PrioraHeroRender() {
         drawRoundRect(Color(0xFF071A2A), topLeft = point(0.48f, 0.735f), size = androidx.compose.ui.geometry.Size(w * 0.42f, h * 0.018f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.009f))
         drawLine(Color(0xFFBCEEFF).copy(alpha = 0.35f), point(0.19f, 0.78f), point(0.83f, 0.74f), h * 0.006f)
 
-        wheel(0.32f, 0.735f)
-        wheel(0.77f, 0.675f)
     }
 }
 
