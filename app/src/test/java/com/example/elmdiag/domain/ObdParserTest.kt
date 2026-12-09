@@ -14,6 +14,15 @@ class ObdParserTest {
         )
     )
 
+    @Test fun parsesReadinessStatus() {
+        val status = parser.parseReadiness("41 01 82 07 65 00")!!
+        assertEquals(true, status.milOn)
+        assertEquals(2, status.storedDtcCount)
+        assertEquals("07 65 00", status.statusBytes)
+        assertEquals(null, parser.parseReadiness("NO DATA"))
+        assertEquals(null, parser.parseReadiness("41018207"))
+    }
+
     @Test fun parsesStandardMode09Vin() {
         assertEquals("1M8GDM9AXKP042788", parser.parseVinMode09("49 02 01 31 4D 38 47 44 4D 39 41 58 4B 50 30 34 32 37 38 38"))
         assertEquals(null, parser.parseVinMode09("NO DATA"))
