@@ -227,6 +227,11 @@ class MainViewModel : ViewModel() {
             logExchange(third)
             supported += parser.parseSupportedPids(third.response, "40")
         }
+        if ("60" in supported) {
+            val fourth = activeProtocol.execute("0160")
+            logExchange(fourth)
+            supported += parser.parseSupportedPids(fourth.response, "60")
+        }
         return supported
     }
 
