@@ -12,7 +12,6 @@ import com.example.elmdiag.data.SessionSample
 import com.example.elmdiag.data.SessionCsvExporter
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.data.SessionReportExporter
-import com.example.elmdiag.domain.EcuIdentification
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
@@ -50,7 +49,6 @@ data class ElmUiState(
     val readings: Map<String, ObdReading> = emptyMap(),
     val troubleCodes: List<TroubleCode> = emptyList(),
     val vehicleVin: String? = null,
-    val ecuIdentification: EcuIdentification? = null,
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode06Results: List<Mode06TestResult> = emptyList(),
@@ -66,7 +64,7 @@ data class ElmUiState(
     val supportedPids: Set<String> = emptySet(),
     val powertrainEcus: List<EcuPidSupport> = emptyList(),
     val powertrainEcuScanMessage: String? = null,
-    val dashboardMessage: String = "Connect to an OBD-II adapter to read live data"
+    val dashboardMessage: String = "Подключите адаптер OBD-II для чтения текущих параметров"
 )
 
 class MainViewModel : ViewModel() {
@@ -108,9 +106,9 @@ class MainViewModel : ViewModel() {
                 val vehicles = withContext(Dispatchers.IO) { store.listVehicles() }
                 garagePreferences?.edit()?.putLong("active_vehicle_id", id)?.apply()
                 _state.update { it.copy(savedVehicles = vehicles, activeVehicleId = id, vehicleVin = profile.vin.takeIf { it.isNotBlank() }) }
-                log("Vehicle profile saved: " + profile.displayName)
+                log("Профиль автомобиля сохранён: " + profile.displayName)
             } catch (error: Exception) {
-                log("Could not save vehicle profile: " + (error.message ?: "unknown error"))
+                log("Не удалось сохранить профиль автомобиля: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
@@ -142,14 +140,14 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: Exception) {
-                log("Could not delete vehicle profile: " + (error.message ?: "unknown error"))
+                log("Не удалось удалить профиль автомобиля: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
 
     fun setPidCatalog(definitions: List<PidDefinition>) {
         catalog = definitions
-        log("PID catalog loaded: ${definitions.size} definitions")
+        log("Загружено параметров PID: ${definitions.size}")
     }
 
     fun updateIp(value: String) = _state.update { it.copy(ip = value) }
@@ -160,7 +158,7 @@ class MainViewModel : ViewModel() {
         if (current.busy || current.connected) return
         val portNumber = current.port.toIntOrNull()
         if (current.ip.isBlank() || portNumber == null || portNumber !in 1..65535) {
-            log("Invalid IP address or TCP port")
+            log("Неверный IP-адрес или TCP-порт")
             return
         }
         connectWithTransport(
@@ -173,16 +171,16 @@ class MainViewModel : ViewModel() {
     fun connectWithTransport(selectedTransport: ElmTransport, label: String) {
         if (_state.value.busy || _state.value.connected) return
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Connecting via $label…") }
+            _state.update { it.copy(busy = true, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
                 val newProtocol = ElmProtocol(selectedTransport)
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
-                log("Connected via $label")
+                log("Подключено через $label")
                 newProtocol.initialize().forEach(::logExchange)
-                log("Adapter initialization completed")
+                log("Инициализация адаптера завершена")
 
                 val parser = ObdParser(catalog)
                 val supported = discoverSupportedPids(newProtocol, parser)
@@ -190,22 +188,22 @@ class MainViewModel : ViewModel() {
                 val pollable = catalog.filter { it.pid.uppercase().padStart(2, '0') in supported }
                 if (pollable.isEmpty()) {
                     _state.update {
-                        it.copy(dashboardMessage = "ECU did not report any catalogued generic PIDs as supported")
+                        it.copy(dashboardMessage = "ЭБУ не сообщил о поддержке параметров из общего каталога")
                     }
-                    log("No catalogued Mode 01 PIDs were reported as supported")
+                    log("ЭБУ не подтвердил поддержку параметров Mode 01 из каталога")
                 } else {
                     _state.update {
-                        it.copy(dashboardMessage = "Reading ${pollable.size} supported live parameters")
+                        it.copy(dashboardMessage = "Чтение поддерживаемых параметров: ${pollable.size}")
                     }
-                    log("ECU supports ${supported.size} standard PIDs; polling ${pollable.size} catalogued sensors")
+                    log("ЭБУ поддерживает стандартных PID: ${supported.size}; опрашиваем датчиков: ${pollable.size}")
                     startPolling(newProtocol, parser, pollable)
                 }
             } catch (error: Exception) {
                 runCatching { selectedTransport.disconnect() }
                 transport = null
                 protocol = null
-                _state.update { it.copy(connected = false, dashboardMessage = "Connection failed") }
-                log("Connection/initialization failed: ${error.message ?: error::class.simpleName}")
+                _state.update { it.copy(connected = false, dashboardMessage = "Не удалось подключиться") }
+                log("Ошибка подключения/инициализации: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false, connected = transport?.isConnected() == true) }
             }
@@ -259,7 +257,7 @@ class MainViewModel : ViewModel() {
                             }
                         }
                     } catch (error: Exception) {
-                        log("PID ${definition.pid} unavailable: ${error.message ?: error::class.simpleName}")
+                        log("PID ${definition.pid} недоступен: ${error.message ?: error::class.simpleName}")
                     }
                     delay(150)
                 }
@@ -277,7 +275,7 @@ class MainViewModel : ViewModel() {
                     if (shouldPersist && sessionId != null && store != null) {
                         viewModelScope.launch(Dispatchers.IO) {
                             runCatching { store.appendSample(sessionId, sample.timestampMillis, sample.values) }
-                                .onFailure { log("Session sample could not be saved: ${it.message}") }
+                                .onFailure { log("Не удалось сохранить отсчёт сеанса: ${it.message}") }
                         }
                     }
                 }
@@ -292,11 +290,11 @@ class MainViewModel : ViewModel() {
     fun readVehicleInfo() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
-            log("Connect to an adapter before reading vehicle information")
+            log("Для чтения данных автомобиля подключите адаптер")
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Reading ECU identity…") }
+            _state.update { it.copy(busy = true, dashboardMessage = "Чтение идентификаторов ЭБУ…") }
             try {
                 val parser = ObdParser(catalog)
                 val vinExchange = activeProtocol.execute("0902")
@@ -307,7 +305,7 @@ class MainViewModel : ViewModel() {
                     return try {
                         activeProtocol.execute(command).also(::logExchange).response
                     } catch (error: Exception) {
-                        log("Mode 09 PID ${command.takeLast(2)} unavailable: " + (error.message ?: "unsupported"))
+                        log("PID Mode 09 ${command.takeLast(2)} недоступен: " + (error.message ?: "не поддерживается"))
                         ""
                     }
                 }
@@ -329,8 +327,8 @@ class MainViewModel : ViewModel() {
                         },
                         dashboardMessage = if (vin == null && identity.calibrationIds.isEmpty() &&
                             identity.calibrationVerificationNumbers.isEmpty() && identity.ecuName == null)
-                            "ECU did not provide generic Mode 09 identification records"
-                        else "ECU identification data updated"
+                            "ЭБУ не вернул идентификационные записи Mode 09"
+                        else "Данные идентификации ЭБУ обновлены"
                     )
                 }
                 val selectedVehicleId = _state.value.activeVehicleId
@@ -346,8 +344,8 @@ class MainViewModel : ViewModel() {
                     }
                 }
             } catch (error: Exception) {
-                log("Mode 09 identification read failed: " + (error.message ?: error::class.simpleName))
-                _state.update { it.copy(dashboardMessage = "ECU identification could not be read") }
+                log("Ошибка чтения идентификаторов Mode 09: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "Не удалось прочитать идентификаторы ЭБУ") }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -357,17 +355,17 @@ class MainViewModel : ViewModel() {
     /** Reads generic OBD-II readiness summary (Mode 01 PID 01). */
     fun readReadiness() {
         val activeProtocol = protocol
-        if (activeProtocol == null || _state.value.busy) { log("Connect to an adapter before reading readiness"); return }
+        if (activeProtocol == null || _state.value.busy) { log("Для проверки готовности подключите адаптер"); return }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Reading emissions readiness…") }
+            _state.update { it.copy(busy = true, dashboardMessage = "Чтение готовности экологических систем…") }
             try {
                 val exchange = activeProtocol.execute("0101")
                 logExchange(exchange)
                 val status = ObdParser(catalog).parseReadiness(exchange.response)
-                _state.update { it.copy(readiness = status, dashboardMessage = if (status == null) "ECU did not return a valid readiness response" else "Readiness status updated") }
+                _state.update { it.copy(readiness = status, dashboardMessage = if (status == null) "ЭБУ не вернул корректный ответ о готовности систем" else "Статус готовности обновлён") }
             } catch (error: Exception) {
-                log("Readiness read failed: " + (error.message ?: error::class.simpleName))
-                _state.update { it.copy(dashboardMessage = "Readiness status could not be read") }
+                log("Ошибка чтения готовности систем: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "Не удалось прочитать статус готовности") }
             } finally { _state.update { it.copy(busy = false) } }
         }
     }
@@ -377,11 +375,11 @@ class MainViewModel : ViewModel() {
     fun readMode06() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
-            log("Connect to an adapter before reading Mode 06 monitor tests")
+            log("Для чтения тестов Mode 06 подключите адаптер")
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Reading on-board monitor tests…") }
+            _state.update { it.copy(busy = true, dashboardMessage = "Чтение тестов бортовых мониторов…") }
             try {
                 val exchange = activeProtocol.execute("06")
                 logExchange(exchange)
@@ -389,12 +387,12 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         mode06Results = results,
-                        dashboardMessage = if (results.isEmpty()) "No valid Mode 06 monitor records returned" else "Loaded ${results.size} Mode 06 monitor test(s)"
+                        dashboardMessage = if (results.isEmpty()) "Корректные записи Mode 06 не получены" else "Получено тестов Mode 06: ${results.size}"
                     )
                 }
             } catch (error: Exception) {
-                log("Mode 06 read failed: ${error.message ?: error::class.simpleName}")
-                _state.update { it.copy(dashboardMessage = "Monitor test results could not be read") }
+                log("Ошибка чтения Mode 06: ${error.message ?: error::class.simpleName}")
+                _state.update { it.copy(dashboardMessage = "Не удалось прочитать результаты тестов мониторов") }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -408,11 +406,11 @@ class MainViewModel : ViewModel() {
     fun scanPowertrainEcus() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
-            log("Connect to an adapter before scanning OBD-II ECU responders")
+            log("Для поиска отвечающих ЭБУ OBD-II подключите адаптер")
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, powertrainEcuScanMessage = "Scanning generic OBD-II responders…") }
+            _state.update { it.copy(busy = true, powertrainEcuScanMessage = "Поиск отвечающих блоков общего OBD-II…") }
             try {
                 val exchanges = activeProtocol.executeSequence(
                     commands = listOf("ATH1", "0100"),
@@ -425,15 +423,15 @@ class MainViewModel : ViewModel() {
                     it.copy(
                         powertrainEcus = responders,
                         powertrainEcuScanMessage = if (responders.isEmpty()) {
-                            "No individual ECU headers were returned. The adapter/ECU may not expose responder IDs; this does not mean no other vehicle modules exist."
+                            "Индивидуальные заголовки ЭБУ не получены. Адаптер или ЭБУ может не передавать идентификаторы ответчиков; это не означает отсутствие других блоков автомобиля."
                         } else {
-                            "Found ${responders.size} generic OBD-II powertrain responder(s). This scan does not cover ABS, SRS, body or other OEM modules."
+                            "Найдено ответчиков силового агрегата OBD-II: ${responders.size}. Поиск не охватывает ABS, SRS, кузовные и другие фирменные блоки."
                         }
                     )
                 }
             } catch (error: Exception) {
-                log("OBD-II ECU responder scan failed: ${error.message ?: error::class.simpleName}")
-                _state.update { it.copy(powertrainEcuScanMessage = "ECU responder scan failed") }
+                log("Ошибка поиска отвечающих ЭБУ OBD-II: ${error.message ?: error::class.simpleName}")
+                _state.update { it.copy(powertrainEcuScanMessage = "Не удалось выполнить поиск отвечающих ЭБУ") }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -444,11 +442,11 @@ class MainViewModel : ViewModel() {
     fun readAdapterDiagnostics() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
-            log("Connect to an adapter before running adapter diagnostics")
+            log("Для проверки адаптера подключите его")
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Checking adapter…") }
+            _state.update { it.copy(busy = true, dashboardMessage = "Проверка адаптера…") }
             try {
                 val version = activeProtocol.execute("ATI")
                 val description = activeProtocol.execute("ATDP")
@@ -458,18 +456,18 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         adapterDiagnostics = AdapterDiagnostics(
-                            elmVersion = version.response.ifBlank { "Not reported" },
-                            protocolDescription = description.response.ifBlank { "Not reported" },
-                            protocolNumber = number.response.ifBlank { "Not reported" },
-                            supplyVoltage = voltage.response.ifBlank { "Not reported" },
+                            elmVersion = version.response.ifBlank { "Не сообщается" },
+                            protocolDescription = description.response.ifBlank { "Не сообщается" },
+                            protocolNumber = number.response.ifBlank { "Не сообщается" },
+                            supplyVoltage = voltage.response.ifBlank { "Не сообщается" },
                             measuredAtMillis = System.currentTimeMillis()
                         ),
-                        dashboardMessage = "Adapter self-check completed"
+                        dashboardMessage = "Самопроверка адаптера завершена"
                     )
                 }
             } catch (error: Exception) {
-                log("Adapter self-check failed: " + (error.message ?: error::class.simpleName))
-                _state.update { it.copy(dashboardMessage = "Adapter self-check failed") }
+                log("Ошибка самопроверки адаптера: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "Не удалось проверить адаптер") }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -480,11 +478,11 @@ class MainViewModel : ViewModel() {
     fun clearStoredAndPendingCodes() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
-            log("Connect to an adapter before requesting a Mode 04 reset")
+            log("Для сброса Mode 04 подключите адаптер")
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Requesting emissions diagnostic reset…") }
+            _state.update { it.copy(busy = true, dashboardMessage = "Запрос сброса экологических ошибок…") }
             try {
                 val exchange = activeProtocol.execute("04")
                 logExchange(exchange)
@@ -496,17 +494,17 @@ class MainViewModel : ViewModel() {
                             freezeFrame = null,
                             readiness = null,
                             mode06Results = emptyList(),
-                            dashboardMessage = "ECU acknowledged Mode 04 reset. Permanent DTCs are retained; readiness monitors may need a drive cycle."
+                            dashboardMessage = "ЭБУ подтвердил сброс Mode 04. Постоянные ошибки сохранены; для готовности мониторов может потребоваться поездка."
                         )
                     }
-                    log("ECU acknowledged Mode 04 reset; permanent DTCs were retained")
+                    log("ЭБУ подтвердил сброс Mode 04; постоянные ошибки сохранены")
                 } else {
-                    _state.update { it.copy(dashboardMessage = "ECU did not acknowledge the Mode 04 reset; no local fault data was cleared") }
-                    log("Mode 04 reset was not acknowledged")
+                    _state.update { it.copy(dashboardMessage = "ЭБУ не подтвердил сброс Mode 04; локальные данные об ошибках не очищены") }
+                    log("Сброс Mode 04 не подтверждён ЭБУ")
                 }
             } catch (error: Exception) {
-                log("Mode 04 reset failed: " + (error.message ?: error::class.simpleName))
-                _state.update { it.copy(dashboardMessage = "Mode 04 reset failed") }
+                log("Ошибка сброса Mode 04: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "Ошибка сброса Mode 04") }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -517,11 +515,11 @@ class MainViewModel : ViewModel() {
     fun readFreezeFrame() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
-            log("Connect to an adapter before reading freeze-frame data")
+            log("Для чтения стоп-кадра подключите адаптер")
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Reading freeze-frame data…") }
+            _state.update { it.copy(busy = true, dashboardMessage = "Чтение данных стоп-кадра…") }
             try {
                 val parser = ObdParser(catalog)
                 val dtcExchange = activeProtocol.execute("0202")
@@ -536,17 +534,17 @@ class MainViewModel : ViewModel() {
                         logExchange(exchange)
                         parser.parseMode02Reading(exchange.response, definition)?.let(readings::add)
                     } catch (error: Exception) {
-                        log("Freeze-frame PID ${definition.pid} unavailable: ${error.message ?: error::class.simpleName}")
+                        log("PID ${definition.pid} в стоп-кадре недоступен: ${error.message ?: error::class.simpleName}")
                     }
                 }
                 val snapshot = if (triggerCode != null || readings.isNotEmpty()) FreezeFrameSnapshot(triggerCode, readings) else null
                 _state.update {
                     it.copy(freezeFrame = snapshot, dashboardMessage = if (snapshot == null)
-                        "No valid generic Mode 02 freeze-frame data was returned" else "Freeze-frame data updated")
+                        "Корректные данные стоп-кадра Mode 02 не получены" else "Данные стоп-кадра обновлены")
                 }
             } catch (error: Exception) {
-                log("Mode 02 freeze-frame read failed: ${error.message ?: error::class.simpleName}")
-                _state.update { it.copy(dashboardMessage = "Freeze-frame data could not be read") }
+                log("Ошибка чтения стоп-кадра Mode 02: ${error.message ?: error::class.simpleName}")
+                _state.update { it.copy(dashboardMessage = "Не удалось прочитать стоп-кадр") }
             } finally { _state.update { it.copy(busy = false) } }
         }
     }
@@ -560,7 +558,7 @@ class MainViewModel : ViewModel() {
     private fun readTroubleCodesForMode(mode: Int) {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
-            log("Connect to an adapter before reading DTCs")
+            log("Для чтения кодов ошибок подключите адаптер")
             return
         }
         viewModelScope.launch {
@@ -580,14 +578,14 @@ class MainViewModel : ViewModel() {
                     current.copy(
                         troubleCodes = retained + codes,
                         dashboardMessage = if (codes.isEmpty()) {
-                            "ECU returned no Mode $mode generic DTCs; this does not rule out other faults"
+                            "ЭБУ не вернул общие коды ошибок Mode $mode; это не исключает другие неисправности"
                         } else {
-                            "${codes.size} Mode $mode generic trouble code(s) reported"
+                            "Получено общих кодов ошибок Mode $mode: ${codes.size}"
                         }
                     )
                 }
             } catch (error: Exception) {
-                log("Mode $mode DTC read failed: ${error.message ?: error::class.simpleName}")
+                log("Ошибка чтения кодов Mode $mode: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -598,7 +596,7 @@ class MainViewModel : ViewModel() {
         if (_state.value.busy) return
         val activeProtocol = protocol
         if (activeProtocol == null) {
-            log("Connect to an adapter first")
+            log("Сначала подключите адаптер")
             return
         }
         viewModelScope.launch {
@@ -606,7 +604,7 @@ class MainViewModel : ViewModel() {
             try {
                 logExchange(activeProtocol.testAtz())
             } catch (error: Exception) {
-                log("ATZ failed: ${error.message ?: error::class.simpleName}")
+                log("Ошибка ATZ: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(connected = transport?.isConnected() == true) }
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -631,9 +629,9 @@ class MainViewModel : ViewModel() {
                     }
                 }
                 oldTransport?.disconnect()
-                log("Disconnected")
+                log("Соединение разорвано")
             } catch (error: Exception) {
-                log("Disconnect error: ${error.message}")
+                log("Ошибка отключения: ${error.message}")
             } finally {
                 _state.update {
                     it.copy(
@@ -649,7 +647,7 @@ class MainViewModel : ViewModel() {
                         mode06Results = emptyList(),
                         adapterDiagnostics = null,
                         isRecording = false,
-                        dashboardMessage = "Adapter disconnected"
+                        dashboardMessage = "Адаптер отключён"
                     )
                 }
             }
@@ -662,7 +660,7 @@ class MainViewModel : ViewModel() {
             if (_state.value.isRecording || _state.value.busy) return
             val store = sessionStore
             if (store == null) {
-                log("Local session storage is not initialized")
+                log("Локальное хранилище сеансов не инициализировано")
                 return
             }
             viewModelScope.launch {
@@ -678,11 +676,11 @@ class MainViewModel : ViewModel() {
                     val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, sessionVehicleId) }
                     activeSessionId = id
                     _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList()) }
-                    log("Live data recording started • session #" + id)
+                    log("Запись параметров начата • сеанс №" + id)
                     refreshSavedSessions()
                 } catch (error: Exception) {
                     _state.update { it.copy(busy = false, isRecording = false) }
-                    log("Could not start recording session: " + (error.message ?: "unknown error"))
+                    log("Не удалось начать запись сеанса: " + (error.message ?: "неизвестная ошибка"))
                 }
             }
         } else {
@@ -698,11 +696,11 @@ class MainViewModel : ViewModel() {
                         }
                         refreshSavedSessions()
                     } catch (error: Exception) {
-                        log("Could not finish recording session: " + (error.message ?: "unknown error"))
+                        log("Не удалось завершить сеанс записи: " + (error.message ?: "неизвестная ошибка"))
                     }
                 }
             }
-            log("Live data recording paused")
+            log("Запись параметров приостановлена")
         }
     }
 
@@ -721,7 +719,7 @@ class MainViewModel : ViewModel() {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
                 _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples) }
             } catch (error: Exception) {
-                log("Could not open saved session: " + (error.message ?: "unknown error"))
+                log("Не удалось открыть сохранённый сеанс: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
@@ -730,7 +728,7 @@ class MainViewModel : ViewModel() {
 
     fun deleteSavedSession(sessionId: Long) {
         if (activeSessionId == sessionId) {
-            log("Pause recording before deleting the active session")
+            log("Перед удалением активного сеанса остановите запись")
             return
         }
         val store = sessionStore ?: return
@@ -745,7 +743,7 @@ class MainViewModel : ViewModel() {
                     ) else it.copy(savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId })
                 }
             } catch (error: Exception) {
-                log("Could not delete saved session: " + (error.message ?: "unknown error"))
+                log("Не удалось удалить сохранённый сеанс: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
@@ -758,7 +756,7 @@ class MainViewModel : ViewModel() {
                 val csv = SessionCsvExporter.toCsv(samples)
                 onReady(csv)
             } catch (error: Exception) {
-                log("CSV export failed: " + (error.message ?: "unknown error"))
+                log("Не удалось экспортировать CSV: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
@@ -772,7 +770,7 @@ class MainViewModel : ViewModel() {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
                 onReady(SessionReportExporter.build(session, vehicle, samples))
             } catch (error: Exception) {
-                log("PDF report preparation failed: " + (error.message ?: "unknown error"))
+                log("Не удалось подготовить PDF-отчёт: " + (error.message ?: "неизвестная ошибка"))
             }
         }
     }
