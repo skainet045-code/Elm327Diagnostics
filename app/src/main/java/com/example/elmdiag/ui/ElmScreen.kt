@@ -943,7 +943,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     style = MaterialTheme.typography.bodySmall)
                             }
                             val selectedSamples = state.selectedSessionSamples
-                            val comparisonCandidates = state.savedSessions.filter { candidate -> candidate.id != session.id && candidate.endedAtMillis != null && (candidate.vehicleId == session.vehicleId || (!session.vin.isNullOrBlank() && candidate.vin == session.vin)) }
+                            val comparisonCandidates = state.savedSessions.filter { candidate -> candidate.id != session.id && candidate.endedAtMillis != null && ((session.vehicleId != null && candidate.vehicleId == session.vehicleId) || (!session.vin.isNullOrBlank() && candidate.vin == session.vin)) }
                             val comparisonSession = state.savedSessions.firstOrNull { it.id == state.comparisonSessionId }
                             Text("СРАВНЕНИЕ С ДРУГИМ СЕАНСОМ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
                             if (comparisonCandidates.isEmpty()) {
@@ -975,7 +975,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                                 Text("PID ${metric.pid}", style = MaterialTheme.typography.titleSmall)
                                                 if (metric.difference == null) {
-                                                    Text("Недостаточно данных для сравнения • до: ${metric.beforeSampleCount}, после: ${metric.afterSampleCount}",
+                                                    Text("Недостаточно данных для сравнения • A: ${metric.beforeSampleCount}, B: ${metric.afterSampleCount}",
                                                         style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
                                                 } else {
                                                     Text("Среднее A → B: ${"%.2f".format(metric.beforeAverage)} → ${"%.2f".format(metric.afterAverage)}",
