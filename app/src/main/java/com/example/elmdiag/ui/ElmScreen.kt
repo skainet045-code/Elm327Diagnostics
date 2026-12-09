@@ -567,8 +567,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     ) { contentPadding ->
         LazyColumn(
             state = pageListState,
-            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B151F), Color(0xFF080E14), Color(0xFF0B1219)))).padding(contentPadding).padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B151F), Color(0xFF080E14), Color(0xFF0B1219)))).padding(contentPadding).padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(17.dp)
         ) {
             if (selectedTab != AppTab.OVERVIEW) {
                 item {
@@ -598,14 +598,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF172E40), Color(0xFF111D29), Color(0xFF101923)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(tr("N I G H T S H I F T   /   O B D - I I", language), color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelSmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
                         }
-                        Canvas(modifier = Modifier.fillMaxWidth().height(150.dp)) {
+                        Canvas(modifier = Modifier.fillMaxWidth().height(166.dp)) {
                             val w = size.width
                             val h = size.height
                             drawCircle(Color(0x223ABDEB), radius = h * 0.48f, center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.58f))
@@ -688,7 +688,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF), letterSpacing = 1.5.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.DATA to tr("Живые данные", language), AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF111D29))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) Color(0xFF62D6FF) else Color(0xFFFFB454), style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
@@ -710,8 +710,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF111D29)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("CONNECTION SETUP", style = MaterialTheme.typography.labelSmall, color = Color(0xFF65D5FF), letterSpacing = 1.4.sp)
+                                Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFFEAF4FA))
+                            }
+                            Surface(color = if (state.connected) Color(0xFF153A32) else Color(0xFF382B1D), shape = MaterialTheme.shapes.small) {
+                                Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) Color(0xFF9BE9C7) else Color(0xFFFFD19C), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TransportChoice.entries.forEach { choice ->
                         FilterChip(
                             selected = selectedTransport == choice,
@@ -727,6 +737,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             label = { Text(choice.title) },
                             enabled = !state.connected && !state.busy
                         )
+                    }
                     }
                 }
             }
