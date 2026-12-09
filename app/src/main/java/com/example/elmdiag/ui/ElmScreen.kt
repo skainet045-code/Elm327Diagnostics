@@ -598,6 +598,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text(tr("Считать VIN (09)", language)) }
                     TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text(tr("Готовность систем (01)", language)) }
                     TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text(tr("Стоп-кадр (02)", language)) }
+                    TextButton(onClick = viewModel::readMode05, enabled = state.connected && !state.busy) { Text(tr("Тесты O₂ (05)", language)) }
                     TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text(tr("Тесты мониторов (06)", language)) }
                     TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Сохранённые ошибки", language)) }
                 }
@@ -1086,6 +1087,27 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(reading.name)
                             Text("%.1f".format(reading.value) + " ${reading.unit}", color = Color(0xFFE6F1F5))
+                        }
+                    }
+                }
+            }
+            item {
+                Text(tr("ТЕСТЫ КИСЛОРОДНЫХ ДАТЧИКОВ • MODE 05", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
+                if (state.mode05Results.isEmpty()) {
+                    Text(tr("Не считано или ЭБУ не поддерживает Mode 05. На многих CAN-автомобилях используется Mode 06.", language), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text(tr("Сырые значения SAE. Масштаб и единицы зависят от ID теста и не угадываются без проверенного описания ЭБУ.", language), style = MaterialTheme.typography.bodySmall)
+                    state.mode05Results.forEach { result ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(tr("Датчик ${result.sensorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}", language), style = MaterialTheme.typography.titleSmall)
+                                    Text(if (result.passed) "В ПРЕДЕЛАХ ДИАПАЗОНА" else "ВНЕ ДИАПАЗОНА",
+                                        color = if (result.passed) Color(0xFF62D6FF) else Color(0xFFFFB454),
+                                        style = MaterialTheme.typography.labelSmall)
+                                }
+                                Text(tr("Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit}", language))
+                            }
                         }
                     }
                 }
