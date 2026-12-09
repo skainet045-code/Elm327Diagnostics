@@ -4,7 +4,45 @@ data class PidDefinition(val pid:String,val name:String,val unit:String,val desc
 data class ObdReading(val pid:String,val name:String,val value:Double,val unit:String)
 data class TroubleCode(val code:String,val description:String="",val mode:Int=3)
 
-data class ReadinessStatus(val milOn: Boolean, val storedDtcCount: Int, val statusBytes: String)
+data class ReadinessStatus(val milOn: Boolean, val storedDtcCount: Int, val statusBytes: String) {
+    /** Only ECU-reported supported monitors are listed; a set completion bit means not ready. */
+    val monitors: List<ReadinessMonitor>
+        get() {
+            val bytes = statusBytes.split(' ').mapNotNull { it.toIntOrNull(16) }
+            if (bytes.size != 3) return emptyList()
+            val (b, c, d) = bytes
+            val compression = (b and 0x08) != 0
+            val result = mutableListOf<ReadinessMonitor>()
+            listOf(
+                Triple("Пропуски воспламенения", 0, 4),
+                Triple("Топливная система", 1, 5),
+                Triple("Компоненты двигателя", 2, 6)
+            ).forEach { (name, supportBit, incompleteBit) ->
+                if ((b and (1 shl supportBit)) != 0) {
+                    result += ReadinessMonitor(name, (b and (1 shl incompleteBit)) == 0)
+                }
+            }
+            val names = if (compression) {
+                listOf("Катализатор NMHC", "NOx / SCR", null, "Наддув", null,
+                    "Датчик выхлопа", "Сажевый фильтр", "EGR / VVT")
+            } else {
+                listOf("Катализатор", "Нагреваемый катализатор", "Система EVAP", "Вторичный воздух",
+                    "Монитор C4 (зависит от стандарта)", "Кислородный датчик",
+                    "Нагреватель кислородного датчика", "EGR / VVT")
+            }
+            names.forEachIndexed { bit, name ->
+                if (name != null && (c and (1 shl bit)) != 0) {
+                    result += ReadinessMonitor(name, (d and (1 shl bit)) == 0)
+                }
+            }
+            return result
+        }
+
+    val compressionIgnition: Boolean
+        get() = ((statusBytes.split(' ').getOrNull(0)?.toIntOrNull(16) ?: 0) and 0x08) != 0
+}
+
+data class ReadinessMonitor(val name: String, val complete: Boolean)
 
 data class FreezeFrameSnapshot(val triggerCode: TroubleCode?, val readings: List<ObdReading>)
 
