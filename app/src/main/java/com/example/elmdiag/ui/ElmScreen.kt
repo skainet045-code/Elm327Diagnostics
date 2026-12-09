@@ -17,6 +17,10 @@ import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.graphics.Color as AndroidColor
 import java.text.DateFormat
 import java.util.Date
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,6 +77,7 @@ import com.example.elmdiag.data.BluetoothBleTransport
 import com.example.elmdiag.data.BluetoothClassicTransport
 import com.example.elmdiag.data.UsbElmTransport
 import com.example.elmdiag.data.VehicleProfile
+import com.example.elmdiag.data.SessionReport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -100,6 +105,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var vehicleEngine by remember { mutableStateOf("") }
     var vehicleVin by remember { mutableStateOf("") }
     var pendingCsvContent by remember { mutableStateOf("") }
+    var pendingPdfReport by remember { mutableStateOf<SessionReport?>(null) }
     val csvExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
@@ -107,6 +113,67 @@ fun ElmScreen(viewModel: MainViewModel) {
             runCatching {
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsvContent) }
             }.onFailure { deviceMessage = "CSV export failed: " + (it.message ?: "unknown error") }
+        }
+    }
+    val pdfExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val report = pendingPdfReport
+        if (uri != null && report != null) {
+            runCatching {
+                val session = report.session
+                val lines = buildList {
+                    add("ELM327 DIAGNOSTICS — SESSION REPORT" to true)
+                    add("Session #" + session.id to false)
+                    add("Started: " + DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)) to false)
+                    add("Finished: " + (session.endedAtMillis?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "In progress") to false)
+                    add("Vehicle: " + (report.vehicle?.displayName ?: "Not linked") to false)
+                    add("VIN: " + (session.vin ?: "Not reported") to false)
+                    add("Recorded samples: " + session.sampleCount to false)
+                    add("" to false)
+                    add("LIVE DATA SUMMARY" to true)
+                    if (report.metrics.isEmpty()) {
+                        add("No valid ECU samples were recorded in this session." to false)
+                    } else {
+                        report.metrics.forEach { metric ->
+                            add("PID " + metric.pid + " | N=" + metric.sampleCount +
+                                " | MIN=" + "%.2f".format(metric.minimum) +
+                                " | AVG=" + "%.2f".format(metric.average) +
+                                " | MAX=" + "%.2f".format(metric.maximum) to false)
+                        }
+                    }
+                    add("" to false)
+                    add("Values are decoded from actual generic OBD-II ECU responses. PID units are not printed in this summary; consult the app's PID catalog. Availability depends on ECU support." to false)
+                    add("Generated: " + DateFormat.getDateTimeInstance().format(Date()) to false)
+                }
+                val pdf = PdfDocument()
+                try {
+                    var pageNumber = 1
+                    var page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
+                    var y = 52f
+                    lines.forEach { (line, isHeading) ->
+                        if (y > 790f) {
+                            pdf.finishPage(page)
+                            pageNumber += 1
+                            page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
+                            y = 52f
+                        }
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = AndroidColor.BLACK
+                            textSize = if (isHeading) 17f else 10.5f
+                            typeface = Typeface.create("sans-serif", if (isHeading) Typeface.BOLD else Typeface.NORMAL)
+                        }
+                        page.canvas.drawText(line.take(100), 40f, y, paint)
+                        y += if (isHeading) 30f else 21f
+                    }
+                    pdf.finishPage(page)
+                    val output = context.contentResolver.openOutputStream(uri)
+                        ?: error("Could not open the selected PDF destination")
+                    output.use { pdf.writeTo(it) }
+                } finally {
+                    pdf.close()
+                }
+            }.onFailure { deviceMessage = "PDF export failed: " + (it.message ?: "unknown error") }
         }
     }
     val bluetoothDevices = remember { mutableStateListOf<BluetoothCandidate>() }
@@ -578,6 +645,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     csvExportLauncher.launch("elm-session-" + session.id + ".csv")
                                 }
                             }) { Text("Export CSV") }
+                            TextButton(onClick = {
+                                viewModel.exportSessionReport(session.id) { report ->
+                                    pendingPdfReport = report
+                                    pdfExportLauncher.launch("elm-session-" + session.id + ".pdf")
+                                }
+                            }) { Text("PDF report") }
                             TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = session.endedAtMillis != null) { Text("Delete") }
                         }
                         if (state.selectedSessionId == session.id) {
