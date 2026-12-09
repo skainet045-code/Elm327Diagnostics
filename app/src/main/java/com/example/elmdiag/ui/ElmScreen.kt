@@ -429,45 +429,69 @@ fun ElmScreen(viewModel: MainViewModel) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = Color(0xFF0B1117), shadowElevation = 3.dp) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 13.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("NIGHTSHIFT", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF), letterSpacing = 2.sp)
-                        Text("VEHICLE DIAGNOSTICS", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.2.sp)
-                    }
-                    Surface(
-                        color = if (state.connected) Color(0xFF12313A) else Color(0xFF2B241A),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            Surface(color = Color(0xFF080F16), shadowElevation = 0.dp) {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 13.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                            Surface(
+                                color = Color(0xFF123044),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(13.dp)
+                            ) {
+                                Text("N", modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                    color = Color(0xFF72D8FF), style = MaterialTheme.typography.titleLarge,
+                                    fontFamily = FontFamily.Monospace)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("NIGHTSHIFT", style = MaterialTheme.typography.titleMedium, color = Color(0xFFF0F7FA), letterSpacing = 2.sp)
+                                Text(
+                                    when (selectedTab) {
+                                        AppTab.OVERVIEW -> "GARAGE  /  VEHICLE"
+                                        AppTab.DATA -> "LIVE  /  TELEMETRY"
+                                        AppTab.FAULTS -> "SCAN  /  DIAGNOSTICS"
+                                        AppTab.SESSIONS -> "HISTORY  /  REPORTS"
+                                        AppTab.SERVICE -> "TOOLS  /  CONNECTION"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF7893A4), letterSpacing = 1.05.sp
+                                )
+                            }
+                        }
+                        Surface(
+                            color = if (state.connected) Color(0xFF12352F) else Color(0xFF30271D),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
                         ) {
-                            Text("●", color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454))
-                            Text(
-                                if (state.connected) "CONNECTED" else "OFFLINE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (state.connected) Color(0xFFBCEEFF) else Color(0xFFFFD09A)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                Text("●", color = if (state.connected) Color(0xFF58D6A8) else Color(0xFFFFB454), style = MaterialTheme.typography.labelSmall)
+                                Text(if (state.connected) "ONLINE" else "OFFLINE",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (state.connected) Color(0xFF9AE8CA) else Color(0xFFFFD09A))
+                            }
                         }
                     }
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1B2A35))
+                    )
                 }
             }
         },
         bottomBar = {
             NavigationBar(
-                containerColor = Color(0xFF0B1117),
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = Color(0xFF080F16),
                 contentColor = Color(0xFF9BB0BC),
-                tonalElevation = 0.dp
+                tonalElevation = 0.dp,
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
             ) {
                 AppTab.values().forEach { tab ->
                     val ru = when (tab) { AppTab.OVERVIEW -> "Авто"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Журнал"; AppTab.SERVICE -> "Инструменты" }
-                    val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◈"; AppTab.FAULTS -> "⚠"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⚙" }
+                    val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◉"; AppTab.FAULTS -> "⌁"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⋯" }
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
