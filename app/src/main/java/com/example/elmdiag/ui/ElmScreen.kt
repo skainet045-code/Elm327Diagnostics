@@ -113,7 +113,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         if (uri != null) {
             runCatching {
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsvContent) }
-            }.onFailure { deviceMessage = "CSV export failed: " + (it.message ?: "unknown error") }
+            }.onFailure { deviceMessage = "Ошибка экспорта CSV: " + (it.message ?: "неизвестная ошибка") }
         }
     }
     val pdfExportLauncher = rememberLauncherForActivityResult(
