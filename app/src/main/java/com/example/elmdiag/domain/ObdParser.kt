@@ -43,23 +43,37 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         }
     }
 
-    /** Reads standardized VIN data from Mode 09 PID 02. */
-    fun parseVinMode09(response: String): String? {
+    /**
+     * Parses every complete VIN record in Mode 09 PID 02.
+     * The data-item count is authoritative: truncated or malformed records are rejected,
+     * and callers must not silently choose one VIN when an ECU reports several.
+     */
+    fun parseMode09Vins(response: String): List<String> {
         val bytes = normalize(response)
         val marker = bytes.indexOf("4902")
-        if (marker < 0 || bytes.length < marker + 6) return null
-        // 49 02 is followed by the number of data items, then 17 VIN bytes.
+        if (marker < 0 || bytes.length < marker + 6) return emptyList()
+        val count = bytes.substring(marker + 4, marker + 6).toIntOrNull(16) ?: return emptyList()
+        if (count !in 1..16) return emptyList()
         val payload = bytes.substring(marker + 6)
-        if (payload.length < 34) return null
-        val vin = buildString {
+        val requiredLength = count * 34
+        if (payload.length < requiredLength) return emptyList()
+        val vins = mutableListOf<String>()
+        repeat(count) { item ->
+            val record = payload.substring(item * 34, (item + 1) * 34)
+            val chars = mutableListOf<Char>()
             for (index in 0 until 17) {
-                val value = payload.substring(index * 2, index * 2 + 2).toIntOrNull(16) ?: return null
-                if (value !in 0x30..0x39 && value !in 0x41..0x5A) return null
-                append(value.toChar())
+                val value = record.substring(index * 2, index * 2 + 2).toIntOrNull(16) ?: break
+                if (value !in 0x30..0x39 && value !in 0x41..0x5A) break
+                chars += value.toChar()
             }
+            val vin = chars.joinToString("")
+            if (vin.matches(Regex("[A-HJ-NPR-Z0-9]{17}"))) vins += vin
         }
-        return vin.takeIf { it.matches(Regex("[A-HJ-NPR-Z0-9]{17}")) }
+        return vins.distinct()
     }
+
+    /** Returns a VIN only when the ECU response contains exactly one valid VIN record. */
+    fun parseVinMode09(response: String): String? = parseMode09Vins(response).singleOrNull()
 
     fun parseMode01(response: String): List<ObdReading> {
         val bytes = normalize(response)

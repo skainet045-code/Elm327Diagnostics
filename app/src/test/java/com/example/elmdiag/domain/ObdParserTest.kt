@@ -25,9 +25,22 @@ class ObdParserTest {
 
     @Test fun parsesStandardMode09Vin() {
         assertEquals("1M8GDM9AXKP042788", parser.parseVinMode09("49 02 01 31 4D 38 47 44 4D 39 41 58 4B 50 30 34 32 37 38 38"))
+        assertEquals(listOf("1M8GDM9AXKP042788"), parser.parseMode09Vins("49 02 01 31 4D 38 47 44 4D 39 41 58 4B 50 30 34 32 37 38 38"))
         assertEquals(null, parser.parseVinMode09("NO DATA"))
         assertEquals(null, parser.parseVinMode09("490201314D3847"))
         assertEquals(null, parser.parseVinMode09("490201314F3847444D3941584B50303432373838"))
+        assertTrue(parser.parseMode09Vins("490201314D3847").isEmpty())
+        assertTrue(parser.parseMode09Vins("490001314D3847444D3941584B50303432373838").isEmpty())
+    }
+
+    @Test fun retainsMultipleMode09VinRecordsAndRejectsAmbiguousSingleVin() {
+        val first = "1M8GDM9AXKP042788"
+        val second = "WVWZZZ1JZXW000001"
+        val response = "49 02 02 " +
+            first.toByteArray(Charsets.US_ASCII).joinToString(" ") { "%02X".format(it.toInt() and 0xFF) } + " " +
+            second.toByteArray(Charsets.US_ASCII).joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+        assertEquals(listOf(first, second), parser.parseMode09Vins(response))
+        assertEquals(null, parser.parseVinMode09(response))
     }
 
     @Test fun parsesMode02FreezeFrameDtcAndReadings() {

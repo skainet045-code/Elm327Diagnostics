@@ -351,7 +351,8 @@ class MainViewModel : ViewModel() {
                 val parser = ObdParser(catalog)
                 val vinExchange = activeProtocol.execute("0902")
                 logExchange(vinExchange)
-                val vin = parser.parseVinMode09(vinExchange.response)
+                val vinCandidates = parser.parseMode09Vins(vinExchange.response)
+                val vin = vinCandidates.singleOrNull()
 
                 suspend fun optionalPid(command: String): String {
                     return try {
@@ -367,7 +368,8 @@ class MainViewModel : ViewModel() {
                 val identity = EcuIdentification(
                     calibrationIds = parser.parseMode09CalibrationIds(calibrationResponse),
                     calibrationVerificationNumbers = parser.parseMode09Cvns(cvnResponse),
-                    ecuName = parser.parseMode09EcuName(ecuNameResponse)
+                    ecuName = parser.parseMode09EcuName(ecuNameResponse),
+                    vinCandidates = vinCandidates
                 )
                 _state.update { current ->
                     current.copy(
@@ -375,12 +377,15 @@ class MainViewModel : ViewModel() {
                         ecuIdentification = identity.takeIf {
                             it.calibrationIds.isNotEmpty() ||
                                 it.calibrationVerificationNumbers.isNotEmpty() ||
-                                it.ecuName != null
+                                it.ecuName != null || it.vinCandidates.isNotEmpty()
                         },
-                        dashboardMessage = if (vin == null && identity.calibrationIds.isEmpty() &&
-                            identity.calibrationVerificationNumbers.isEmpty() && identity.ecuName == null)
-                            "ЭБУ не вернул идентификационные записи Mode 09"
-                        else "Данные идентификации ЭБУ обновлены"
+                        dashboardMessage = when {
+                            vinCandidates.size > 1 -> "ЭБУ вернул несколько VIN; автоматический выбор отключён"
+                            vin == null && identity.calibrationIds.isEmpty() &&
+                                identity.calibrationVerificationNumbers.isEmpty() && identity.ecuName == null ->
+                                "ЭБУ не вернул идентификационные записи Mode 09"
+                            else -> "Данные идентификации ЭБУ обновлены"
+                        }
                     )
                 }
                 val selectedVehicleId = _state.value.activeVehicleId
