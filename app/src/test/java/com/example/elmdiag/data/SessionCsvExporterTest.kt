@@ -17,7 +17,7 @@ class SessionCsvExporterTest {
         )
     }
 
-    @Test fun exportsEmptySessionWithTimestampColumn() {
+    @Test fun quotesPidHeadersContainingCsvControlCharacters() {\n        val csv = SessionCsvExporter.toCsv(\n            listOf(SessionSample(3_000L, mapOf("0C,\\r\\n\\\"x" to 12.0)))\n        )\n        assertEquals(\n            "timestamp_epoch_ms,\\\"PID_0C,\\r\\n\\\"\\\"x\\\"\\n3000,12.0\\n",\n            csv\n        )\n    }\n\n    @Test fun exportsEmptySessionWithTimestampColumn() {
         assertEquals("timestamp_epoch_ms\n", SessionCsvExporter.toCsv(emptyList()))
     }
 }
