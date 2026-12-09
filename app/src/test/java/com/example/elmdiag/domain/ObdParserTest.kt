@@ -23,6 +23,35 @@ class ObdParserTest {
         assertEquals(null, parser.parseReadiness("41018207"))
     }
 
+    @Test fun decodesSparkIgnitionReadinessMonitors() {
+        val status = parser.parseReadiness("41 01 17 05 01")!!
+        assertTrue(!status.compressionIgnition)
+        val monitors = status.monitors.associateBy { it.name }
+        assertEquals(5, monitors.size)
+        assertTrue(!monitors.getValue("Пропуски воспламенения").complete)
+        assertTrue(monitors.getValue("Топливная система").complete)
+        assertTrue(monitors.getValue("Компоненты двигателя").complete)
+        assertTrue(!monitors.getValue("Катализатор").complete)
+        assertTrue(monitors.getValue("Система EVAP").complete)
+    }
+
+    @Test fun decodesCompressionIgnitionReadinessMonitors() {
+        val status = parser.parseReadiness("41 01 0F 89 80")!!
+        assertTrue(status.compressionIgnition)
+        val monitors = status.monitors.associateBy { it.name }
+        assertEquals(6, monitors.size)
+        assertTrue(!monitors.getValue("Катализатор NMHC").complete)
+        assertTrue(monitors.getValue("NOx / SCR").complete)
+        assertTrue(monitors.getValue("Наддув").complete)
+        assertTrue(monitors.getValue("EGR / VVT").complete)
+        assertTrue(!monitors.containsKey("Катализатор"))
+    }
+
+    @Test fun omitsUnsupportedReadinessMonitors() {
+        val status = parser.parseReadiness("41 01 00 00 00")!!
+        assertTrue(status.monitors.isEmpty())
+    }
+
     @Test fun parsesStandardMode09Vin() {
         assertEquals("1M8GDM9AXKP042788", parser.parseVinMode09("49 02 01 31 4D 38 47 44 4D 39 41 58 4B 50 30 34 32 37 38 38"))
         assertEquals(null, parser.parseVinMode09("NO DATA"))

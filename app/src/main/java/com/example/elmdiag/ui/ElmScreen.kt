@@ -535,7 +535,24 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
                 val readiness = state.readiness
                 Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ")
-                readiness?.let { Text("Байты состояния мониторов (B–D): ${it.statusBytes}", style = MaterialTheme.typography.bodySmall) }
+                readiness?.let { status ->
+                    Text("Двигатель: ${if (status.compressionIgnition) "дизельный (воспламенение от сжатия)" else "бензиновый (искровое зажигание)"}", style = MaterialTheme.typography.bodySmall)
+                    if (status.monitors.isEmpty()) {
+                        Text("ЭБУ не сообщил поддерживаемые мониторы.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Text("Поддерживаемые мониторы: ${status.monitors.count { it.complete }} из ${status.monitors.size} готовы", style = MaterialTheme.typography.labelMedium)
+                        status.monitors.forEach { monitor ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(monitor.name, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                Text(if (monitor.complete) "ГОТОВ" else "НЕ ГОТОВ",
+                                    color = if (monitor.complete) Color(0xFF62D6FF) else Color(0xFFFFB454),
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                    Text("Мониторы, которые ЭБУ не поддерживает, не учитываются. Байты B–D: ${status.statusBytes}",
+                        style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                }
             }
             item {
                 Text("ДАННЫЕ АВТОМОБИЛЯ", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
