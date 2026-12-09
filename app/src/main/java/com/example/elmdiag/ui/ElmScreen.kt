@@ -978,12 +978,31 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     val y = size.height - (((value - minValue) / range).toFloat() * (size.height - 8f) + 4f)
                                     if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
                                 }
-                                drawLine(Color(0xFF30424D), androidx.compose.ui.geometry.Offset(0f, size.height - 1f), androidx.compose.ui.geometry.Offset(size.width, size.height - 1f), strokeWidth = 1.dp.toPx())
+                                val gridColor = Color(0xFF263946)
+                                for (line in 0..3) {
+                                    val y = size.height * line / 3f
+                                    drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, y),
+                                        androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                                }
                                 drawPath(path, Color(0xFF62D6FF), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                                val firstY = size.height - (((chartValues.first() - minValue) / range).toFloat() * (size.height - 8f) + 4f)
+                                val lastY = size.height - (((chartValues.last() - minValue) / range).toFloat() * (size.height - 8f) + 4f)
+                                drawCircle(Color(0xFFBCEEFF), radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(0f, firstY))
+                                drawCircle(Color(0xFF62D6FF), radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width, lastY))
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("МИН ${"%.1f".format(minValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
-                                Text("МАКС ${"%.1f".format(maxValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("МИНИМУМ", color = Color(0xFF718794), style = MaterialTheme.typography.labelSmall)
+                                    Text("%.1f".format(minValue), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.titleSmall)
+                                }
+                                Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("ОТСЧЁТЫ", color = Color(0xFF718794), style = MaterialTheme.typography.labelSmall)
+                                    Text(chartValues.size.toString(), color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleSmall)
+                                }
+                                Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("МАКСИМУМ", color = Color(0xFF718794), style = MaterialTheme.typography.labelSmall)
+                                    Text("%.1f".format(maxValue), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.titleSmall)
+                                }
                             }
                         } else {
                             Text(tr("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", language), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
