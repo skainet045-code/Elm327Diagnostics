@@ -100,6 +100,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var vehicleEngine by remember { mutableStateOf("") }
     var vehicleVin by remember { mutableStateOf("") }
     var pendingCsvContent by remember { mutableStateOf("") }
+    var pendingPdfContent by remember { mutableStateOf(byteArrayOf()) }
     val csvExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
@@ -107,6 +108,15 @@ fun ElmScreen(viewModel: MainViewModel) {
             runCatching {
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsvContent) }
             }.onFailure { deviceMessage = "CSV export failed: " + (it.message ?: "unknown error") }
+        }
+    }
+    val pdfExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(pendingPdfContent) }
+            }.onFailure { deviceMessage = "PDF export failed: " + (it.message ?: "unknown error") }
         }
     }
     val bluetoothDevices = remember { mutableStateListOf<BluetoothCandidate>() }
@@ -558,7 +568,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Text("SESSION HISTORY", style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                Text("Recordings are stored locally on this device. Export a session as CSV for analysis.", style = MaterialTheme.typography.bodySmall)
+                Text("Recordings are stored locally on this device. Export a session as CSV or a printable PDF report.", style = MaterialTheme.typography.bodySmall)
                 if (state.savedSessions.isEmpty()) {
                     Text("No saved sessions yet. Start recording while connected to create one.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -578,6 +588,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     csvExportLauncher.launch("elm-session-" + session.id + ".csv")
                                 }
                             }) { Text("Export CSV") }
+                            TextButton(onClick = {
+                                viewModel.exportSessionPdf(session.id) { pdf ->
+                                    pendingPdfContent = pdf
+                                    pdfExportLauncher.launch("elm-diagnostic-session-" + session.id + ".pdf")
+                                }
+                            }) { Text("Export PDF") }
                             TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = session.endedAtMillis != null) { Text("Delete") }
                         }
                         if (state.selectedSessionId == session.id) {
