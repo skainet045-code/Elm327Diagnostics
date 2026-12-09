@@ -83,6 +83,7 @@ import com.example.elmdiag.data.BluetoothClassicTransport
 import com.example.elmdiag.data.UsbElmTransport
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.SessionReport
+import com.example.elmdiag.domain.DtcCatalog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -113,6 +114,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     var scanActive by remember { mutableStateOf(false) }
     var deviceMessage by remember { mutableStateOf("") }
     var showClearCodesConfirmation by remember { mutableStateOf(false) }
+    var dtcSearchQuery by remember { mutableStateOf("") }
+    var dtcModeFilter by remember { mutableStateOf(0) }
     var showAddVehicleDialog by remember { mutableStateOf(false) }
     var vehicleName by remember { mutableStateOf("") }
     var vehicleMake by remember { mutableStateOf("") }
@@ -801,15 +804,70 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Text(tr("ПАМЯТЬ ОШИБОК", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
                     TextButton(onClick = { showClearCodesConfirmation = true }, enabled = state.connected && !state.busy) { Text(tr("Сбросить сохранённые/ожидающие", language)) }
                 }
+                Text(
+                    "Найдено кодов: ${state.troubleCodes.size} • Сохранённые, ожидающие и постоянные",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = dtcSearchQuery,
+                    onValueChange = { dtcSearchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Поиск по коду или описанию") },
+                    placeholder = { Text("Например, P0300 или пропуски") },
+                    singleLine = true
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    listOf(0 to "Все", 3 to "Сохранённые", 7 to "Ожидающие", 10 to "Постоянные").forEach { (mode, label) ->
+                        FilterChip(
+                            selected = dtcModeFilter == mode,
+                            onClick = { dtcModeFilter = mode },
+                            label = { Text(label) }
+                        )
+                    }
+                }
                 if (state.troubleCodes.isEmpty()) {
                     Text(tr("Ошибки не считаны. Это не означает, что неисправностей в автомобиле нет.", language), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            items(state.troubleCodes, key = { "${it.mode}-${it.code}" }) { trouble ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(trouble.code, style = MaterialTheme.typography.titleMedium)
-                        if (trouble.description.isNotBlank()) Text(trouble.description)
+            val filteredTroubleCodes = state.troubleCodes.filter { trouble ->
+                (dtcModeFilter == 0 || trouble.mode == dtcModeFilter) &&
+                    (dtcSearchQuery.isBlank() || trouble.code.contains(dtcSearchQuery.trim(), ignoreCase = true) ||
+                        trouble.description.contains(dtcSearchQuery.trim(), ignoreCase = true) ||
+                        (DtcCatalog.definition(trouble.code)?.let { definition ->
+                            definition.title.contains(dtcSearchQuery.trim(), ignoreCase = true) ||
+                                definition.explanation.contains(dtcSearchQuery.trim(), ignoreCase = true) ||
+                                definition.commonCauses.contains(dtcSearchQuery.trim(), ignoreCase = true)
+                        } == true))
+            }
+            if (filteredTroubleCodes.isEmpty() && state.troubleCodes.isNotEmpty()) {
+                item { Text("По выбранному фильтру ничего не найдено.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            items(filteredTroubleCodes, key = { "${it.mode}-${it.code}" }) { trouble ->
+                val definition = DtcCatalog.definition(trouble.code)
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(trouble.code, style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
+                            Text(when (trouble.mode) { 7 -> "ОЖИДАЮЩАЯ"; 10 -> "ПОСТОЯННАЯ"; else -> "СОХРАНЁННАЯ" },
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF))
+                        }
+                        if (definition != null) {
+                            Text(definition.title, style = MaterialTheme.typography.titleMedium)
+                            Text(definition.explanation, style = MaterialTheme.typography.bodyMedium)
+                            Text("Возможные причины", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
+                            Text(definition.commonCauses, style = MaterialTheme.typography.bodySmall)
+                            Text("Что проверить", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
+                            Text(definition.recommendedChecks, style = MaterialTheme.typography.bodySmall)
+                            Text("Приоритет: " + when (definition.severity) {
+                                com.example.elmdiag.domain.DtcSeverity.INFO -> "информационный"
+                                com.example.elmdiag.domain.DtcSeverity.ATTENTION -> "требует проверки"
+                                com.example.elmdiag.domain.DtcSeverity.URGENT -> "проверить до дальнейшей эксплуатации"
+                            }, style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFB454))
+                        } else {
+                            Text(trouble.description.ifBlank { "Нет локальной расшифровки. Проверьте код по документации конкретного автомобиля." })
+                        }
+                        Text("Справочная информация. Код сам по себе не подтверждает причину неисправности.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
