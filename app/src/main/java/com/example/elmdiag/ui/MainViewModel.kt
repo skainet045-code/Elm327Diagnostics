@@ -338,7 +338,6 @@ class MainViewModel : ViewModel() {
                             freezeFrame = null,
                             readiness = null,
                             mode06Results = emptyList(),
-                        adapterDiagnostics = null,
                             dashboardMessage = "ECU acknowledged Mode 04 reset. Permanent DTCs are retained; readiness monitors may need a drive cycle."
                         )
                     }
@@ -488,6 +487,7 @@ class MainViewModel : ViewModel() {
                         readiness = null,
                         freezeFrame = null,
                         mode06Results = emptyList(),
+                        adapterDiagnostics = null,
                         isRecording = false,
                         dashboardMessage = "Adapter disconnected"
                     )
