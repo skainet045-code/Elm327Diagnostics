@@ -67,6 +67,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -678,7 +680,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
                         }
-                        PrioraHeroRender(state.connected)
+                        val headlightIntensity by animateFloatAsState(
+                            targetValue = if (state.connected) 1f else 0f,
+                            animationSpec = tween(durationMillis = 650),
+                            label = "headlight-intensity"
+                        )
+                        PrioraHeroRender(headlightIntensity)
                         val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
                         Text(garageVehicle?.displayName ?: "LADA KALINA 2 SPORT", style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
                         Text(if (garageVehicle != null) tr("ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН", language) else "SPORT HATCHBACK  /  VAZ-2192", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.2.sp)
@@ -1990,7 +1997,7 @@ fun ElmScreen(viewModel: MainViewModel) {
 
 
 @Composable
-private fun PrioraHeroRender(engineRunning: Boolean) {
+private fun PrioraHeroRender(headlightIntensity: Float) {
     Canvas(Modifier.fillMaxWidth().height(190.dp)) {
         val w = size.width
         val h = size.height
@@ -2005,7 +2012,7 @@ private fun PrioraHeroRender(engineRunning: Boolean) {
 
         fun wheel(x: Float, y: Float) {
             val c = point(x, y)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF33434F), Color(0xFF070C12), Color(0xFF020509))), tireRadius, c)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF202A31), Color(0xFF070C12), Color(0xFF020509))), tireRadius, c)
             drawCircle(Color(0xFF080D12), tireRadius * 0.82f, c, style = Stroke(h * 0.018f))
             drawCircle(Brush.radialGradient(listOf(Color(0xFFB8C6D0), Color(0xFF435563), Color(0xFF101A22))), tireRadius * 0.67f, c)
             for (i in 0 until 10) {
@@ -2014,7 +2021,7 @@ private fun PrioraHeroRender(engineRunning: Boolean) {
                 val outer = tireRadius * 0.60f
                 val p1 = androidx.compose.ui.geometry.Offset(c.x + kotlin.math.cos(a).toFloat() * inner, c.y + kotlin.math.sin(a).toFloat() * inner)
                 val p2 = androidx.compose.ui.geometry.Offset(c.x + kotlin.math.cos(a).toFloat() * outer, c.y + kotlin.math.sin(a).toFloat() * outer)
-                drawLine(Color(0xFFDAE4EA), p1, p2, strokeWidth = h * 0.012f, cap = StrokeCap.Round)
+                drawLine(Color(0xFF7F8B92), p1, p2, strokeWidth = h * 0.012f, cap = StrokeCap.Round)
             }
             drawCircle(Color(0xFF15232E), tireRadius * 0.19f, c)
             drawCircle(Color(0xFF9EADB8), tireRadius * 0.105f, c)
@@ -2037,8 +2044,8 @@ private fun PrioraHeroRender(engineRunning: Boolean) {
             quadraticTo(w * 0.095f, h * 0.79f, w * 0.075f, h * 0.70f)
             close()
         }
-        drawPath(lowerBody, Brush.linearGradient(listOf(Color(0xFF5CC8F4), Color(0xFF1474B5), Color(0xFF082D50)), start = point(0.12f, 0.37f), end = point(0.82f, 0.82f)))
-        drawPath(lowerBody, Color(0xFF70D5FA).copy(alpha = 0.7f), style = Stroke(width = h * 0.009f))
+        drawPath(lowerBody, Brush.linearGradient(listOf(Color(0xFF65717A), Color(0xFF151B20), Color(0xFF030609)), start = point(0.12f, 0.37f), end = point(0.82f, 0.82f)))
+        drawPath(lowerBody, Color(0xFF9BA8B0).copy(alpha = 0.52f), style = Stroke(width = h * 0.009f))
 
         val hood = Path().apply {
             moveTo(w * 0.095f, h * 0.61f)
@@ -2049,8 +2056,8 @@ private fun PrioraHeroRender(engineRunning: Boolean) {
             lineTo(w * 0.15f, h * 0.68f)
             close()
         }
-        drawPath(hood, Brush.linearGradient(listOf(Color(0xFF9BE5FF), Color(0xFF2C9AD4), Color(0xFF0D4C7D)), start = point(0.12f, 0.48f), end = point(0.44f, 0.67f)))
-        drawPath(hood, Color(0xFFB7EEFF).copy(alpha = 0.65f), style = Stroke(width = h * 0.006f))
+        drawPath(hood, Brush.linearGradient(listOf(Color(0xFF7C8991), Color(0xFF252D33), Color(0xFF080D11)), start = point(0.12f, 0.48f), end = point(0.44f, 0.67f)))
+        drawPath(hood, Color(0xFFB7C2C9).copy(alpha = 0.42f), style = Stroke(width = h * 0.006f))
 
         val roof = Path().apply {
             moveTo(w * 0.365f, h * 0.435f)
@@ -2063,7 +2070,7 @@ private fun PrioraHeroRender(engineRunning: Boolean) {
             lineTo(w * 0.46f, h * 0.50f)
             close()
         }
-        drawPath(roof, Brush.linearGradient(listOf(Color(0xFF4BB9EA), Color(0xFF12659D), Color(0xFF082844)), start = point(0.42f, 0.24f), end = point(0.78f, 0.48f)))
+        drawPath(roof, Brush.linearGradient(listOf(Color(0xFF56636B), Color(0xFF1C242A), Color(0xFF05090D)), start = point(0.42f, 0.24f), end = point(0.78f, 0.48f)))
 
         val windshield = Path().apply {
             moveTo(w * 0.405f, h * 0.435f)
@@ -2074,7 +2081,7 @@ private fun PrioraHeroRender(engineRunning: Boolean) {
             close()
         }
         drawPath(windshield, Brush.linearGradient(listOf(Color(0xFF172F42), Color(0xFF030A12)), start = point(0.45f, 0.27f), end = point(0.56f, 0.45f)))
-        drawLine(Color(0xFFB6E9FF).copy(alpha = 0.42f), point(0.475f, 0.30f), point(0.43f, 0.42f), h * 0.008f)
+        drawLine(Color(0xFFB5C0C7).copy(alpha = 0.42f), point(0.475f, 0.30f), point(0.43f, 0.42f), h * 0.008f)
 
         val sideGlass = Path().apply {
             moveTo(w * 0.585f, h * 0.278f)
@@ -2085,7 +2092,7 @@ private fun PrioraHeroRender(engineRunning: Boolean) {
             close()
         }
         drawPath(sideGlass, Brush.linearGradient(listOf(Color(0xFF142A3A), Color(0xFF02070D)), start = point(0.61f, 0.28f), end = point(0.78f, 0.45f)))
-        drawLine(Color(0xFF5C9CBF).copy(alpha = 0.8f), point(0.585f, 0.278f), point(0.595f, 0.455f), h * 0.009f)
+        drawLine(Color(0xFF74838C).copy(alpha = 0.8f), point(0.585f, 0.278f), point(0.595f, 0.455f), h * 0.009f)
         drawLine(Color(0xFF5C9CBF).copy(alpha = 0.7f), point(0.69f, 0.29f), point(0.72f, 0.445f), h * 0.008f)
         drawLine(Color(0xFF5C9CBF).copy(alpha = 0.8f), point(0.745f, 0.34f), point(0.805f, 0.435f), h * 0.008f)
 
@@ -2119,19 +2126,19 @@ private fun PrioraHeroRender(engineRunning: Boolean) {
             lineTo(w * 0.105f, h * 0.60f)
             close()
         }
-        if (engineRunning) {
+        if (headlightIntensity > 0.01f) {
             drawOval(
-                Brush.radialGradient(listOf(Color(0x88DDF7FF), Color(0x33A9E8FF), Color(0x001E8ED0))),
+                Brush.radialGradient(listOf(Color(0x99EAF8FF).copy(alpha = 0.60f * headlightIntensity), Color(0x33D7F1FF).copy(alpha = 0.35f * headlightIntensity), Color(0x001E8ED0))),
                 topLeft = point(-0.02f, 0.48f),
                 size = androidx.compose.ui.geometry.Size(w * 0.39f, h * 0.42f)
             )
         }
         drawPath(headlamp, Brush.linearGradient(
-            if (engineRunning) listOf(Color(0xFFFFFFFF), Color(0xFFF2FCFF), Color(0xFFB8F0FF))
+            if (headlightIntensity > 0.01f) listOf(Color(0xFFFFFFFF).copy(alpha = headlightIntensity), Color(0xFFF2FCFF).copy(alpha = headlightIntensity), Color(0xFFB8F0FF).copy(alpha = 0.45f + 0.55f * headlightIntensity))
             else listOf(Color(0xFF8DA8B8), Color(0xFF557D93), Color(0xFF294B61)),
             start = point(0.12f, 0.55f), end = point(0.22f, 0.61f)
         ))
-        drawPath(headlamp, if (engineRunning) Color(0xFFFFFFFF) else Color(0xFF7895A8), style = Stroke(h * 0.006f))
+        drawPath(headlamp, Color(0xFFFFFFFF).copy(alpha = headlightIntensity).let { if (headlightIntensity <= 0.01f) Color(0xFF52616B) else it }, style = Stroke(h * 0.006f))
         drawPath(Path().apply {
             moveTo(w * 0.11f, h * 0.59f)
             lineTo(w * 0.04f, h * 0.55f)
