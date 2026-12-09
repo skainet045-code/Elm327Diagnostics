@@ -210,6 +210,7 @@ class BluetoothBleTransport(
         }
         runCatching { old?.disconnect() }
         runCatching { old?.close() }
+        Unit
     }
 
     override fun isConnected(): Boolean = gatt != null && writer != null
