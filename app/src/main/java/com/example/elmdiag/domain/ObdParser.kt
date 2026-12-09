@@ -63,6 +63,21 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         }
     }
 
+    /** Parses Mode 01 PID 01: MIL state, DTC count, and raw readiness bytes B-D. */
+    fun parseReadiness(response: String): ReadinessStatus? {
+        val bytes = normalize(response)
+        val marker = bytes.indexOf("4101")
+        if (marker < 0 || bytes.length < marker +  12) return null
+        val payload = bytes.substring(marker + 4, marker + 12)
+        val a = payload.substring(0, 2).toIntOrNull(16) ?: return null
+        // Preserve bytes B-D verbatim; monitor decoding depends on ignition type and support bits.
+        return ReadinessStatus(
+            milOn = (a and 0x80) != 0,
+            storedDtcCount = a and 0x7F,
+            statusBytes = payload.substring(2).chunked(2).joinToString(" ")
+        )
+    }
+
     fun parseMode03(response: String): List<TroubleCode> = parseTroubleCodes(response, 3)
     fun parseMode07(response: String): List<TroubleCode> = parseTroubleCodes(response, 7)
     fun parseMode0A(response: String): List<TroubleCode> = parseTroubleCodes(response, 10)
