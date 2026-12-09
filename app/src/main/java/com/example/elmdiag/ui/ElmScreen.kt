@@ -1467,12 +1467,46 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.FAULTS) {
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF211A16))) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("DIAGNOSTIC CENTER", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFB454), letterSpacing = 1.5.sp)
-                        Text("${state.troubleCodes.size} кодов в памяти", style = MaterialTheme.typography.headlineSmall, color = Color(0xFFFFD09A))
-                        Text("Сохранённые • ожидающие • постоянные", style = MaterialTheme.typography.bodySmall, color = Color(0xFFB7A99A))
+                val storedCount = state.troubleCodes.count { it.mode != 7 && it.mode != 10 }
+                val pendingCount = state.troubleCodes.count { it.mode == 7 }
+                val permanentCount = state.troubleCodes.count { it.mode == 10 }
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF171D23)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("DIAGNOSTIC CENTER", style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFFFFB454), letterSpacing = 1.5.sp)
+                                Text("Обзор кодов DTC", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                            }
+                            Surface(color = if (state.connected) Color(0xFF153A32) else Color(0xFF39291B),
+                                shape = MaterialTheme.shapes.small) {
+                                Text(if (state.connected) "ЭБУ ONLINE" else "OFFLINE",
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                    color = if (state.connected) Color(0xFF83E6C1) else Color(0xFFFFC078),
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Text(state.troubleCodes.size.toString(), style = MaterialTheme.typography.displaySmall,
+                            color = if (state.troubleCodes.isEmpty()) Color(0xFFB7C7D1) else Color(0xFFFFD09A))
+                        Text(if (state.troubleCodes.isEmpty()) "Коды DTC в текущем списке отсутствуют"
+                            else "Кодов получено от ЭБУ", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB7C7D1))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("СОХРАНЁННЫЕ" to storedCount, "ОЖИДАЮЩИЕ" to pendingCount, "ПОСТОЯННЫЕ" to permanentCount)
+                                .forEach { (label, count) ->
+                                    Surface(modifier = Modifier.weight(1f), color = Color(0xFF0D151D),
+                                        shape = MaterialTheme.shapes.medium) {
+                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                                            Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFF91A9B9))
+                                        }
+                                    }
+                                }
+                        }
+                        Text("Отсутствие кодов в ответе не доказывает исправность автомобиля: часть блоков и неисправностей может быть недоступна стандартному OBD-II.",
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                     }
                 }
             }
@@ -1563,7 +1597,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
                 if (state.troubleCodes.isEmpty()) {
-                    Text(tr("Ошибки не считаны. Это не означает, что неисправностей в автомобиле нет.", language), style = MaterialTheme.typography.bodySmall)
+                    Text(tr("В текущем списке нет кодов. Это не подтверждает отсутствие неисправностей: проверьте поддержку ЭБУ, другие блоки и условия считывания.", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                 }
             }
             val filteredTroubleCodes = state.troubleCodes.filter { trouble ->
