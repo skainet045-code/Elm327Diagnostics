@@ -1,0 +1,29 @@
+package com.example.elmdiag.data
+
+import kotlin.math.abs
+
+/** Summarizes only recorded ECU values; missing PID samples are never interpolated. */
+object SessionAnalyzer {
+    fun analyze(samples: List<SessionSample>): List<SessionMetric> {
+        if (samples.isEmpty()) return emptyList()
+        val ordered = samples.sortedBy { it.timestampMillis }
+        val pids = ordered.asSequence().flatMap { it.values.keys.asSequence() }.toSet()
+        return pids.mapNotNull { pid ->
+            val values = ordered.mapNotNull { it.values[pid] }.filter { it.isFinite() }
+            if (values.isEmpty()) null else SessionMetric(
+                pid = pid,
+                sampleCount = values.size,
+                minimum = values.minOrNull()!!,
+                average = values.average(),
+                maximum = values.maxOrNull()!!,
+                first = values.first(),
+                last = values.last(),
+                change = values.last() - values.first()
+            )
+        }.sortedWith(
+            compareByDescending<SessionMetric> { metric ->
+                metric.sampleCount.toDouble() + abs(metric.change) * 0.000001
+            }.thenBy { it.pid }
+        )
+    }
+}
