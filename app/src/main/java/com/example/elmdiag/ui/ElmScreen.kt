@@ -647,8 +647,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 drawPath(path, Color(0xFF62D6FF), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(tr("МИН ${", language)%.1f".format(minValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
-                                Text(tr("МАКС ${", language)%.1f".format(maxValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text("МИН ${" + "%.1f".format(minValue), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text("МАКС ${" + "%.1f".format(maxValue), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                             }
                         } else {
                             Text(tr("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", language), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
@@ -683,7 +683,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(reading.name, style = MaterialTheme.typography.titleMedium)
                                 Text(tr("Параметр PID ${reading.pid}", language), style = MaterialTheme.typography.labelSmall)
                             }
-                            Text(tr("${", language)%.1f".format(reading.value)} ${reading.unit}", style = MaterialTheme.typography.titleLarge)
+                            Text("%.1f".format(reading.value) + " ${reading.unit}", style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 }
@@ -738,12 +738,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                 if (freezeFrame == null) {
                     Text(tr("Не считан — зависит от поддержки ЭБУ и наличия сохранённого стоп-кадра", language), style = MaterialTheme.typography.bodySmall)
                 } else {
-                    Text(tr("Код, вызвавший стоп-кадр: ${freezeFrame.triggerCode?.code ?: ", language)не указан"}", style = MaterialTheme.typography.titleMedium)
+                    Text("Код, вызвавший стоп-кадр: ${freezeFrame.triggerCode?.code ?: "не указан"}", style = MaterialTheme.typography.titleMedium)
                     if (freezeFrame.readings.isEmpty()) Text(tr("ЭБУ не вернул поддерживаемые параметры стоп-кадра", language), style = MaterialTheme.typography.bodySmall)
                     freezeFrame.readings.forEach { reading ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(reading.name)
-                            Text(tr("${", language)%.1f".format(reading.value)} ${reading.unit}", color = Color(0xFFE6F1F5))
+                            Text("%.1f".format(reading.value) + " ${reading.unit}", color = Color(0xFFE6F1F5))
                         }
                     }
                 }
