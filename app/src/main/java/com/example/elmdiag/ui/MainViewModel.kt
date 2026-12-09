@@ -312,7 +312,7 @@ class MainViewModel : ViewModel() {
                     }
                 }
             } catch (error: Exception) {
-                log("Mode 09 VIN read failed: " + (error.message ?: error::class.simpleName))
+                log("Ошибка чтения VIN через Mode 09: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать идентификатор автомобиля") }
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -332,7 +332,7 @@ class MainViewModel : ViewModel() {
                 val status = ObdParser(catalog).parseReadiness(exchange.response)
                 _state.update { it.copy(readiness = status, dashboardMessage = if (status == null) "ЭБУ не вернул корректный ответ о готовности систем" else "Статус готовности обновлён") }
             } catch (error: Exception) {
-                log("Readiness read failed: " + (error.message ?: error::class.simpleName))
+                log("Ошибка чтения готовности систем: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать статус готовности") }
             } finally { _state.update { it.copy(busy = false) } }
         }
@@ -359,7 +359,7 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: Exception) {
-                log("Mode 06 read failed: ${error.message ?: error::class.simpleName}")
+                log("Ошибка чтения Mode 06: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать результаты тестов мониторов") }
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -398,7 +398,7 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: Exception) {
-                log("OBD-II ECU responder scan failed: ${error.message ?: error::class.simpleName}")
+                log("Ошибка поиска отвечающих ЭБУ OBD-II: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(powertrainEcuScanMessage = "Не удалось выполнить поиск отвечающих ЭБУ") }
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -434,7 +434,7 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: Exception) {
-                log("Adapter self-check failed: " + (error.message ?: error::class.simpleName))
+                log("Ошибка самопроверки адаптера: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось проверить адаптер") }
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -471,7 +471,7 @@ class MainViewModel : ViewModel() {
                     log("Сброс Mode 04 не подтверждён ЭБУ")
                 }
             } catch (error: Exception) {
-                log("Mode 04 reset failed: " + (error.message ?: error::class.simpleName))
+                log("Ошибка сброса Mode 04: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Ошибка сброса Mode 04") }
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -511,7 +511,7 @@ class MainViewModel : ViewModel() {
                         "Корректные данные стоп-кадра Mode 02 не получены" else "Данные стоп-кадра обновлены")
                 }
             } catch (error: Exception) {
-                log("Mode 02 freeze-frame read failed: ${error.message ?: error::class.simpleName}")
+                log("Ошибка чтения стоп-кадра Mode 02: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать стоп-кадр") }
             } finally { _state.update { it.copy(busy = false) } }
         }
@@ -553,7 +553,7 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: Exception) {
-                log("Mode $mode DTC read failed: ${error.message ?: error::class.simpleName}")
+                log("Ошибка чтения кодов Mode $mode: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -572,7 +572,7 @@ class MainViewModel : ViewModel() {
             try {
                 logExchange(activeProtocol.testAtz())
             } catch (error: Exception) {
-                log("ATZ failed: ${error.message ?: error::class.simpleName}")
+                log("Ошибка ATZ: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(connected = transport?.isConnected() == true) }
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -599,7 +599,7 @@ class MainViewModel : ViewModel() {
                 oldTransport?.disconnect()
                 log("Соединение разорвано")
             } catch (error: Exception) {
-                log("Disconnect error: ${error.message}")
+                log("Ошибка отключения: ${error.message}")
             } finally {
                 _state.update {
                     it.copy(
@@ -648,7 +648,7 @@ class MainViewModel : ViewModel() {
                     refreshSavedSessions()
                 } catch (error: Exception) {
                     _state.update { it.copy(busy = false, isRecording = false) }
-                    log("Could not start recording session: " + (error.message ?: "unknown error"))
+                    log("Не удалось начать запись сеанса: " + (error.message ?: "unknown error"))
                 }
             }
         } else {
@@ -664,7 +664,7 @@ class MainViewModel : ViewModel() {
                         }
                         refreshSavedSessions()
                     } catch (error: Exception) {
-                        log("Could not finish recording session: " + (error.message ?: "unknown error"))
+                        log("Не удалось завершить сеанс записи: " + (error.message ?: "unknown error"))
                     }
                 }
             }
@@ -687,7 +687,7 @@ class MainViewModel : ViewModel() {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
                 _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples) }
             } catch (error: Exception) {
-                log("Could not open saved session: " + (error.message ?: "unknown error"))
+                log("Не удалось открыть сохранённый сеанс: " + (error.message ?: "unknown error"))
             }
         }
     }
@@ -711,7 +711,7 @@ class MainViewModel : ViewModel() {
                     ) else it.copy(savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId })
                 }
             } catch (error: Exception) {
-                log("Could not delete saved session: " + (error.message ?: "unknown error"))
+                log("Не удалось удалить сохранённый сеанс: " + (error.message ?: "unknown error"))
             }
         }
     }
