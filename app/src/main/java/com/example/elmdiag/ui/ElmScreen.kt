@@ -754,6 +754,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                     }
                 }
+                Button(
+                    onClick = {
+                        selectedTab = AppTab.FAULTS
+                        viewModel.runHealthCheck()
+                    },
+                    enabled = state.connected && !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                ) {
+                    Text("ПРОВЕРИТЬ АВТОМОБИЛЬ")
+                }
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF111D29)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
