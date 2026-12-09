@@ -85,6 +85,7 @@ import com.example.elmdiag.data.BluetoothClassicTransport
 import com.example.elmdiag.data.UsbElmTransport
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RussianVehicleCatalog
+import com.example.elmdiag.data.GlobalVehicleCatalog
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.DtcCatalog
 import kotlinx.coroutines.delay
@@ -175,6 +176,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var vehicleEngine by remember { mutableStateOf("") }
     var vehicleVin by remember { mutableStateOf("") }
     var showVehicleEcuCatalog by remember { mutableStateOf(false) }
+    var vehicleCatalogSearch by remember { mutableStateOf("") }
     var pendingCsvContent by remember { mutableStateOf("") }
     var pendingPdfReport by remember { mutableStateOf<SessionReport?>(null) }
     val csvExportLauncher = rememberLauncherForActivityResult(
@@ -1237,13 +1239,30 @@ fun ElmScreen(viewModel: MainViewModel) {
                 title = { Text(tr("Добавить автомобиль в гараж", language)) },
                 text = {
                     Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("КАТАЛОГ РОССИЙСКИХ МАРОК", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
+                        Text("МИРОВОЙ КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
+                        Text("Популярные марки показаны сразу. Введите название, страну или модель для поиска по расширенному каталогу.",
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                        OutlinedTextField(
+                            value = vehicleCatalogSearch,
+                            onValueChange = { vehicleCatalogSearch = it },
+                            label = { Text("Поиск марки / модели / страны") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        val matchingMakes = GlobalVehicleCatalog.search(vehicleCatalogSearch).take(40)
                         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            RussianVehicleCatalog.makes.forEach { make ->
+                            matchingMakes.forEach { make ->
                                 FilterChip(selected = vehicleMake == make.name, onClick = { vehicleMake = make.name; vehicleModel = "" }, label = { Text(make.name) })
                             }
                         }
-                        val catalogModels = RussianVehicleCatalog.modelsFor(vehicleMake)
+                        Text("Марок в справочнике: ${GlobalVehicleCatalog.makes.size}. Для отсутствующей марки можно ввести название вручную.",
+                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                        val selectedGlobalMake = GlobalVehicleCatalog.makes.firstOrNull { it.name == vehicleMake }
+                        if (selectedGlobalMake != null) {
+                            Text("Страна: ${selectedGlobalMake.country} • Регион: ${selectedGlobalMake.region}",
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                        }
+                        val catalogModels = GlobalVehicleCatalog.modelsFor(vehicleMake)
                         if (catalogModels.isNotEmpty()) {
                             Text("МОДЕЛЬ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
                             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1276,6 +1295,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     }
                                 }
                             }
+                        } else if (selectedGlobalMake != null) {
+                            Text("Для этой марки пока нет подтверждённых в приложении профилей ЭБУ. Доступность универсального OBD-II определяется фактическим ответом автомобиля; расширенная диагностика не предполагается автоматически.",
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
                         }
                     }
                 },
