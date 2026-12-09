@@ -62,7 +62,10 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
             put("started_at", startedAtMillis)
             if (vin == null) putNull("vin") else put("vin", vin)
         }
-        return writableDatabase.insertOrThrow("sessions", null, values)
+        val db = writableDatabase
+        val id = db.insertOrThrow("sessions", null, values)
+        db.execSQL("DELETE FROM sessions WHERE _id NOT IN (SELECT _id FROM sessions ORDER BY started_at DESC LIMIT 100)")
+        return id
     }
 
     fun appendSample(sessionId: Long, timestampMillis: Long, values: Map<String, Double>) {
