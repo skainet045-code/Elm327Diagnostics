@@ -582,7 +582,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         if (garageVehicle != null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 if (garageVehicle.year.isNotBlank()) {
-                                    Surface(color = Color(0xFF15232D), shape = RoundedCornerShape(10.dp)) {
+                                    Surface(color = Color(0xFF15232D), shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) {
                                         Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(tr("ГОД", language), style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
                                             Text(garageVehicle.year, style = MaterialTheme.typography.titleSmall, color = Color(0xFFE6F1F5))
@@ -590,7 +590,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     }
                                 }
                                 if (garageVehicle.engine.isNotBlank()) {
-                                    Surface(color = Color(0xFF15232D), shape = RoundedCornerShape(10.dp)) {
+                                    Surface(color = Color(0xFF15232D), shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) {
                                         Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(tr("ДВИГАТЕЛЬ", language), style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
                                             Text(garageVehicle.engine, style = MaterialTheme.typography.titleSmall, color = Color(0xFFE6F1F5))
