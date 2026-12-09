@@ -647,8 +647,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 drawPath(path, Color(0xFF62D6FF), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("МИН ${" + "%.1f".format(minValue), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
-                                Text("МАКС ${" + "%.1f".format(maxValue), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text("МИН ${"%.1f".format(minValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text("МАКС ${"%.1f".format(maxValue)}", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                             }
                         } else {
                             Text(tr("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", language), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
