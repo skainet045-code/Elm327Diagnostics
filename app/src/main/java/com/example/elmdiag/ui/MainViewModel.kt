@@ -99,7 +99,7 @@ class MainViewModel : ViewModel() {
                     try {
                         val exchange = activeProtocol.execute("01${definition.pid}")
                         logExchange(exchange)
-                        val parsed = parser.parseMode01("41${definition.pid}${exchange.response}")
+                        val parsed = parser.parseMode01(exchange.response)
                         parsed.forEach { reading ->
                             _state.update { old ->
                                 old.copy(readings = old.readings + (reading.pid to reading))
@@ -127,7 +127,7 @@ class MainViewModel : ViewModel() {
             try {
                 val exchange = activeProtocol.execute("03")
                 logExchange(exchange)
-                val codes = ObdParser(catalog).parseMode03("43${exchange.response}")
+                val codes = ObdParser(catalog).parseMode03(exchange.response)
                 _state.update {
                     it.copy(
                         troubleCodes = codes,
