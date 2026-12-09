@@ -31,7 +31,7 @@ object AdapterProtocolClassifier {
         val response = atdpnResponse.trim().uppercase().removePrefix("ATDPN").trim()
         val token = when {
             response.matches(Regex("[0-9A-B]")) -> response
-            response.matches(Regex("A[0-9-B]")) -> response.drop(1)
+            response.matches(Regex("A[0-9]")) -> response.drop(1)
             else -> ""
         }
         val protocol = protocols[token]
