@@ -161,6 +161,10 @@ fun ElmScreen(viewModel: MainViewModel) {
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
             .edit().putStringSet("favorite_pids", updated).apply()
     }
+
+    LaunchedEffect(favoriteSensorPids, dashboardPreset) {
+        viewModel.setPriorityPids(favoriteSensorPids + dashboardPreset.pids.orEmpty())
+    }
     var showAddVehicleDialog by remember { mutableStateOf(false) }
     var vehicleName by remember { mutableStateOf("") }
     var vehicleMake by remember { mutableStateOf("") }
