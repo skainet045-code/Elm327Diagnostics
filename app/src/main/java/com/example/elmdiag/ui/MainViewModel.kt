@@ -562,9 +562,21 @@ class MainViewModel : ViewModel() {
                 stage("стоп-кадр")
                 request("0202")?.let { response ->
                     val trigger = parser.parseFreezeFrameDtc(response)?.let(DtcCatalog::enrich)
-                    if (trigger != null) _state.update {
-                        it.copy(freezeFrame = FreezeFrameSnapshot(trigger, emptyList()))
+                    val snapshotPids = setOf("04", "05", "0C", "0D", "0F", "11", "42")
+                    val definitions = catalog.filter {
+                        it.pid.uppercase().padStart(2, '0') in snapshotPids &&
+                            it.pid.uppercase().padStart(2, '0') in _state.value.supportedPids
                     }
+                    val snapshotReadings = mutableListOf<ObdReading>()
+                    definitions.forEach { definition ->
+                        val pid = definition.pid.uppercase().padStart(2, '0')
+                        request("02" + pid + "00")?.let { readingResponse ->
+                            parser.parseMode02Reading(readingResponse, definition)?.let(snapshotReadings::add)
+                        }
+                    }
+                    val snapshot = if (trigger != null || snapshotReadings.isNotEmpty())
+                        FreezeFrameSnapshot(trigger, snapshotReadings) else null
+                    _state.update { it.copy(freezeFrame = snapshot) }
                 }
 
                 stage("бортовые тесты")
@@ -592,6 +604,21 @@ class MainViewModel : ViewModel() {
                                     it.ecuName != null || it.vinCandidates.isNotEmpty()
                             }
                         )
+                    }
+                    val selectedVehicle = _state.value.savedVehicles.firstOrNull {
+                        it.id == _state.value.activeVehicleId
+                    }
+                    if (vin != null && selectedVehicle != null) {
+                        if (selectedVehicle.vin.isBlank()) {
+                            withContext(Dispatchers.IO) { sessionStore?.updateVehicleVin(selectedVehicle.id, vin) }
+                            _state.update { current ->
+                                current.copy(savedVehicles = current.savedVehicles.map {
+                                    if (it.id == selectedVehicle.id) it.copy(vin = vin) else it
+                                })
+                            }
+                        } else if (selectedVehicle.vin != vin) {
+                            log("VIN подключённого автомобиля не совпадает с активным профилем гаража")
+                        }
                     }
                 }
 
