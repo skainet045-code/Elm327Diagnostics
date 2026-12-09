@@ -48,6 +48,31 @@ class ObdParserTest {
         assertEquals(100.0, parser.parseMode01("41 0D 64").single().value, 0.001)
     }
 
+    @Test fun parsesExpandedStandardPidFormulas() {
+        val definitions = listOf(
+            PidDefinition("06", "Short trim", "%", formula = "trim"),
+            PidDefinition("0B", "Manifold pressure", "kPa", formula = "pressure"),
+            PidDefinition("0E", "Timing", "°", formula = "timing"),
+            PidDefinition("0F", "Intake temperature", "°C", formula = "temperature"),
+            PidDefinition("11", "Throttle", "%", formula = "throttle"),
+            PidDefinition("1F", "Run time", "s", formula = "runtime"),
+            PidDefinition("2F", "Fuel level", "%", formula = "fuel_level"),
+            PidDefinition("43", "Absolute load", "%", formula = "absolute_load"),
+            PidDefinition("5E", "Fuel rate", "L/h", formula = "fuel_rate")
+        )
+        val expanded = ObdParser(definitions)
+        assertEquals(-3.125, expanded.parseMode01("41067C").single().value, 0.001)
+        assertEquals(100.0, expanded.parseMode01("410B64").single().value, 0.001)
+        assertEquals(0.0, expanded.parseMode01("410E80").single().value, 0.001)
+        assertEquals(40.0, expanded.parseMode01("410F50").single().value, 0.001)
+        assertEquals(50.196078, expanded.parseMode01("411180").single().value, 0.00001)
+        assertEquals(258.0, expanded.parseMode01("411F0102").single().value, 0.001)
+        assertEquals(50.196078, expanded.parseMode01("412F80").single().value, 0.00001)
+        assertEquals(100.0, expanded.parseMode01("414300FF").single().value, 0.001)
+        assertEquals(12.8, expanded.parseMode01("415E0100").single().value, 0.001)
+        assertEquals(-99.21875, expanded.parseMode01("410601").single().value, 0.001)
+    }
+
     @Test fun parsesCalculatedLoad() {
         assertEquals(50.196078, parser.parseMode01("410480").single().value, 0.00001)
     }

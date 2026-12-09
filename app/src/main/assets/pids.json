@@ -1,8 +1,170 @@
 [
- {"pid":"04","name":"Engine load","unit":"%","description":"Calculated engine load","formula":"load"},
- {"pid":"05","name":"Coolant temperature","unit":"°C","description":"Engine coolant temperature","formula":"temperature"},
- {"pid":"0C","name":"Engine RPM","unit":"rpm","description":"Engine revolutions per minute","formula":"rpm"},
- {"pid":"0D","name":"Vehicle speed","unit":"km/h","description":"Vehicle speed","formula":"speed"},
- {"pid":"10","name":"MAF air flow","unit":"g/s","description":"Mass air flow rate","formula":"maf"},
- {"pid":"42","name":"Control module voltage","unit":"V","description":"ECU supply voltage","formula":"voltage"}
+  {
+    "pid": "04",
+    "name": "Engine load",
+    "unit": "%",
+    "description": "Calculated engine load",
+    "formula": "load"
+  },
+  {
+    "pid": "05",
+    "name": "Coolant temperature",
+    "unit": "°C",
+    "description": "Engine coolant temperature",
+    "formula": "temperature"
+  },
+  {
+    "pid": "06",
+    "name": "Short-term fuel trim bank 1",
+    "unit": "%",
+    "description": "Bank 1 short-term fuel trim",
+    "formula": "trim"
+  },
+  {
+    "pid": "07",
+    "name": "Long-term fuel trim bank 1",
+    "unit": "%",
+    "description": "Bank 1 long-term fuel trim",
+    "formula": "trim"
+  },
+  {
+    "pid": "08",
+    "name": "Short-term fuel trim bank 2",
+    "unit": "%",
+    "description": "Bank 2 short-term fuel trim",
+    "formula": "trim"
+  },
+  {
+    "pid": "09",
+    "name": "Long-term fuel trim bank 2",
+    "unit": "%",
+    "description": "Bank 2 long-term fuel trim",
+    "formula": "trim"
+  },
+  {
+    "pid": "0B",
+    "name": "Intake manifold pressure",
+    "unit": "kPa",
+    "description": "Intake manifold absolute pressure",
+    "formula": "pressure"
+  },
+  {
+    "pid": "0C",
+    "name": "Engine RPM",
+    "unit": "rpm",
+    "description": "Engine revolutions per minute",
+    "formula": "rpm"
+  },
+  {
+    "pid": "0D",
+    "name": "Vehicle speed",
+    "unit": "km/h",
+    "description": "Vehicle speed",
+    "formula": "speed"
+  },
+  {
+    "pid": "0E",
+    "name": "Timing advance",
+    "unit": "°",
+    "description": "Ignition timing advance",
+    "formula": "timing"
+  },
+  {
+    "pid": "0F",
+    "name": "Intake air temperature",
+    "unit": "°C",
+    "description": "Intake air temperature",
+    "formula": "temperature"
+  },
+  {
+    "pid": "10",
+    "name": "MAF air flow",
+    "unit": "g/s",
+    "description": "Mass air flow rate",
+    "formula": "maf"
+  },
+  {
+    "pid": "11",
+    "name": "Throttle position",
+    "unit": "%",
+    "description": "Absolute throttle position",
+    "formula": "throttle"
+  },
+  {
+    "pid": "1F",
+    "name": "Engine run time",
+    "unit": "s",
+    "description": "Seconds since engine start",
+    "formula": "runtime"
+  },
+  {
+    "pid": "21",
+    "name": "Distance with MIL on",
+    "unit": "km",
+    "description": "Distance travelled with MIL on",
+    "formula": "distance"
+  },
+  {
+    "pid": "23",
+    "name": "Fuel rail pressure",
+    "unit": "kPa",
+    "description": "Fuel rail gauge pressure",
+    "formula": "fuel_pressure"
+  },
+  {
+    "pid": "2F",
+    "name": "Fuel tank level",
+    "unit": "%",
+    "description": "Fuel tank level input",
+    "formula": "fuel_level"
+  },
+  {
+    "pid": "33",
+    "name": "Barometric pressure",
+    "unit": "kPa",
+    "description": "Barometric pressure",
+    "formula": "pressure"
+  },
+  {
+    "pid": "42",
+    "name": "Control module voltage",
+    "unit": "V",
+    "description": "ECU supply voltage",
+    "formula": "voltage"
+  },
+  {
+    "pid": "43",
+    "name": "Absolute engine load",
+    "unit": "%",
+    "description": "Absolute load value",
+    "formula": "absolute_load"
+  },
+  {
+    "pid": "45",
+    "name": "Relative throttle position",
+    "unit": "%",
+    "description": "Relative throttle position",
+    "formula": "throttle"
+  },
+  {
+    "pid": "46",
+    "name": "Ambient air temperature",
+    "unit": "°C",
+    "description": "Ambient air temperature",
+    "formula": "temperature"
+  },
+  {
+    "pid": "5C",
+    "name": "Engine oil temperature",
+    "unit": "°C",
+    "description": "Engine oil temperature",
+    "formula": "temperature"
+  },
+  {
+    "pid": "5E",
+    "name": "Engine fuel rate",
+    "unit": "L/h",
+    "description": "Engine fuel rate",
+    "formula": "fuel_rate"
+  }
 ]

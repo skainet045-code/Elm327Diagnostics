@@ -26,23 +26,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val pid = definition.pid.uppercase().padStart(2, '0')
         val marker = bytes.indexOf("41$pid")
         val data = bytes.substring(marker + 4)
-        val requiredBytes = when (definition.formula) {
-            "rpm", "maf", "voltage" -> 2
-            "temperature", "speed", "load" -> 1
-            else -> return emptyList()
-        }
-        if (data.length < requiredBytes * 2) return emptyList()
-        val a = data.byteAt(0) ?: return emptyList()
-        val b = if (requiredBytes == 2) data.byteAt(2) ?: return emptyList() else 0
-        val value = when (definition.formula) {
-            "rpm" -> (a * 256 + b) / 4.0
-            "temperature" -> a - 40.0
-            "speed" -> a.toDouble()
-            "maf" -> (a * 256 + b) / 100.0
-            "load" -> a * 100.0 / 255.0
-            "voltage" -> (a * 256 + b) / 1000.0
-            else -> return emptyList()
-        }
+        val value = decodeFormula(definition.formula, data) ?: return emptyList()
         return listOf(ObdReading(pid, definition.name, value, definition.unit))
     }
 
@@ -99,24 +83,37 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val index = bytes.indexOf(marker)
         if (index < 0) return null
         val data = bytes.substring(index + marker.length)
-        val requiredBytes = when (definition.formula) {
-            "rpm", "maf", "voltage" -> 2
-            "temperature", "speed", "load" -> 1
+        val value = decodeFormula(definition.formula, data) ?: return null
+        return ObdReading(pid, definition.name, value, definition.unit)
+    }
+
+
+    /** Decodes standardized Mode 01/02 PID formulas from the response data bytes. */
+    private fun decodeFormula(formula: String, data: String): Double? {
+        val requiredBytes = when (formula) {
+            "temperature", "speed", "load", "trim", "pressure", "timing", "fuel_level", "throttle" -> 1
+            "rpm", "maf", "voltage", "runtime", "distance", "fuel_pressure", "absolute_load", "fuel_rate" -> 2
             else -> return null
         }
         if (data.length < requiredBytes * 2) return null
         val a = data.byteAt(0) ?: return null
         val b = if (requiredBytes == 2) data.byteAt(2) ?: return null else 0
-        val value = when (definition.formula) {
-            "rpm" -> (a * 256 + b) / 4.0
+        val word = a * 256 + b
+        return when (formula) {
+            "rpm" -> word / 4.0
             "temperature" -> a - 40.0
-            "speed" -> a.toDouble()
-            "maf" -> (a * 256 + b) / 100.0
-            "load" -> a * 100.0 / 255.0
-            "voltage" -> (a * 256 + b) / 1000.0
-            else -> return null
+            "speed", "pressure" -> a.toDouble()
+            "maf" -> word / 100.0
+            "load", "fuel_level", "throttle" -> a * 100.0 / 255.0
+            "voltage" -> word / 1000.0
+            "trim" -> (a - 128) * 100.0 / 128.0
+            "timing" -> a / 2.0 - 64.0
+            "runtime", "distance" -> word.toDouble()
+            "fuel_pressure" -> word * 10.0
+            "absolute_load" -> word * 100.0 / 255.0
+            "fuel_rate" -> word * 0.05
+            else -> null
         }
-        return ObdReading(pid, definition.name, value, definition.unit)
     }
 
     private fun decodeDtc(a: Int, b: Int): String {
