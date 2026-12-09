@@ -8,6 +8,7 @@ import com.example.elmdiag.data.SessionStore
 import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.data.SessionSample
 import com.example.elmdiag.data.SessionCsvExporter
+import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.ElmTransport
@@ -45,6 +46,7 @@ data class ElmUiState(
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode06Results: List<Mode06TestResult> = emptyList(),
+    val adapterDiagnostics: AdapterDiagnostics? = null,
     val savedSessions: List<RecordedSession> = emptyList(),
     val selectedSessionId: Long? = null,
     val selectedSessionSamples: List<SessionSample> = emptyList(),
@@ -274,6 +276,80 @@ class MainViewModel : ViewModel() {
             } catch (error: Exception) {
                 log("Mode 06 read failed: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Monitor test results could not be read") }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** Reads adapter identity, negotiated protocol and adapter-reported supply voltage. */
+    fun readAdapterDiagnostics() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Connect to an adapter before running adapter diagnostics")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, dashboardMessage = "Checking adapter…") }
+            try {
+                val version = activeProtocol.execute("ATI")
+                val description = activeProtocol.execute("ATDP")
+                val number = activeProtocol.execute("ATDPN")
+                val voltage = activeProtocol.execute("ATRV")
+                listOf(version, description, number, voltage).forEach(::logExchange)
+                _state.update {
+                    it.copy(
+                        adapterDiagnostics = AdapterDiagnostics(
+                            elmVersion = version.response.ifBlank { "Not reported" },
+                            protocolDescription = description.response.ifBlank { "Not reported" },
+                            protocolNumber = number.response.ifBlank { "Not reported" },
+                            supplyVoltage = voltage.response.ifBlank { "Not reported" },
+                            measuredAtMillis = System.currentTimeMillis()
+                        ),
+                        dashboardMessage = "Adapter self-check completed"
+                    )
+                }
+            } catch (error: Exception) {
+                log("Adapter self-check failed: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "Adapter self-check failed") }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** Clears generic stored/pending emissions DTCs after an explicit user confirmation. */
+    fun clearStoredAndPendingCodes() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Connect to an adapter before requesting a Mode 04 reset")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, dashboardMessage = "Requesting emissions diagnostic reset…") }
+            try {
+                val exchange = activeProtocol.execute("04")
+                logExchange(exchange)
+                val acknowledged = ObdParser(catalog).parseClearDtcAcknowledgement(exchange.response)
+                if (acknowledged) {
+                    _state.update { current ->
+                        current.copy(
+                            troubleCodes = current.troubleCodes.filterNot { it.mode == 3 || it.mode == 7 },
+                            freezeFrame = null,
+                            readiness = null,
+                            mode06Results = emptyList(),
+                        adapterDiagnostics = null,
+                            dashboardMessage = "ECU acknowledged Mode 04 reset. Permanent DTCs are retained; readiness monitors may need a drive cycle."
+                        )
+                    }
+                    log("ECU acknowledged Mode 04 reset; permanent DTCs were retained")
+                } else {
+                    _state.update { it.copy(dashboardMessage = "ECU did not acknowledge the Mode 04 reset; no local fault data was cleared") }
+                    log("Mode 04 reset was not acknowledged")
+                }
+            } catch (error: Exception) {
+                log("Mode 04 reset failed: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "Mode 04 reset failed") }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
