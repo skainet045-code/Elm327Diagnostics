@@ -487,6 +487,10 @@ class MainViewModel : ViewModel() {
     fun closeSavedSession() = _state.update { it.copy(selectedSessionId = null, selectedSessionSamples = emptyList()) }
 
     fun deleteSavedSession(sessionId: Long) {
+        if (activeSessionId == sessionId) {
+            log("Pause recording before deleting the active session")
+            return
+        }
         val store = sessionStore ?: return
         viewModelScope.launch {
             try {
