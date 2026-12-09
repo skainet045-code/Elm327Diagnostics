@@ -71,6 +71,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -495,8 +496,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
-                        icon = { Text(glyph, style = MaterialTheme.typography.titleLarge) },
-                        label = { Text(tr(ru, language), maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                        icon = {
+                            Surface(color = if (selectedTab == tab) Color(0xFF173747) else Color.Transparent,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(13.dp)) {
+                                Text(glyph, modifier = Modifier.padding(horizontal = 13.dp, vertical = 5.dp),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (selectedTab == tab) Color(0xFF77DFFF) else Color(0xFF78909E))
+                            }
+                        },
+                        label = { Text(tr(ru, language), maxLines = 1, style = MaterialTheme.typography.labelSmall, letterSpacing = 0.1.sp) },
                         alwaysShowLabel = true,
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Color(0xFF62D6FF),
@@ -512,66 +520,27 @@ fun ElmScreen(viewModel: MainViewModel) {
     ) { contentPadding ->
         LazyColumn(
             state = pageListState,
-            modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B151F), Color(0xFF080E14), Color(0xFF0B1219)))).padding(contentPadding).padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (selectedTab != AppTab.OVERVIEW) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    when (selectedTab) {
-                                        AppTab.DATA -> "LIVE TELEMETRY"
-                                        AppTab.FAULTS -> "DIAGNOSTIC CENTER"
-                                        AppTab.SESSIONS -> "SESSION ARCHIVE"
-                                        AppTab.SERVICE -> "SYSTEM TOOLS"
-                                        else -> "NIGHTSHIFT"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF62D6FF),
-                                    letterSpacing = 1.5.sp
-                                )
-                                Text(
-                                    tr(when (selectedTab) {
-                                        AppTab.DATA -> "ДАННЫЕ АВТОМОБИЛЯ"
-                                        AppTab.FAULTS -> tr("ДИАГНОСТИКА И ОШИБКИ", language)
-                                        AppTab.SESSIONS -> tr("ЖУРНАЛ И ОТЧЁТЫ", language)
-                                        AppTab.SERVICE -> tr("ИНСТРУМЕНТЫ И СЕРВИС", language)
-                                        else -> tr("ОБЗОР", language)
-                                    }, language),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = Color(0xFFE6F1F5)
-                                )
-                                Text(
-                                    if (state.connected) tr("ЭБУ ПОДКЛЮЧЁН", language) + " • ${state.readings.size} " + tr("параметров доступны", language)
-                                    else tr("АДАПТЕР НЕ ПОДКЛЮЧЁН • ПЕРЕЙДИТЕ ВО ВКЛАДКУ «АВТО»", language),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454)
-                                )
-                            }
-                            Surface(
-                                color = if (state.connected) Color(0xFF12313A) else Color(0xFF30271D),
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
-                            ) {
-                                Text(
-                                    if (state.connected) "●" else "○",
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454)
-                                )
-                            }
-                        }
+                    val page = when (selectedTab) {
+                        AppTab.DATA -> Triple("01  /  LIVE SYSTEM", "Данные автомобиля", "Поток параметров, графики и контроль датчиков")
+                        AppTab.FAULTS -> Triple("02  /  HEALTH REPORT", "Диагностика", "Коды неисправностей и результаты проверок ЭБУ")
+                        AppTab.SESSIONS -> Triple("03  /  DRIVE HISTORY", "История сеансов", "Записи измерений, сравнение и экспорт отчётов")
+                        AppTab.SERVICE -> Triple("04  /  WORKSHOP", "Инструменты", "Подключение адаптера, тесты и технический журнал")
+                        else -> Triple("NIGHTSHIFT", "Обзор", "Управление автомобилем")
                     }
+                    val metric = when (selectedTab) {
+                        AppTab.DATA -> state.readings.size.toString() to "ПАРАМЕТРОВ"
+                        AppTab.FAULTS -> state.troubleCodes.size.toString() to "КОДОВ DTC"
+                        AppTab.SESSIONS -> state.savedSessions.size.toString() to "СЕАНСОВ"
+                        AppTab.SERVICE -> state.logs.size.toString() to "СОБЫТИЙ"
+                        else -> "—" to "СТАТУС"
+                    }
+                    NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
+                        if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF65D5FF))
                 }
             }
             if (selectedTab == AppTab.OVERVIEW) {
@@ -1889,6 +1858,54 @@ fun ElmScreen(viewModel: MainViewModel) {
 
 
 @Composable
+
+@Composable
+private fun NightshiftPageHero(
+    eyebrow: String, title: String, subtitle: String, metricValue: String,
+    metricLabel: String, connected: Boolean, accent: Color
+) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF111F2B)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
+        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(
+            Brush.linearGradient(listOf(Color(0xFF183246), Color(0xFF111F2B), Color(0xFF101923))))) {
+            androidx.compose.foundation.layout.Box(modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
+                .padding(top = 18.dp, end = 18.dp).background(accent.copy(alpha = 0.09f),
+                    androidx.compose.foundation.shape.CircleShape).padding(23.dp))
+            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(eyebrow, color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.6.sp)
+                    Surface(color = if (connected) Color(0xFF153A32) else Color(0xFF382B1D),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
+                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("●", color = if (connected) Color(0xFF69D8A9) else Color(0xFFFFB96E), style = MaterialTheme.typography.labelSmall)
+                            Text(if (connected) "ONLINE" else "OFFLINE",
+                                color = if (connected) Color(0xFF9BE9C7) else Color(0xFFFFD19C),
+                                style = MaterialTheme.typography.labelSmall, letterSpacing = 0.7.sp)
+                        }
+                    }
+                }
+                Text(title, color = Color(0xFFF2F7FA), style = MaterialTheme.typography.headlineMedium)
+                Text(subtitle, color = Color(0xFFA8BBC7), style = MaterialTheme.typography.bodyMedium)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("СОСТОЯНИЕ СИСТЕМЫ", color = Color(0xFF78909E), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.8.sp)
+                        Text(if (connected) "Связь с адаптером активна" else "Ожидание подключения",
+                            color = if (connected) Color(0xFF8BE0BC) else Color(0xFFFFC27D), style = MaterialTheme.typography.labelMedium)
+                    }
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(metricValue, color = Color(0xFFF2F7FA), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Monospace)
+                        Text(metricLabel, color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 0.9.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>
 ) {
