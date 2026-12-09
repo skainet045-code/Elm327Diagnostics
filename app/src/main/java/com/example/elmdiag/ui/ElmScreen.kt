@@ -378,6 +378,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text("Test ATZ") }
                     TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text("Read VIN (09)") }
+                    TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text("Readiness (01)") }
                     TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text("Stored DTCs") }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -385,6 +386,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                     TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy) { Text("Permanent (0A)") }
                 }
                 if (state.busy) CircularProgressIndicator()
+            }
+            item {
+                Text("Emissions readiness", style = MaterialTheme.typography.titleLarge)
+                val readiness = state.readiness
+                Text(readiness?.let { "MIL: ${if (it.milOn) "ON" else "OFF"}  •  Stored DTC count: ${it.storedDtcCount}" } ?: "Not read — availability depends on ECU support")
+                readiness?.let { Text("Monitor status bytes (B–D): ${it.statusBytes}", style = MaterialTheme.typography.bodySmall) }
             }
             item {
                 Text("Vehicle identification", style = MaterialTheme.typography.titleLarge)
