@@ -943,6 +943,48 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                             val selectedSamples = state.selectedSessionSamples
                             val sessionMetrics = remember(selectedSamples) { SessionAnalyzer.analyze(selectedSamples) }
+                            val playbackPids = remember(selectedSamples) {
+                                selectedSamples.flatMap { it.values.keys }.distinct().sorted()
+                            }
+                            var playbackPid by remember(state.selectedSessionId) {
+                                mutableStateOf(playbackPids.firstOrNull { it == "0C" } ?: playbackPids.firstOrNull().orEmpty())
+                            }
+                            val playbackPoints = remember(selectedSamples, playbackPid) {
+                                selectedSamples.mapNotNull { sample -> sample.values[playbackPid]?.let { sample.timestampMillis to it } }
+                            }
+                            if (playbackPids.isNotEmpty()) {
+                                Text("ГРАФИК ЗАПИСАННОГО СЕАНСА", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF))
+                                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    playbackPids.forEach { pid ->
+                                        FilterChip(selected = playbackPid == pid, onClick = { playbackPid = pid }, label = { Text("PID $pid") })
+                                    }
+                                }
+                                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1218))) {
+                                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        if (playbackPoints.size >= 2) {
+                                            val minPoint = playbackPoints.minOf { it.second }
+                                            val maxPoint = playbackPoints.maxOf { it.second }
+                                            val firstTime = playbackPoints.first().first
+                                            val lastTime = playbackPoints.last().first
+                                            Text("Мин ${"%.1f".format(minPoint)} • Макс ${"%.1f".format(maxPoint)} • Отсчётов ${playbackPoints.size}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                            Canvas(modifier = Modifier.fillMaxWidth().height(132.dp)) {
+                                                val timeRange = (lastTime - firstTime).coerceAtLeast(1L).toFloat()
+                                                val valueRange = (maxPoint - minPoint).takeIf { it > 0.000001 } ?: 1.0
+                                                val coordinates = playbackPoints.map { (timestamp, value) ->
+                                                    val x = ((timestamp - firstTime) / timeRange) * size.width
+                                                    val y = size.height - (((value - minPoint) / valueRange).toFloat() * (size.height - 12f) + 6f)
+                                                    androidx.compose.ui.geometry.Offset(x, y)
+                                                }
+                                                for (index in 1 until coordinates.size) drawLine(Color(0xFF62D6FF), coordinates[index - 1], coordinates[index], strokeWidth = 3f)
+                                                coordinates.forEach { point -> drawCircle(Color(0xFFE6F1F5), radius = 3.5f, center = point) }
+                                            }
+                                            Text("Начало: ${DateFormat.getTimeInstance().format(Date(firstTime))} • Конец: ${DateFormat.getTimeInstance().format(Date(lastTime))}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
+                                        } else {
+                                            Text("Для этого PID недостаточно сохранённых отсчётов: ${playbackPoints.size}. Данные не интерполируются.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                                        }
+                                    }
+                                }
+                            }
                             if (selectedSamples.isNotEmpty()) {
                                 val durationSeconds = ((selectedSamples.maxOf { it.timestampMillis } -
                                     selectedSamples.minOf { it.timestampMillis }).coerceAtLeast(0L) / 1000L)
