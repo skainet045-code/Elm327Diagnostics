@@ -36,7 +36,7 @@ class ObdParserTest {
     }
 
     @Test fun decodesCompressionIgnitionReadinessMonitors() {
-        val status = parser.parseReadiness("41 01 00 0F 89 80")!!
+        val status = parser.parseReadiness("41 01 00 0F 8B 80")!!
         assertTrue(status.compressionIgnition)
         val monitors = status.monitors.associateBy { it.name }
         assertEquals(6, monitors.size)
