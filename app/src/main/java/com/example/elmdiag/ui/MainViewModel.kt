@@ -1,6 +1,7 @@
 package com.example.elmdiag.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elmdiag.data.WifiElmTransport
@@ -68,18 +69,25 @@ class MainViewModel : ViewModel() {
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
     private var sessionStore: SessionStore? = null
+    private var garagePreferences: SharedPreferences? = null
     @Volatile private var activeSessionId: Long? = null
 
     fun initializeSessionStore(context: Context) {
         if (sessionStore != null) return
-        val store = SessionStore(context.applicationContext)
+        val appContext = context.applicationContext
+        val store = SessionStore(appContext)
         sessionStore = store
+        garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
         viewModelScope.launch {
             val (vehicles, sessions) = withContext(Dispatchers.IO) {
                 store.closeInterruptedSessions(System.currentTimeMillis())
                 store.listVehicles() to store.listSessions()
             }
-            _state.update { it.copy(savedVehicles = vehicles, savedSessions = sessions) }
+            val savedSelection = garagePreferences?.getLong("active_vehicle_id", -1L)?.takeIf { id -> vehicles.any { it.id == id } }
+            val selectedVin = vehicles.firstOrNull { it.id == savedSelection }?.vin?.takeIf { it.isNotBlank() }
+            _state.update {
+                it.copy(savedVehicles = vehicles, savedSessions = sessions, activeVehicleId = savedSelection, vehicleVin = selectedVin)
+            }
         }
     }
 
@@ -89,7 +97,8 @@ class MainViewModel : ViewModel() {
             try {
                 val id = withContext(Dispatchers.IO) { store.saveVehicle(profile) }
                 val vehicles = withContext(Dispatchers.IO) { store.listVehicles() }
-                _state.update { it.copy(savedVehicles = vehicles, activeVehicleId = id) }
+                garagePreferences?.edit()?.putLong("active_vehicle_id", id)?.apply()
+                _state.update { it.copy(savedVehicles = vehicles, activeVehicleId = id, vehicleVin = profile.vin.takeIf { it.isNotBlank() }) }
                 log("Vehicle profile saved: " + profile.displayName)
             } catch (error: Exception) {
                 log("Could not save vehicle profile: " + (error.message ?: "unknown error"))
@@ -98,6 +107,9 @@ class MainViewModel : ViewModel() {
     }
 
     fun selectVehicle(vehicleId: Long?) {
+        garagePreferences?.edit()?.apply {
+            if (vehicleId == null) remove("active_vehicle_id") else putLong("active_vehicle_id", vehicleId)
+        }?.apply()
         _state.update { it.copy(activeVehicleId = vehicleId, vehicleVin = null) }
         val vehicle = _state.value.savedVehicles.firstOrNull { it.id == vehicleId }
         if (vehicle?.vin?.isNotBlank() == true) {
@@ -111,10 +123,13 @@ class MainViewModel : ViewModel() {
             try {
                 withContext(Dispatchers.IO) { store.deleteVehicle(vehicleId) }
                 val vehicles = withContext(Dispatchers.IO) { store.listVehicles() }
+                val wasActive = _state.value.activeVehicleId == vehicleId
+                if (wasActive) garagePreferences?.edit()?.remove("active_vehicle_id")?.apply()
                 _state.update {
                     it.copy(
                         savedVehicles = vehicles,
-                        activeVehicleId = if (it.activeVehicleId == vehicleId) null else it.activeVehicleId
+                        activeVehicleId = if (wasActive) null else it.activeVehicleId,
+                        vehicleVin = if (wasActive) null else it.vehicleVin
                     )
                 }
             } catch (error: Exception) {
