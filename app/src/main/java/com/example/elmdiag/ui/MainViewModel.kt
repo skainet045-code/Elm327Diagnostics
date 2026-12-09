@@ -73,7 +73,9 @@ data class ElmUiState(
     val supportedPids: Set<String> = emptySet(),
     val powertrainEcus: List<EcuPidSupport> = emptyList(),
     val powertrainEcuScanMessage: String? = null,
-    val dashboardMessage: String = "Подключите адаптер OBD-II для чтения текущих параметров"
+    val dashboardMessage: String = "Подключите адаптер OBD-II для чтения текущих параметров",
+    val healthScanMessage: String = "Комплексная проверка ещё не выполнялась",
+    val healthScanCompletedAtMillis: Long? = null
 )
 
 class MainViewModel : ViewModel() {
@@ -499,6 +501,154 @@ class MainViewModel : ViewModel() {
         }
     }
 
+
+    /**
+     * Runs one coordinated generic OBD-II health check. Commands are serialized through
+     * the active protocol and each optional service can fail independently without
+     * aborting the rest of the report.
+     */
+    fun runHealthCheck() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для комплексной диагностики подключите адаптер")
+            return
+        }
+        viewModelScope.launch {
+            val parser = ObdParser(catalog)
+            var completed = 0
+            val total = 8
+            _state.update {
+                it.copy(busy = true, healthScanMessage = "Подготовка диагностического сеанса…",
+                    healthScanCompletedAtMillis = null)
+            }
+            suspend fun request(command: String): String? {
+                return try {
+                    activeProtocol.execute(command).also(::logExchange).response
+                } catch (error: Exception) {
+                    log("Команда $command недоступна: ${error.message ?: error::class.simpleName}")
+                    null
+                }
+            }
+            fun stage(label: String) {
+                completed += 1
+                val message = "Этап $completed/$total • $label"
+                _state.update { it.copy(dashboardMessage = message, healthScanMessage = message) }
+            }
+            try {
+                stage("готовность систем")
+                request("0101")?.let { response ->
+                    _state.update { it.copy(readiness = parser.parseReadiness(response)) }
+                }
+
+                stage("коды неисправностей")
+                val modeCodes = linkedMapOf<Int, List<TroubleCode>>()
+                listOf(3, 7, 10).forEach { mode ->
+                    request(mode.toString(16).uppercase().padStart(2, '0'))?.let { response ->
+                        val codes = when (mode) {
+                            3 -> parser.parseMode03(response)
+                            7 -> parser.parseMode07(response)
+                            else -> parser.parseMode0A(response)
+                        }.map(DtcCatalog::enrich)
+                        modeCodes[mode] = codes
+                    }
+                }
+                if (modeCodes.isNotEmpty()) {
+                    _state.update { current ->
+                        current.copy(troubleCodes = current.troubleCodes.filterNot { it.mode in modeCodes.keys } +
+                            modeCodes.values.flatten())
+                    }
+                }
+
+                stage("стоп-кадр")
+                request("0202")?.let { response ->
+                    val trigger = parser.parseFreezeFrameDtc(response)?.let(DtcCatalog::enrich)
+                    if (trigger != null) _state.update {
+                        it.copy(freezeFrame = FreezeFrameSnapshot(trigger, emptyList()))
+                    }
+                }
+
+                stage("бортовые тесты")
+                request("05")?.let { response -> _state.update { it.copy(mode05Results = parser.parseMode05(response)) } }
+                request("06")?.let { response -> _state.update { it.copy(mode06Results = parser.parseMode06(response)) } }
+
+                stage("идентификация автомобиля")
+                request("0902")?.let { response ->
+                    val candidates = parser.parseMode09Vins(response)
+                    val vin = candidates.singleOrNull()
+                    val calibration = request("0904").orEmpty()
+                    val cvn = request("0906").orEmpty()
+                    val ecuName = request("090A").orEmpty()
+                    val identity = EcuIdentification(
+                        calibrationIds = parser.parseMode09CalibrationIds(calibration),
+                        calibrationVerificationNumbers = parser.parseMode09Cvns(cvn),
+                        ecuName = parser.parseMode09EcuName(ecuName),
+                        vinCandidates = candidates
+                    )
+                    _state.update { current ->
+                        current.copy(
+                            vehicleVin = vin,
+                            ecuIdentification = identity.takeIf {
+                                it.calibrationIds.isNotEmpty() || it.calibrationVerificationNumbers.isNotEmpty() ||
+                                    it.ecuName != null || it.vinCandidates.isNotEmpty()
+                            }
+                        )
+                    }
+                }
+
+                stage("самопроверка адаптера")
+                val version = request("ATI")
+                val description = request("ATDP")
+                val number = request("ATDPN")
+                val voltage = request("ATRV")
+                if (version != null || description != null || number != null || voltage != null) {
+                    val assessment = AdapterProtocolClassifier.assess(number.orEmpty())
+                    _state.update {
+                        it.copy(adapterDiagnostics = AdapterDiagnostics(
+                            elmVersion = version.orEmpty().ifBlank { "Не сообщается" },
+                            protocolDescription = description.orEmpty().ifBlank { "Не сообщается" },
+                            protocolNumber = number.orEmpty().ifBlank { "Не сообщается" },
+                            supplyVoltage = voltage.orEmpty().ifBlank { "Не сообщается" },
+                            measuredAtMillis = System.currentTimeMillis(),
+                            protocolAssessment = assessment.explanation,
+                            adapterCapabilities = assessment.capabilities
+                        ))
+                    }
+                }
+
+                stage("поиск отвечающих OBD-II ЭБУ")
+                try {
+                    val exchanges = activeProtocol.executeSequence(
+                        commands = listOf("ATH1", "0100"),
+                        cleanupCommand = "ATH0"
+                    )
+                    exchanges.forEach(::logExchange)
+                    val response = exchanges.firstOrNull { it.command == "0100" }?.response.orEmpty()
+                    _state.update { it.copy(powertrainEcus = parser.parseEcuPidSupport(response)) }
+                } catch (error: Exception) {
+                    log("Поиск отвечающих OBD-II ЭБУ не выполнен: ${error.message ?: error::class.simpleName}")
+                }
+
+                val timestamp = System.currentTimeMillis()
+                val codeCount = _state.value.troubleCodes.size
+                val resultMessage = "Проверка завершена • кодов DTC: $codeCount • ${DateFormat.getDateTimeInstance().format(Date(timestamp))}"
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        healthScanMessage = resultMessage,
+                        healthScanCompletedAtMillis = timestamp,
+                        dashboardMessage = "Комплексная диагностика завершена"
+                    )
+                }
+                log("Комплексная проверка OBD-II завершена; получено DTC: $codeCount")
+            } catch (error: Exception) {
+                val message = "Проверка завершилась с ошибкой: ${error.message ?: error::class.simpleName}"
+                _state.update { it.copy(healthScanMessage = message, dashboardMessage = message) }
+                log(message)
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
 
     /** Reads legacy oxygen-sensor monitor results (Mode 05); many CAN ECUs use Mode 06 instead. */
     fun readMode05() {
