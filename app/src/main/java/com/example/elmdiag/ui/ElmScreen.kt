@@ -27,9 +27,11 @@ import com.example.elmdiag.data.SessionAnalyzer
 import com.example.elmdiag.data.SessionComparisonAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +41,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -484,36 +487,80 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
         },
         bottomBar = {
-            NavigationBar(
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = Color(0xFF080F16),
-                contentColor = Color(0xFF9BB0BC),
-                tonalElevation = 0.dp,
+            // Floating premium dock. The system navigation inset is applied outside
+            // the dock so it can never sit underneath Android's three-button area.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF080F16))
+                    .navigationBarsPadding()
+                    .padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 9.dp)
             ) {
-                AppTab.values().forEach { tab ->
-                    val ru = when (tab) { AppTab.OVERVIEW -> "Авто"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Журнал"; AppTab.SERVICE -> "Инструменты" }
-                    val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◉"; AppTab.FAULTS -> "⚠"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⚙" }
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        icon = {
-                            Surface(color = if (selectedTab == tab) Color(0xFF173747) else Color.Transparent,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(13.dp)) {
-                                Text(glyph, modifier = Modifier.padding(horizontal = 13.dp, vertical = 5.dp),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (selectedTab == tab) Color(0xFF77DFFF) else Color(0xFF78909E))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF111D28),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(25.dp),
+                    shadowElevation = 14.dp,
+                    tonalElevation = 0.dp
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        AppTab.values().forEach { tab ->
+                            val label = when (tab) {
+                                AppTab.OVERVIEW -> "Авто"
+                                AppTab.DATA -> "Данные"
+                                AppTab.FAULTS -> "Ошибки"
+                                AppTab.SESSIONS -> "Журнал"
+                                AppTab.SERVICE -> "Сервис"
                             }
-                        },
-                        label = { Text(tr(ru, language), maxLines = 1, style = MaterialTheme.typography.labelSmall, letterSpacing = 0.1.sp) },
-                        alwaysShowLabel = true,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color(0xFF62D6FF),
-                            selectedTextColor = Color(0xFFBCEEFF),
-                            indicatorColor = Color(0xFF15303A),
-                            unselectedIconColor = Color(0xFF718794),
-                            unselectedTextColor = Color(0xFF718794)
-                        )
-                    )
+                            val glyph = when (tab) {
+                                AppTab.OVERVIEW -> "⌂"
+                                AppTab.DATA -> "◉"
+                                AppTab.FAULTS -> "⌁"
+                                AppTab.SESSIONS -> "▤"
+                                AppTab.SERVICE -> "⚙"
+                            }
+                            val selected = selectedTab == tab
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { selectedTab = tab },
+                                color = if (selected) Color(0xFF17394A) else Color.Transparent,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(19.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 2.dp),
+                                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        glyph,
+                                        color = if (selected) Color(0xFF75DFFF) else Color(0xFF718997),
+                                        style = MaterialTheme.typography.titleLarge
+                                    )
+                                    Text(
+                                        tr(label, language),
+                                        maxLines = 1,
+                                        color = if (selected) Color(0xFFE4F8FF) else Color(0xFF8499A5),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        letterSpacing = 0.1.sp
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .width(13.dp)
+                                            .height(2.dp)
+                                            .background(
+                                                if (selected) Color(0xFF67D8FF) else Color.Transparent,
+                                                androidx.compose.foundation.shape.RoundedCornerShape(50)
+                                            )
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
