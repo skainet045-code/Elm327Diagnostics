@@ -500,21 +500,24 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))
+                    shape = MaterialTheme.shapes.extraLarge,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(tr("N I G H T S H I F T   /   O B D - I I", language), color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelSmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
                         }
-                        Text(tr("ELM327 Диагностика", language), style = MaterialTheme.typography.headlineMedium, color = Color(0xFFE6F1F5))
+                        Text(tr("ELM327 Диагностика", language), style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
+                        Text("PRECISION • LIVE ECU TELEMETRY", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = androidx.compose.ui.unit.TextUnit(1.4f, androidx.compose.ui.unit.TextUnitType.Sp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(if (state.connected) "СИСТЕМА В СЕТИ" else "АДАПТЕР НЕ ПОДКЛЮЧЁН",
                                 color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454),
                                 style = MaterialTheme.typography.labelLarge)
-                            Text(if (state.busy) "РАБОТАЕТ" else "ГОТОВО",
+                            Text(if (state.busy) "ВЫПОЛНЯЕТСЯ" else if (state.connected) "СИСТЕМА ГОТОВА" else "ОЖИДАНИЕ АДАПТЕРА",
                                 color = if (state.busy) Color(0xFFFFB454) else Color(0xFF9BB0BC),
                                 style = MaterialTheme.typography.labelSmall)
                         }
