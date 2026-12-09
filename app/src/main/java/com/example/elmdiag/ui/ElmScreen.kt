@@ -489,7 +489,6 @@ fun ElmScreen(viewModel: MainViewModel) {
                 containerColor = Color(0xFF080F16),
                 contentColor = Color(0xFF9BB0BC),
                 tonalElevation = 0.dp,
-                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
             ) {
                 AppTab.values().forEach { tab ->
                     val ru = when (tab) { AppTab.OVERVIEW -> "Авто"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Журнал"; AppTab.SERVICE -> "Инструменты" }
