@@ -1,170 +1,170 @@
 [
   {
     "pid": "04",
-    "name": "Engine load",
+    "name": "Нагрузка двигателя",
     "unit": "%",
-    "description": "Calculated engine load",
+    "description": "Расчётная нагрузка двигателя",
     "formula": "load"
   },
   {
     "pid": "05",
-    "name": "Coolant temperature",
+    "name": "Температура охлаждающей жидкости",
     "unit": "°C",
-    "description": "Engine coolant temperature",
+    "description": "Температура охлаждающей жидкости двигателя",
     "formula": "temperature"
   },
   {
     "pid": "06",
-    "name": "Short-term fuel trim bank 1",
+    "name": "Краткосрочная коррекция топлива, ряд 1",
     "unit": "%",
-    "description": "Bank 1 short-term fuel trim",
+    "description": "Краткосрочная топливная коррекция первого ряда",
     "formula": "trim"
   },
   {
     "pid": "07",
-    "name": "Long-term fuel trim bank 1",
+    "name": "Долгосрочная коррекция топлива, ряд 1",
     "unit": "%",
-    "description": "Bank 1 long-term fuel trim",
+    "description": "Долгосрочная топливная коррекция первого ряда",
     "formula": "trim"
   },
   {
     "pid": "08",
-    "name": "Short-term fuel trim bank 2",
+    "name": "Краткосрочная коррекция топлива, ряд 2",
     "unit": "%",
-    "description": "Bank 2 short-term fuel trim",
+    "description": "Краткосрочная топливная коррекция второго ряда",
     "formula": "trim"
   },
   {
     "pid": "09",
-    "name": "Long-term fuel trim bank 2",
+    "name": "Долгосрочная коррекция топлива, ряд 2",
     "unit": "%",
-    "description": "Bank 2 long-term fuel trim",
+    "description": "Долгосрочная топливная коррекция второго ряда",
     "formula": "trim"
   },
   {
     "pid": "0B",
-    "name": "Intake manifold pressure",
+    "name": "Давление во впускном коллекторе",
     "unit": "kPa",
-    "description": "Intake manifold absolute pressure",
+    "description": "Абсолютное давление во впускном коллекторе",
     "formula": "pressure"
   },
   {
     "pid": "0C",
-    "name": "Engine RPM",
+    "name": "Обороты двигателя",
     "unit": "rpm",
-    "description": "Engine revolutions per minute",
+    "description": "Частота вращения коленчатого вала",
     "formula": "rpm"
   },
   {
     "pid": "0D",
-    "name": "Vehicle speed",
+    "name": "Скорость автомобиля",
     "unit": "km/h",
-    "description": "Vehicle speed",
+    "description": "Скорость движения автомобиля",
     "formula": "speed"
   },
   {
     "pid": "0E",
-    "name": "Timing advance",
+    "name": "Угол опережения зажигания",
     "unit": "°",
-    "description": "Ignition timing advance",
+    "description": "Угол опережения зажигания",
     "formula": "timing"
   },
   {
     "pid": "0F",
-    "name": "Intake air temperature",
+    "name": "Температура воздуха на впуске",
     "unit": "°C",
-    "description": "Intake air temperature",
+    "description": "Температура воздуха на впуске",
     "formula": "temperature"
   },
   {
     "pid": "10",
-    "name": "MAF air flow",
+    "name": "Массовый расход воздуха",
     "unit": "g/s",
-    "description": "Mass air flow rate",
+    "description": "Массовый расход воздуха по датчику MAF",
     "formula": "maf"
   },
   {
     "pid": "11",
-    "name": "Throttle position",
+    "name": "Положение дроссельной заслонки",
     "unit": "%",
-    "description": "Absolute throttle position",
+    "description": "Абсолютное положение дроссельной заслонки",
     "formula": "throttle"
   },
   {
     "pid": "1F",
-    "name": "Engine run time",
+    "name": "Время работы двигателя",
     "unit": "s",
-    "description": "Seconds since engine start",
+    "description": "Время с момента запуска двигателя",
     "formula": "runtime"
   },
   {
     "pid": "21",
-    "name": "Distance with MIL on",
+    "name": "Пробег с включённой MIL",
     "unit": "km",
-    "description": "Distance travelled with MIL on",
+    "description": "Расстояние, пройденное при включённой лампе MIL",
     "formula": "distance"
   },
   {
     "pid": "23",
-    "name": "Fuel rail pressure",
+    "name": "Давление в топливной рампе",
     "unit": "kPa",
-    "description": "Fuel rail gauge pressure",
+    "description": "Манометрическое давление в топливной рампе",
     "formula": "fuel_pressure"
   },
   {
     "pid": "2F",
-    "name": "Fuel tank level",
+    "name": "Уровень топлива",
     "unit": "%",
-    "description": "Fuel tank level input",
+    "description": "Уровень топлива в баке",
     "formula": "fuel_level"
   },
   {
     "pid": "33",
-    "name": "Barometric pressure",
+    "name": "Атмосферное давление",
     "unit": "kPa",
-    "description": "Barometric pressure",
+    "description": "Барометрическое давление",
     "formula": "pressure"
   },
   {
     "pid": "42",
-    "name": "Control module voltage",
+    "name": "Напряжение питания ЭБУ",
     "unit": "V",
-    "description": "ECU supply voltage",
+    "description": "Напряжение питания электронного блока управления",
     "formula": "voltage"
   },
   {
     "pid": "43",
-    "name": "Absolute engine load",
+    "name": "Абсолютная нагрузка двигателя",
     "unit": "%",
-    "description": "Absolute load value",
+    "description": "Абсолютное значение нагрузки двигателя",
     "formula": "absolute_load"
   },
   {
     "pid": "45",
-    "name": "Relative throttle position",
+    "name": "Относительное положение дросселя",
     "unit": "%",
-    "description": "Relative throttle position",
+    "description": "Относительное положение дроссельной заслонки",
     "formula": "throttle"
   },
   {
     "pid": "46",
-    "name": "Ambient air temperature",
+    "name": "Температура окружающего воздуха",
     "unit": "°C",
-    "description": "Ambient air temperature",
+    "description": "Температура окружающего воздуха",
     "formula": "temperature"
   },
   {
     "pid": "5C",
-    "name": "Engine oil temperature",
+    "name": "Температура моторного масла",
     "unit": "°C",
-    "description": "Engine oil temperature",
+    "description": "Температура моторного масла",
     "formula": "temperature"
   },
   {
     "pid": "5E",
-    "name": "Engine fuel rate",
+    "name": "Расход топлива двигателем",
     "unit": "L/h",
-    "description": "Engine fuel rate",
+    "description": "Расход топлива двигателем",
     "formula": "fuel_rate"
   }
 ]
