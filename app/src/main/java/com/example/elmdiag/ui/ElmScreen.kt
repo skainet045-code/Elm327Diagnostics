@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -516,13 +517,6 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 AppTab.SESSIONS -> "Журнал"
                                 AppTab.SERVICE -> "Сервис"
                             }
-                            val glyph = when (tab) {
-                                AppTab.OVERVIEW -> "⌂"
-                                AppTab.DATA -> "◉"
-                                AppTab.FAULTS -> "⌁"
-                                AppTab.SESSIONS -> "▤"
-                                AppTab.SERVICE -> "⚙"
-                            }
                             val selected = selectedTab == tab
                             Surface(
                                 modifier = Modifier
@@ -536,10 +530,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
-                                    Text(
-                                        glyph,
-                                        color = if (selected) Color(0xFF75DFFF) else Color(0xFF718997),
-                                        style = MaterialTheme.typography.titleLarge
+                                    NightshiftNavGlyph(
+                                        tab = tab,
+                                        tint = if (selected) Color(0xFF75DFFF) else Color(0xFF718997)
                                     )
                                     Text(
                                         tr(label, language),
@@ -699,7 +692,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.SESSIONS to tr("Журнал", language), AppTab.SERVICE to tr("Инструменты", language)).forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF111D29))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.SESSIONS) "▤" else "⌘", color = Color(0xFF62D6FF), style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
@@ -1915,6 +1908,72 @@ fun ElmScreen(viewModel: MainViewModel) {
     }
 }
 
+
+@Composable
+private fun NightshiftNavGlyph(tab: AppTab, tint: Color) {
+    Canvas(Modifier.size(22.dp)) {
+        val stroke = 1.8.dp.toPx()
+        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+        when (tab) {
+            AppTab.OVERVIEW -> {
+                val p = Path().apply {
+                    moveTo(size.width * 0.12f, size.height * 0.55f)
+                    lineTo(size.width * 0.23f, size.height * 0.38f)
+                    quadraticTo(size.width * 0.27f, size.height * 0.32f, size.width * 0.37f, size.height * 0.32f)
+                    lineTo(size.width * 0.63f, size.height * 0.32f)
+                    quadraticTo(size.width * 0.73f, size.height * 0.32f, size.width * 0.77f, size.height * 0.38f)
+                    lineTo(size.width * 0.88f, size.height * 0.55f)
+                    lineTo(size.width * 0.88f, size.height * 0.72f)
+                    lineTo(size.width * 0.12f, size.height * 0.72f)
+                    close()
+                }
+                drawPath(p, tint, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawLine(tint, androidx.compose.ui.geometry.Offset(size.width * 0.27f, size.height * 0.55f), androidx.compose.ui.geometry.Offset(size.width * 0.73f, size.height * 0.55f), strokeWidth = stroke)
+                drawCircle(tint, 1.7.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.28f, size.height * 0.73f))
+                drawCircle(tint, 1.7.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.72f, size.height * 0.73f))
+            }
+            AppTab.DATA -> {
+                drawArc(tint, 135f, 270f, false, androidx.compose.ui.geometry.Offset(size.width * 0.12f, size.height * 0.12f), androidx.compose.ui.geometry.Size(size.width * 0.76f, size.height * 0.76f), style = Stroke(stroke, cap = StrokeCap.Round))
+                drawLine(tint, center, androidx.compose.ui.geometry.Offset(size.width * 0.69f, size.height * 0.34f), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawCircle(tint, 1.8.dp.toPx(), center)
+            }
+            AppTab.FAULTS -> {
+                val p = Path().apply {
+                    moveTo(center.x, size.height * 0.10f)
+                    lineTo(size.width * 0.91f, size.height * 0.84f)
+                    lineTo(size.width * 0.09f, size.height * 0.84f)
+                    close()
+                }
+                drawPath(p, tint, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawLine(tint, androidx.compose.ui.geometry.Offset(center.x, size.height * 0.35f), androidx.compose.ui.geometry.Offset(center.x, size.height * 0.59f), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawCircle(tint, 1.2.dp.toPx(), androidx.compose.ui.geometry.Offset(center.x, size.height * 0.70f))
+            }
+            AppTab.SESSIONS -> {
+                for (i in 0..2) {
+                    val y = size.height * (0.27f + i * 0.24f)
+                    drawCircle(tint, 1.4.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.18f, y))
+                    drawLine(tint, androidx.compose.ui.geometry.Offset(size.width * 0.34f, y), androidx.compose.ui.geometry.Offset(size.width * 0.84f, y), strokeWidth = stroke, cap = StrokeCap.Round)
+                }
+            }
+            AppTab.SERVICE -> {
+                drawCircle(tint, size.width * 0.24f, center, style = Stroke(stroke))
+                drawCircle(tint, size.width * 0.08f, center)
+                for (i in 0 until 8) {
+                    val angle = Math.toRadians(i * 45.0)
+                    val inner = size.width * 0.31f
+                    val outer = size.width * 0.43f
+                    drawLine(
+                        tint,
+                        androidx.compose.ui.geometry.Offset(center.x + kotlin.math.cos(angle).toFloat() * inner, center.y + kotlin.math.sin(angle).toFloat() * inner),
+                        androidx.compose.ui.geometry.Offset(center.x + kotlin.math.cos(angle).toFloat() * outer, center.y + kotlin.math.sin(angle).toFloat() * outer),
+                        strokeWidth = stroke,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun NightshiftSectionTitle(title: String, accent: Color = Color(0xFF65D5FF)) {
