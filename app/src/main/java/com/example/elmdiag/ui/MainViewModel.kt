@@ -171,7 +171,7 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
             try {
-                val exchange = activeProtocol.execute(mode.toString().padStart(2, '0'))
+                val exchange = activeProtocol.execute(mode.toString(16).uppercase().padStart(2, '0'))
                 logExchange(exchange)
                 val parser = ObdParser(catalog)
                 val codes = when (mode) {
