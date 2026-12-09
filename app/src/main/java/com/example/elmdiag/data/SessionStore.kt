@@ -16,7 +16,7 @@ data class VehicleProfile(
     val vin: String = "",
     val createdAtMillis: Long = System.currentTimeMillis()
 ) {
-    val displayName: String get() = listOf(make, model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { name }
+    val displayName: String get() = name.ifBlank { listOf(make, model).filter { it.isNotBlank() }.joinToString(" ") }
 }
 
 data class RecordedSession(
