@@ -6,6 +6,15 @@ import com.example.elmdiag.data.WifiElmTransport
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.domain.ObdParser
+import com.example.elmdiag.domain.ObdReading
+import com.example.elmdiag.domain.PidDefinition
+import com.example.elmdiag.domain.TroubleCode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +28,11 @@ data class ElmUiState(
     val port: String = WifiElmTransport.DEFAULT_PORT.toString(),
     val connected: Boolean = false,
     val busy: Boolean = false,
-    val logs: List<TerminalLine> = emptyList()
+    val logs: List<TerminalLine> = emptyList(),
+    val readings: Map<String, ObdReading> = emptyMap(),
+    val troubleCodes: List<TroubleCode> = emptyList(),
+    val supportedPids: Set<String> = emptySet(),
+    val dashboardMessage: String = "Connect to an OBD-II adapter to read live data"
 )
 
 class MainViewModel : ViewModel() {
@@ -28,6 +41,13 @@ class MainViewModel : ViewModel() {
 
     private var transport: ElmTransport? = null
     private var protocol: ElmProtocol? = null
+    private var catalog: List<PidDefinition> = emptyList()
+    private var pollingJob: Job? = null
+
+    fun setPidCatalog(definitions: List<PidDefinition>) {
+        catalog = definitions
+        log("PID catalog loaded: ${definitions.size} definitions")
+    }
 
     fun updateIp(value: String) = _state.update { it.copy(ip = value) }
     fun updatePort(value: String) = _state.update { it.copy(port = value) }
@@ -40,27 +60,128 @@ class MainViewModel : ViewModel() {
             log("Invalid IP address or TCP port")
             return
         }
+        connectWithTransport(
+            WifiElmTransport(current.ip.trim(), portNumber),
+            "Wi-Fi TCP (${current.ip.trim()}:$portNumber)"
+        )
+    }
 
+    /** Connects any supported transport through the same ELM protocol and OBD pipeline. */
+    fun connectWithTransport(selectedTransport: ElmTransport, label: String) {
+        if (_state.value.busy || _state.value.connected) return
         viewModelScope.launch {
-            _state.update { it.copy(busy = true) }
-            val newTransport = WifiElmTransport(current.ip.trim(), portNumber)
+            _state.update { it.copy(busy = true, dashboardMessage = "Connecting via $label…") }
             try {
-                newTransport.connect()
-                transport = newTransport
-                val newProtocol = ElmProtocol(newTransport)
+                selectedTransport.connect()
+                transport = selectedTransport
+                val newProtocol = ElmProtocol(selectedTransport)
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
-                log("Connected to ${current.ip.trim()}:$portNumber")
+                log("Connected via $label")
                 newProtocol.initialize().forEach(::logExchange)
                 log("Adapter initialization completed")
+
+                val parser = ObdParser(catalog)
+                val supported = discoverSupportedPids(newProtocol, parser)
+                _state.update { it.copy(supportedPids = supported) }
+                val pollable = catalog.filter { it.pid.uppercase().padStart(2, '0') in supported }
+                if (pollable.isEmpty()) {
+                    _state.update {
+                        it.copy(dashboardMessage = "ECU did not report any catalogued generic PIDs as supported")
+                    }
+                    log("No catalogued Mode 01 PIDs were reported as supported")
+                } else {
+                    _state.update {
+                        it.copy(dashboardMessage = "Reading ${pollable.size} supported live parameters")
+                    }
+                    log("ECU supports ${supported.size} standard PIDs; polling ${pollable.size} catalogued sensors")
+                    startPolling(newProtocol, parser, pollable)
+                }
             } catch (error: Exception) {
-                runCatching { newTransport.disconnect() }
+                runCatching { selectedTransport.disconnect() }
                 transport = null
                 protocol = null
-                _state.update { it.copy(connected = false) }
+                _state.update { it.copy(connected = false, dashboardMessage = "Connection failed") }
                 log("Connection/initialization failed: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false, connected = transport?.isConnected() == true) }
+            }
+        }
+    }
+
+    private suspend fun discoverSupportedPids(activeProtocol: ElmProtocol, parser: ObdParser): Set<String> {
+        val supported = linkedSetOf<String>()
+        val first = activeProtocol.execute("0100")
+        logExchange(first)
+        supported += parser.parseSupportedPids(first.response, "00")
+        if ("20" in supported) {
+            val second = activeProtocol.execute("0120")
+            logExchange(second)
+            supported += parser.parseSupportedPids(second.response, "20")
+        }
+        if ("40" in supported) {
+            val third = activeProtocol.execute("0140")
+            logExchange(third)
+            supported += parser.parseSupportedPids(third.response, "40")
+        }
+        return supported
+    }
+
+    private fun startPolling(
+        activeProtocol: ElmProtocol,
+        parser: ObdParser,
+        definitions: List<PidDefinition>
+    ) {
+        pollingJob?.cancel()
+        pollingJob = viewModelScope.launch {
+            while (transport?.isConnected() == true) {
+                for (definition in definitions) {
+                    if (transport?.isConnected() != true) break
+                    try {
+                        val exchange = activeProtocol.execute("01${definition.pid}")
+                        logExchange(exchange)
+                        parser.parseMode01(exchange.response).forEach { reading ->
+                            _state.update { old ->
+                                old.copy(readings = old.readings + (reading.pid to reading))
+                            }
+                        }
+                    } catch (error: Exception) {
+                        log("PID ${definition.pid} unavailable: ${error.message ?: error::class.simpleName}")
+                    }
+                    delay(150)
+                }
+                delay(1_000)
+            }
+            _state.update { it.copy(connected = transport?.isConnected() == true) }
+        }
+    }
+
+    fun readTroubleCodes() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Connect to an adapter before reading DTCs")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            try {
+                val exchange = activeProtocol.execute("03")
+                logExchange(exchange)
+                val codes = ObdParser(catalog).parseMode03(exchange.response)
+                _state.update {
+                    it.copy(
+                        troubleCodes = codes,
+                        dashboardMessage = if (codes.isEmpty()) {
+                            "ECU returned no stored generic DTCs; this does not rule out other faults"
+                        } else {
+                            "${codes.size} generic trouble code(s) reported"
+                        }
+                    )
+                }
+            } catch (error: Exception) {
+                log("DTC read failed: ${error.message ?: error::class.simpleName}")
+            } finally {
+                _state.update { it.copy(busy = false) }
             }
         }
     }
@@ -87,6 +208,8 @@ class MainViewModel : ViewModel() {
 
     fun disconnect() {
         if (_state.value.busy) return
+        pollingJob?.cancel()
+        pollingJob = null
         viewModelScope.launch {
             val oldTransport = transport
             transport = null
@@ -97,7 +220,15 @@ class MainViewModel : ViewModel() {
             } catch (error: Exception) {
                 log("Disconnect error: ${error.message}")
             } finally {
-                _state.update { it.copy(connected = false) }
+                _state.update {
+                    it.copy(
+                        connected = false,
+                        readings = emptyMap(),
+                        supportedPids = emptySet(),
+                        troubleCodes = emptyList(),
+                        dashboardMessage = "Adapter disconnected"
+                    )
+                }
             }
         }
     }
@@ -116,11 +247,15 @@ class MainViewModel : ViewModel() {
     }
 
     override fun onCleared() {
+        pollingJob?.cancel()
         val oldTransport = transport
         transport = null
         protocol = null
-        // Closing a socket is safe even if a command is currently waiting for a response.
-        oldTransport?.let { viewModelScope.launch { runCatching { it.disconnect() } } }
+        oldTransport?.let { adapter ->
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                runCatching { adapter.disconnect() }
+            }
+        }
         super.onCleared()
     }
 }

@@ -1,21 +1,92 @@
 package com.example.elmdiag.domain
-/** Parser for standard OBD-II Mode 01 sensor replies and Mode 03 DTC replies. */
-class ObdParser(private val definitions:List<PidDefinition>) {
- fun parseMode01(response:String):List<ObdReading> {
-  val bytes=normalize(response); val marker=bytes.indexOf("41"); if(marker<0 || bytes.length<marker+6) return emptyList()
-  val pid=bytes.substring(marker+2,marker+4); val def=definitions.firstOrNull { it.pid.equals(pid,true) } ?: return emptyList()
-  val data=bytes.substring(marker+4); val a=data.byteAt(0) ?: return emptyList(); val b=data.byteAt(2) ?: 0
-  val value=when(def.formula) { "rpm" -> (a*256+b)/4.0; "temperature" -> a-40.0; "speed" -> a.toDouble(); "maf" -> (a*256+b)/100.0; "load" -> a*100.0/255.0; "voltage" -> (a*256+b)/1000.0; else -> return emptyList() }
-  return listOf(ObdReading(pid,def.name,value,def.unit))
- }
- fun parseMode03(response:String):List<TroubleCode> {
-  val bytes=normalize(response); val marker=bytes.indexOf("43"); if(marker<0) return emptyList()
-  val payload=bytes.substring(marker+2); val result=mutableListOf<TroubleCode>(); var i=0
-  while(i+4<=payload.length) { val a=payload.byteAt(i) ?: break; val b=payload.byteAt(i+2) ?: break
-   if(a!=0 || b!=0) { val prefix=when((a shr 6) and 3) { 0->'P'; 1->'C'; 2->'B'; else->'U' }; result+=TroubleCode(prefix.toString()+( (a shr 4) and 3).toString()+(a and 15).toString(16).uppercase()+(b shr 4).toString(16).uppercase()+(b and 15).toString(16).uppercase()) }
-   i+=4
-  }; return result
- }
- private fun normalize(s:String)=s.uppercase().replace(Regex("[^0-9A-F]"),"")
- private fun String.byteAt(i:Int)=if(i+2<=length) substring(i,i+2).toIntOrNull(16) else null
+
+/**
+ * Defensive parser for standard OBD-II Mode 01 replies and Mode 03 DTC payloads.
+ * It deliberately returns no reading for malformed, unsupported or incomplete replies.
+ */
+class ObdParser(private val definitions: List<PidDefinition>) {
+    fun parseMode01(response: String): List<ObdReading> {
+        val bytes = normalize(response)
+        val definition = definitions.firstOrNull { def ->
+            bytes.contains("41" + def.pid.uppercase().padStart(2, '0'))
+        } ?: return emptyList()
+        val pid = definition.pid.uppercase().padStart(2, '0')
+        val marker = bytes.indexOf("41$pid")
+        val data = bytes.substring(marker + 4)
+        val requiredBytes = when (definition.formula) {
+            "rpm", "maf", "voltage" -> 2
+            "temperature", "speed", "load" -> 1
+            else -> return emptyList()
+        }
+        if (data.length < requiredBytes * 2) return emptyList()
+        val a = data.byteAt(0) ?: return emptyList()
+        val b = if (requiredBytes == 2) data.byteAt(2) ?: return emptyList() else 0
+        val value = when (definition.formula) {
+            "rpm" -> (a * 256 + b) / 4.0
+            "temperature" -> a - 40.0
+            "speed" -> a.toDouble()
+            "maf" -> (a * 256 + b) / 100.0
+            "load" -> a * 100.0 / 255.0
+            "voltage" -> (a * 256 + b) / 1000.0
+            else -> return emptyList()
+        }
+        return listOf(ObdReading(pid, definition.name, value, definition.unit))
+    }
+
+    /**
+     * Parses the 32-bit support bitmap returned by 0100/0120/0140.
+     * [basePid] is the queried range start (00, 20 or 40); set bits advertise
+     * the following 32 PIDs. A malformed or negative response returns emptySet.
+     */
+    fun parseSupportedPids(response: String, basePid: String): Set<String> {
+        val base = basePid.toIntOrNull(16) ?: return emptySet()
+        if (base !in listOf(0x00, 0x20, 0x40)) return emptySet()
+        val bytes = normalize(response)
+        val marker = "41" + basePid.uppercase().padStart(2, '0')
+        val index = bytes.indexOf(marker)
+        if (index < 0 || bytes.length < index + 12) return emptySet()
+        val bitmap = bytes.substring(index + 4, index + 12).toLongOrNull(16) ?: return emptySet()
+        return buildSet {
+            for (bit in 0 until 32) {
+                if ((bitmap and (1L shl (31 - bit))) != 0L) {
+                    add((base + bit + 1).toString(16).uppercase().padStart(2, '0'))
+                }
+            }
+        }
+    }
+
+    fun parseMode03(response: String): List<TroubleCode> {
+        val bytes = normalize(response)
+        val marker = bytes.indexOf("43")
+        if (marker < 0) return emptyList()
+        val payload = bytes.substring(marker + 2)
+        val result = mutableListOf<TroubleCode>()
+        var index = 0
+        while (index + 4 <= payload.length) {
+            val a = payload.byteAt(index) ?: break
+            val b = payload.byteAt(index + 2) ?: break
+            if (a != 0 || b != 0) {
+                val prefix = when ((a shr 6) and 3) {
+                    0 -> 'P'
+                    1 -> 'C'
+                    2 -> 'B'
+                    else -> 'U'
+                }
+                val code = prefix.toString() +
+                    ((a shr 4) and 3).toString() +
+                    (a and 15).toString(16).uppercase() +
+                    (b shr 4).toString(16).uppercase() +
+                    (b and 15).toString(16).uppercase()
+                result += TroubleCode(code)
+            }
+            index += 4
+        }
+        return result
+    }
+
+    private fun normalize(value: String): String =
+        value.uppercase().replace(Regex("[^0-9A-F]"), "")
+
+    private fun String.byteAt(index: Int): Int? =
+        if (index + 2 <= length) substring(index, index + 2).toIntOrNull(16) else null
 }

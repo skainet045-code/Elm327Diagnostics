@@ -1,46 +1,63 @@
 # Elm327Diagnostics
 
-Open-source Android application for communicating with ELM327-compatible OBD-II adapters.
+Open-source Android OBD-II diagnostics app built around a shared ELM327 transport and protocol layer.
 
-## Current status — 0.2.0
+## Current development build — 0.2.0
+
 - Kotlin, Jetpack Compose, Material 3; Android API 26+
-- Wi-Fi TCP transport (default 192.168.0.10:35000)
-- Bluetooth Classic RFCOMM/SPP transport
-- Bluetooth LE transport using the Nordic UART Service (NUS) profile
-- USB serial transport through usb-serial-for-android (CH340, FTDI, CP210x drivers supported by the library)
-- Runtime Bluetooth permission request for Android 12+
-- OBD-II Mode 01 parser for common live PIDs and Mode 03 DTC parser
-- Editable PID catalog bundled at app/src/main/assets/pids.json
-- GitHub Actions builds a debug APK and runs unit tests on every push to main
+- Unified connection picker for Wi-Fi TCP, Bluetooth Classic SPP, Bluetooth LE and USB serial
+- Wi-Fi defaults: `192.168.0.10:35000`
+- Bluetooth Classic: paired-device picker using RFCOMM/SPP
+- Bluetooth LE: nearby-device scan and Nordic UART Service (NUS) GATT profile
+- USB: attached-device picker and permission request through `usb-serial-for-android`
+- OBD-II initialization and serialized command execution
+- Mode 01 support-bitmap discovery (0100/0120/0140) before live polling
+- Live dashboard for catalogued PIDs: calculated load, coolant temperature, RPM, speed, MAF and ECU voltage
+- Mode 03 stored generic DTC reading
+- Editable bundled PID catalog at `app/src/main/assets/pids.json`
+- GitHub Actions builds a debug APK and runs unit tests for pull requests and pushes to `main`
 
-The currently visible connection screen still connects through Wi-Fi. Bluetooth and USB transport classes are implemented as reusable transport backends; device discovery/selection and a unified connection picker are the next UI integration step. BLE currently targets Nordic UART Service UUIDs; adapters using proprietary GATT profiles need their UUIDs configured.
+## Adapter compatibility notes
 
-The parser and JSON catalog are implemented and unit-tested, but live polling and DTC display are not yet connected to the screen. No physical adapter or vehicle has been validated in this development milestone.
+- **Wi-Fi:** TCP ELM327 adapters using the configured host and port.
+- **Bluetooth Classic:** paired adapters exposing the standard SPP/RFCOMM service.
+- **Bluetooth LE:** currently supports BLE adapters exposing Nordic UART Service UUIDs. Proprietary GATT profiles require a profile definition and are not assumed compatible.
+- **USB:** supported serial chipsets depend on the USB serial library's driver/prober and device firmware; CH340, FTDI and CP210x families are intended targets.
+- Generic OBD-II availability depends on the ECU, vehicle year/market and adapter quality. Manufacturer-specific modules and enhanced PIDs are not yet implemented.
+
+No physical adapter or vehicle has been validated by this repository's CI. A successful CI build proves compilation and unit tests, not hardware compatibility.
 
 ## Build
+
 Requires Android Studio/JDK 17 and Android SDK Platform 36.
-Run:
+
 ```bash
 gradle :app:assembleDebug :app:testDebugUnitTest
 ```
-The debug APK is at app/build/outputs/apk/debug/app-debug.apk. GitHub Actions uploads it as the Elm327Diagnostics-debug-apk artifact.
+
+The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact.
 
 ## Extending the PID catalog
-Edit app/src/main/assets/pids.json. Each entry contains:
-- pid: hexadecimal Mode 01 PID (without 01 prefix)
-- name: display name
-- unit: display unit
-- description: human-readable description
-- formula: parser formula key (currently rpm, temperature, speed, maf, load, voltage)
 
-A new PID formula must also be implemented in ObdParser before the parser can decode it. The JSON file is suitable for community contributions via pull requests; it does not download remote definitions at runtime.
+Edit `app/src/main/assets/pids.json`. Each entry contains:
 
-## Safety
-- Diagnose only while the vehicle is stationary.
-- Mode 03 reads stored trouble codes; clearing codes is intentionally not implemented.
-- OBD-II support varies by vehicle, adapter firmware and protocol.
-- Cheap/counterfeit adapters may behave differently from genuine devices.
+- `pid`: hexadecimal Mode 01 PID without the `01` service prefix
+- `name`: display name
+- `unit`: display unit
+- `description`: human-readable description
+- `formula`: parser formula key
+
+Currently supported formulas are `rpm`, `temperature`, `speed`, `maf`, `load` and `voltage`. A new formula must also be implemented and tested in `ObdParser`. The catalog is bundled with the app; it does not download remote definitions or execute downloaded code.
+
+## Safety and diagnostic limits
+
+- Use the app only while the vehicle is safely parked.
+- Mode 03 reads stored generic powertrain DTCs; code clearing is intentionally not implemented.
+- An empty generic DTC response does not prove that the vehicle has no faults.
+- Generic OBD-II is not a replacement for manufacturer-specific workshop diagnostics.
+- Never rely on a phone dashboard while driving.
 - This project is provided "as is", without warranty.
 
 ## License
-MIT. See LICENSE.
+
+MIT. See [LICENSE](LICENSE).

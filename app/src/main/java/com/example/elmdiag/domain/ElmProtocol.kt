@@ -23,6 +23,12 @@ class ElmProtocol(private val transport: ElmTransport) {
         ElmExchange("ATZ", executeCommand("ATZ"))
     }
 
+    /** Executes an OBD/AT command through the same serialized command channel. */
+    suspend fun execute(command: String): ElmExchange = commandMutex.withLock {
+        require(command.isNotBlank()) { "Command must not be blank" }
+        ElmExchange(command, executeCommand(command))
+    }
+
     private suspend fun executeCommand(command: String): String {
         check(transport.isConnected()) { "ELM327 is not connected" }
         return cleanResponse(transport.sendCommand(command))
