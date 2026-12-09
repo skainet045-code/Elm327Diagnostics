@@ -1,0 +1,55 @@
+package com.example.elmdiag.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AdapterProtocolClassifierTest {
+    @Test fun recognizesCanWithoutClaimingUdsOrDoipCapability() {
+        val result = AdapterProtocolClassifier.assess("A6")
+        assertEquals(DetectedLinkProtocol.CAN_11BIT_500K, result.linkProtocol)
+        assertTrue(AdapterCapability.ELM327_OBD2 in result.capabilities)
+        assertFalse(AdapterCapability.CAN_ISOTP in result.capabilities)
+        assertFalse(AdapterCapability.DOIP in result.capabilities)
+    }
+
+    @Test fun recognizesKLineAndJ1850Separately() {
+        val kline = AdapterProtocolClassifier.assess("ATDPN3")
+        assertEquals(DetectedLinkProtocol.ISO9141_2, kline.linkProtocol)
+        assertTrue(AdapterCapability.KLINE in kline.capabilities)
+        assertFalse(AdapterCapability.J1850 in kline.capabilities)
+
+        val j1850 = AdapterProtocolClassifier.assess("2")
+        assertEquals(DetectedLinkProtocol.J1850_VPW, j1850.linkProtocol)
+        assertTrue(AdapterCapability.J1850 in j1850.capabilities)
+        assertFalse(AdapterCapability.KLINE in j1850.capabilities)
+    }
+
+    @Test fun unknownAndAutomaticProtocolDoNotGrantCapabilities() {
+        listOf("", "0", "C", "F", "AUTO", "NO DATA").forEach { response ->
+            val result = AdapterProtocolClassifier.assess(response)
+            assertEquals(DetectedLinkProtocol.UNKNOWN, result.linkProtocol)
+            assertTrue(result.capabilities.isEmpty())
+        }
+    }
+
+    @Test fun supportsAllStandardElmProtocolNumbers() {
+        val expected = mapOf(
+            "1" to DetectedLinkProtocol.J1850_PWM,
+            "2" to DetectedLinkProtocol.J1850_VPW,
+            "3" to DetectedLinkProtocol.ISO9141_2,
+            "4" to DetectedLinkProtocol.KWP2000_5_BAUD,
+            "5" to DetectedLinkProtocol.KWP2000_FAST_INIT,
+            "6" to DetectedLinkProtocol.CAN_11BIT_500K,
+            "7" to DetectedLinkProtocol.CAN_29BIT_500K,
+            "8" to DetectedLinkProtocol.CAN_11BIT_250K,
+            "9" to DetectedLinkProtocol.CAN_29BIT_250K,
+            "A" to DetectedLinkProtocol.CAN_11BIT_125K,
+            "B" to DetectedLinkProtocol.CAN_29BIT_125K
+        )
+        expected.forEach { (number, protocol) ->
+            assertEquals(protocol, AdapterProtocolClassifier.assess(number).linkProtocol)
+        }
+    }
+}

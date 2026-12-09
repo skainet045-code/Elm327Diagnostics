@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elmdiag.data.WifiElmTransport
+import com.example.elmdiag.data.AdapterProtocolClassifier
 import com.example.elmdiag.data.SessionStore
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RecordedSession
@@ -539,7 +540,8 @@ class MainViewModel : ViewModel() {
                             protocolDescription = description.response.ifBlank { "Не сообщается" },
                             protocolNumber = number.response.ifBlank { "Не сообщается" },
                             supplyVoltage = voltage.response.ifBlank { "Не сообщается" },
-                            measuredAtMillis = System.currentTimeMillis()
+                            measuredAtMillis = System.currentTimeMillis(),
+                            protocolAssessment = AdapterProtocolClassifier.assess(number.response).explanation
                         ),
                         dashboardMessage = "Самопроверка адаптера завершена"
                     )
