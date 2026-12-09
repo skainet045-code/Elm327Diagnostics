@@ -410,9 +410,110 @@ class MainViewModel : ViewModel() {
     }
 
     fun setRecording(enabled: Boolean) {
-        _state.update { it.copy(isRecording = enabled) }
-        log(if (enabled) "Live data recording started" else "Live data recording paused")
+        if (enabled) {
+            if (_state.value.isRecording || _state.value.busy) return
+            val store = sessionStore
+            if (store == null) {
+                log("Local session storage is not initialized")
+                return
+            }
+            viewModelScope.launch {
+                _state.update { it.copy(busy = true) }
+                try {
+                    val startedAt = System.currentTimeMillis()
+                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, _state.value.vehicleVin) }
+                    activeSessionId = id
+                    _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList()) }
+                    log("Live data recording started • session #" + id)
+                    refreshSavedSessions()
+                } catch (error: Exception) {
+                    _state.update { it.copy(busy = false, isRecording = false) }
+                    log("Could not start recording session: " + (error.message ?: "unknown error"))
+                }
+            }
+        } else {
+            val id = activeSessionId
+            activeSessionId = null
+            _state.update { it.copy(isRecording = false) }
+            if (id != null) {
+                val store = sessionStore
+                viewModelScope.launch {
+                    try {
+                        if (store != null) withContext(Dispatchers.IO) {
+                            store.finishSession(id, System.currentTimeMillis())
+                        }
+                        refreshSavedSessions()
+                    } catch (error: Exception) {
+                        log("Could not finish recording session: " + (error.message ?: "unknown error"))
+                    }
+                }
+            }
+            log("Live data recording paused")
+        }
     }
+
+    fun refreshSavedSessions() {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            val sessions = withContext(Dispatchers.IO) { store.listSessions() }
+            _state.update { it.copy(savedSessions = sessions) }
+        }
+    }
+
+    fun openSavedSession(sessionId: Long) {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
+                _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples) }
+            } catch (error: Exception) {
+                log("Could not open saved session: " + (error.message ?: "unknown error"))
+            }
+        }
+    }
+
+    fun deleteSavedSession(sessionId: Long) {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { store.deleteSession(sessionId) }
+                _state.update {
+                    if (it.selectedSessionId == sessionId) it.copy(
+                        savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId },
+                        selectedSessionId = null,
+                        selectedSessionSamples = emptyList()
+                    ) else it.copy(savedSessions = it.savedSessions.filterNot { session -> session.id == sessionId })
+                }
+            } catch (error: Exception) {
+                log("Could not delete saved session: " + (error.message ?: "unknown error"))
+            }
+        }
+    }
+
+    fun exportSessionCsv(sessionId: Long, onReady: (String) -> Unit) {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
+                val pids = samples.flatMap { it.values.keys }.distinct().sorted()
+                val csv = buildString {
+                    append((listOf("timestamp_epoch_ms") + pids.map { "PID_" + it }).joinToString(","))
+                    append('\n')
+                    samples.forEach { sample ->
+                        val fields = listOf(sample.timestampMillis.toString()) + pids.map { sample.values[it]?.toString().orEmpty() }
+                        append(fields.joinToString(",") { csvEscape(it) })
+                        append('\n')
+                    }
+                }
+                onReady(csv)
+            } catch (error: Exception) {
+                log("CSV export failed: " + (error.message ?: "unknown error"))
+            }
+        }
+    }
+
+    private fun csvEscape(value: String): String =
+        if (value.any { it == ',' || it == '"' || it == '\n' }) "\"\${value.replace("\"", "\"\"")}\"" else value
 
     fun clearLiveHistory() = _state.update { it.copy(liveHistory = emptyList()) }
 
