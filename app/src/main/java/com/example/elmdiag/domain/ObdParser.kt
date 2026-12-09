@@ -1,15 +1,10 @@
 package com.example.elmdiag.domain
 
-/**
- * Defensive parser for standard OBD-II Mode 01 replies and Mode 03 DTC payloads.
- * It deliberately returns no reading for malformed, unsupported or incomplete replies.
- */
+/** Defensive parser for standard OBD-II replies. */
 class ObdParser(private val definitions: List<PidDefinition>) {
     fun parseMode01(response: String): List<ObdReading> {
         val bytes = normalize(response)
-        val definition = definitions.firstOrNull { def ->
-            bytes.contains("41" + def.pid.uppercase().padStart(2, '0'))
-        } ?: return emptyList()
+        val definition = definitions.firstOrNull { def -> bytes.contains("41" + def.pid.uppercase().padStart(2, '0')) } ?: return emptyList()
         val pid = definition.pid.uppercase().padStart(2, '0')
         val marker = bytes.indexOf("41$pid")
         val data = bytes.substring(marker + 4)
@@ -33,11 +28,6 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         return listOf(ObdReading(pid, definition.name, value, definition.unit))
     }
 
-    /**
-     * Parses the 32-bit support bitmap returned by 0100/0120/0140.
-     * [basePid] is the queried range start (00, 20 or 40); set bits advertise
-     * the following 32 PIDs. A malformed or negative response returns emptySet.
-     */
     fun parseSupportedPids(response: String, basePid: String): Set<String> {
         val base = basePid.toIntOrNull(16) ?: return emptySet()
         if (base !in listOf(0x00, 0x20, 0x40)) return emptySet()
@@ -55,9 +45,19 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         }
     }
 
-    fun parseMode03(response: String): List<TroubleCode> {
+    fun parseMode03(response: String): List<TroubleCode> = parseTroubleCodes(response, 3)
+    fun parseMode07(response: String): List<TroubleCode> = parseTroubleCodes(response, 7)
+    fun parseMode0A(response: String): List<TroubleCode> = parseTroubleCodes(response, 10)
+
+    private fun parseTroubleCodes(response: String, mode: Int): List<TroubleCode> {
+        val service = when (mode) {
+            3 -> "43"
+            7 -> "47"
+            10 -> "4A"
+            else -> return emptyList()
+        }
         val bytes = normalize(response)
-        val marker = bytes.indexOf("43")
+        val marker = bytes.indexOf(service)
         if (marker < 0) return emptyList()
         val payload = bytes.substring(marker + 2)
         val result = mutableListOf<TroubleCode>()
@@ -77,7 +77,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
                     (a and 15).toString(16).uppercase() +
                     (b shr 4).toString(16).uppercase() +
                     (b and 15).toString(16).uppercase()
-                result += TroubleCode(code)
+                result += TroubleCode(code = code, mode = mode)
             }
             index += 4
         }
