@@ -1859,9 +1859,6 @@ fun ElmScreen(viewModel: MainViewModel) {
 
 
 @Composable
-
-@Composable
-@Composable
 private fun NightshiftSectionTitle(title: String, accent: Color = Color(0xFF65D5FF)) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -1872,6 +1869,7 @@ private fun NightshiftSectionTitle(title: String, accent: Color = Color(0xFF65D5
     }
 }
 
+@Composable
 private fun NightshiftPageHero(
     eyebrow: String, title: String, subtitle: String, metricValue: String,
     metricLabel: String, connected: Boolean, accent: Color
@@ -1918,6 +1916,7 @@ private fun NightshiftPageHero(
     }
 }
 
+@Composable
 private fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>
 ) {
