@@ -1760,9 +1760,37 @@ private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, u
             Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.1.sp)
             Text(value, color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Monospace)
             Text(unit, color = tint, style = MaterialTheme.typography.labelMedium)
-            Canvas(Modifier.fillMaxWidth().height(9.dp)) {
-                drawRoundRect(Color(0xFF263747), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
-                if (fraction > 0f) drawRoundRect(tint, size = androidx.compose.ui.geometry.Size(size.width * fraction, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+            Canvas(Modifier.fillMaxWidth().height(94.dp)) {
+                val diameter = size.width.coerceAtMost(size.height) - 18.dp.toPx()
+                val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
+                val arcTopLeft = androidx.compose.ui.geometry.Offset((size.width - diameter) / 2f, 4.dp.toPx())
+                drawArc(
+                    color = Color(0xFF263747),
+                    startAngle = 135f,
+                    sweepAngle = 270f,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+                )
+                if (fraction > 0f) drawArc(
+                    color = tint,
+                    startAngle = 135f,
+                    sweepAngle = 270f * fraction,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+                )
+                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, arcTopLeft.y + diameter / 2f)
+                val angle = Math.toRadians((135f + 270f * fraction).toDouble())
+                val radius = diameter / 2f - 1.dp.toPx()
+                val pointer = androidx.compose.ui.geometry.Offset(
+                    center.x + kotlin.math.cos(angle).toFloat() * radius,
+                    center.y + kotlin.math.sin(angle).toFloat() * radius
+                )
+                drawLine(tint, center, pointer, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(tint, radius = 4.dp.toPx(), center = center)
             }
         }
     }
