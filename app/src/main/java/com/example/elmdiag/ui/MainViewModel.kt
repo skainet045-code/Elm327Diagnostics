@@ -8,6 +8,7 @@ import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.ObdReading
+import com.example.elmdiag.domain.ReadinessStatus
 import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,7 @@ data class ElmUiState(
     val readings: Map<String, ObdReading> = emptyMap(),
     val troubleCodes: List<TroubleCode> = emptyList(),
     val vehicleVin: String? = null,
+    val readiness: ReadinessStatus? = null,
     val supportedPids: Set<String> = emptySet(),
     val dashboardMessage: String = "Connect to an OBD-II adapter to read live data"
 )
@@ -180,6 +182,24 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /** Reads generic OBD-II readiness summary (Mode 01 PID 01). */
+    fun readReadiness() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) { log("Connect to an adapter before reading readiness"); return }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, dashboardMessage = "Reading emissions readiness…") }
+            try {
+                val exchange = activeProtocol.execute("0101")
+                logExchange(exchange)
+                val status = ObdParser(catalog).parseReadiness(exchange.response)
+                _state.update { it.copy(readiness = status, dashboardMessage = if (status == null) "ECU did not return a valid readiness response" else "Readiness status updated") }
+            } catch (error: Exception) {
+                log("Readiness read failed: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "Readiness status could not be read") }
+            } finally { _state.update { it.copy(busy = false) } }
+        }
+    }
+
     fun readTroubleCodes() = readTroubleCodesForMode(3)
 
     fun readPendingTroubleCodes() = readTroubleCodesForMode(7)
@@ -264,6 +284,7 @@ class MainViewModel : ViewModel() {
                         supportedPids = emptySet(),
                         troubleCodes = emptyList(),
                         vehicleVin = null,
+                        readiness = null,
                         dashboardMessage = "Adapter disconnected"
                     )
                 }
