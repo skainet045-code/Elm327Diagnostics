@@ -659,6 +659,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 } else {
                     Text(tr("Прошивка: ${adapterInfo.elmVersion}", language))
                     Text(tr("Протокол: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})", language))
+                    Text(adapterInfo.protocolAssessment, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
                     Text(tr("Напряжение адаптера: ${adapterInfo.supplyVoltage}", language))
                 }
             }
