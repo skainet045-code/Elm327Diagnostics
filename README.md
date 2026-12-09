@@ -71,3 +71,7 @@ Currently supported formulas are `rpm`, `temperature`, `speed`, `maf`, `load` an
 ## License
 
 The current repository is MIT-licensed. See [LICENSE](LICENSE). See the licensing note above before any commercial launch.
+
+
+### Russian-first interface
+The Android dashboard labels, generic sensor catalog, and common fault-code explanations are presented in Russian for the initial Russia-first release.
