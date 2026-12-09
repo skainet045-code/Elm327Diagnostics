@@ -1576,21 +1576,47 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.SERVICE) {
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(tr("ТЕРМИНАЛ ELM", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                    TextButton(onClick = viewModel::clearLogs) { Text(tr("Очистить", language)) }
-                }
-            }
-            if (state.logs.isEmpty()) {
-                item { Text(tr("Здесь отображаются команды ELM327 и ответы адаптера", language), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            } else {
-                itemsIndexed(state.logs) { _, line ->
-                    Text(
-                        text = line.text,
-                        color = if (line.isCommand) Color(0xFF62D6FF) else Color(0xFFB8E994),
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("ELM327 • CONSOLE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF), letterSpacing = 1.5.sp)
+                                Text("Терминал адаптера", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                            }
+                            TextButton(onClick = viewModel::clearLogs, enabled = state.logs.isNotEmpty()) { Text("Очистить") }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Surface(color = if (state.connected) Color(0xFF153A32) else Color(0xFF39291B), shape = MaterialTheme.shapes.small) {
+                                Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                    color = if (state.connected) Color(0xFF83E6C1) else Color(0xFFFFC078), style = MaterialTheme.typography.labelSmall)
+                            }
+                            Text("${state.logs.size} событий", color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall)
+                        }
+                        if (state.logs.isEmpty()) {
+                            Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF0A141D), shape = MaterialTheme.shapes.large) {
+                                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("ОЖИДАНИЕ ОБМЕНА ДАННЫМИ", color = Color(0xFF62D6FF), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
+                                    Text("Здесь появятся команды ELM327 и ответы адаптера после подключения.", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        } else {
+                            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).background(Color(0xFF08121A), MaterialTheme.shapes.large).verticalScroll(rememberScrollState()).padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                state.logs.takeLast(150).forEachIndexed { index, line ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                                        Text(if (line.isCommand) "TX" else "RX", color = if (line.isCommand) Color(0xFF62D6FF) else Color(0xFF83E6C1),
+                                            style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                                        Text(line.text, modifier = Modifier.weight(1f), color = if (line.isCommand) Color(0xFFBCEEFF) else Color(0xFFB8E6C8),
+                                            fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    if (index != state.logs.takeLast(150).lastIndex) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1B2B37)))
+                                }
+                            }
+                            if (state.logs.size > 150) Text("Показаны последние 150 из ${state.logs.size} событий.", color = Color(0xFF718794), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
                 }
             }
             }
