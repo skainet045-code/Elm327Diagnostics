@@ -1,5 +1,7 @@
 package com.example.elmdiag.data
 
+import com.example.elmdiag.domain.AdapterCapability
+
 /**
  * Runtime registry for profiles backed by documented evidence and physical validation.
  *
