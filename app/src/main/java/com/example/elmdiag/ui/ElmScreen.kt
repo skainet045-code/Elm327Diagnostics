@@ -540,7 +540,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                             drawCircle(Color(0xFF5B7180), h * 0.065f, androidx.compose.ui.geometry.Offset(w * 0.29f, h * 0.78f))
                             drawCircle(Color(0xFF5B7180), h * 0.065f, androidx.compose.ui.geometry.Offset(w * 0.71f, h * 0.78f))
                         }
-                        Text(tr("ELM327 Диагностика", language), style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
+                        val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
+                        Text(garageVehicle?.displayName ?: tr("ELM327 Диагностика", language), style = MaterialTheme.typography.headlineLarge, color = Color(0xFFF0F7FA))
+                        Text(if (garageVehicle != null) "ACTIVE VEHICLE PROFILE" else "YOUR VEHICLE • YOUR DATA", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.2.sp)
                         Text("PRECISION • LIVE ECU TELEMETRY", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.4.sp)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(if (state.connected) "СИСТЕМА В СЕТИ" else "АДАПТЕР НЕ ПОДКЛЮЧЁН",
@@ -793,6 +795,23 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.DATA) {
             item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("LIVE TELEMETRY", style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF), letterSpacing = 1.4.sp)
+                            Text(if (state.connected) "Поток данных активен" else "Ожидание подключения",
+                                style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5))
+                            Text("${state.readings.size} параметров • ${favoriteSensorPids.size} избранных",
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                        }
+                        Text(if (state.connected) "●" else "○", style = MaterialTheme.typography.headlineLarge,
+                            color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454))
+                    }
+                }
+            }
+            item {
                 Text(tr("ДАННЫЕ АВТОМОБИЛЯ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан однозначно — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
                 state.ecuIdentification?.let { identity ->
@@ -1024,7 +1043,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                 .sortedBy { reading -> (if (reading.pid in favoriteSensorPids) 0 else 1) * 100000 + (reading.pid.toIntOrNull(16) ?: 99999) }
             if (filteredSensorReadings.isEmpty()) {
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
                         Text(
                             if (state.readings.isEmpty()) tr("Данные датчиков пока не получены. Подключитесь к ЭБУ: список строится только по реально поддерживаемым параметрам.", language)
                             else tr("По этому запросу параметры не найдены. Проверьте поиск или снимите фильтр избранного.", language),
@@ -1035,7 +1055,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             } else {
                 items(filteredSensorReadings, key = { it.pid }) { reading ->
-                    Card(modifier = Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+                    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1057,6 +1079,17 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             }
             if (selectedTab == AppTab.SESSIONS) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("SESSION ARCHIVE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF62D6FF), letterSpacing = 1.5.sp)
+                        Text("${state.savedSessions.size} сохранённых сеансов", style = MaterialTheme.typography.headlineSmall)
+                        Text("Записи содержат только полученные от ЭБУ отсчёты и временные метки.",
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                    }
+                }
+            }
             item {
                 Text(tr("ИСТОРИЯ СЕАНСОВ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 Text(tr("Записи хранятся локально на устройстве. Сеанс можно экспортировать в CSV или PDF.", language), style = MaterialTheme.typography.bodySmall)
@@ -1223,6 +1256,16 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             }
             if (selectedTab == AppTab.FAULTS) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF211A16))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("DIAGNOSTIC CENTER", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFB454), letterSpacing = 1.5.sp)
+                        Text("${state.troubleCodes.size} кодов в памяти", style = MaterialTheme.typography.headlineSmall, color = Color(0xFFFFD09A))
+                        Text("Сохранённые • ожидающие • постоянные", style = MaterialTheme.typography.bodySmall, color = Color(0xFFB7A99A))
+                    }
+                }
+            }
             item {
                 Text(tr("СТОП-КАДР • MODE 02", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
                 val freezeFrame = state.freezeFrame
