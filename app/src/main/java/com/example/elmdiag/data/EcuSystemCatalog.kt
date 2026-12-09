@@ -88,8 +88,8 @@ object EcuSystemCatalog {
             EcuSystemCandidate(family, "Типовой кандидат для проверки на этом автомобиле")
         }.toMutableList()
 
-        val isHybrid = hybridTokens.any(identity::contains)
-        val isElectric = electricTokens.any(identity::contains) ||
+        val isHybrid = hybridTokens.any { identity.contains(it) }
+        val isElectric = electricTokens.any { identity.contains(it) } ||
             (engine.contains("элект") && !isHybrid)
         if (isHybrid) {
             result += listOf(EcuSystemFamily.HYBRID, EcuSystemFamily.HIGH_VOLTAGE_BATTERY,
@@ -101,13 +101,13 @@ object EcuSystemCatalog {
                 .map { EcuSystemCandidate(it, "В названии/описании автомобиля обнаружен признак электрической силовой установки") }
         }
 
-        if (commercialMakeTokens.any(make::contains) || commercialModelTokens.any(model::contains)) {
+        if (commercialMakeTokens.any { make.contains(it) } || commercialModelTokens.any { model.contains(it) }) {
             result += EcuSystemCandidate(EcuSystemFamily.HEAVY_DUTY,
                 "Марка или модель может относиться к коммерческому транспорту; нужен соответствующий VCI")
             result += EcuSystemCandidate(EcuSystemFamily.TRAILER,
                 "Дополнительный блок возможен при наличии прицепного/кузовного оборудования")
         }
-        if (listOf("motorcycle", "мотоцикл", "scooter", "scooter").any(identity::contains)) {
+        if (listOf("motorcycle", "мотоцикл", "scooter").any { identity.contains(it) }) {
             result += EcuSystemCandidate(EcuSystemFamily.MOTORCYCLE,
                 "Обнаружен признак мототехники; обычный ELM327 может быть несовместим")
         }
