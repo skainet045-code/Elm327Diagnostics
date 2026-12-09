@@ -567,7 +567,10 @@ class MainViewModel : ViewModel() {
                     val current = _state.value
                     val selectedVehicle = current.savedVehicles.firstOrNull { it.id == current.activeVehicleId }
                     val sessionVin = current.vehicleVin ?: selectedVehicle?.vin?.takeIf { it.isNotBlank() }
-                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, current.activeVehicleId) }
+                    val vehicleMatches = selectedVehicle == null || selectedVehicle.vin.isBlank() ||
+                        current.vehicleVin.isNullOrBlank() || selectedVehicle.vin == current.vehicleVin
+                    val sessionVehicleId = current.activeVehicleId.takeIf { vehicleMatches }
+                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, sessionVehicleId) }
                     activeSessionId = id
                     _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList()) }
                     log("Live data recording started • session #" + id)
