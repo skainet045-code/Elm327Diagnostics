@@ -21,7 +21,7 @@ This is an engineering build, not a finished commercial release. A successful CI
 
 ## Paid-product policy
 
-The intended public product is one paid edition. There will be no free tier, ad-supported edition, or intentionally crippled free version. Pricing, countries, tax setup, refund policy, support commitments and the final distribution model must be configured before publication.
+The intended public product is one paid edition. There will be no free tier, ad-supported edition, or intentionally crippled free version. Первый приоритет распространения — российские Android-магазины (RuStore и другие подходящие площадки). Google Play рассматривается как последующий канал. Для каждого магазина заранее проверяются его актуальные требования, форматы сборки, правила оплаты, модерации и обновления.
 
 A paid Google Play listing charges for the app download. This repository currently has an MIT license, which permits third parties to build and redistribute their own versions under its terms. Selling the official app while keeping source code public is possible, but does not prevent independent builds. If exclusive control of the software is required, the owner must decide on a proprietary/commercial licensing strategy before the first public commercial release; changing licensing cannot retroactively revoke rights already granted under MIT.
 
