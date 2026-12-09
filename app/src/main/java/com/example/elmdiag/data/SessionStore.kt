@@ -84,6 +84,11 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    fun closeInterruptedSessions(endedAtMillis: Long) {
+        val values = ContentValues().apply { put("ended_at", endedAtMillis) }
+        writableDatabase.update("sessions", values, "ended_at IS NULL", null)
+    }
+
     fun finishSession(sessionId: Long, endedAtMillis: Long) {
         val values = ContentValues().apply { put("ended_at", endedAtMillis) }
         writableDatabase.update("sessions", values, "_id = ?", arrayOf(sessionId.toString()))
