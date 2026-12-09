@@ -47,6 +47,30 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         }
     }
 
+    /**
+     * Parses standardized Mode 06 records: MID, TID, test value, minimum and maximum
+     * (the three values are unsigned 16-bit integers). Unknown units are deliberately
+     * left raw; ECU-specific scaling must come from a verified monitor definition.
+     */
+    fun parseMode06(response: String): List<Mode06TestResult> {
+        val bytes = normalize(response)
+        val marker = bytes.indexOf("46")
+        if (marker < 0) return emptyList()
+        val payload = bytes.substring(marker + 2)
+        val results = mutableListOf<Mode06TestResult>()
+        var index = 0
+        while (index + 16 <= payload.length) {
+            val monitorId = payload.substring(index, index + 2).toIntOrNull(16) ?: break
+            val testId = payload.substring(index + 2, index + 4).toIntOrNull(16) ?: break
+            val measured = payload.substring(index + 4, index + 8).toIntOrNull(16) ?: break
+            val minimum = payload.substring(index + 8, index + 12).toIntOrNull(16) ?: break
+            val maximum = payload.substring(index + 12, index + 16).toIntOrNull(16) ?: break
+            results += Mode06TestResult(monitorId, testId, measured, minimum, maximum)
+            index += 16
+        }
+        return results
+    }
+
     /** Parses Mode 01 PID 01: MIL state, DTC count, and raw readiness bytes B-D. */
     fun parseReadiness(response: String): ReadinessStatus? {
         val bytes = normalize(response)
