@@ -178,8 +178,8 @@ class ObdParser(private val definitions: List<PidDefinition>) {
     /** Decodes standardized Mode 01/02 PID formulas from the response data bytes. */
     private fun decodeFormula(formula: String, data: String): Double? {
         val requiredBytes = when (formula) {
-            "temperature", "speed", "load", "trim", "pressure", "timing", "fuel_level", "throttle" -> 1
-            "rpm", "maf", "voltage", "runtime", "distance", "fuel_pressure", "absolute_load", "fuel_rate" -> 2
+            "temperature", "speed", "load", "trim", "pressure", "pressure3", "timing", "fuel_level", "throttle", "egr", "egr_error", "purge", "warmups", "torque" -> 1
+            "rpm", "maf", "voltage", "runtime", "distance", "fuel_pressure", "absolute_load", "fuel_rate", "rail_pressure", "evap_pressure", "catalyst_temp", "equivalence_ratio", "minutes", "reference_torque", "injection_timing" -> 2
             else -> return null
         }
         if (data.length < requiredBytes * 2) return null
@@ -190,8 +190,12 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             "rpm" -> word / 4.0
             "temperature" -> a - 40.0
             "speed", "pressure" -> a.toDouble()
+            "pressure3" -> a * 3.0
             "maf" -> word / 100.0
-            "load", "fuel_level", "throttle" -> a * 100.0 / 255.0
+            "load", "fuel_level", "throttle", "egr", "purge" -> a * 100.0 / 255.0
+            "egr_error" -> (a - 128) * 100.0 / 128.0
+            "warmups" -> a.toDouble()
+            "torque" -> a - 125.0
             "voltage" -> word / 1000.0
             "trim" -> (a - 128) * 100.0 / 128.0
             "timing" -> a / 2.0 - 64.0
@@ -199,6 +203,12 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             "fuel_pressure" -> word * 10.0
             "absolute_load" -> word * 100.0 / 255.0
             "fuel_rate" -> word * 0.05
+            "rail_pressure" -> word * 0.079
+            "evap_pressure" -> word / 4.0 - 8192.0
+            "catalyst_temp" -> word / 10.0 - 40.0
+            "equivalence_ratio" -> word / 32768.0
+            "minutes", "distance", "reference_torque" -> word.toDouble()
+            "injection_timing" -> word / 128.0 - 2100.0
             else -> null
         }
     }
