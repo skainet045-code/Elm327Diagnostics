@@ -476,24 +476,60 @@ fun ElmScreen(viewModel: MainViewModel) {
         ) {
             if (selectedTab != AppTab.OVERVIEW) {
                 item {
-                    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            tr(when (selectedTab) {
-                                AppTab.DATA -> "ДАННЫЕ АВТОМОБИЛЯ"
-                                AppTab.FAULTS -> "ДИАГНОСТИКА И ОШИБКИ"
-                                AppTab.SESSIONS -> "ЖУРНАЛ И ОТЧЁТЫ"
-                                AppTab.SERVICE -> "ИНСТРУМЕНТЫ И СЕРВИС"
-                                else -> "ОБЗОР"
-                            }, language),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = Color(0xFFE6F1F5)
-                        )
-                        Text(
-                            if (state.connected) "ЭБУ ПОДКЛЮЧЁН • ${state.readings.size} параметров доступны"
-                            else "Адаптер не подключён • подключитесь на вкладке «Авто»",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454)
-                        )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    when (selectedTab) {
+                                        AppTab.DATA -> "LIVE TELEMETRY"
+                                        AppTab.FAULTS -> "DIAGNOSTIC CENTER"
+                                        AppTab.SESSIONS -> "SESSION ARCHIVE"
+                                        AppTab.SERVICE -> "SYSTEM TOOLS"
+                                        else -> "NIGHTSHIFT"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF62D6FF),
+                                    letterSpacing = 1.5.sp
+                                )
+                                Text(
+                                    tr(when (selectedTab) {
+                                        AppTab.DATA -> "ДАННЫЕ АВТОМОБИЛЯ"
+                                        AppTab.FAULTS -> "ДИАГНОСТИКА И ОШИБКИ"
+                                        AppTab.SESSIONS -> "ЖУРНАЛ И ОТЧЁТЫ"
+                                        AppTab.SERVICE -> "ИНСТРУМЕНТЫ И СЕРВИС"
+                                        else -> "ОБЗОР"
+                                    }, language),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = Color(0xFFE6F1F5)
+                                )
+                                Text(
+                                    if (state.connected) "ЭБУ ПОДКЛЮЧЁН • ${state.readings.size} параметров доступны"
+                                    else "АДАПТЕР НЕ ПОДКЛЮЧЁН • ПЕРЕЙДИТЕ ВО ВКЛАДКУ «АВТО»",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454)
+                                )
+                            }
+                            Surface(
+                                color = if (state.connected) Color(0xFF12313A) else Color(0xFF30271D),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+                            ) {
+                                Text(
+                                    if (state.connected) "●" else "○",
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454)
+                                )
+                            }
+                        }
                     }
                 }
             }
