@@ -6,7 +6,7 @@ This checklist is a launch gate, not a claim that the items are already complete
 - [ ] Approve final product name, icon, visual identity and permanent Android application ID.
 - [ ] Confirm rights to all code, dependencies, diagnostic databases, translations, icons and store assets.
 - [ ] Decide whether public MIT source is intentional or whether future releases require a different license.
-- [ ] Create/verify Google Play Console organization/developer account and ownership details.
+- [ ] Create/verify the RuStore publisher account and ownership details; defer Google Play Console setup until the later Google Play launch phase.
 
 ## Engineering
 - [ ] Add Gradle wrapper and pin dependency/plugin versions.
