@@ -678,12 +678,14 @@ class MainViewModel : ViewModel() {
         val store = sessionStore ?: return
         viewModelScope.launch {
             try {
-                val (session, samples) = withContext(Dispatchers.IO) {
+                val (session, samples, vehicle) = withContext(Dispatchers.IO) {
                     val session = store.listSessions().firstOrNull { it.id == sessionId }
                         ?: error("Session no longer exists")
-                    session to store.loadSamples(sessionId)
+                    val vehicle = session.vehicleId?.let { id -> store.listVehicles().firstOrNull { it.id == id } }
+                    Triple(session, store.loadSamples(sessionId), vehicle)
                 }
-                onReady(SessionPdfExporter.create(session, samples))
+                val report = withContext(Dispatchers.IO) { SessionPdfExporter.create(session, samples, vehicle) }
+                onReady(report)
             } catch (error: Exception) {
                 log("PDF export failed: " + (error.message ?: "unknown error"))
             }
