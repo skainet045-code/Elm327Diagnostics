@@ -55,6 +55,7 @@ data class ElmUiState(
     val savedVehicles: List<VehicleProfile> = emptyList(),
     val activeVehicleId: Long? = null,
     val selectedSessionId: Long? = null,
+    val selectedChartPid: String? = null,
     val selectedSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
@@ -240,7 +241,15 @@ class MainViewModel : ViewModel() {
                         parser.parseMode01(exchange.response).forEach { reading ->
                             sampleValues[reading.pid] = reading.value
                             _state.update { old ->
-                                old.copy(readings = old.readings + (reading.pid to reading))
+                                val selectedPid = when {
+                                    old.selectedChartPid == null -> reading.pid
+                                    reading.pid == "0C" && old.selectedChartPid != "0C" -> "0C"
+                                    else -> old.selectedChartPid
+                                }
+                                old.copy(
+                                    readings = old.readings + (reading.pid to reading),
+                                    selectedChartPid = selectedPid
+                                )
                             }
                         }
                     } catch (error: Exception) {
@@ -687,6 +696,10 @@ class MainViewModel : ViewModel() {
                 log("PDF report preparation failed: " + (error.message ?: "unknown error"))
             }
         }
+    }
+
+    fun selectChartPid(pid: String) {
+        _state.update { it.copy(selectedChartPid = pid.uppercase()) }
     }
 
     fun clearLiveHistory() = _state.update { it.copy(liveHistory = emptyList()) }
