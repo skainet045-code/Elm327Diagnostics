@@ -685,8 +685,15 @@ fun ElmScreen(viewModel: MainViewModel) {
             if (selectedTab == AppTab.DATA) {
             item {
                 Text(tr("ДАННЫЕ АВТОМОБИЛЯ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFF62D6FF))
-                Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
+                Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан однозначно — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
                 state.ecuIdentification?.let { identity ->
+                    if (identity.vinCandidates.size > 1) {
+                        Text("ЭБУ вернул несколько VIN; ни один не выбран автоматически:",
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                        identity.vinCandidates.forEach { candidate ->
+                            Text("VIN-кандидат: $candidate", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     identity.ecuName?.let { Text(tr("Название ЭБУ: $it", language), style = MaterialTheme.typography.bodySmall) }
                     identity.calibrationIds.forEachIndexed { index, value ->
                         Text(tr("Идентификатор калибровки ${index + 1}: $value", language), style = MaterialTheme.typography.bodySmall)
