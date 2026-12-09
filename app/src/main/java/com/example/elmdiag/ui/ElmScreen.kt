@@ -52,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -407,19 +408,70 @@ fun ElmScreen(viewModel: MainViewModel) {
 
     LaunchedEffect(selectedTab) { pageListState.scrollToItem(0) }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
-        NavigationBar(containerColor = Color(0xFF101820)) {
-            AppTab.values().forEach { tab ->
-                val ru = when (tab) { AppTab.OVERVIEW -> "Авто"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Журнал"; AppTab.SERVICE -> "Инструменты" }
-                val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◉"; AppTab.FAULTS -> "⚠"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⚙" }
-                NavigationBarItem(selected = selectedTab == tab, onClick = { selectedTab = tab }, icon = { Text(glyph, style = MaterialTheme.typography.titleMedium) }, label = { Text(tr(ru, language), maxLines = 1) })
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Surface(color = Color(0xFF0B1117), shadowElevation = 3.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 13.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("NIGHTSHIFT", style = MaterialTheme.typography.labelLarge, color = Color(0xFF62D6FF), letterSpacing = androidx.compose.ui.unit.TextUnit(2f, androidx.compose.ui.unit.TextUnitType.Sp))
+                        Text("VEHICLE DIAGNOSTICS", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp))
+                    }
+                    Surface(
+                        color = if (state.connected) Color(0xFF12313A) else Color(0xFF2B241A),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Text("●", color = if (state.connected) Color(0xFF62D6FF) else Color(0xFFFFB454))
+                            Text(
+                                if (state.connected) "CONNECTED" else "OFFLINE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (state.connected) Color(0xFFBCEEFF) else Color(0xFFFFD09A)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        bottomBar = {
+            NavigationBar(
+                containerColor = Color(0xFF0B1117),
+                contentColor = Color(0xFF9BB0BC),
+                tonalElevation = 0.dp
+            ) {
+                AppTab.values().forEach { tab ->
+                    val ru = when (tab) { AppTab.OVERVIEW -> "Авто"; AppTab.DATA -> "Данные"; AppTab.FAULTS -> "Ошибки"; AppTab.SESSIONS -> "Журнал"; AppTab.SERVICE -> "Инструменты" }
+                    val glyph = when (tab) { AppTab.OVERVIEW -> "⌂"; AppTab.DATA -> "◉"; AppTab.FAULTS -> "⌁"; AppTab.SESSIONS -> "▤"; AppTab.SERVICE -> "⌘" }
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        icon = { Text(glyph, style = MaterialTheme.typography.titleLarge) },
+                        label = { Text(tr(ru, language), maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                        alwaysShowLabel = true,
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color(0xFF62D6FF),
+                            selectedTextColor = Color(0xFFBCEEFF),
+                            indicatorColor = Color(0xFF15303A),
+                            unselectedIconColor = Color(0xFF718794),
+                            unselectedTextColor = Color(0xFF718794)
+                        )
+                    )
+                }
             }
         }
-    }) { contentPadding ->
+    ) { contentPadding ->
         LazyColumn(
             state = pageListState,
-            modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (selectedTab != AppTab.OVERVIEW) {
                 item {
