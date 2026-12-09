@@ -1,8 +1,12 @@
 package com.example.elmdiag.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elmdiag.data.WifiElmTransport
+import com.example.elmdiag.data.SessionStore
+import com.example.elmdiag.data.RecordedSession
+import com.example.elmdiag.data.SessionSample
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.ElmTransport
@@ -23,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class TerminalLine(val text: String, val isCommand: Boolean = false)
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
@@ -39,6 +44,9 @@ data class ElmUiState(
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode06Results: List<Mode06TestResult> = emptyList(),
+    val savedSessions: List<RecordedSession> = emptyList(),
+    val selectedSessionId: Long? = null,
+    val selectedSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
@@ -53,6 +61,18 @@ class MainViewModel : ViewModel() {
     private var protocol: ElmProtocol? = null
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
+    private var sessionStore: SessionStore? = null
+    @Volatile private var activeSessionId: Long? = null
+
+    fun initializeSessionStore(context: Context) {
+        if (sessionStore != null) return
+        val store = SessionStore(context.applicationContext)
+        sessionStore = store
+        viewModelScope.launch {
+            val sessions = withContext(Dispatchers.IO) { store.listSessions() }
+            _state.update { it.copy(savedSessions = sessions) }
+        }
+    }
 
     fun setPidCatalog(definitions: List<PidDefinition>) {
         catalog = definitions
