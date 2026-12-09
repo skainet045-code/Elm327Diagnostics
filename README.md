@@ -1,8 +1,8 @@
 # Elm327Diagnostics
 
-Open-source Android OBD-II diagnostics app built around a shared ELM327 transport and protocol layer.
+Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
 
-## Current development build — 0.2.0
+## Current engineering baseline — 0.2.0
 
 - Kotlin, Jetpack Compose, Material 3; Android API 26+
 - Unified connection picker for Wi-Fi TCP, Bluetooth Classic SPP, Bluetooth LE and USB serial
@@ -17,6 +17,16 @@ Open-source Android OBD-II diagnostics app built around a shared ELM327 transpor
 - Editable bundled PID catalog at `app/src/main/assets/pids.json`
 - GitHub Actions builds a debug APK and runs unit tests for pull requests and pushes to `main`
 
+This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter.
+
+## Paid-product policy
+
+The intended public product is one paid edition. There will be no free tier, ad-supported edition, or intentionally crippled free version. Initial distribution priority is Russian Android app stores, starting with RuStore and followed by other suitable local storefronts. Google Play is a later expansion channel. Validate each store's current build formats, payment rules, moderation requirements and update process separately.
+
+A paid Google Play listing charges for the app download. This repository currently has an MIT license, which permits third parties to build and redistribute their own versions under its terms. Selling the official app while keeping source code public is possible, but does not prevent independent builds. If exclusive control of the software is required, the owner must decide on a proprietary/commercial licensing strategy before the first public commercial release; changing licensing cannot retroactively revoke rights already granted under MIT.
+
+See [commercial product strategy](docs/PRODUCT_STRATEGY.md) and [paid release checklist](docs/PAID_RELEASE_CHECKLIST.md).
+
 ## Adapter compatibility notes
 
 - **Wi-Fi:** TCP ELM327 adapters using the configured host and port.
@@ -25,7 +35,7 @@ Open-source Android OBD-II diagnostics app built around a shared ELM327 transpor
 - **USB:** supported serial chipsets depend on the USB serial library's driver/prober and device firmware; CH340, FTDI and CP210x families are intended targets.
 - Generic OBD-II availability depends on the ECU, vehicle year/market and adapter quality. Manufacturer-specific modules and enhanced PIDs are not yet implemented.
 
-No physical adapter or vehicle has been validated by this repository's CI. A successful CI build proves compilation and unit tests, not hardware compatibility.
+No physical adapter or vehicle has been validated by this repository's CI.
 
 ## Build
 
@@ -35,7 +45,7 @@ Requires Android Studio/JDK 17 and Android SDK Platform 36.
 gradle :app:assembleDebug :app:testDebugUnitTest
 ```
 
-The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact.
+The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution.
 
 ## Extending the PID catalog
 
@@ -60,4 +70,4 @@ Currently supported formulas are `rpm`, `temperature`, `speed`, `maf`, `load` an
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+The current repository is MIT-licensed. See [LICENSE](LICENSE). See the licensing note above before any commercial launch.
