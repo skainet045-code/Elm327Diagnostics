@@ -26,9 +26,13 @@ class EcuSystemCatalogTest {
 
     @Test fun electricAndHybridVehiclesGetRelevantAdditionalFamilies() {
         val ev = VehicleProfile(name = "Tesla Model 3", make = "Tesla", model = "Model 3")
-        val hybrid = VehicleProfile(name = "Toyota Prius", make = "Toyota", model = "Prius", engine = "Hybrid")
+        val hybrid = VehicleProfile(name = "Toyota Prius", make = "Toyota", model = "Prius")
+        val combustion = VehicleProfile(name = "Chevrolet Camaro", make = "Chevrolet", model = "Camaro")
+        val kiaEv = VehicleProfile(name = "Kia EV6", make = "Kia", model = "EV6")
         assertTrue(EcuSystemCatalog.candidatesFor(ev).any { it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY })
         assertTrue(EcuSystemCatalog.candidatesFor(hybrid).any { it.family == EcuSystemFamily.HYBRID })
+        assertFalse(EcuSystemCatalog.candidatesFor(combustion).any { it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY })
+        assertTrue(EcuSystemCatalog.candidatesFor(kiaEv).any { it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY })
     }
 
     @Test fun commercialVehicleGetsHeavyDutyCandidates() {
