@@ -250,10 +250,6 @@ class MainViewModel : ViewModel() {
         pollingJob = viewModelScope.launch {
             val definitionsByPid = definitions.associateBy { it.pid.uppercase().padStart(2, '0') }
             val defaultFastPids = listOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
-            val fastPidSet = (preferredPollingPids + defaultFastPids).toSet()
-            val backgroundDefinitions = definitions.filterNot {
-                it.pid.uppercase().padStart(2, '0') in fastPidSet
-            }
             var backgroundCursor = 0
             val lastFailureLogAt = mutableMapOf<String, Long>()
 
@@ -265,6 +261,13 @@ class MainViewModel : ViewModel() {
                         listOfNotNull(_state.value.selectedChartPid) +
                         defaultFastPids
                     ).distinct().mapNotNull { definitionsByPid[it] }.take(8)
+                val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
+                val backgroundDefinitions = definitions.filterNot {
+                    it.pid.uppercase().padStart(2, '0') in fastPidSet
+                }
+                if (backgroundDefinitions.isNotEmpty()) {
+                    backgroundCursor %= backgroundDefinitions.size
+                }
                 val backgroundCount = minOf(2, backgroundDefinitions.size)
                 val backgroundBatch = if (backgroundCount == 0) {
                     emptyList()
