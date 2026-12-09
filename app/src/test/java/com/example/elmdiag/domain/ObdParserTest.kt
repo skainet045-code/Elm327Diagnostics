@@ -14,6 +14,13 @@ class ObdParserTest {
         )
     )
 
+    @Test fun parsesStandardMode09Vin() {
+        assertEquals("1M8GDM9AXKP042788", parser.parseVinMode09("49 02 01 31 4D 38 47 44 4D 39 41 58 4B 50 30 34 32 37 38 38"))
+        assertEquals(null, parser.parseVinMode09("NO DATA"))
+        assertEquals(null, parser.parseVinMode09("490201314D3847"))
+        assertEquals(null, parser.parseVinMode09("490201314F3847444D3941584B50303432373838"))
+    }
+
     @Test fun parsesCommonLivePids() {
         assertEquals(1726.0, parser.parseMode01("41 0C 1A F8").single().value, 0.001)
         assertEquals(90.0, parser.parseMode01("41 05 82").single().value, 0.001)
