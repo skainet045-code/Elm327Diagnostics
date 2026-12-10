@@ -52,6 +52,12 @@ class BluetoothBleTransport(
                 suspendCancellableCoroutine<Unit> { continuation ->
             val callback = object : BluetoothGattCallback() {
                 override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+                    // A delayed callback from a previous connection must not mutate
+                    // the state of a newer GATT session owned by this transport.
+                    if (gatt !== g) {
+                        runCatching { g.close() }
+                        return
+                    }
                     if (!continuation.isActive) {
                         runCatching { g.close() }
                         return
@@ -92,6 +98,10 @@ class BluetoothBleTransport(
                 }
 
                 override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+                    if (gatt !== g) {
+                        runCatching { g.close() }
+                        return
+                    }
                     if (!continuation.isActive) return
                     if (status != BluetoothGatt.GATT_SUCCESS) {
                         if (continuation.isActive) {
@@ -168,6 +178,10 @@ class BluetoothBleTransport(
                     descriptor: BluetoothGattDescriptor,
                     status: Int
                 ) {
+                    if (gatt !== g) {
+                        runCatching { g.close() }
+                        return
+                    }
                     if (descriptor.uuid != UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")) return
                     if (!continuation.isActive) return
                     if (status == BluetoothGatt.GATT_SUCCESS) {
