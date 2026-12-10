@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(7, 13, 19)
+        window.statusBarColor = android.graphics.Color.rgb(17, 23, 28)
         window.navigationBarColor = android.graphics.Color.rgb(7, 13, 19)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
@@ -57,9 +57,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val nightshiftTypography = Typography().copy(
-                displayLarge = TextStyle(fontSize = 54.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp),
-                headlineLarge = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.55).sp),
-                headlineMedium = TextStyle(fontSize = 25.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp),
+                displayLarge = TextStyle(fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp),
+                headlineLarge = TextStyle(fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.55).sp),
+                headlineMedium = TextStyle(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp),
                 headlineSmall = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
                 titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
                 titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
@@ -72,25 +72,25 @@ class MainActivity : ComponentActivity() {
                 labelSmall = TextStyle(fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.45.sp)
             )
             MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFF7BE0D0),
+                primary = Color(0xFF39A8E8),
                 onPrimary = Color(0xFF06231F),
-                secondary = Color(0xFFFFB86B),
-                tertiary = Color(0xFF72CFFF),
+                secondary = Color(0xFFFFA34D),
+                tertiary = Color(0xFF238ACB),
                 onSecondary = Color(0xFF2B1907),
-                background = Color(0xFF080C10),
+                background = Color(0xFF11171C),
                 onBackground = Color(0xFFE6F1F5),
-                surface = Color(0xFF111820),
+                surface = Color(0xFF1B242B),
                 onSurface = Color(0xFFE6F1F5),
-                surfaceVariant = Color(0xFF1B2831),
+                surfaceVariant = Color(0xFF29343C),
                 onSurfaceVariant = Color(0xFFA3B4BE),
-                outline = Color(0xFF344651),
+                outline = Color(0xFF3B4A54),
                 error = Color(0xFFFF7770)
             ), typography = nightshiftTypography, shapes = Shapes(
-                extraSmall = RoundedCornerShape(8.dp),
-                small = RoundedCornerShape(12.dp),
-                medium = RoundedCornerShape(18.dp),
-                large = RoundedCornerShape(24.dp),
-                extraLarge = RoundedCornerShape(30.dp)
+                extraSmall = RoundedCornerShape(4.dp),
+                small = RoundedCornerShape(6.dp),
+                medium = RoundedCornerShape(8.dp),
+                large = RoundedCornerShape(10.dp),
+                extraLarge = RoundedCornerShape(12.dp)
             )) {
                 ElmScreen(viewModel)
             }
