@@ -26,10 +26,12 @@ data class Mode05OxygenSensorTestResult(
     val testId: Int,
     val sensorId: Int,
     val measuredValue: Int,
-    val minimumLimit: Int,
-    val maximumLimit: Int
+    val minimumLimit: Int?,
+    val maximumLimit: Int?
 ) {
-    val passed: Boolean get() = measuredValue in minimumLimit..maximumLimit
+    /** Null means the standardized constant test has no comparison limits. */
+    val passed: Boolean? get() =
+        if (minimumLimit != null && maximumLimit != null) measuredValue in minimumLimit..maximumLimit else null
 }
 
 /** Adapter capabilities inferred only from the selected standardized OBD link protocol. */
