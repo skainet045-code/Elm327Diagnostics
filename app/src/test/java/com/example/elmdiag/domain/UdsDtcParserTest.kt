@@ -39,26 +39,24 @@ class UdsDtcParserTest {
 
     @Test
     fun parsesSnapshotEnvelopeAndKeepsEcuDataRaw() {
-        val snapshot = UdsDtcParser.parseSnapshot("5904FFD300010881020F1234AABB")
+        val snapshot = UdsDtcParser.parseSnapshot("5904D300010881020F1234AABB")
         assertEquals("U130001", snapshot?.code)
-        assertEquals(0xFF, snapshot?.statusAvailabilityMask)
         assertEquals(0x08, snapshot?.statusByte)
-        assertEquals(0x02, snapshot?.recordNumber)
-        assertEquals(0x0F, snapshot?.identifierCount)
-        assertEquals("1234AABB", snapshot?.rawDataHex)
+        assertEquals(0x81, snapshot?.recordNumber)
+        assertEquals(0x02, snapshot?.identifierCount)
+        assertEquals("0F1234AABB", snapshot?.rawDataHex)
     }
 
     @Test
     fun handlesMissingAndMalformedSnapshotRecords() {
         assertEquals(null, UdsDtcParser.parseSnapshot("5904"))
-        assertEquals(null, UdsDtcParser.parseSnapshot("5904FFD300010802"))
+        assertEquals(null, UdsDtcParser.parseSnapshot("5904D300010802"))
     }
 
     @Test
     fun parsesExtendedDataEnvelopeWithoutGuessingItsMeaning() {
-        val data = UdsDtcParser.parseExtendedData("5906FFD30001088127A0")
+        val data = UdsDtcParser.parseExtendedData("5906D30001088127A0")
         assertEquals("U130001", data?.code)
-        assertEquals(0xFF, data?.statusAvailabilityMask)
         assertEquals(0x08, data?.statusByte)
         assertEquals(0x81, data?.recordNumber)
         assertEquals("27A0", data?.rawDataHex)
@@ -66,7 +64,7 @@ class UdsDtcParserTest {
 
     @Test
     fun rejectsTruncatedExtendedDataEnvelope() {
-        assertEquals(null, UdsDtcParser.parseExtendedData("5906FFD3000108"))
+        assertEquals(null, UdsDtcParser.parseExtendedData("5906D3000108"))
     }
 
     @Test
