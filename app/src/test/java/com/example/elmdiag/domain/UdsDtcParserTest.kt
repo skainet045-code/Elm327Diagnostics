@@ -40,7 +40,7 @@ class UdsDtcParserTest {
     @Test
     fun parsesSnapshotEnvelopeAndKeepsEcuDataRaw() {
         val snapshot = UdsDtcParser.parseSnapshot("5904D300010881020F1234AABB")
-        assertEquals("P300001", snapshot?.code)
+        assertEquals("U130001", snapshot?.code)
         assertEquals(0x08, snapshot?.statusByte)
         assertEquals(0x02, snapshot?.recordNumber)
         assertEquals(0x0F, snapshot?.identifierCount)
@@ -56,7 +56,7 @@ class UdsDtcParserTest {
     @Test
     fun parsesExtendedDataEnvelopeWithoutGuessingItsMeaning() {
         val data = UdsDtcParser.parseExtendedData("5906D30001088127A0")
-        assertEquals("P300001", data?.code)
+        assertEquals("U130001", data?.code)
         assertEquals(0x08, data?.statusByte)
         assertEquals(0x81, data?.recordNumber)
         assertEquals("27A0", data?.rawDataHex)
