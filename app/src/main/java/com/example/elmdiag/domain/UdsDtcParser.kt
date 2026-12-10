@@ -6,8 +6,14 @@ object UdsDtcParser {
      * Parses the payload portion of a positive 59 02 response.
      * ELM327 CAF mode should be enabled so ISO-TP framing is removed by the adapter.
      */
-    fun parse(rawResponse: String): List<UdsDtcRecord> {
-        val payload = responsePayload(rawResponse, "5902") ?: return emptyList()
+    fun parse(rawResponse: String): List<UdsDtcRecord> = parseDtcRecords(rawResponse, "5902")
+
+    /** ReadDTCInformation subfunction 0x0A: report supported DTCs. */
+    fun parseSupportedDtc(rawResponse: String): List<UdsDtcRecord> =
+        parseDtcRecords(rawResponse, "590A")
+
+    private fun parseDtcRecords(rawResponse: String, marker: String): List<UdsDtcRecord> {
+        val payload = responsePayload(rawResponse, marker) ?: return emptyList()
         if (payload.length < 6) return emptyList()
         val recordsHex = payload.length - 6
         if (recordsHex % 8 != 0) return emptyList()
@@ -46,18 +52,20 @@ object UdsDtcParser {
     fun parseSnapshot(rawResponse: String): UdsDtcSnapshot? {
         val payload = responsePayload(rawResponse, "5904") ?: return null
         if (payload.length == 4) return null // valid positive response, no snapshot available
-        if (payload.length < 16 || (payload.length - 16) % 2 != 0) return null
-        val rawDtc = payload.substring(4, 10)
-        val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
-        val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
-        val identifierCount = payload.substring(14, 16).toIntOrNull(16) ?: return null
+        if (payload.length < 18 || (payload.length - 18) % 2 != 0) return null
+        val availabilityMask = payload.substring(4, 6).toIntOrNull(16) ?: return null
+        val rawDtc = payload.substring(6, 12)
+        val status = payload.substring(12, 14).toIntOrNull(16) ?: return null
+        val recordNumber = payload.substring(14, 16).toIntOrNull(16) ?: return null
+        val identifierCount = payload.substring(16, 18).toIntOrNull(16) ?: return null
         return UdsDtcSnapshot(
             code = decodeDtc(rawDtc),
             rawCode = rawDtc,
+            statusAvailabilityMask = availabilityMask,
             statusByte = status,
             recordNumber = recordNumber,
             identifierCount = identifierCount,
-            rawDataHex = payload.substring(16)
+            rawDataHex = payload.substring(18)
         )
     }
 
@@ -67,16 +75,18 @@ object UdsDtcParser {
      */
     fun parseExtendedData(rawResponse: String): UdsDtcExtendedData? {
         val payload = responsePayload(rawResponse, "5906") ?: return null
-        if (payload.length < 14 || (payload.length - 14) % 2 != 0) return null
-        val rawDtc = payload.substring(4, 10)
-        val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
-        val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
+        if (payload.length < 18 || (payload.length - 18) % 2 != 0) return null
+        val availabilityMask = payload.substring(4, 6).toIntOrNull(16) ?: return null
+        val rawDtc = payload.substring(6, 12)
+        val status = payload.substring(12, 14).toIntOrNull(16) ?: return null
+        val recordNumber = payload.substring(14, 16).toIntOrNull(16) ?: return null
         return UdsDtcExtendedData(
             code = decodeDtc(rawDtc),
             rawCode = rawDtc,
+            statusAvailabilityMask = availabilityMask,
             statusByte = status,
             recordNumber = recordNumber,
-            rawDataHex = payload.substring(14)
+            rawDataHex = payload.substring(16)
         )
     }
 
@@ -119,6 +129,7 @@ data class UdsDtcRecord(
 data class UdsDtcSnapshot(
     val code: String,
     val rawCode: String,
+    val statusAvailabilityMask: Int,
     val statusByte: Int,
     val recordNumber: Int,
     val identifierCount: Int,
@@ -128,6 +139,7 @@ data class UdsDtcSnapshot(
 data class UdsDtcExtendedData(
     val code: String,
     val rawCode: String,
+    val statusAvailabilityMask: Int,
     val statusByte: Int,
     val recordNumber: Int,
     val rawDataHex: String
