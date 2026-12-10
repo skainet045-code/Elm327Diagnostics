@@ -33,7 +33,7 @@ object J1939Dm1Parser {
     fun parse(payloadHex: String): J1939Dm1Message? {
         val normalized = payloadHex.uppercase().replace(Regex("[\\s,;:-]"), "")
         if (normalized.isEmpty() || normalized.length % 2 != 0 ||
-            !normalized.matches(Regex("[0-9A-F]+")) || normalized.length < 2) return null
+            !normalized.matches(Regex("[0-9A-F]+")) || normalized.length < 4) return null
 
         val bytes = normalized.chunked(2).map { it.toInt(16) }
         val dtcPayload = bytes.drop(2).toMutableList()
