@@ -296,6 +296,9 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val marker = bytes.indexOf(service)
         if (marker < 0) return emptyList()
         val payload = bytes.substring(marker + 2)
+        // Each DTC occupies exactly two bytes. Reject a truncated tail so a
+        // damaged response cannot be presented as a complete fault list.
+        if (payload.length % 4 != 0) return emptyList()
         val result = mutableListOf<TroubleCode>()
         var index = 0
         while (index + 4 <= payload.length) {
