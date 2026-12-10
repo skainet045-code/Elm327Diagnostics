@@ -1873,18 +1873,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val modeLabel = when (trouble.mode) { 7 -> "ОЖИДАЮЩАЯ"; 10 -> "ПОСТОЯННАЯ"; else -> "СОХРАНЁННАЯ" }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF202A31)),
-                    border = BorderStroke(1.dp, Color(0xFF294354))
+                    shape = MaterialTheme.shapes.small,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF20282E)),
+                    border = BorderStroke(1.dp, Color(0xFF3A4852))
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("КОД НЕИСПРАВНОСТИ", style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFF718794), letterSpacing = 1.2.sp)
-                                Text(trouble.code, style = MaterialTheme.typography.headlineSmall, color = Color(0xFFFFB454))
+                                Text(trouble.code, style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454), fontFamily = FontFamily.Monospace)
                             }
                             Surface(color = Color(0xFF1A2C38), shape = MaterialTheme.shapes.small) {
                                 Text(modeLabel, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
