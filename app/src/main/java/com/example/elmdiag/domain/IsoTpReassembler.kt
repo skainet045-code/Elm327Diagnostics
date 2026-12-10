@@ -23,6 +23,7 @@ class IsoTpReassembler(
         var nextSequenceNumber: Int
     )
 
+    @Volatile
     private var transfer: Transfer? = null
 
     val isInProgress: Boolean
@@ -34,6 +35,7 @@ class IsoTpReassembler(
         }
     }
 
+    @Synchronized
     fun reset() {
         transfer = null
     }
