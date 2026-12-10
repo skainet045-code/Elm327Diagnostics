@@ -444,6 +444,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             // The DATA page has a hero, live gauges and graph before the sensor
             // search/list. Scroll to the known LazyColumn item instead of relying
             // on BringIntoViewRequester for an item that may not be composed yet.
+            androidx.compose.runtime.withFrameNanos { }
             pageListState.animateScrollToItem(9)
         } else {
             pageListState.scrollToItem(0)
@@ -515,62 +516,39 @@ fun ElmScreen(viewModel: MainViewModel) {
                     .navigationBarsPadding()
                     .padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 9.dp)
             ) {
-                Surface(
+                NavigationBar(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF111D28),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(25.dp),
-                    shadowElevation = 14.dp,
+                    containerColor = Color(0xFF111D28),
+                    contentColor = Color(0xFFE4F8FF),
                     tonalElevation = 0.dp
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                    ) {
-                        AppTab.values().forEach { tab ->
-                            val label = when (tab) {
-                                AppTab.OVERVIEW -> "Авто"
-                                AppTab.DATA -> "Данные"
-                                AppTab.FAULTS -> "Ошибки"
-                                AppTab.SESSIONS -> "Журнал"
-                                AppTab.SERVICE -> "Сервис"
-                            }
-                            val selected = selectedTab == tab
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { selectedTab = tab },
-                                color = if (selected) Color(0xFF17394A) else Color.Transparent,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(19.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 2.dp),
-                                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    NightshiftNavGlyph(
-                                        tab = tab,
-                                        tint = if (selected) Color(0xFF75DFFF) else Color(0xFF718997)
-                                    )
-                                    Text(
-                                        tr(label, language),
-                                        maxLines = 1,
-                                        color = if (selected) Color(0xFFE4F8FF) else Color(0xFF8499A5),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        letterSpacing = 0.1.sp
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .width(13.dp)
-                                            .height(2.dp)
-                                            .background(
-                                                if (selected) Color(0xFF67D8FF) else Color.Transparent,
-                                                androidx.compose.foundation.shape.RoundedCornerShape(50)
-                                            )
-                                    )
-                                }
-                            }
+                    AppTab.values().forEach { tab ->
+                        val label = when (tab) {
+                            AppTab.OVERVIEW -> "Авто"
+                            AppTab.DATA -> "Данные"
+                            AppTab.FAULTS -> "Ошибки"
+                            AppTab.SESSIONS -> "Журнал"
+                            AppTab.SERVICE -> "Сервис"
                         }
+                        val selected = selectedTab == tab
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { selectedTab = tab },
+                            icon = {
+                                NightshiftNavGlyph(
+                                    tab = tab,
+                                    tint = if (selected) Color(0xFF75DFFF) else Color(0xFF718997)
+                                )
+                            },
+                            label = { Text(tr(label, language), maxLines = 1) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Color(0xFF75DFFF),
+                                selectedTextColor = Color(0xFFE4F8FF),
+                                unselectedIconColor = Color(0xFF718997),
+                                unselectedTextColor = Color(0xFF8499A5),
+                                indicatorColor = Color(0xFF17394A)
+                            )
+                        )
                     }
                 }
             }
@@ -600,7 +578,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                     NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
                         if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF72CFFF),
                         onMetricClick = {
-                            if (selectedTab == AppTab.DATA) scope.launch { pageListState.animateScrollToItem(3) }
+                            if (selectedTab == AppTab.DATA) scope.launch {
+                                androidx.compose.runtime.withFrameNanos { }
+                                pageListState.animateScrollToItem(9)
+                            }
                         })
                 }
             }
@@ -668,7 +649,8 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 PremiumTelemetryPanel(
-                    readings = state.readings
+                    readings = state.readings,
+                    adapterVoltage = state.adapterDiagnostics?.supplyVoltage
                 )
             }
             item {
@@ -2188,13 +2170,23 @@ private fun NightshiftPageHero(
 @Composable
 private fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>,
+    adapterVoltage: String? = null,
 ) {
     val rpm = readings["0C"]
     val speed = readings["0D"]
     val coolant = readings["05"]
     // PID 42 is measured by the vehicle ECU. ELM ATRV is only the adapter's
     // own supply report and may be fixed/estimated by inexpensive clone adapters.
-    val voltage = readings["42"]
+    val ecuVoltage = readings["42"]
+    // ATRV is an adapter-side measurement, not an ECU PID. Use it only as a clearly
+    // labelled fallback when the ECU has not supplied PID 42.
+    val adapterVoltageValue = adapterVoltage
+        ?.let { Regex("""(\\d{1,2}(?:\\.\\d{1,3})?)\\s*V?""", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1)?.toDoubleOrNull() }
+        ?.takeIf { it in 5.0..20.0 }
+    val voltage = ecuVoltage ?: adapterVoltageValue?.let {
+        com.example.elmdiag.domain.ObdReading("ATRV", "Напряжение адаптера", it, "V")
+    }
+    val voltageLabel = if (ecuVoltage != null) "НАПРЯЖЕНИЕ ЭБУ" else if (voltage != null) "НАПРЯЖЕНИЕ АДАПТЕРА" else "НАПРЯЖЕНИЕ"
     val load = readings["04"]
     val throttle = readings["11"]
     val accent = Color(0xFF7BE0D0)
@@ -2212,13 +2204,18 @@ private fun PremiumTelemetryPanel(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PremiumMetricCard(Modifier.weight(1f), "ТЕМПЕРАТУРА ОЖ", coolant, Color(0xFFFF806F))
-            PremiumMetricCard(Modifier.weight(1f), "НАПРЯЖЕНИЕ", voltage, Color(0xFF55B9FF))
+            PremiumMetricCard(Modifier.weight(1f), voltageLabel, voltage, Color(0xFF55B9FF))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PremiumMetricCard(Modifier.weight(1f), "НАГРУЗКА", load, Color(0xFFB38CFF))
             PremiumMetricCard(Modifier.weight(1f), "ПОЛОЖЕНИЕ ДРОССЕЛЯ", throttle, Color(0xFFFFB85C))
         }
-        Text(if (readings.isEmpty()) "Показания появятся после подключения адаптера. Здесь отображаются только данные, полученные непосредственно от ЭБУ." else "LIVE DATA • значения поступают непосредственно от блока управления", color = Color(0xFF91A9B9), style = MaterialTheme.typography.bodySmall)
+        Text(
+            if (ecuVoltage == null && voltage != null) "Напряжение показано по ATRV адаптера; PID 42 от ЭБУ пока не получен."
+            else if (readings.isEmpty()) "Показания появятся после подключения адаптера. Здесь отображаются только данные, полученные непосредственно от ЭБУ."
+            else "LIVE DATA • значения поступают непосредственно от блока управления",
+            color = Color(0xFF91A9B9), style = MaterialTheme.typography.bodySmall
+        )
     }
 }
 
