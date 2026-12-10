@@ -669,7 +669,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
                         if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF72CFFF),
                         onMetricClick = {
-                            if (selectedTab == AppTab.DATA) scope.launch { pageListState.animateScrollToItem(8) }
+                            if (selectedTab == AppTab.DATA) scope.launch { pageListState.animateScrollToItem(9) }
                         })
                 }
             }
@@ -1084,7 +1084,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                PremiumTelemetryPanel(readings = state.readings)
+                PremiumTelemetryPanel(
+                    readings = state.readings,
+                    adapterVoltage = state.adapterDiagnostics?.supplyVoltage
+                )
             }
 
             item {
@@ -1093,7 +1096,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text("Считать напряжение адаптера (ATRV)")
                     }
                 }
-            }            item {
+            }
+            item {
                 NightshiftSectionTitle(tr("ДАННЫЕ АВТОМОБИЛЯ", language))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан однозначно — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
                 state.ecuIdentification?.let { identity ->
