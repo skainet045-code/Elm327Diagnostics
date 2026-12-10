@@ -48,7 +48,7 @@ class UdsDiagnosticClient(
     /** Read one ECU extended-data record for a six-digit DTC (0x19 0x06). */
     suspend fun readDtcExtendedData(dtc: String, recordNumber: Int): UdsReadResult {
         val code = normalizeDtc(dtc)
-        require(recordNumber in 0x01..0xFE) { "Extended-data record number must be 1..254" }
+        require(recordNumber in 0x01..0xEF) { "A single extended-data record must be in 0x01..0xEF; 0xF0..0xFD are reserved and 0xFE/0xFF request multiple records" }
         val request = "1906$code" + recordNumber.toString(16).uppercase().padStart(2, '0')
         return executeRead(request, 0x59, request)
     }
