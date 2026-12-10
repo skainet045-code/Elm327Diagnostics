@@ -5,8 +5,8 @@ object UdsDtcParser {
     fun parse(rawResponse: String): List<UdsDtcRecord> {
         val hex = rawResponse.uppercase().filter { it in "0123456789ABCDEF" }
         val marker = hex.indexOf("5902")
-        if (marker < 0 || hex.length < marker + 8) return emptyList()
-        var offset = marker + 8 // 59 02 + status availability mask
+        if (marker < 0 || hex.length < marker + 14) return emptyList()
+        var offset = marker + 6 // 59 02 + DTC status availability mask
         val records = mutableListOf<UdsDtcRecord>()
         while (offset + 8 <= hex.length) {
             val dtcHex = hex.substring(offset, offset + 6)
@@ -37,7 +37,7 @@ object UdsDtcParser {
             else -> 'U'
         }
         val digit = (first shr 4) and 0x03
-        return "$"+"system"+"$"+"digit"+hex.substring(1, 2)+hex.substring(2)
+        return system.toString() + digit.toString() + hex.substring(1, 2) + hex.substring(2)
     }
 }
 
