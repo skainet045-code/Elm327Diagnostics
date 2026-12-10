@@ -321,6 +321,7 @@ class BluetoothBleTransport(
             val deadline = System.nanoTime() + 8_000_000_000L
             var failure: String? = null
             var result: String? = null
+            var disconnected = false
             synchronized(responseLock) {
                 while (!promptReceived && writeFailure == null &&
                     gatt === activeGatt && System.nanoTime() < deadline
@@ -331,6 +332,7 @@ class BluetoothBleTransport(
                 if (promptReceived && failure == null) {
                     result = response.toString()
                 } else {
+                    disconnected = gatt !== activeGatt
                     // A late notification after a failed/expired command could otherwise
                     // be mistaken for the next command's response. Retire this GATT.
                     if (gatt === activeGatt) {
@@ -346,7 +348,7 @@ class BluetoothBleTransport(
                 runCatching { activeGatt.disconnect() }
                 runCatching { activeGatt.close() }
                 if (failure != null) throw IOException(failure)
-                if (gatt !== activeGatt) throw IOException("BLE adapter disconnected during command")
+                if (disconnected) throw IOException("BLE adapter disconnected during command")
                 throw SocketTimeoutException("BLE ELM327 response timed out; connection closed")
             }
             result!!
