@@ -619,7 +619,7 @@
     "pid": "7C",
     "name": "Температура сажевого фильтра DPF",
     "unit": "°C",
-    "description": "Температура DPF по двухбайтовой стандартизованной формуле word / 10 − 40; доступна только на соответствующих дизельных ЭБУ.",
-    "formula": "catalyst_temp"
+    "description": "PID DPF temperature: 9-byte payload; first temperature channel is decoded from bytes A–B using word / 10 − 40. Additional fields remain unused.",
+    "formula": "dpf_temp_sensor_1"
   }
 ]
