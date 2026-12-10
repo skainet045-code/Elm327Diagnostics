@@ -60,4 +60,19 @@ class IsoTpReassemblerTest {
         }
         assertFalse(reassembler.isInProgress)
     }
+    @Test fun reassemblesAcrossSequenceNumberRollover() {
+        val payload = ByteArray(120) { it.toByte() }
+        val reassembler = IsoTpReassembler()
+        val frames = IsoTpFrameCodec.segment(payload)
+        var completed: IsoTpReassembler.Event.Complete? = null
+
+        frames.forEach { frame ->
+            val event = reassembler.accept(frame)
+            if (event is IsoTpReassembler.Event.Complete) completed = event
+        }
+
+        assertArrayEquals(payload, completed?.payload)
+        assertFalse(reassembler.isInProgress)
+    }
+
 }
