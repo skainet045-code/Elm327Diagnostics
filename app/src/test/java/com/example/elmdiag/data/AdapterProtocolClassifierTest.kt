@@ -49,10 +49,28 @@ class AdapterProtocolClassifierTest {
     }
 
     @Test fun unknownAndAutomaticProtocolDoNotGrantCapabilities() {
-        listOf("", "0", "C", "F", "AUTO", "NO DATA").forEach { response ->
+        listOf("", "0", "D", "F", "AUTO", "NO DATA").forEach { response ->
             val result = AdapterProtocolClassifier.assess(response)
             assertEquals(DetectedLinkProtocol.UNKNOWN, result.linkProtocol)
             assertTrue(result.capabilities.isEmpty())
+        }
+    }
+
+    @Test fun distinguishesJ1939FromUserDefinedCanProfiles() {
+        val j1939 = AdapterProtocolClassifier.assess("A")
+        assertEquals(DetectedLinkProtocol.J1939_29BIT_250K, j1939.linkProtocol)
+        assertTrue(AdapterCapability.HEAVY_DUTY_J1939 in j1939.capabilities)
+        assertFalse(AdapterCapability.ELM327_OBD2 in j1939.capabilities)
+        assertFalse(AdapterCapability.CAN_ISOTP in j1939.capabilities)
+
+        val automaticJ1939 = AdapterProtocolClassifier.assess("AA")
+        assertEquals(DetectedLinkProtocol.J1939_29BIT_250K, automaticJ1939.linkProtocol)
+
+        listOf("B", "C").forEach { number ->
+            val userCan = AdapterProtocolClassifier.assess(number)
+            assertTrue(userCan.linkProtocol == DetectedLinkProtocol.USER_CAN_1 ||
+                userCan.linkProtocol == DetectedLinkProtocol.USER_CAN_2)
+            assertTrue(userCan.capabilities.isEmpty())
         }
     }
 
@@ -67,8 +85,9 @@ class AdapterProtocolClassifierTest {
             "7" to DetectedLinkProtocol.CAN_29BIT_500K,
             "8" to DetectedLinkProtocol.CAN_11BIT_250K,
             "9" to DetectedLinkProtocol.CAN_29BIT_250K,
-            "A" to DetectedLinkProtocol.CAN_11BIT_125K,
-            "B" to DetectedLinkProtocol.CAN_29BIT_125K
+            "A" to DetectedLinkProtocol.J1939_29BIT_250K,
+            "B" to DetectedLinkProtocol.USER_CAN_1,
+            "C" to DetectedLinkProtocol.USER_CAN_2
         )
         expected.forEach { (number, protocol) ->
             assertEquals(protocol, AdapterProtocolClassifier.assess(number).linkProtocol)
