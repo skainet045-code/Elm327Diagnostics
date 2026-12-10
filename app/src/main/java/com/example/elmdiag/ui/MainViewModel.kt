@@ -29,6 +29,8 @@ import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
 import com.example.elmdiag.domain.DtcCatalog
 import com.example.elmdiag.domain.UdsDiagnosticClient
+import com.example.elmdiag.domain.UdsDtcSnapshot
+import com.example.elmdiag.domain.UdsDtcSnapshotIdentification
 import com.example.elmdiag.domain.UdsDataIdentifierParser
 import com.example.elmdiag.domain.EcuIdentification
 import com.example.elmdiag.domain.EcuPidSupport
@@ -84,7 +86,9 @@ data class ElmUiState(
     val udsRawResponse: String? = null,
     val udsDecodedPayload: String? = null,
     val udsVin: String? = null,
-    val udsDtcRecords: List<com.example.elmdiag.domain.UdsDtcRecord> = emptyList()
+    val udsDtcRecords: List<com.example.elmdiag.domain.UdsDtcRecord> = emptyList(),
+    val udsSnapshotIdentification: List<UdsDtcSnapshotIdentification> = emptyList(),
+    val udsDtcSnapshot: UdsDtcSnapshot? = null
 )
 
 class MainViewModel : ViewModel() {
@@ -505,6 +509,116 @@ class MainViewModel : ViewModel() {
     fun readUdsVin(requestCanId: String) = runUdsRead(requestCanId, "VIN (DID F190)", "F190")
 
     fun readUdsTroubleCodes(requestCanId: String) = runUdsRead(requestCanId, "DTC (service 19)")
+
+    /** Reads the ECU's 0x19/0x03 index so available snapshot records can be shown beside DTCs. */
+    fun readUdsSnapshotIdentification(requestCanId: String) {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для чтения стоп-кадров подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    busy = true,
+                    udsDiagnosticMessage = "Чтение списка стоп-кадров UDS…",
+                    udsRawResponse = null,
+                    udsSnapshotIdentification = emptyList(),
+                    udsDtcSnapshot = null
+                )
+            }
+            try {
+                val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim()).readSnapshotIdentification()
+                val records = if (result.positiveResponse) {
+                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshotIdentification(result.rawResponse)
+                } else emptyList()
+                log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
+                log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
+                val message = when {
+                    result.positiveResponse -> "UDS 19 03: найдено записей стоп-кадра — ${records.size}"
+                    result.negativeResponseCode != null -> "UDS 19 03: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
+                    else -> "UDS 19 03: нет распознанного положительного ответа"
+                }
+                _state.update {
+                    it.copy(
+                        udsDiagnosticMessage = message,
+                        udsRawResponse = result.rawResponse,
+                        udsSnapshotIdentification = records,
+                        udsDtcSnapshot = null
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = error.message ?: error::class.simpleName ?: "ошибка"
+                log("UDS 19 03: $message")
+                _state.update {
+                    it.copy(
+                        udsDiagnosticMessage = "Не удалось прочитать список стоп-кадров: $message",
+                        udsRawResponse = null,
+                        udsSnapshotIdentification = emptyList(),
+                        udsDtcSnapshot = null
+                    )
+                }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** Reads one explicitly advertised snapshot record; its ECU-specific values remain raw. */
+    fun readUdsDtcSnapshot(requestCanId: String, rawDtc: String, recordNumber: Int) {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для чтения стоп-кадра подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    busy = true,
+                    udsDiagnosticMessage = "Чтение стоп-кадра ${rawDtc.uppercase()} / ${recordNumber.toString(16).uppercase().padStart(2, '0')}…",
+                    udsRawResponse = null,
+                    udsDtcSnapshot = null
+                )
+            }
+            try {
+                val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
+                    .readDtcSnapshot(rawDtc, recordNumber)
+                val snapshot = if (result.positiveResponse) {
+                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshot(result.rawResponse)
+                } else null
+                log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
+                log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
+                val message = when {
+                    snapshot != null -> "Стоп-кадр ${snapshot.code}: получено DID — ${snapshot.identifierCount}; значения не декодированы"
+                    result.negativeResponseCode != null -> "Чтение стоп-кадра: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
+                    else -> "ЭБУ не вернул распознаваемый стоп-кадр"
+                }
+                _state.update {
+                    it.copy(
+                        udsDiagnosticMessage = message,
+                        udsRawResponse = result.rawResponse,
+                        udsDtcSnapshot = snapshot
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = error.message ?: error::class.simpleName ?: "ошибка"
+                log("UDS 19 04: $message")
+                _state.update {
+                    it.copy(
+                        udsDiagnosticMessage = "Не удалось прочитать стоп-кадр: $message",
+                        udsRawResponse = null,
+                        udsDtcSnapshot = null
+                    )
+                }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
 
     /** Reads a caller-supplied, documented UDS DID using read-only service 0x22. */
     fun readUdsDataIdentifier(requestCanId: String, did: String) = runUdsRead(requestCanId, "DID ${did.trim().uppercase()}", did.trim())
