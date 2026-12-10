@@ -14,7 +14,9 @@ data class Mode06TestResult(
     val testId: Int,
     val measuredValue: Int,
     val minimumLimit: Int,
-    val maximumLimit: Int
+    val maximumLimit: Int,
+    /** Unit and scaling identifier (UASID); raw measured values are not converted. */
+    val unitAndScalingId: Int = 0
 ) {
     val passed: Boolean get() = measuredValue in minimumLimit..maximumLimit
 }
