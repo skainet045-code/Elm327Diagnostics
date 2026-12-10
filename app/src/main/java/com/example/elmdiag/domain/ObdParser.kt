@@ -326,10 +326,12 @@ class ObdParser(private val definitions: List<PidDefinition>) {
                         for ((pci, data) in frames.drop(1)) {
                             // Consecutive-frame sequence numbers are part of ISO-TP integrity.
                             // Reject gaps, duplicates, malformed frames, and incomplete transfers.
-                            if ((pci ushr 4) != 2 || data.length < 2 ||
+                            if ((pci ushr 4) != 2 || data.isEmpty() ||
                                 (pci and 0x0F) != expectedSequence
                             ) return@forEach
-                            assembled.append(data.substring(2))
+                            // The PCI byte (including the sequence nibble) was already
+                            // separated into pci by framePattern; data contains payload only.
+                            assembled.append(data)
                             expectedSequence = (expectedSequence + 1) and 0x0F
                             if (assembled.length >= declaredBytes * 2) break
                         }
