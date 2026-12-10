@@ -54,6 +54,17 @@ OEM libraries should be added as independently versioned packs with, at minimum:
 
 Profiles must distinguish **candidate**, **identified**, **read-only tested**, **DTC tested**, **live-data tested** and **service tested**. Only exact physically validated profiles may enable OEM-specific requests. Proprietary definitions must not be guessed or copied from unlicensed databases.
 
+## Cross-system sensor dictionary
+
+`VehicleSensorCatalog` now contains a typed cross-vehicle dictionary linked to every `EcuSystemFamily`. It describes candidate sensor families for engine, transmission, brakes, SRS, steering, body, HVAC, TPMS, ADAS, 12 V power, diesel aftertreatment, hybrid/EV battery, inverter, charging, thermal management, heavy-duty and motorcycle systems.
+
+Each definition records its system, unit, value kind and access class:
+- `STANDARD_OBD`: standardized PID; still gated by the ECU's supported-PID bitmap.
+- `OEM_DIAGNOSTIC`: requires a verified ECU-specific data definition and addressing.
+- `SPECIALIZED_ADAPTER`: requires a suitable interface such as a heavy-duty VCI.
+
+`forVehicle()` returns candidate sensors based on the existing vehicle-system candidate model. It does not claim those sensors are fitted, discovered or currently readable. This dictionary is metadata for coverage planning; it does not fabricate live values or send unsupported requests.
+
 ## Adapter boundaries
 
 - ELM327: generic OBD-II modes and only those physical protocols the specific adapter genuinely supports.
