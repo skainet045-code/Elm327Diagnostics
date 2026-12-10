@@ -2000,7 +2000,6 @@ fun ElmScreen(viewModel: MainViewModel) {
 
 
 @Composable
-@Composable
 private fun PrioraHeroRender(headlightIntensity: Float) {
     Box(Modifier.fillMaxWidth().height(190.dp)) {
         Image(
