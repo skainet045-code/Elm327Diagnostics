@@ -243,12 +243,13 @@ class ObdParser(private val definitions: List<PidDefinition>) {
     private fun decodeFormula(formula: String, data: String): Double? {
         val requiredBytes = when (formula) {
             "temperature", "speed", "load", "trim", "pressure", "pressure3", "timing", "fuel_level", "throttle", "egr", "egr_error", "purge", "warmups", "torque" -> 1
-            "rpm", "maf", "voltage", "runtime", "distance", "fuel_pressure", "absolute_load", "fuel_rate", "rail_pressure", "evap_pressure", "catalyst_temp", "equivalence_ratio", "minutes", "reference_torque", "injection_timing" -> 2
+            "rpm", "maf", "voltage", "runtime", "distance", "fuel_pressure", "absolute_load", "fuel_rate", "rail_pressure", "evap_pressure", "catalyst_temp", "equivalence_ratio", "minutes", "reference_torque", "injection_timing", "o2_voltage" -> 2
+            "wideband_lambda" -> 4
             else -> return null
         }
         if (data.length < requiredBytes * 2) return null
         val a = data.byteAt(0) ?: return null
-        val b = if (requiredBytes == 2) data.byteAt(2) ?: return null else 0
+        val b = if (requiredBytes >= 2) data.byteAt(2) ?: return null else 0
         val word = a * 256 + b
         return when (formula) {
             "rpm" -> word / 4.0
@@ -261,6 +262,8 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             "warmups" -> a.toDouble()
             "torque" -> a - 125.0
             "voltage" -> word / 1000.0
+            "o2_voltage" -> a / 200.0
+            "wideband_lambda" -> word / 32768.0
             "trim" -> (a - 128) * 100.0 / 128.0
             "timing" -> a / 2.0 - 64.0
             "runtime", "distance" -> word.toDouble()
