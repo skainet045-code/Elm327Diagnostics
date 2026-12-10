@@ -30,7 +30,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.relocation.rememberBringIntoViewRequester
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -133,7 +132,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
-    val sensorListBringIntoViewRequester = rememberBringIntoViewRequester()
+    val sensorListBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
     var language by remember { mutableStateOf(runCatching { UiLanguage.valueOf(context.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("language", "RU") ?: "RU") }.getOrDefault(UiLanguage.RU)) }
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
