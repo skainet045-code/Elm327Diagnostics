@@ -112,11 +112,20 @@ The decoder's 36 supported formulas and their minimum payload lengths are define
 - Keep raw ECU responses available for diagnosis while avoiding sensitive identifiers in public logs/reports unless the user explicitly exports them.
 - Physical adapter/vehicle validation is still required; GitHub CI can only test deterministic software behavior.
 
+### Mode 04 effects and verification boundary
+
+SAE J1979 defines Mode 04 as a reset of emission-related diagnostic information. For legacy links this includes oxygen-sensor test data (Mode 05), while CAN implementations use Mode 06 for the corresponding monitor-test functionality. The affected information also includes Mode 03/07 DTCs, freeze-frame data, readiness/monitor status and resettable counters such as PIDs 21, 30, 31, 4D and 4E. Permanent Mode 0A DTCs are not cleared by generic Mode 04.
+
+After a positive Mode 04 response, the app invalidates its local Mode 03/07 DTC, freeze-frame, readiness, Mode 05/06 test-result and affected counter caches. This is cache invalidation, not proof that every ECU in the vehicle has completed the operation.
+
+**Known multi-ECU limitation:** Mode 04 is a functional request to emission-related ECUs. The current parser returns a Boolean acknowledgement, and `TroubleCode` does not retain the responder address. The DTC parser separates CAN responders while reassembling frames, but later flattens their DTCs into one list. Consequently, a positive `44` response confirms at least one responder; the current data model cannot prove that every ECU represented in the scan acknowledged the reset. Do not describe this as verified all-ECU clearance. The proper follow-up is to preserve ECU addresses on DTC records and model Mode 04 outcomes per responder before adding stronger success claims.
+
 ## 6. Reference sources and reuse policy
 
 The following public sources were consulted for feature discovery and cross-checking. They are references, not source-code dependencies:
 
 - [SAE J1979 / ISO 15031-5 PID public index](https://www.dashlogic.com/docs/technical/obdii_pids)
+- [SAE J1979_202505 — current reaffirmed diagnostic test-mode standard](https://saemobilus.sae.org/standards/j1979_202505-e-e-diagnostic-test-modes)
 - [OBD-II PID details and formulas](https://obd2pid.com/)
 - [OpenOBD](https://github.com/Foadsf/OpenOBD) — GPL-3.0; architecture and feature reference only, no code copied.
 - [AndrOBD](https://github.com/fr3ts0n/AndrOBD) — GPL-3.0; feature and workflow reference only, no code copied.
