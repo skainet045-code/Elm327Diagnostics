@@ -518,7 +518,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(if (state.connected) "ONLINE" else "OFFLINE",
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (state.connected) Color(0xFF8ED7B6) else Color(0xFFFFC47D))
+                                color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning)
                         }
                     }
                 }
@@ -586,7 +586,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         else -> "—" to "СТАТУС"
                     }
                     NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
-                        if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else TorqmaxPalette.bronze,
+                        if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) TorqmaxPalette.warning else TorqmaxPalette.bronze,
                         onMetricClick = {
                             selectedTab = AppTab.DATA
                             scope.launch { pageListState.scrollToItem(0) }
@@ -621,7 +621,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         if (garageVehicle != null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 if (garageVehicle.year.isNotBlank()) {
-                                    Surface(color = Color(0xFF15232D), shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) {
+                                    Surface(color = TorqmaxPalette.surfaceRaised, shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) {
                                         Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(tr("ГОД", language), style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
                                             Text(garageVehicle.year, style = MaterialTheme.typography.titleSmall, color = TorqmaxPalette.ivory)
@@ -629,7 +629,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     }
                                 }
                                 if (garageVehicle.engine.isNotBlank()) {
-                                    Surface(color = Color(0xFF15232D), shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) {
+                                    Surface(color = TorqmaxPalette.surfaceRaised, shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) {
                                         Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(tr("ДВИГАТЕЛЬ", language), style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
                                             Text(garageVehicle.engine, style = MaterialTheme.typography.titleSmall, color = TorqmaxPalette.ivory)
@@ -650,10 +650,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text(tr("ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ", language), style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued, letterSpacing = 1.4.sp)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(tr(if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "АДАПТЕР НЕ ПОДКЛЮЧЁН", language),
-                                color = if (state.connected) TorqmaxPalette.champagne else Color(0xFFFFB454),
+                                color = if (state.connected) TorqmaxPalette.champagne else TorqmaxPalette.warning,
                                 style = MaterialTheme.typography.labelLarge)
                             Text(tr(if (state.busy) "ВЫПОЛНЯЕТСЯ" else if (state.connected) "СИСТЕМА ГОТОВА" else "ОЖИДАНИЕ АДАПТЕРА", language),
-                                color = if (state.busy) Color(0xFFFFB454) else Color(0xFF9BB0BC),
+                                color = if (state.busy) TorqmaxPalette.warning else TorqmaxPalette.muted,
                                 style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -671,9 +671,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne, letterSpacing = 1.5.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.DATA to tr("Живые данные", language), AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, if (tab == AppTab.DATA) TorqmaxPalette.champagne.copy(alpha = 0.28f) else Color(0xFFFFB454).copy(alpha = 0.28f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, if (tab == AppTab.DATA) TorqmaxPalette.champagne.copy(alpha = 0.28f) else TorqmaxPalette.warning.copy(alpha = 0.28f))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) TorqmaxPalette.champagne else Color(0xFFFFB454), style = MaterialTheme.typography.headlineMedium)
+                                Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) TorqmaxPalette.champagne else TorqmaxPalette.warning, style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
                                 TextButton(onClick = { selectedTab = tab }) { Text("Открыть") }
                             }
@@ -711,8 +711,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text("CONNECTION SETUP", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.bronze, letterSpacing = 1.4.sp)
                                 Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                             }
-                            Surface(color = if (state.connected) Color(0xFF153A32) else Color(0xFF382B1D), shape = MaterialTheme.shapes.small) {
-                                Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) Color(0xFF9BE9C7) else Color(0xFFFFD19C), style = MaterialTheme.typography.labelSmall)
+                            Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B), shape = MaterialTheme.shapes.small) {
+                                Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -856,7 +856,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)), border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated), border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -871,7 +871,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text(activeVehicle?.displayName?.let { "АКТИВНЫЙ ПРОФИЛЬ • $it" }
                             ?: "Профиль не выбран — добавьте автомобиль для привязки истории.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (activeVehicle != null) Color(0xFF83E6C1) else Color(0xFF9BB0BC))
+                            color = if (activeVehicle != null) TorqmaxPalette.success else TorqmaxPalette.muted)
                         Text("${state.savedVehicles.size} сохранённых профилей",
                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
                     }
@@ -882,7 +882,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val isActiveVehicle = state.activeVehicleId == vehicle.id
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     elevation = CardDefaults.cardElevation(defaultElevation = if (isActiveVehicle) 4.dp else 1.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (isActiveVehicle) Color(0xFF142A35) else TorqmaxPalette.surface), border = BorderStroke(1.dp, if (isActiveVehicle) Color(0xFF45BFA7).copy(alpha = 0.42f) else TorqmaxPalette.borderSubtle)) {
+                    colors = CardDefaults.cardColors(containerColor = if (isActiveVehicle) TorqmaxPalette.surfaceRaised else TorqmaxPalette.surface), border = BorderStroke(1.dp, if (isActiveVehicle) TorqmaxPalette.success.copy(alpha = 0.42f) else TorqmaxPalette.borderSubtle)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -892,9 +892,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(vehicle.displayName, style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                             }
                             if (isActiveVehicle) {
-                                Surface(color = Color(0xFF174237), shape = MaterialTheme.shapes.small) {
+                                Surface(color = Color(0xFF1C342B), shape = MaterialTheme.shapes.small) {
                                     Text("АКТИВЕН", modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                                        color = Color(0xFF83E6C1), style = MaterialTheme.typography.labelSmall)
+                                        color = TorqmaxPalette.success, style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -902,14 +902,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                         if (vehicleDetails.isNotEmpty()) {
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 vehicleDetails.forEach { detail ->
-                                    Surface(color = Color(0xFF0B151E), shape = MaterialTheme.shapes.small) {
+                                    Surface(color = TorqmaxPalette.background, shape = MaterialTheme.shapes.small) {
                                         Text(detail, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                            color = Color(0xFFB7C7D1), style = MaterialTheme.typography.labelMedium)
+                                            color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
                             }
                         } else {
-                            Text(tr("Данные автомобиля не указаны", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            Text(tr("Данные автомобиля не указаны", language), style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         }
                         val maskedVehicleVin = if (vehicle.vin.isNotBlank()) "VIN  •••••••••••••${vehicle.vin.takeLast(4)}" else tr("VIN не сохранён", language)
                         Text(maskedVehicleVin,
@@ -924,12 +924,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         }
                         if (showSystemCatalog) {
-                            Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF0B151E), shape = MaterialTheme.shapes.large) {
+                            Surface(modifier = Modifier.fillMaxWidth(), color = TorqmaxPalette.background, shape = MaterialTheme.shapes.large) {
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Text("КАТАЛОГ ВОЗМОЖНЫХ СИСТЕМ", style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFFFFB454), letterSpacing = 0.8.sp)
+                                        color = TorqmaxPalette.warning, letterSpacing = 0.8.sp)
                                     Text(tr("Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля.", language),
-                                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                                        style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                                     systemCandidates.forEachIndexed { candidateIndex, candidate ->
                                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -937,19 +937,19 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                 Text(candidate.family.title,
                                                     modifier = Modifier.weight(1f),
                                                     style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.ivory)
-                                                Surface(color = Color(0xFF26313A), shape = MaterialTheme.shapes.small) {
+                                                Surface(color = TorqmaxPalette.surfaceRaised, shape = MaterialTheme.shapes.small) {
                                                     Text("КАНДИДАТ",
                                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                                        style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFC477))
+                                                        style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.warning)
                                                 }
                                             }
                                             Text(candidate.reason,
                                                 style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
                                             Text(candidate.family.description + " Протоколы: " + candidate.family.typicalProtocols,
-                                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                             candidate.family.typicalOperations().forEach { operation ->
                                                 Text("• " + operation, style = MaterialTheme.typography.labelSmall,
-                                                    color = Color(0xFF9BB0BC))
+                                                    color = TorqmaxPalette.muted)
                                             }
                                             val candidateSensors = VehicleSensorCatalog.forSystem(candidate.family)
                                             if (candidateSensors.isNotEmpty()) {
@@ -963,12 +963,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                     }
                                                     Text(
                                                         "• ${sensor.name}${if (sensor.unit.isNotBlank()) " (${sensor.unit})" else ""} — $accessLabel",
-                                                        style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC)
+                                                        style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted
                                                     )
                                                 }
                                             }
                                             if (candidateIndex < systemCandidates.lastIndex) {
-                                                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF26343D)))
+                                                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(TorqmaxPalette.surfaceRaised))
                                             }
                                         }
                                     }
@@ -989,17 +989,17 @@ fun ElmScreen(viewModel: MainViewModel) {
             if (selectedTab == AppTab.SERVICE) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
                     border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         NightshiftSectionTitle(tr("САМОПРОВЕРКА АДАПТЕРА", language))
                         val adapterInfo = state.adapterDiagnostics
                         if (adapterInfo == null) {
-                            Text(tr("Проверка не выполнялась. Здесь отображаются прошивка, протокол и напряжение самого адаптера, а не ЭБУ автомобиля.", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            Text(tr("Проверка не выполнялась. Здесь отображаются прошивка, протокол и напряжение самого адаптера, а не ЭБУ автомобиля.", language), style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         } else {
                             Text(tr("Прошивка: ${adapterInfo.elmVersion}", language), color = TorqmaxPalette.ivory)
                             Text(tr("Протокол: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})", language), color = TorqmaxPalette.ivory)
-                            Text(adapterInfo.protocolAssessment, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                            Text(adapterInfo.protocolAssessment, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
                             val capabilityLabels = adapterInfo.adapterCapabilities.mapNotNull { capability ->
                                 when (capability) {
                                     com.example.elmdiag.domain.AdapterCapability.ELM327_OBD2 -> "Generic OBD-II"
@@ -1011,7 +1011,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text("ОПРЕДЕЛЁННЫЕ ВОЗМОЖНОСТИ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.bronze, letterSpacing = 1.sp)
                             Text(capabilityLabels.ifEmpty { listOf("нет") }.joinToString(" • "), color = TorqmaxPalette.ivory)
                             Text("UDS / OEM / DoIP не подтверждаются одним ATDPN.",
-                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                             Text(tr("Напряжение адаптера: ${adapterInfo.supplyVoltage}", language), color = TorqmaxPalette.ivory)
                         }
                     }
@@ -1019,25 +1019,25 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
-                    border = BorderStroke(1.dp, Color(0xFF59432F))) {
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
+                    border = BorderStroke(1.dp, TorqmaxPalette.border)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        NightshiftSectionTitle(tr("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", language), Color(0xFFFFB454))
+                        NightshiftSectionTitle(tr("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", language), TorqmaxPalette.warning)
                         val readiness = state.readiness
                         Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ",
                             color = TorqmaxPalette.ivory)
-                        readiness?.let { Text(tr("Байты состояния мониторов (B–D): ${it.statusBytes}", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC)) }
+                        readiness?.let { Text(tr("Байты состояния мониторов (B–D): ${it.statusBytes}", language), style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted) }
                     }
                 }
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
                     border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         NightshiftSectionTitle("ПОЛЬЗОВАТЕЛЬСКИЕ PID")
                         Text("Собственные read-only параметры по формуле. Поддерживаются HEX-запрос, префикс ответа, байтовые переменные A…Z/AA…, арифметика и безопасные функции.",
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         Button(onClick = { showCustomPidEditor = true }, modifier = Modifier.fillMaxWidth()) {
                             Text("＋ ДОБАВИТЬ CUSTOM PID")
                         }
@@ -1048,14 +1048,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 modifier = Modifier.weight(1f), enabled = state.customPids.isNotEmpty()) { Text("ЭКСПОРТ JSON") }
                         }
                         if (state.customPids.isEmpty()) {
-                            Text("Сохранённых пользовательских PID пока нет.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            Text("Сохранённых пользовательских PID пока нет.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         } else {
                             state.customPids.forEach { definition ->
                                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(definition.name, style = MaterialTheme.typography.titleSmall, color = TorqmaxPalette.ivory)
                                         Text("${definition.request.uppercase()} → ${definition.responsePrefix.uppercase()} • ${definition.formula}",
-                                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC), fontFamily = FontFamily.Monospace)
+                                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted, fontFamily = FontFamily.Monospace)
                                         if (definition.make != null || definition.model != null) {
                                             Text(listOfNotNull(definition.make, definition.model, definition.engine).joinToString(" • "),
                                                 style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
@@ -1075,7 +1075,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         }
                         Text("PID без отдельного адреса ECU автоматически опрашиваются при подключении (по одному за цикл) и попадают в график и запись сеанса. Кнопка «Считать» запускает разовое чтение. PID с отдельным CAN/ECU-заголовком пока хранятся как профильные данные: выполнение отключено до безопасного переключения и восстановления адреса.",
-                            style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFC47D))
+                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.warning)
                     }
                 }
             }
@@ -1094,7 +1094,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             if (selectedTab == AppTab.DATA) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated)) {
                     Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -1102,10 +1102,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(if (state.connected) "Поток данных активен" else "Ожидание подключения",
                                 style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                             Text("${state.readings.size} параметров • ${favoriteSensorPids.size} избранных",
-                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         }
                         Text(if (state.connected) "●" else "○", style = MaterialTheme.typography.headlineLarge,
-                            color = if (state.connected) TorqmaxPalette.champagne else Color(0xFFFFB454))
+                            color = if (state.connected) TorqmaxPalette.champagne else TorqmaxPalette.warning)
                     }
                 }
             }
@@ -1126,7 +1126,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 state.ecuIdentification?.let { identity ->
                     if (identity.vinCandidates.size > 1) {
                         Text("ЭБУ вернул несколько VIN; ни один не выбран автоматически:",
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
                         identity.vinCandidates.forEach { candidate ->
                             Text("VIN-кандидат: $candidate", style = MaterialTheme.typography.bodySmall)
                         }
@@ -1139,7 +1139,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text(tr("CVN ${index + 1}: $value", language), style = MaterialTheme.typography.bodySmall)
                     }
                     Text(tr("Идентификаторы калибровки/CVN переданы самим ЭБУ и сами по себе не подтверждают подлинность прошивки.", language),
-                        style = MaterialTheme.typography.labelSmall, color = Color(0xFFB7C7D1))
+                        style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                 }
             }
             item {
@@ -1179,12 +1179,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                             )
                         }
                     }
-                    Text(tr("Показываются только параметры, реально доступные от ЭБУ. Избранные датчики располагаются первыми.", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                    Text(tr("Показываются только параметры, реально доступные от ЭБУ. Избранные датчики располагаются первыми.", language), style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                     if (presetReadings.isEmpty()) {
-                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
+                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.background)) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(tr("Здесь будут ваши основные показатели", language), style = MaterialTheme.typography.titleMedium)
-                                Text(tr("Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ.", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                                Text(tr("Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ.", language), style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                             }
                         }
                     } else {
@@ -1193,10 +1193,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 pair.forEach { reading ->
                                     Card(
                                         modifier = Modifier.weight(1f).clickable { selectedSensorDetails = reading },
-                                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))
+                                        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.background)
                                     ) {
                                         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text(reading.name, style = MaterialTheme.typography.labelMedium, color = Color(0xFF9BB0BC), maxLines = 2)
+                                            Text(reading.name, style = MaterialTheme.typography.labelMedium, color = TorqmaxPalette.muted, maxLines = 2)
                                             Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.ivory, maxLines = 1)
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                                 Text(reading.unit, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
@@ -1228,10 +1228,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
                                 Text(chartPid?.let { state.readings[it]?.name ?: state.customPids.firstOrNull { custom -> "CPID:" + custom.id == it }?.name ?: "Параметр PID $it" } ?: "Ожидание данных от ЭБУ", color = TorqmaxPalette.ivory, style = MaterialTheme.typography.titleMedium)
-                                Text(if (chartPid != null) (if (isSessionPlayback) "ВОСПРОИЗВЕДЕНИЕ СЕАНСА • " else "") + "PID $chartPid" + (chartPid?.let { state.readings[it]?.unit }?.let { " • $it" } ?: "") else "No supported readings yet", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                Text(if (chartPid != null) (if (isSessionPlayback) "ВОСПРОИЗВЕДЕНИЕ СЕАНСА • " else "") + "PID $chartPid" + (chartPid?.let { state.readings[it]?.unit }?.let { " • $it" } ?: "") else "No supported readings yet", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
                             }
                             Text(if (state.isRecording) "ЗАПИСЬ • ${state.liveHistory.size}/300" else "Отсчётов: ${chartHistory.size}",
-                                color = if (state.isRecording) Color(0xFFFFB454) else Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
+                                color = if (state.isRecording) TorqmaxPalette.warning else TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
                         }
                         if (availableChartPids.isNotEmpty()) {
                             Row(
@@ -1258,7 +1258,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     val y = size.height - (((value - minValue) / range).toFloat() * (size.height - 8f) + 4f)
                                     if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
                                 }
-                                val gridColor = Color(0xFF263946)
+                                val gridColor = TorqmaxPalette.surfaceRaised
                                 for (line in 0..3) {
                                     val y = size.height * line / 3f
                                     drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, y),
@@ -1267,7 +1267,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 drawPath(path, TorqmaxPalette.champagne, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                                 val firstY = size.height - (((chartValues.first() - minValue) / range).toFloat() * (size.height - 8f) + 4f)
                                 val lastY = size.height - (((chartValues.last() - minValue) / range).toFloat() * (size.height - 8f) + 4f)
-                                drawCircle(Color(0xFFBCEEFF), radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(0f, firstY))
+                                drawCircle(TorqmaxPalette.champagneBright, radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(0f, firstY))
                                 drawCircle(TorqmaxPalette.champagne, radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width, lastY))
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1285,7 +1285,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("МИНИМУМ", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
-                                    Text("%.1f".format(minValue), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.titleSmall)
+                                    Text("%.1f".format(minValue), color = TorqmaxPalette.muted, style = MaterialTheme.typography.titleSmall)
                                 }
                                 Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("ОТСЧЁТЫ", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
@@ -1293,11 +1293,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 }
                                 Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("МАКСИМУМ", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
-                                    Text("%.1f".format(maxValue), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.titleSmall)
+                                    Text("%.1f".format(maxValue), color = TorqmaxPalette.muted, style = MaterialTheme.typography.titleSmall)
                                 }
                             }
                         } else {
-                            Text(tr("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", language), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", language), color = TorqmaxPalette.muted, style = MaterialTheme.typography.bodySmall)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { viewModel.setRecording(!state.isRecording) }, enabled = state.connected && (state.isRecording || !state.busy)) {
@@ -1307,11 +1307,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                     }
                 }
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))) {
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.background)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(tr("НЕСКОЛЬКО ГРАФИКОВ", language), style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                         Text(tr("Выберите до трёх параметров. Каждый график имеет собственную шкалу — единицы измерения не смешиваются.", language),
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             availableChartPids.forEach { pid ->
                                 FilterChip(
@@ -1348,9 +1348,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             drawPath(path, TorqmaxPalette.champagne, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
                                         }
                                         Text("MIN ${"%.1f".format(low)}   •   MAX ${"%.1f".format(high)}   •   N=${values.size}",
-                                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                     } else {
-                                        Text(tr("Недостаточно отсчётов для графика", language), style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                        Text(tr("Недостаточно отсчётов для графика", language), style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                     }
                                 }
                             }
@@ -1418,18 +1418,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(reading.name, style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                    Surface(color = Color(0xFF1A2C38), shape = MaterialTheme.shapes.small) {
+                                    Surface(color = TorqmaxPalette.surfaceRaised, shape = MaterialTheme.shapes.small) {
                                         Text("PID ${reading.pid}", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                     }
                                     Text("LIVE VALUE", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued, letterSpacing = 1.sp)
                                 }
                             }
                             Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.champagne, maxLines = 1)
-                                Surface(color = Color(0xFF15303A), shape = MaterialTheme.shapes.small) {
+                                Surface(color = TorqmaxPalette.surfaceRaised, shape = MaterialTheme.shapes.small) {
                                     Text(reading.unit.ifBlank { "—" }, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        style = MaterialTheme.typography.labelSmall, color = Color(0xFFBCEEFF))
+                                        style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagneBright)
                                 }
                             }
                         }
@@ -1437,7 +1437,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             horizontalArrangement = Arrangement.End) {
                             TextButton(onClick = { toggleFavoriteSensor(reading.pid) }) {
                                 Text(if (reading.pid in favoriteSensorPids) "★ " + tr("В избранном", language) else "☆ " + tr("В избранное", language),
-                                    color = if (reading.pid in favoriteSensorPids) Color(0xFFFFB454) else Color(0xFF9BB0BC))
+                                    color = if (reading.pid in favoriteSensorPids) TorqmaxPalette.warning else TorqmaxPalette.muted)
                             }
                         }
                     }
@@ -1447,13 +1447,13 @@ fun ElmScreen(viewModel: MainViewModel) {
             if (selectedTab == AppTab.SESSIONS) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
                     border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("SESSION ARCHIVE", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne, letterSpacing = 1.5.sp)
                         Text("${state.savedSessions.size} сохранённых сеансов", style = MaterialTheme.typography.headlineSmall)
                         Text("Записи содержат только полученные от ЭБУ отсчёты и временные метки.",
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                     }
                 }
             }
@@ -1461,16 +1461,16 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     NightshiftSectionTitle(tr("ИСТОРИЯ СЕАНСОВ", language))
                     Text(tr("Локальный архив измерений ЭБУ. Каждый сеанс можно открыть, сравнить и экспортировать в CSV или PDF.", language),
-                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                        style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                     if (state.savedSessions.isEmpty()) {
                         Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                            colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated)) {
                             Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("NO RECORDINGS YET", style = MaterialTheme.typography.labelSmall,
                                     color = TorqmaxPalette.champagne, letterSpacing = 1.3.sp)
                                 Text("История пока пуста", style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                                 Text("Подключите адаптер и запустите запись параметров. Приложение сохранит реальные отсчёты и временные метки — без искусственно восстановленных значений.",
-                                    style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                                    style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                             }
                         }
                     }
@@ -1481,31 +1481,31 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val sessionFinished = session.endedAtMillis != null
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
-                    border = BorderStroke(1.dp, Color(0xFF263E4D))) {
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
+                    border = BorderStroke(1.dp, TorqmaxPalette.surfaceRaised)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("СЕАНС №${session.id}", style = MaterialTheme.typography.labelSmall,
                                 color = TorqmaxPalette.champagne, letterSpacing = 1.2.sp)
-                            Surface(color = if (sessionFinished) Color(0xFF18313A) else Color(0xFF3A2A19),
+                            Surface(color = if (sessionFinished) TorqmaxPalette.surfaceRaised else Color(0xFF352B1B),
                                 shape = MaterialTheme.shapes.small) {
                                 Text(if (sessionFinished) "ЗАВЕРШЁН" else "ВЫПОЛНЯЕТСЯ",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (sessionFinished) Color(0xFF8FE3FF) else Color(0xFFFFB454))
+                                    color = if (sessionFinished) TorqmaxPalette.champagneBright else TorqmaxPalette.warning)
                             }
                         }
                         Text(DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)),
                             color = TorqmaxPalette.ivory, style = MaterialTheme.typography.titleLarge)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Surface(modifier = Modifier.weight(1f), color = Color(0xFF0B151E), shape = MaterialTheme.shapes.medium) {
+                            Surface(modifier = Modifier.weight(1f), color = TorqmaxPalette.background, shape = MaterialTheme.shapes.medium) {
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text("ОТСЧЁТЫ ЭБУ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
                                     Text(session.sampleCount.toString(), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.champagne)
                                 }
                             }
-                            Surface(modifier = Modifier.weight(1f), color = Color(0xFF0B151E), shape = MaterialTheme.shapes.medium) {
+                            Surface(modifier = Modifier.weight(1f), color = TorqmaxPalette.background, shape = MaterialTheme.shapes.medium) {
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text("АВТОМОБИЛЬ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
                                     Text(sessionVehicle?.displayName ?: "Не указан", style = MaterialTheme.typography.titleSmall,
@@ -1515,7 +1515,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         session.vin?.let { vin ->
                             Text("VIN  $vin", style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF9BB0BC), fontFamily = FontFamily.Monospace)
+                                color = TorqmaxPalette.muted, fontFamily = FontFamily.Monospace)
                         }
                         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -1545,7 +1545,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             val comparisonSession = state.savedSessions.firstOrNull { it.id == state.comparisonSessionId }
                             Text("СРАВНЕНИЕ С ДРУГИМ СЕАНСОМ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
                             if (comparisonCandidates.isEmpty()) {
-                                Text("Для сравнения нужен ещё один завершённый сеанс.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                                Text("Для сравнения нужен ещё один завершённый сеанс.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                             } else {
                                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     comparisonCandidates.forEach { candidate ->
@@ -1570,12 +1570,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 } else {
                                     comparisonMetrics.forEach { metric ->
                                         Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                                            colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1720))) {
+                                            colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.background)) {
                                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                                 Text("PID ${metric.pid}", style = MaterialTheme.typography.titleSmall)
                                                 if (metric.difference == null) {
                                                     Text("Недостаточно данных для сравнения • A: ${metric.beforeSampleCount}, B: ${metric.afterSampleCount}",
-                                                        style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                                                        style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
                                                 } else {
                                                     Text("Среднее A → B: ${"%.2f".format(metric.beforeAverage)} → ${"%.2f".format(metric.afterAverage)}",
                                                         style = MaterialTheme.typography.bodySmall)
@@ -1583,14 +1583,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                         (metric.percentChange?.let { " (${if (it > 0) "+" else ""}${"%.1f".format(it)}%)" } ?: " (база 0)"),
                                                         style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.champagne)
                                                     Text("Отсчётов A / B: ${metric.beforeSampleCount} / ${metric.afterSampleCount}",
-                                                        style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                                        style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                                 }
                                             }
                                         }
                                     }
                                 }
                                 Text("Сравниваются средние значения фактически записанных отсчётов. Это не оценка исправности: условия поездки, нагрузка и температура могут различаться.",
-                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                    style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                             }
                             val sessionMetrics = remember(selectedSamples) { SessionAnalyzer.analyze(selectedSamples) }
                             val playbackPids = remember(selectedSamples) {
@@ -1609,14 +1609,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         FilterChip(selected = playbackPid == pid, onClick = { playbackPid = pid }, label = { Text("PID $pid") })
                                     }
                                 }
-                                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1218))) {
+                                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.background)) {
                                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         if (playbackPoints.size >= 2) {
                                             val minPoint = playbackPoints.minOf { it.second }
                                             val maxPoint = playbackPoints.maxOf { it.second }
                                             val firstTime = playbackPoints.first().first
                                             val lastTime = playbackPoints.last().first
-                                            Text("Мин ${"%.1f".format(minPoint)} • Макс ${"%.1f".format(maxPoint)} • Отсчётов ${playbackPoints.size}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                            Text("Мин ${"%.1f".format(minPoint)} • Макс ${"%.1f".format(maxPoint)} • Отсчётов ${playbackPoints.size}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                             Canvas(modifier = Modifier.fillMaxWidth().height(132.dp)) {
                                                 val timeRange = (lastTime - firstTime).coerceAtLeast(1L).toFloat()
                                                 val valueRange = (maxPoint - minPoint).takeIf { it > 0.000001 } ?: 1.0
@@ -1630,7 +1630,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             }
                                             Text("Начало: ${DateFormat.getTimeInstance().format(Date(firstTime))} • Конец: ${DateFormat.getTimeInstance().format(Date(lastTime))}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
                                         } else {
-                                            Text("Для этого PID недостаточно сохранённых отсчётов: ${playbackPoints.size}. Данные не интерполируются.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                                            Text("Для этого PID недостаточно сохранённых отсчётов: ${playbackPoints.size}. Данные не интерполируются.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
                                         }
                                     }
                                 }
@@ -1642,15 +1642,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     "Длительность: " + durationSeconds / 60 + " мин " + durationSeconds % 60 +
                                         " с • PID-каналов: " + sessionMetrics.size,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF9BB0BC)
+                                    color = TorqmaxPalette.muted
                                 )
                                 Text("АНАЛИЗ ЗАПИСАННЫХ ПАРАМЕТРОВ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
                                 sessionMetrics.take(8).forEach { metric ->
-                                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1218))) {
+                                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.background)) {
                                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                                 Text("PID ${metric.pid}", style = MaterialTheme.typography.titleSmall)
-                                                Text("N=${metric.sampleCount}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                                Text("N=${metric.sampleCount}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                             }
                                             Text("Мин ${"%.1f".format(metric.minimum)} • Среднее ${"%.1f".format(metric.average)} • Макс ${"%.1f".format(metric.maximum)}",
                                                 style = MaterialTheme.typography.bodySmall)
@@ -1660,10 +1660,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     }
                                 }
                                 if (sessionMetrics.size > 8) {
-                                    Text("В отчёте и CSV доступны все ${sessionMetrics.size} PID-каналов.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                    Text("В отчёте и CSV доступны все ${sessionMetrics.size} PID-каналов.", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                 }
                             } else {
-                                Text("В этом сеансе нет сохранённых отсчётов ЭБУ.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                                Text("В этом сеансе нет сохранённых отсчётов ЭБУ.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
                             }
                         }
                     }
@@ -1687,22 +1687,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     color = TorqmaxPalette.champagne, letterSpacing = 1.2.sp)
                                 Text("Память неисправностей", style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                             }
-                            Surface(color = if (state.connected) Color(0xFF153A32) else Color(0xFF39291B),
+                            Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
                                 shape = MaterialTheme.shapes.small) {
                                 Text(if (state.connected) "ЭБУ ONLINE" else "OFFLINE",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                                    color = if (state.connected) Color(0xFF83E6C1) else Color(0xFFFFC078),
+                                    color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning,
                                     style = MaterialTheme.typography.labelSmall)
                             }
                         }
                         Text(state.troubleCodes.size.toString(), style = MaterialTheme.typography.headlineLarge,
-                            color = if (state.troubleCodes.isEmpty()) Color(0xFFB7C7D1) else Color(0xFFFFD09A))
+                            color = if (state.troubleCodes.isEmpty()) TorqmaxPalette.muted else TorqmaxPalette.warning)
                         Text(if (state.troubleCodes.isEmpty()) "Коды DTC в текущем списке отсутствуют"
-                            else "Кодов получено от ЭБУ", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB7C7D1))
+                            else "Кодов получено от ЭБУ", style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.muted)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("СОХРАНЁННЫЕ" to storedCount, "ОЖИДАЮЩИЕ" to pendingCount, "ПОСТОЯННЫЕ" to permanentCount)
                                 .forEach { (label, count) ->
-                                    Surface(modifier = Modifier.weight(1f), color = Color(0xFF0D151D),
+                                    Surface(modifier = Modifier.weight(1f), color = TorqmaxPalette.background,
                                         shape = MaterialTheme.shapes.medium) {
                                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
@@ -1722,10 +1722,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text(
                             state.healthScanMessage,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (state.healthScanCompletedAtMillis != null) Color(0xFF83E6C1) else Color(0xFF9BB0BC)
+                            color = if (state.healthScanCompletedAtMillis != null) TorqmaxPalette.success else TorqmaxPalette.muted
                         )
                         Text("Проверка использует стандартные сервисы OBD-II силового агрегата. Она не сканирует ABS, SRS, кузовные и другие фирменные блоки; отсутствие кодов не доказывает полную исправность автомобиля.",
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                     }
                 }
             }
@@ -1763,7 +1763,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             false -> "ВНЕ ДИАПАЗОНА"
                                             null -> "БЕЗ ПОРОГОВ"
                                         },
-                                        color = if (result.passed == false) Color(0xFFFFB454) else TorqmaxPalette.champagne,
+                                        color = if (result.passed == false) TorqmaxPalette.warning else TorqmaxPalette.champagne,
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }
@@ -1792,7 +1792,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(tr("Монитор ${result.monitorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}", language), style = MaterialTheme.typography.titleSmall)
                                     Text(if (result.passed) "В ПРЕДЕЛАХ НОРМЫ" else "ВНЕ ДИАПАЗОНА",
-                                        color = if (result.passed) TorqmaxPalette.champagne else Color(0xFFFFB454),
+                                        color = if (result.passed) TorqmaxPalette.champagne else TorqmaxPalette.warning,
                                         style = MaterialTheme.typography.labelSmall)
                                 }
                                 Text(tr("Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit} • UASID: ${result.unitAndScalingId.toString(16).uppercase().padStart(2, '0')}", language))
@@ -1803,7 +1803,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(tr("ПАМЯТЬ ОШИБОК", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
+                    Text(tr("ПАМЯТЬ ОШИБОК", language), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.warning)
                     TextButton(onClick = { showClearCodesConfirmation = true }, enabled = state.connected && !state.busy) { Text(tr("Сбросить сохранённые/ожидающие", language)) }
                 }
                 Text(
@@ -1829,14 +1829,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
                 if (state.troubleCodes.isEmpty()) {
-                    Text(tr("В текущем списке нет кодов. Это не подтверждает отсутствие неисправностей: проверьте поддержку ЭБУ, другие блоки и условия считывания.", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                    Text(tr("В текущем списке нет кодов. Это не подтверждает отсутствие неисправностей: проверьте поддержку ЭБУ, другие блоки и условия считывания.", language), style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                 }
             }
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
                     border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)
                 ) {
                     Column(
@@ -1849,7 +1849,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             color = TorqmaxPalette.ivory)
                         Text(
                             "Введите документированный физический CAN ID блока. Сначала запросите индекс 19 03; приложение покажет только номера записей, объявленные самим ЭБУ.",
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC)
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted
                         )
                         OutlinedTextField(
                             value = udsCanAddress,
@@ -1891,13 +1891,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                         if (state.udsSnapshotIdentification.isEmpty()) {
                             Text(
                                 "Список записей ещё не получен. Поддержка UDS и этой подфункции зависит от конкретного ЭБУ.",
-                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC)
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted
                             )
                         } else {
                             state.udsSnapshotIdentification.distinctBy { it.rawCode }.forEach { indexedDtc ->
                                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text(indexedDtc.code, style = MaterialTheme.typography.titleSmall,
-                                        color = Color(0xFFFFB454), fontFamily = FontFamily.Monospace)
+                                        color = TorqmaxPalette.warning, fontFamily = FontFamily.Monospace)
                                     state.udsSnapshotIdentification
                                         .filter { it.rawCode == indexedDtc.rawCode }
                                         .forEach { snapshotRecord ->
@@ -1940,10 +1940,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.ivory
                             )
                             Text("Данные ЭБУ (HEX, без предположений о формате):",
-                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                             Text(
                                 snapshot.rawDataHex.ifBlank { "ЭБУ не вернул байты значений." },
-                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8),
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.success,
                                 fontFamily = FontFamily.Monospace
                             )
                         }
@@ -1960,7 +1960,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             support.dtcs.forEach { dtc ->
                                 Text(
                                     "${dtc.code} • статус 0x${dtc.statusByte.toString(16).uppercase().padStart(2, '0')}",
-                                    style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8),
+                                    style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.success,
                                     fontFamily = FontFamily.Monospace
                                 )
                             }
@@ -1974,15 +1974,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.ivory
                             )
                             Text("Данные ЭБУ (HEX, формат зависит от производителя):",
-                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                             Text(
                                 data.rawDataHex.ifBlank { "ЭБУ не вернул байты расширенных данных." },
-                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8),
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.success,
                                 fontFamily = FontFamily.Monospace
                             )
                         }
                         state.udsDiagnosticMessage?.let { message ->
-                            Text(message, style = MaterialTheme.typography.bodySmall, color = Color(0xFFBCEEFF))
+                            Text(message, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.champagneBright)
                         }
                     }
                 }
@@ -2003,17 +2003,17 @@ fun ElmScreen(viewModel: MainViewModel) {
             items(filteredTroubleCodes, key = { "${it.mode}-${it.code}" }) { trouble ->
                 val definition = DtcCatalog.definition(trouble.code)
                 val severityColor = when (definition?.severity) {
-                    com.example.elmdiag.domain.DtcSeverity.URGENT -> Color(0xFFFF8A65)
-                    com.example.elmdiag.domain.DtcSeverity.ATTENTION -> Color(0xFFFFB454)
+                    com.example.elmdiag.domain.DtcSeverity.URGENT -> TorqmaxPalette.danger
+                    com.example.elmdiag.domain.DtcSeverity.ATTENTION -> TorqmaxPalette.warning
                     com.example.elmdiag.domain.DtcSeverity.INFO -> TorqmaxPalette.champagne
-                    null -> Color(0xFF9BB0BC)
+                    null -> TorqmaxPalette.muted
                 }
                 val modeLabel = when (trouble.mode) { 7 -> "ОЖИДАЮЩАЯ"; 10 -> "ПОСТОЯННАЯ"; else -> "СОХРАНЁННАЯ" }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small,
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF20282E)),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                     border = BorderStroke(1.dp, TorqmaxPalette.border)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2022,11 +2022,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("КОД НЕИСПРАВНОСТИ", style = MaterialTheme.typography.labelSmall,
                                     color = TorqmaxPalette.subdued, letterSpacing = 1.2.sp)
-                                Text(trouble.code, style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454), fontFamily = FontFamily.Monospace)
+                                Text(trouble.code, style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.warning, fontFamily = FontFamily.Monospace)
                             }
-                            Surface(color = Color(0xFF1A2C38), shape = MaterialTheme.shapes.small) {
+                            Surface(color = TorqmaxPalette.surfaceRaised, shape = MaterialTheme.shapes.small) {
                                 Text(modeLabel, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFFBCEEFF))
+                                    style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagneBright)
                             }
                         }
                         if (definition != null) {
@@ -2042,7 +2042,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 )
                             }
                             Text(definition.title, style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
-                            Text(definition.explanation, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB7C7D1))
+                            Text(definition.explanation, style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.muted)
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("ВОЗМОЖНЫЕ ПРИЧИНЫ", style = MaterialTheme.typography.labelSmall,
                                     color = TorqmaxPalette.champagne, letterSpacing = 0.8.sp)
@@ -2055,9 +2055,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         } else {
                             Text(trouble.description.ifBlank { "Нет локальной расшифровки. Проверьте код по документации конкретного автомобиля." },
-                                style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB7C7D1))
+                                style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.muted)
                             Text("Для этого кода нет проверенного локального описания.",
-                                style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFB454))
+                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.warning)
                         }
                         Text("Справочная информация. Код сам по себе не подтверждает причину неисправности.",
                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
@@ -2077,7 +2077,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             color = TorqmaxPalette.champagne, letterSpacing = 1.2.sp)
                         Text("Ручные запросы к ЭБУ", style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                         Text("Только чтение. Укажите известный физический 11-битный CAN ID запроса именно вашего блока. Пример формата: 7E0. Это не поиск адреса и не гарантия поддержки UDS.",
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         OutlinedTextField(
                             value = udsCanAddress,
                             onValueChange = { value -> udsCanAddress = value.uppercase().filter { it in "0123456789ABCDEF" }.take(3) },
@@ -2116,7 +2116,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             ) { Text("Ошибки • 19") }
                         }
                         state.udsDiagnosticMessage?.let { message ->
-                            Text(message, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFBCEEFF))
+                            Text(message, style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.champagneBright)
                         }
                         state.udsVin?.let { vin ->
                             Text("VIN ЭБУ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
@@ -2144,14 +2144,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         state.udsRawResponse?.let { raw ->
                             Text("СЫРОЙ ОТВЕТ ЭБУ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
-                            Text(raw, style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8), fontFamily = FontFamily.Monospace)
+                            Text(raw, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.success, fontFamily = FontFamily.Monospace)
                         }
                     }
                 }
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -2162,30 +2162,30 @@ fun ElmScreen(viewModel: MainViewModel) {
                             TextButton(onClick = viewModel::clearLogs, enabled = state.logs.isNotEmpty()) { Text("Очистить") }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Surface(color = if (state.connected) Color(0xFF153A32) else Color(0xFF39291B), shape = MaterialTheme.shapes.small) {
+                            Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B), shape = MaterialTheme.shapes.small) {
                                 Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    color = if (state.connected) Color(0xFF83E6C1) else Color(0xFFFFC078), style = MaterialTheme.typography.labelSmall)
+                                    color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
                             }
                             Text("${state.logs.size} событий", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
                         }
                         if (state.logs.isEmpty()) {
-                            Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF0A141D), shape = MaterialTheme.shapes.small) {
+                            Surface(modifier = Modifier.fillMaxWidth(), color = TorqmaxPalette.background, shape = MaterialTheme.shapes.small) {
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text("ОЖИДАНИЕ ОБМЕНА ДАННЫМИ", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-                                    Text("Здесь появятся команды ELM327 и ответы адаптера после подключения.", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
+                                    Text("Здесь появятся команды ELM327 и ответы адаптера после подключения.", color = TorqmaxPalette.muted, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         } else {
-                            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).background(Color(0xFF08121A), MaterialTheme.shapes.small).verticalScroll(rememberScrollState()).padding(8.dp),
+                            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).background(TorqmaxPalette.background, MaterialTheme.shapes.small).verticalScroll(rememberScrollState()).padding(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 state.logs.takeLast(150).forEachIndexed { index, line ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
-                                        Text(if (line.isCommand) "TX" else "RX", color = if (line.isCommand) TorqmaxPalette.champagne else Color(0xFF83E6C1),
+                                        Text(if (line.isCommand) "TX" else "RX", color = if (line.isCommand) TorqmaxPalette.champagne else TorqmaxPalette.success,
                                             style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
-                                        Text(line.text, modifier = Modifier.weight(1f), color = if (line.isCommand) Color(0xFFBCEEFF) else Color(0xFFB8E6C8),
+                                        Text(line.text, modifier = Modifier.weight(1f), color = if (line.isCommand) TorqmaxPalette.champagneBright else TorqmaxPalette.success,
                                             fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                                     }
-                                    if (index != state.logs.takeLast(150).lastIndex) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1B2B37)))
+                                    if (index != state.logs.takeLast(150).lastIndex) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(TorqmaxPalette.surfaceRaised))
                                 }
                             }
                             if (state.logs.size > 150) Text("Показаны последние 150 из ${state.logs.size} событий.", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
@@ -2207,7 +2207,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("PID ${reading.pid}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("%.1f".format(reading.value) + if (reading.unit.isBlank()) "" else " ${reading.unit}",
-                            style = MaterialTheme.typography.headlineMedium, color = Color(0xFF35BFA8))
+                            style = MaterialTheme.typography.headlineMedium, color = TorqmaxPalette.success)
                         Text("Значение получено от ЭБУ. Показатель обновляется вместе с потоком текущих данных.",
                             style = MaterialTheme.typography.bodySmall)
                     }
@@ -2231,7 +2231,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("МИРОВОЙ КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
                         Text("Популярные марки показаны сразу. Введите название, страну или модель для поиска по расширенному каталогу.",
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         OutlinedTextField(
                             value = vehicleCatalogSearch,
                             onValueChange = { vehicleCatalogSearch = it },
@@ -2246,15 +2246,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         }
                         Text("Марок в справочнике: ${GlobalVehicleCatalog.makes.size}. Для отсутствующей марки можно ввести название вручную.",
-                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         val selectedGlobalMake = GlobalVehicleCatalog.makes.firstOrNull { it.name == vehicleMake }
                         if (selectedGlobalMake != null) {
                             Text("Страна: ${selectedGlobalMake.country} • Регион: ${selectedGlobalMake.region}",
-                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         }
                         val catalogModels = GlobalVehicleCatalog.modelsFor(vehicleMake)
                         if (catalogModels.isNotEmpty()) {
-                            Text("МОДЕЛЬ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                            Text("МОДЕЛЬ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 catalogModels.forEach { model ->
                                     FilterChip(selected = vehicleModel == model, onClick = { vehicleModel = model }, label = { Text(model) })
@@ -2271,7 +2271,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         if (ecuProfiles.isNotEmpty()) {
                             Text("ПРОФИЛИ ЭБУ В ПУБЛИЧНОМ КАТАЛОГЕ: " + ecuProfiles.size, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
                             Text("Это справочник семейств блоков, а не подтверждение совместимости с выбранной моделью. Точный ЭБУ нужно определить на автомобиле.",
-                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
                             TextButton(onClick = { showVehicleEcuCatalog = !showVehicleEcuCatalog }) {
                                 Text(if (showVehicleEcuCatalog) "Скрыть список блоков" else "Показать список блоков")
                             }
@@ -2281,13 +2281,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     entries.forEach { entry ->
                                         Text("• " + entry.controller + " — " + entry.adapter.title +
                                             (if (entry.note.isNotBlank()) " • " + entry.note else ""),
-                                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                                     }
                                 }
                             }
                         } else if (selectedGlobalMake != null) {
                             Text("Для этой марки пока нет подтверждённых в приложении профилей ЭБУ. Доступность универсального OBD-II определяется фактическим ответом автомобиля; расширенная диагностика не предполагается автоматически.",
-                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
                         }
                     }
                 },
@@ -2459,7 +2459,7 @@ private fun NightshiftPageHero(
                     Text(
                         if (connected) "СВЯЗЬ УСТАНОВЛЕНА" else "НЕТ СВЯЗИ",
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        color = if (connected) Color(0xFF8ED7B6) else Color(0xFFFFC47D),
+                        color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -2473,7 +2473,7 @@ private fun NightshiftPageHero(
             ) {
                 Text(
                     if (connected) "АДАПТЕР ГОТОВ К РАБОТЕ" else "ПОДКЛЮЧИТЕ ДИАГНОСТИЧЕСКИЙ АДАПТЕР",
-                    color = if (connected) Color(0xFF8ED7B6) else Color(0xFFFFC47D),
+                    color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
                     style = MaterialTheme.typography.labelSmall
                 )
                 Column(
@@ -2619,7 +2619,7 @@ private fun CustomPidEditorDialog(onDismiss: () -> Unit, onSave: (CustomPidDefin
             Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Только read-only запросы. Пример: 22F190 / 62F190 / (A*256+B)/10",
-                    style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                    style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                 OutlinedTextField(name, { name = it }, label = { Text("Название") }, singleLine = true)
                 OutlinedTextField(request, { request = it }, label = { Text("HEX-запрос (без пробелов)") }, singleLine = true)
                 OutlinedTextField(response, { response = it }, label = { Text("Префикс положительного ответа") }, singleLine = true)
