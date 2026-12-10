@@ -50,7 +50,7 @@ class UdsDiagnosticClient(
         val code = normalizeDtc(dtc)
         require(recordNumber in 0x01..0xEF) { "A single extended-data record must be in 0x01..0xEF; 0xF0..0xFD are reserved and 0xFE/0xFF request multiple records" }
         val request = "1906$code" + recordNumber.toString(16).uppercase().padStart(2, '0')
-        return executeRead(request, 0x59, request)
+        return executeRead(request, 0x59, "5906$code")
     }
 
     /** ReadDTCInformation 0x1A (ISO 14229-1:2020): list DTCs supporting one record. */
@@ -59,7 +59,7 @@ class UdsDiagnosticClient(
             "Extended-data record number must be in 0x01..0xEF"
         }
         val request = "191A" + recordNumber.toString(16).uppercase().padStart(2, '0')
-        return executeRead(request, 0x59, request)
+        return executeRead(request, 0x59, "591A")
     }
 
     private fun normalizeDtc(dtc: String): String {
