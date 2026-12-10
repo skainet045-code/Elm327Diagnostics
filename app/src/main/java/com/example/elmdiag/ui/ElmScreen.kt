@@ -441,8 +441,10 @@ fun ElmScreen(viewModel: MainViewModel) {
 
     LaunchedEffect(selectedTab) {
         if (selectedTab == AppTab.DATA) {
-            kotlinx.coroutines.yield()
-            sensorListBringIntoViewRequester.bringIntoView()
+            // The DATA page has a hero, live gauges and graph before the sensor
+            // search/list. Scroll to the known LazyColumn item instead of relying
+            // on BringIntoViewRequester for an item that may not be composed yet.
+            pageListState.animateScrollToItem(3)
         } else {
             pageListState.scrollToItem(0)
         }
@@ -598,7 +600,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
                         if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF72CFFF),
                         onMetricClick = {
-                            if (selectedTab == AppTab.DATA) scope.launch { sensorListBringIntoViewRequester.bringIntoView() }
+                            if (selectedTab == AppTab.DATA) scope.launch { pageListState.animateScrollToItem(3) }
                         })
                 }
             }
