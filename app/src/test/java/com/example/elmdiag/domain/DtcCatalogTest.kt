@@ -22,6 +22,14 @@ class DtcCatalogTest {
         val enriched = DtcCatalog.enrich(original)
         assertEquals(original.code, enriched.code)
         assertEquals(original.mode, enriched.mode)
-        assertTrue(enriched.description.contains("отсутствует в локальном справочнике"))
+        assertTrue(enriched.description.contains("Локального проверенного описания нет"))
+        assertTrue(enriched.description.contains("производителя"))
     }
+    @Test fun unknownGenericCodeIsIdentifiedWithoutInventingItsDescription() {
+        val enriched = DtcCatalog.enrich(TroubleCode("P0200"))
+        assertTrue(enriched.description.contains("стандартизованному семейству OBD-II"))
+        assertTrue(enriched.description.contains("Двигатель и трансмиссия"))
+        assertTrue(enriched.description.contains("не следует считать универсальную расшифровку подтверждённой"))
+    }
+
 }
