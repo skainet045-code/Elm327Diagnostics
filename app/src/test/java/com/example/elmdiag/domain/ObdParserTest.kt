@@ -84,36 +84,38 @@ class ObdParserTest {
         assertTrue(parser.parseEcuPidSupport("7E8 06 41 00 BE 1F A8").isEmpty())
     }
 
-    @Test fun parsesMode05OxygenSensorTestRecords() {
-        val results = parser.parseMode05("45 01 01 00 64 00 32 00 C8 02 02 01 2C 00 64 00 C8")
+    @Test fun parsesLegacyMode05OxygenSensorRecords() {
+        val results = parser.parseMode05("45 05 01 12 00 19 06 02 20 10 30")
         assertEquals(2, results.size)
-        assertEquals(1, results[0].testId)
+        assertEquals(5, results[0].testId)
         assertEquals(1, results[0].sensorId)
-        assertEquals(100, results[0].measuredValue)
-        assertEquals(50, results[0].minimumLimit)
-        assertEquals(200, results[0].maximumLimit)
+        assertEquals(0x12, results[0].measuredValue)
+        assertEquals(0, results[0].minimumLimit)
+        assertEquals(0x19, results[0].maximumLimit)
         assertTrue(results[0].passed)
-        assertEquals(300, results[1].measuredValue)
+        assertEquals(0x20, results[1].measuredValue)
         assertTrue(!results[1].passed)
         assertTrue(parser.parseMode05("NO DATA").isEmpty())
-        assertTrue(parser.parseMode05("4501010064").isEmpty())
-        assertTrue(parser.parseMode05("4501010064003200C802").isEmpty())
+        assertTrue(parser.parseMode05("4505010112").isEmpty())
+        assertTrue(parser.parseMode05("4505011200190").isEmpty())
     }
 
-    @Test fun parsesMode06MonitorTestRecords() {
-        val results = parser.parseMode06("46 01 01 00 64 00 32 00 C8 02 10 01 2C 00 64 00 C8")
+    @Test fun parsesCanMode06RecordsIncludingUnitScalingId() {
+        val results = parser.parseMode06("46 01 01 0A 00 64 00 32 00 C8 02 10 24 01 2C 00 64 00 C8")
         assertEquals(2, results.size)
         assertEquals(1, results[0].monitorId)
         assertEquals(1, results[0].testId)
+        assertEquals(0x0A, results[0].unitAndScalingId)
         assertEquals(100, results[0].measuredValue)
         assertEquals(50, results[0].minimumLimit)
         assertEquals(200, results[0].maximumLimit)
         assertTrue(results[0].passed)
+        assertEquals(0x24, results[1].unitAndScalingId)
         assertEquals(300, results[1].measuredValue)
         assertTrue(!results[1].passed)
         assertTrue(parser.parseMode06("NO DATA").isEmpty())
-        assertTrue(parser.parseMode06("4601010064").isEmpty())
-        assertTrue(parser.parseMode06("4601010064003200C802").isEmpty())
+        assertTrue(parser.parseMode06("4601010A0064").isEmpty())
+        assertTrue(parser.parseMode06("4601010A0064003200C8F").isEmpty())
     }
 
     @Test fun recognizesMode04ClearAcknowledgementOnly() {
