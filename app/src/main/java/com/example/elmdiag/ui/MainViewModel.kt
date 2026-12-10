@@ -71,6 +71,7 @@ data class ElmUiState(
     val savedSessions: List<RecordedSession> = emptyList(),
     val savedVehicles: List<VehicleProfile> = emptyList(),
     val customPids: List<CustomPidDefinition> = emptyList(),
+    val customPidValues: Map<String, Double> = emptyMap(),
     val activeVehicleId: Long? = null,
     val selectedSessionId: Long? = null,
     val selectedChartPid: String? = null,
@@ -202,6 +203,40 @@ class MainViewModel : ViewModel() {
             log("Пользовательский PID сохранён: ${definition.name}. Доступен в локальном профиле.")
         } catch (error: Exception) {
             log("Не удалось сохранить пользовательский PID: ${error.message ?: "ошибка"}")
+        }
+    }
+
+    fun readCustomPid(id: String) {
+        val definition = _state.value.customPids.firstOrNull { it.id == id } ?: return
+        if (definition.validate() != null) {
+            log("Пользовательский PID содержит некорректные параметры")
+            return
+        }
+        if (definition.header != null) {
+            log("Чтение PID с отдельным адресом ECU пока отключено: безопасное переключение и восстановление адреса ещё не реализованы")
+            return
+        }
+        val activeProtocol = protocol
+        if (_state.value.connected.not() || activeProtocol == null) {
+            log("Подключите адаптер перед чтением пользовательского PID")
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val exchange = activeProtocol.execute(definition.request.uppercase())
+                logExchange(exchange)
+                val value = com.example.elmdiag.domain.CustomPidEngine.decode(definition, exchange.response)
+                if (value == null) {
+                    log("Ответ не соответствует префиксу/формуле PID «${definition.name}»")
+                } else {
+                    _state.update { it.copy(customPidValues = it.customPidValues + (id to value)) }
+                    log("Пользовательский PID ${definition.name}: ${"%.3f".format(value)} ${definition.unit}")
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                log("Ошибка чтения пользовательского PID: ${error.message ?: "неизвестная ошибка"}")
+            }
         }
     }
 
