@@ -100,7 +100,8 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         return buildSet {
             for (bit in 0 until 32) {
                 if ((bitmap and (1L shl (31 - bit))) != 0L) {
-                    add((base + bit + 1).toString(16).uppercase().padStart(2, '0'))
+                    val pid = base + bit + 1
+                    if (pid <= 0xFF) add(pid.toString(16).uppercase().padStart(2, '0'))
                 }
             }
         }
