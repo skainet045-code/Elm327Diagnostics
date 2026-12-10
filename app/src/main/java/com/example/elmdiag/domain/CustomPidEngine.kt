@@ -4,7 +4,11 @@ package com.example.elmdiag.domain
 object CustomPidEngine {
     fun decode(definition: CustomPidDefinition, response: String): Double? {
         if (definition.validate() != null) return null
-        val hex = response.uppercase().filter { it in "0123456789ABCDEF" }
+        // Reject adapter status text/noise instead of silently harvesting its A–F letters as data.
+        val normalized = response.uppercase().filterNot(Char::isWhitespace).removeSuffix(">")
+        if (normalized.isEmpty() || normalized.length > 4096) return null
+        if (normalized.any { it !in "0123456789ABCDEF" }) return null
+        val hex = normalized
         if (hex.length % 2 != 0) return null
         val start = hex.indexOf(definition.responsePrefix.uppercase())
         if (start < 0) return null
