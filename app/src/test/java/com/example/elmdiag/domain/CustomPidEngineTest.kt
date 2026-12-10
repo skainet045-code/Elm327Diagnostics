@@ -20,7 +20,7 @@ class CustomPidEngineTest {
     }
     @Test fun supportsBitwiseFunctionsAndSignedValues() {
         val pid = CustomPidDefinition("bits", "Bits", "22F190", "62F190", "GetBit(A,3)*100+SIGNED(B)")
-        assertEquals(228.0, CustomPidEngine.decode(pid, "62F19088E4"), 0.0001)
+        assertEquals(72.0, CustomPidEngine.decode(pid, "62F19088E4"), 0.0001)
         val combined = pid.copy(formula = "ShortSigned(A,B)")
         assertEquals(-30492.0, CustomPidEngine.decode(combined, "62F19088E4"), 0.0001)
     }
@@ -31,7 +31,7 @@ class CustomPidEngineTest {
         assertEquals(1.0, CustomPidEngine.decode(float, "62F1903F800000"), 0.0001)
     }
     @Test fun supportsBitwiseShiftOperators() {
-        val pid = CustomPidDefinition("shift", "Shift", "22F190", "62F190", "A@<<8+B")
+        val pid = CustomPidDefinition("shift", "Shift", "22F190", "62F190", "(A@<<8)+B")
         assertEquals(258.0, CustomPidEngine.decode(pid, "62F1900102"), 0.0001)
     }
     @Test fun validatesReadOnlyHexRequestAndHeader() {
