@@ -364,11 +364,21 @@ class MainViewModel : ViewModel() {
                         val parsedReadings = parser.parseMode01(exchange.response)
                         if (parsedReadings.isEmpty()) {
                             val now = System.currentTimeMillis()
-                            val lastLogged = lastUnparsedResponseLogAt[pid] ?: 0L
-                            if (now - lastLogged >= 15_000L) {
-                                val raw = exchange.response.ifBlank { "<пустой ответ>" }.take(120)
-                                log("PID $pid: ответ ЭБУ не распознан парсером: $raw")
-                                lastUnparsedResponseLogAt[pid] = now
+                            val response = exchange.response
+                            val ecuHasNoData = response.contains("NO DATA", ignoreCase = true) ||
+                                response.contains("UNABLE TO CONNECT", ignoreCase = true) ||
+                                response.contains("BUS INIT: ERROR", ignoreCase = true)
+                            if (ecuHasNoData) {
+                                // Do not keep presenting an old sample as live when the ECU
+                                // explicitly reports that this PID has no current response.
+                                _state.update { old -> old.copy(readings = old.readings - pid) }
+                            } else {
+                                val lastLogged = lastUnparsedResponseLogAt[pid] ?: 0L
+                                if (now - lastLogged >= 15_000L) {
+                                    val raw = response.ifBlank { "<пустой ответ>" }.take(120)
+                                    log("PID $pid: ответ ЭБУ не распознан парсером: $raw")
+                                    lastUnparsedResponseLogAt[pid] = now
+                                }
                             }
                         }
                         parsedReadings.forEach { reading ->
