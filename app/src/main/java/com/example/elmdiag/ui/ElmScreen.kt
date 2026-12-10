@@ -1179,6 +1179,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 drawCircle(Color(0xFF39A8E8), radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width, lastY))
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(
+                                    "НАЧАЛО  " + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(chartHistory.first().timestampMillis)),
+                                    color = Color(0xFF718794),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                                Text(
+                                    "ПОСЛЕДНИЙ  " + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(chartHistory.last().timestampMillis)),
+                                    color = Color(0xFF718794),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("МИНИМУМ", color = Color(0xFF718794), style = MaterialTheme.typography.labelSmall)
                                     Text("%.1f".format(minValue), color = Color(0xFF9BB0BC), style = MaterialTheme.typography.titleSmall)
