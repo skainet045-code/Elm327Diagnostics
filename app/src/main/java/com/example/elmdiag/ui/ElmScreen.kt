@@ -512,9 +512,20 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                     ) {
                         tabItems.forEach { (tab, label) ->
-                            Tab(selected = selectedTab == tab, onClick = { selectedTab = tab },
+                            val navigationTag = when (tab) {
+                                AppTab.DATA -> "navigation_tab_parameters"
+                                AppTab.FAULTS -> "navigation_tab_faults"
+                                AppTab.OVERVIEW -> "navigation_tab_information"
+                                AppTab.SESSIONS -> "navigation_sessions_item"
+                                else -> "navigation_tab_service"
+                            }
+                            Tab(
+                                selected = selectedTab == tab,
+                                onClick = { selectedTab = tab },
+                                modifier = Modifier.testTag(navigationTag),
                                 text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall,
-                                    letterSpacing = 0.1.sp) })
+                                    letterSpacing = 0.1.sp) }
+                            )
                         }
                     }
                 }
