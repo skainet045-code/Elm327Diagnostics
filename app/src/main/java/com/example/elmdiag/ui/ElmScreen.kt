@@ -68,6 +68,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -686,8 +687,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         val headlightIntensity by animateFloatAsState(
                             targetValue = if (state.connected) 1f else 0f,
-                            animationSpec = tween(durationMillis = 650),
-                            label = "headlight-intensity"
+                            // A single eased progress value drives both suspension movement and lamp glow.
+                            // The longer transition avoids a sudden visual snap on connect/disconnect.
+                            animationSpec = tween(
+                                durationMillis = 1100,
+                                easing = FastOutSlowInEasing
+                            ),
+                            label = "connection-settle"
                         )
                         PrioraHeroRender(headlightIntensity)
                         val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
