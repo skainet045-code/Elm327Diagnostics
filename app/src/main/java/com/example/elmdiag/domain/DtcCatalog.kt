@@ -54,9 +54,19 @@ object DtcCatalog {
     fun definition(code: String): DtcDefinition? = definitions[code.uppercase()]
 
     fun enrich(troubleCode: TroubleCode): TroubleCode {
-        val definition = definition(troubleCode.code) ?: return troubleCode.copy(
-            description = "Код получен от ЭБУ. Расшифровка отсутствует в локальном справочнике; для точной интерпретации используйте документацию конкретного автомобиля и блока."
-        )
+        val definition = definition(troubleCode.code) ?: run {
+            val classification = DtcCodeClassifier.classify(troubleCode.code)
+            val origin = when (classification?.origin) {
+                DtcCodeOrigin.STANDARDIZED_GENERIC -> "Код относится к стандартизованному семейству OBD-II."
+                DtcCodeOrigin.MANUFACTURER_SPECIFIC -> "Код относится к диапазону производителя; значение зависит от марки и конкретного ЭБУ."
+                DtcCodeOrigin.RESERVED_OR_UNCLEAR -> "Диапазон кода зарезервирован или его происхождение нельзя надёжно определить."
+                null -> "Формат кода не удалось классифицировать."
+            }
+            val system = classification?.system?.title?.let { " Система: $it." }.orEmpty()
+            return troubleCode.copy(
+                description = "Код получен непосредственно от ЭБУ. $origin$system Локального проверенного описания нет; не следует считать универсальную расшифровку подтверждённой. Проверьте точный блок, автомобиль и заводскую документацию."
+            )
+        }
         val severity = when (definition.severity) {
             DtcSeverity.INFO -> "Информационный"
             DtcSeverity.ATTENTION -> "Требует проверки"
