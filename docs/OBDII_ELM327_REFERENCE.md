@@ -100,3 +100,34 @@ Do not copy GPL-licensed source into this MIT-licensed app. Before adding any li
 4. Add adapter compatibility profiles only for measured/documented BLE UART services and USB serial chipsets.
 5. Expand generic DTC descriptions with source attribution and confidence, keeping OEM codes clearly separated.
 6. Add vehicle-specific modules only with legally usable protocol definitions, exact ECU identity, deterministic fixtures and physical hardware validation.
+
+
+## 8. Standards research baseline (public references)
+
+The protocol roadmap is based on publicly available scope descriptions. Full normative standards may be copyrighted and are not reproduced in this repository.
+
+| Area | Public reference | Engineering implication |
+|---|---|---|
+| Legislated emissions OBD | [SAE J1979_202505](https://saemobilus.sae.org/standards/j1979_202505-e-e-diagnostic-test-modes) | Generic emissions-related diagnostic test modes and PID metadata; support still depends on vehicle/market. |
+| UDS application services | [ISO 14229-1:2026](https://www.iso.org/standard/87962.html) | Application services can read identifiers/data and DTCs and can also control actuators/run routines. Implement read-only services first; state-changing operations require exact profile gates. |
+| CAN diagnostic transport | [ISO 15765-2:2024](https://www.iso.org/standard/84211.html) | A CAN link alone is not enough: ISO-TP segmentation, flow control, addressing and timeouts are separate implementation work. |
+| DoIP | [ISO 13400-2:2025](https://www.iso.org/standard/13400-2) | Requires IP discovery, vehicle announcement/status, routing activation, TCP/UDP handling and gateway routing; it is not an ELM327 AT-command extension. |
+| Heavy-duty diagnostics | [SAE J1939/73_202208](https://saemobilus.sae.org/standards/j193973_202208-application-layer-diagnostics) | DM messages include active DTCs, lamp status, diagnostic readiness and parameter data; J1939 transport and a suitable interface are required. |
+| Pass-thru interfaces | [SAE J2534_201907](https://saemobilus.sae.org/standards/j2534_201907-recommended-practice-pass-thru-vehicle-programming) | A standardized VCI API does not provide OEM programming logic or authorize arbitrary ECU programming. |
+
+### Implementation order and evidence gates
+
+1. Harden generic OBD-II: validate all bundled PID formulas, lengths, ranges, support bitmaps and multi-ECU responder handling.
+2. Complete CAN ISO-TP as a separately tested transport, including single-frame, first-frame, consecutive-frame, flow-control, timeout and abort cases.
+3. Layer UDS read-only discovery and identification over validated ISO-TP addressing. Do not infer a UDS ECU from the OBD CAN protocol number alone.
+4. Add DoIP as a separate IP transport and implement discovery/routing lifecycle before exposing any diagnostic services.
+5. Complete J1939 transport (addressing, request PGN, BAM and connection-mode multi-packet transport) before connecting the DM1 decoder to live adapter traffic.
+6. Add OEM profiles only with exact ECU identity, source provenance, deterministic request/response fixtures and physical validation.
+7. Add write services, actuator tests, coding and programming only after per-vehicle safety conditions, authorization, rollback and user confirmation have been reviewed.
+
+### Public implementation references and license constraints
+
+- [AndrOBD](https://github.com/fr3ts0n/AndrOBD) is GPL-3.0. It is useful for feature/workflow comparison, but GPL source is not copied into this MIT-licensed project.
+- [python-OBD](https://github.com/brendan-w/python-OBD) is GPL-2.0. It is useful for generic OBD command coverage research, but its source is not copied or added as a dependency.
+- [MechanicDB public samples](https://github.com/MechanicDB/MechanicDB-public) include ODbL-licensed data and require attribution/share-alike; the publisher notes separate commercial licensing for full datasets. No MechanicDB records are bundled.
+- The J1939 FMI descriptions in `J1939FmiCatalog` are concise generic descriptions independently authored from public references; they are not an OEM SPN fault database.
