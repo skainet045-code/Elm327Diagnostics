@@ -2,23 +2,42 @@ package com.example.elmdiag.domain
 
 /** Parser for UDS ReadDTCInformation (0x19 0x02) positive responses. */
 object UdsDtcParser {
+    /**
+     * Parses the payload portion of a positive 59 02 response.
+     * The response contains a status-availability byte followed by fixed 4-byte
+     * DTC/status records. Truncated records are rejected rather than partially shown.
+     * ELM327 CAF mode should be enabled so ISO-TP framing is removed by the adapter.
+     */
     fun parse(rawResponse: String): List<UdsDtcRecord> {
         val hex = rawResponse.uppercase().filter { it in "0123456789ABCDEF" }
         val marker = hex.indexOf("5902")
-        if (marker < 0 || hex.length < marker + 14) return emptyList()
-        var offset = marker + 6 // 59 02 + DTC status availability mask
+        if (marker < 0) return emptyList()
+
+        val nextMarker = hex.indexOf("5902", marker + 4)
+        val payload = hex.substring(marker, if (nextMarker >= 0) nextMarker else hex.length)
+        if (payload.length < 6) return emptyList()
+
+        val recordsHex = payload.length - 6 // 59 02 + status-availability mask
+        if (recordsHex % 8 != 0) return emptyList()
+
         val records = mutableListOf<UdsDtcRecord>()
-        while (offset + 8 <= hex.length) {
-            val dtcHex = hex.substring(offset, offset + 6)
-            val status = hex.substring(offset + 6, offset + 8).toIntOrNull(16) ?: break
+        var offset = 6
+        while (offset < payload.length) {
+            val dtcHex = payload.substring(offset, offset + 6)
+            val status = payload.substring(offset + 6, offset + 8).toIntOrNull(16)
+                ?: return emptyList()
             if (dtcHex != "000000") {
                 records += UdsDtcRecord(
                     code = decodeDtc(dtcHex),
                     rawCode = dtcHex,
                     statusByte = status,
-                    confirmed = status and 0x08 != 0,
-                    pending = status and 0x04 != 0,
                     testFailed = status and 0x01 != 0,
+                    testFailedThisOperationCycle = status and 0x02 != 0,
+                    pending = status and 0x04 != 0,
+                    confirmed = status and 0x08 != 0,
+                    testNotCompletedSinceLastClear = status and 0x10 != 0,
+                    testFailedSinceLastClear = status and 0x20 != 0,
+                    testNotCompletedThisOperationCycle = status and 0x40 != 0,
                     warningIndicatorRequested = status and 0x80 != 0
                 )
             }
@@ -45,8 +64,12 @@ data class UdsDtcRecord(
     val code: String,
     val rawCode: String,
     val statusByte: Int,
-    val confirmed: Boolean,
-    val pending: Boolean,
     val testFailed: Boolean,
+    val testFailedThisOperationCycle: Boolean,
+    val pending: Boolean,
+    val confirmed: Boolean,
+    val testNotCompletedSinceLastClear: Boolean,
+    val testFailedSinceLastClear: Boolean,
+    val testNotCompletedThisOperationCycle: Boolean,
     val warningIndicatorRequested: Boolean
 )
