@@ -566,8 +566,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     ) { contentPadding ->
         LazyColumn(
             state = pageListState,
-            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(TorqmaxPalette.backgroundElevated, TorqmaxPalette.background, TorqmaxPalette.backgroundElevated))).padding(contentPadding).padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(TorqmaxPalette.backgroundElevated, TorqmaxPalette.background, TorqmaxPalette.backgroundElevated))).padding(contentPadding).padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (selectedTab != AppTab.OVERVIEW) {
                 item {
