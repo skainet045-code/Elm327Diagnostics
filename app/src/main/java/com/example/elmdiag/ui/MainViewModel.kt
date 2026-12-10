@@ -677,6 +677,8 @@ class MainViewModel : ViewModel() {
                     exchanges.forEach(::logExchange)
                     val response = exchanges.firstOrNull { it.command == "0100" }?.response.orEmpty()
                     _state.update { it.copy(powertrainEcus = parser.parseEcuPidSupport(response)) }
+                } catch (error: CancellationException) {
+                    throw error
                 } catch (error: Exception) {
                     log("Поиск отвечающих OBD-II ЭБУ не выполнен: ${error.message ?: error::class.simpleName}")
                 }
