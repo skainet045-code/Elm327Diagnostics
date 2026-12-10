@@ -131,46 +131,47 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val marker = bytes.indexOf("45")
         if (marker < 0) return emptyList()
         val payload = bytes.substring(marker + 2)
-        // A Mode 05 record is exactly eight bytes. Reject a truncated response
-        // instead of publishing a misleading partial set of monitor results.
-        if (payload.length % 16 != 0) return emptyList()
+        // Legacy Mode 05 records are TID, O2 sensor number, test value,
+        // minimum and maximum limits (one byte each). Constant TIDs 01-04
+        // may omit limits and are deliberately not misread as full records.
+        if (payload.isEmpty() || payload.length % 10 != 0) return emptyList()
         val results = mutableListOf<Mode05OxygenSensorTestResult>()
         var index = 0
-        while (index + 16 <= payload.length) {
-            val testId = payload.substring(index, index + 2).toIntOrNull(16) ?: break
-            val sensorId = payload.substring(index + 2, index + 4).toIntOrNull(16) ?: break
-            val measured = payload.substring(index + 4, index + 8).toIntOrNull(16) ?: break
-            val minimum = payload.substring(index + 8, index + 12).toIntOrNull(16) ?: break
-            val maximum = payload.substring(index + 12, index + 16).toIntOrNull(16) ?: break
+        while (index < payload.length) {
+            val testId = payload.substring(index, index + 2).toIntOrNull(16) ?: return emptyList()
+            val sensorId = payload.substring(index + 2, index + 4).toIntOrNull(16) ?: return emptyList()
+            val measured = payload.substring(index + 4, index + 6).toIntOrNull(16) ?: return emptyList()
+            val minimum = payload.substring(index + 6, index + 8).toIntOrNull(16) ?: return emptyList()
+            val maximum = payload.substring(index + 8, index + 10).toIntOrNull(16) ?: return emptyList()
             results += Mode05OxygenSensorTestResult(testId, sensorId, measured, minimum, maximum)
-            index += 16
+            index += 10
         }
         return results
     }
 
     /**
-     * Parses standardized Mode 06 records: MID, TID, test value, minimum and maximum
-     * (the three values are unsigned 16-bit integers). Unknown units are deliberately
-     * left raw; ECU-specific scaling must come from a verified monitor definition.
+     * Parses CAN Mode 06 records: OBDMID, standardized TID, unit/scaling ID,
+     * then unsigned 16-bit test value, minimum and maximum. Raw values are
+     * retained; the unit/scaling byte is exposed but not applied generically.
      */
     fun parseMode06(response: String): List<Mode06TestResult> {
         val bytes = normalize(response)
         val marker = bytes.indexOf("46")
         if (marker < 0) return emptyList()
         val payload = bytes.substring(marker + 2)
-        // A Mode 06 record is exactly eight bytes. Reject a truncated response
-        // instead of silently dropping an incomplete tail.
-        if (payload.length % 16 != 0) return emptyList()
+        // Each CAN Mode 06 record is nine bytes, including the UASID byte.
+        if (payload.isEmpty() || payload.length % 18 != 0) return emptyList()
         val results = mutableListOf<Mode06TestResult>()
         var index = 0
-        while (index + 16 <= payload.length) {
-            val monitorId = payload.substring(index, index + 2).toIntOrNull(16) ?: break
-            val testId = payload.substring(index + 2, index + 4).toIntOrNull(16) ?: break
-            val measured = payload.substring(index + 4, index + 8).toIntOrNull(16) ?: break
-            val minimum = payload.substring(index + 8, index + 12).toIntOrNull(16) ?: break
-            val maximum = payload.substring(index + 12, index + 16).toIntOrNull(16) ?: break
-            results += Mode06TestResult(monitorId, testId, measured, minimum, maximum)
-            index += 16
+        while (index < payload.length) {
+            val monitorId = payload.substring(index, index + 2).toIntOrNull(16) ?: return emptyList()
+            val testId = payload.substring(index + 2, index + 4).toIntOrNull(16) ?: return emptyList()
+            val unitAndScalingId = payload.substring(index + 4, index + 6).toIntOrNull(16) ?: return emptyList()
+            val measured = payload.substring(index + 6, index + 10).toIntOrNull(16) ?: return emptyList()
+            val minimum = payload.substring(index + 10, index + 14).toIntOrNull(16) ?: return emptyList()
+            val maximum = payload.substring(index + 14, index + 18).toIntOrNull(16) ?: return emptyList()
+            results += Mode06TestResult(monitorId, testId, measured, minimum, maximum, unitAndScalingId)
+            index += 18
         }
         return results
     }
