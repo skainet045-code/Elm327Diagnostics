@@ -173,8 +173,8 @@ class ObdParserTest {
         assertTrue(parser.parseMode03("43 00 00 00 00").isEmpty())
         assertTrue(parser.parseMode07("NO DATA").isEmpty())
         assertTrue(parser.parseMode0A("4A 01").isEmpty())
-        assertTrue(parser.parseMode03("43013300").isNotEmpty())
-        assertTrue(parser.parseMode03("43013300FF").isEmpty())
+        assertTrue(parser.parseMode03("430133").isNotEmpty())
+        assertTrue(parser.parseMode03("4301330000FF00").isEmpty())
         assertTrue(parser.parseMode07("4701330").isEmpty())
     }
 
