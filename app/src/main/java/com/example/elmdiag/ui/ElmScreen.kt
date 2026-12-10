@@ -2006,13 +2006,14 @@ fun ElmScreen(viewModel: MainViewModel) {
 
 @Composable
 private fun PrioraHeroRender(headlightIntensity: Float) {
+    val intensity = headlightIntensity.coerceIn(0f, 1f)
     Box(Modifier.fillMaxWidth().height(190.dp)) {
-        val connectionMotion = headlightIntensity.coerceIn(0f, 1f)
+        // Keep the car and its lighting in one hardware layer. Only layer properties
+        // change during the transition; the image and light gradients stay static.
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                // Subtle suspension settle and body roll on adapter connection.
-                rotationZ = -1.35f * connectionMotion
-                translationY = 5.dp.toPx() * connectionMotion
+                rotationZ = -1.2f * intensity
+                translationY = 4.dp.toPx() * intensity
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.78f)
             }
         ) {
@@ -2022,17 +2023,13 @@ private fun PrioraHeroRender(headlightIntensity: Float) {
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit
             )
-            Canvas(Modifier.fillMaxSize()) {
-            val intensity = headlightIntensity.coerceIn(0f, 1f)
-            if (intensity > 0.01f) {
+            Canvas(
+                Modifier.fillMaxSize().graphicsLayer { alpha = intensity }
+            ) {
                 val lamp = androidx.compose.ui.geometry.Offset(size.width * 0.285f, size.height * 0.60f)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(
-                            Color(0xCCF3FCFF).copy(alpha = 0.78f * intensity),
-                            Color(0x66BDEEFF).copy(alpha = 0.42f * intensity),
-                            Color.Transparent
-                        ),
+                        listOf(Color(0xC6F3FCFF), Color(0x55BDEEFF), Color.Transparent),
                         center = lamp,
                         radius = size.height * 0.30f
                     ),
@@ -2041,7 +2038,7 @@ private fun PrioraHeroRender(headlightIntensity: Float) {
                 )
                 drawLine(
                     brush = Brush.linearGradient(
-                        listOf(Color(0x66D8F5FF).copy(alpha = intensity), Color.Transparent),
+                        listOf(Color(0x66D8F5FF), Color.Transparent),
                         start = lamp,
                         end = androidx.compose.ui.geometry.Offset(size.width * 0.015f, size.height * 0.69f)
                     ),
@@ -2053,7 +2050,6 @@ private fun PrioraHeroRender(headlightIntensity: Float) {
             }
         }
     }
-}
 }
 
 @Composable
