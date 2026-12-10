@@ -148,7 +148,7 @@ object CustomPidEngine {
                 "FLOAT32" -> {
                     count(4)
                     val bits = a.fold(0L) { acc, v -> (acc shl 8) or (integer(v).toLong() and 255L) }.toInt()
-                    Float.fromBits(bits).toDouble()
+                    java.lang.Float.intBitsToFloat(bits).toDouble()
                 }
                 "FLOAT64" -> {
                     count(8)
