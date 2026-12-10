@@ -12,7 +12,10 @@ class PidCatalogValidatorTest {
             PidDefinition("14", "Oxygen sensor voltage", "V", formula = "o2_voltage"),
             PidDefinition("24", "Wideband lambda", "λ", formula = "wideband_lambda"),
             PidDefinition("3D", "Catalyst temperature", "°C", formula = "catalyst_temp"),
-            PidDefinition("55", "Secondary oxygen trim", "%", formula = "trim")
+            PidDefinition("55", "Secondary oxygen trim", "%", formula = "trim"),
+            PidDefinition("66", "MAF sensor 1", "g/s", formula = "maf_sensor_1"),
+            PidDefinition("67", "Coolant sensor 1", "°C", formula = "temperature_sensor_1"),
+            PidDefinition("A6", "Odometer", "km", formula = "odometer")
         )
 
         assertTrue(PidCatalogValidator.validate(definitions).isEmpty())
