@@ -619,7 +619,7 @@
     "pid": "7C",
     "name": "Температура сажевого фильтра DPF",
     "unit": "°C",
-    "description": "PID DPF temperature: 9-byte payload; first temperature channel is decoded from bytes A–B using word / 10 − 40. Additional fields remain unused.",
+    "description": "PID DPF temperature: 9-byte payload; byte A is the sensor-support bitmap, and bytes B–C contain DPF bank 1 inlet temperature using ((B × 256) + C) / 10 − 40. Additional channels remain unused.",
     "formula": "dpf_temp_sensor_1"
   }
 ]
