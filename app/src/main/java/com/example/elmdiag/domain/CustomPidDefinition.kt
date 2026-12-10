@@ -1,0 +1,28 @@
+package com.example.elmdiag.domain
+
+/** User/OEM extended PID definition. Request must be a read-only hex diagnostic request. */
+data class CustomPidDefinition(
+    val id: String,
+    val name: String,
+    val request: String,
+    val responsePrefix: String,
+    val formula: String,
+    val unit: String = "",
+    val header: String? = null,
+    val description: String = "",
+    val make: String? = null,
+    val model: String? = null,
+    val yearFrom: Int? = null,
+    val yearTo: Int? = null,
+    val engine: String? = null
+) {
+    fun validate(): String? {
+        if (id.isBlank() || name.isBlank()) return "Укажите ID и название параметра"
+        if (!request.matches(Regex("(?i)(?:[0-9a-f]{4,12})"))) return "Команда запроса должна содержать 2–6 байт HEX"
+        if (!responsePrefix.matches(Regex("(?i)[0-9a-f]{4,12}"))) return "Неверный префикс положительного ответа"
+        if (header != null && !header.matches(Regex("(?i)(?:[0-9a-f]{3}|[0-9a-f]{8})"))) return "Адрес ЭБУ должен быть 3 или 8 HEX-символов"
+        if (formula.isBlank() || formula.length > 160) return "Формула пуста или слишком длинная"
+        if (yearFrom != null && yearTo != null && yearFrom > yearTo) return "Год начала позже года окончания"
+        return null
+    }
+}
