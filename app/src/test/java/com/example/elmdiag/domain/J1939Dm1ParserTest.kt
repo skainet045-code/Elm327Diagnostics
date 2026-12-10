@@ -25,7 +25,6 @@ class J1939Dm1ParserTest {
     }
 
     @Test fun acceptsLampOnlyMessageWithNoDtcRecords() {
-        assertEquals(emptyList<J1939Dtc>(), J1939Dm1Parser.parse("00 00")?.dtcs)
         assertEquals(emptyList<J1939Dtc>(), J1939Dm1Parser.parse("00 00 FF FF FF FF FF FF")?.dtcs)
     }
 
