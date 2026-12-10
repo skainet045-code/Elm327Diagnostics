@@ -2,7 +2,7 @@
 
 Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
 
-## Current engineering baseline — 0.2.0
+## Current engineering baseline — 0.3.0
 
 - Kotlin, Jetpack Compose, Material 3; Android API 26+
 - Unified connection picker for Wi-Fi TCP, Bluetooth Classic SPP, Bluetooth LE and USB serial
@@ -12,12 +12,16 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - USB: attached-device picker and permission request through `usb-serial-for-android`
 - OBD-II initialization and serialized command execution
 - Mode 01 support-bitmap discovery (0100/0120/0140) before live polling
-- Live dashboard for catalogued PIDs: calculated load, coolant temperature, RPM, speed, MAF and ECU voltage
-- Mode 03 stored, Mode 07 pending and Mode 0A permanent generic powertrain DTC reading
-- Editable bundled catalog with 80 standardized Mode 01 PID definitions, including narrowband/wideband oxygen sensors, secondary fuel trims and catalyst temperatures (`app/src/main/assets/pids.json`)
+- Live dashboard with supported-PID discovery, prioritized polling, history charts and timestamp boundaries
+- Generic OBD-II services: Mode 01 live data, Mode 02 freeze frame, Mode 03 stored DTCs, Mode 04 clear request/response handling, Mode 05 oxygen-sensor tests, Mode 06 monitor tests, Mode 07 pending DTCs, Mode 09 vehicle information and Mode 0A permanent DTCs
+- Bundled catalog of 89 standardized Mode 01 PID definitions with parser-backed formulas (`app/src/main/assets/pids.json`)
+- Limited UDS support for VIN/DID identification, DTC snapshots and supported extended-record discovery; unsupported services are not guessed or forced
+- Vehicle profiles, saved diagnostic sessions, CSV/PDF exports and session comparison
+- Curated generic DTC explanations plus a broad vehicle-make catalog and candidate ECU/sensor catalogs; catalog entries do not imply that a specific vehicle exposes those signals
+- Premium industrial TORQMAX interface, branded launcher icon and splash screen
 - GitHub Actions builds a debug APK and runs unit tests for pull requests and pushes to `main`
 
-This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter.
+This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter. No physical vehicle/adapter validation is implied by the build.
 
 ## Paid-product policy
 
