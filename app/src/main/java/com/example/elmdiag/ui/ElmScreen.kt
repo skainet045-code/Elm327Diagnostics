@@ -650,7 +650,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = Color(0xFF7BE0D0), letterSpacing = 1.5.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.DATA to tr("Живые данные", language), AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333)), border = BorderStroke(1.dp, if (tab == AppTab.DATA) Color(0xFF7BE0D0).copy(alpha = 0.28f) else Color(0xFFFFB454).copy(alpha = 0.28f)) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) Color(0xFF7BE0D0) else Color(0xFFFFB454), style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
@@ -661,7 +661,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.SESSIONS to tr("Журнал", language), AppTab.SERVICE to tr("Инструменты", language)).forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333)), border = BorderStroke(1.dp, Color(0xFF72CFFF).copy(alpha = 0.22f)) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.SESSIONS) "▤" else "⌘", color = Color(0xFF7BE0D0), style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
@@ -683,7 +683,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF111D29)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF111D29)), border = BorderStroke(1.dp, Color(0xFF294354)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -835,7 +835,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)), border = BorderStroke(1.dp, Color(0xFF294354))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -861,7 +861,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val isActiveVehicle = state.activeVehicleId == vehicle.id
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     elevation = CardDefaults.cardElevation(defaultElevation = if (isActiveVehicle) 4.dp else 1.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (isActiveVehicle) Color(0xFF142A35) else Color(0xFF111D27))) {
+                    colors = CardDefaults.cardColors(containerColor = if (isActiveVehicle) Color(0xFF142A35) else Color(0xFF111D27)), border = BorderStroke(1.dp, if (isActiveVehicle) Color(0xFF45BFA7).copy(alpha = 0.42f) else Color(0xFF294354))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -2248,6 +2248,16 @@ private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, u
                     size = arcSize,
                     style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
                 )
+                val dialCenter = androidx.compose.ui.geometry.Offset(arcTopLeft.x + diameter / 2f, arcTopLeft.y + diameter / 2f)
+                for (tick in 0..24) {
+                    val angle = Math.toRadians(135.0 + tick * (270.0 / 24.0))
+                    val major = tick % 2 == 0
+                    val outerRadius = diameter / 2f + 4.dp.toPx()
+                    val innerRadius = diameter / 2f - if (major) 9.dp.toPx() else 5.dp.toPx()
+                    val outer = androidx.compose.ui.geometry.Offset(dialCenter.x + kotlin.math.cos(angle).toFloat() * outerRadius, dialCenter.y + kotlin.math.sin(angle).toFloat() * outerRadius)
+                    val inner = androidx.compose.ui.geometry.Offset(dialCenter.x + kotlin.math.cos(angle).toFloat() * innerRadius, dialCenter.y + kotlin.math.sin(angle).toFloat() * innerRadius)
+                    drawLine(tint.copy(alpha = if (major) 0.72f else 0.28f), inner, outer, strokeWidth = if (major) 1.8.dp.toPx() else 1.dp.toPx(), cap = StrokeCap.Round)
+                }
                 if (fraction > 0f) drawArc(
                     color = tint,
                     startAngle = 135f,
@@ -2273,8 +2283,8 @@ private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, u
 
 @Composable
 private fun PremiumMetricCard(modifier: Modifier, title: String, reading: com.example.elmdiag.domain.ObdReading?, tint: Color) {
-    Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)), border = BorderStroke(1.dp, tint.copy(alpha = 0.20f)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)), border = BorderStroke(1.dp, tint.copy(alpha = 0.28f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF192A38), Color(0xFF142130)))).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.5.sp, maxLines = 1)
             Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                 Text(reading?.let { "%.1f".format(it.value) } ?: "—", color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
