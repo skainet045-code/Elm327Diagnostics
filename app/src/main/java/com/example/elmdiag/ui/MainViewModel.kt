@@ -210,7 +210,12 @@ class MainViewModel : ViewModel() {
                 val parser = ObdParser(catalog)
                 val supported = discoverSupportedPids(newProtocol, parser)
                 _state.update { it.copy(supportedPids = supported) }
-                val pollable = catalog.filter { it.pid.uppercase().padStart(2, '0') in supported }
+                // Probe ECU voltage even when an older ECU omits PID 42 from its
+                // support bitmap. Some ECUs answer the PID despite incomplete bitmaps.
+                val pollable = catalog.filter {
+                    it.pid.uppercase().padStart(2, '0') in supported ||
+                        it.pid.uppercase().padStart(2, '0') == "42"
+                }
                 if (pollable.isEmpty()) {
                     // Some adapters/ECUs fail to provide a usable 0100 bitmap even when
                     // individual standard PIDs work. Probe a small safe set without
@@ -308,11 +313,14 @@ class MainViewModel : ViewModel() {
             while (transport?.isConnected() == true) {
                 val sampleValues = linkedMapOf<String, Double>()
                 val updatedReadings = linkedMapOf<String, ObdReading>()
+                // Keep the four most useful live values at the head of every cycle.
+                // User favorites and chart selection follow, so they cannot starve voltage.
                 val fastPids = (
-                    preferredPollingPids +
+                    listOf("0C", "0D", "05", "42") +
+                        preferredPollingPids +
                         listOfNotNull(_state.value.selectedChartPid) +
                         defaultFastPids
-).distinct().mapNotNull { definitionsByPid[it] }.take(5)
+                    ).distinct().mapNotNull { definitionsByPid[it] }.take(5)
                 val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
                     it.pid.uppercase().padStart(2, '0') in fastPidSet
@@ -320,7 +328,8 @@ class MainViewModel : ViewModel() {
                 if (backgroundDefinitions.isNotEmpty()) {
                     backgroundCursor %= backgroundDefinitions.size
                 }
-                val backgroundCount = minOf(2, backgroundDefinitions.size)
+                // One background PID per cycle keeps primary gauges fresher on slower adapters.
+                val backgroundCount = minOf(1, backgroundDefinitions.size)
                 val backgroundBatch = if (backgroundCount == 0) {
                     emptyList()
                 } else {
