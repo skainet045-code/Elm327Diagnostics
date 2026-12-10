@@ -17,6 +17,9 @@ class VerifiedEcuProfileRegistry(
         require(profiles.map { it.id }.distinct().size == profiles.size) {
             "ECU profile IDs must be unique"
         }
+        require(profiles.map { it.identity }.distinct().size == profiles.size) {
+            "ECU profile identities must be unique"
+        }
         profiles.forEach { profile ->
             require(profile.physicallyValidated) {
                 "Unvalidated ECU profiles cannot enter the runtime registry"
