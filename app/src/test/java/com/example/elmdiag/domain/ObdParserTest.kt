@@ -153,7 +153,9 @@ class ObdParserTest {
             PidDefinition("0B", "Manifold pressure", "kPa", formula = "pressure"),
             PidDefinition("0E", "Timing", "°", formula = "timing"),
             PidDefinition("0F", "Intake temperature", "°C", formula = "temperature"),
+            PidDefinition("10", "MAF", "g/s", formula = "maf"),
             PidDefinition("11", "Throttle", "%", formula = "throttle"),
+            PidDefinition("42", "Control module voltage", "V", formula = "voltage"),
             PidDefinition("1F", "Run time", "s", formula = "runtime"),
             PidDefinition("2F", "Fuel level", "%", formula = "fuel_level"),
             PidDefinition("43", "Absolute load", "%", formula = "absolute_load"),
@@ -164,6 +166,8 @@ class ObdParserTest {
         assertEquals(100.0, expanded.parseMode01("410B64").single().value, 0.001)
         assertEquals(0.0, expanded.parseMode01("410E80").single().value, 0.001)
         assertEquals(40.0, expanded.parseMode01("410F50").single().value, 0.001)
+        assertEquals(69.04, expanded.parseMode01("41101AF8").single().value, 0.001)
+        assertEquals(6.904, expanded.parseMode01("41421AF8").single().value, 0.001)
         assertEquals(50.196078, expanded.parseMode01("411180").single().value, 0.00001)
         assertEquals(258.0, expanded.parseMode01("411F0102").single().value, 0.001)
         assertEquals(50.196078, expanded.parseMode01("412F80").single().value, 0.00001)
