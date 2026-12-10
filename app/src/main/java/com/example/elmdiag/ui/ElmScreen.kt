@@ -1847,6 +1847,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text("VIN ЭБУ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
                             Text(vin, style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5), fontFamily = FontFamily.Monospace)
                         }
+                        state.udsDecodedPayload?.let { payload ->
+                            Text("ДАННЫЕ DID • HEX", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                            Text(payload, style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6F1F5), fontFamily = FontFamily.Monospace)
+                        }
                         if (state.udsDtcRecords.isNotEmpty()) {
                             Text("РАСШИФРОВАННЫЕ DTC", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
                             state.udsDtcRecords.forEach { dtc ->
