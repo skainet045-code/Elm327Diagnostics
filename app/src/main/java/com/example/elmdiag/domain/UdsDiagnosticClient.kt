@@ -82,16 +82,19 @@ class UdsDiagnosticClient(
         )
         val response = exchanges.getOrNull(3)?.response.orEmpty().uppercase()
         val compact = response.filter { it in "0123456789ABCDEF" }
-        val negative = compact.indexOf("7F")
+        val positiveHex = positiveService.toString(16).uppercase().padStart(2, '0')
+        val prefix = positiveHex + echoPrefix.uppercase().drop(2)
+        // Payload bytes may legitimately contain 0x7F. Only treat a service-level
+        // negative response as NRC, and never let payload data override a positive reply.
+        if (compact.contains(prefix)) return UdsReadResult(request, response, true)
+        val negativePrefix = "7F" + request.take(2).uppercase()
+        val negative = compact.indexOf(negativePrefix)
         if (negative >= 0 && compact.length >= negative + 6) {
             val service = compact.substring(negative + 2, negative + 4).toInt(16)
             val nrc = compact.substring(negative + 4, negative + 6).toInt(16)
             return UdsReadResult(request, response, false, negativeResponseService = service, negativeResponseCode = nrc)
         }
-        val positiveHex = positiveService.toString(16).uppercase().padStart(2, '0')
-        val prefix = echoPrefix.uppercase()
-        val positive = compact.contains(positiveHex + prefix.drop(2))
-        return UdsReadResult(request, response, positive)
+        return UdsReadResult(request, response, false)
     }
 
     private fun requireCanId(value: String) {
