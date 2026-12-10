@@ -24,12 +24,24 @@ class DtcCodeClassifierTest {
             DtcCodeClassifier.classify("P1234")?.origin
         )
         assertEquals(
-            DtcCodeOrigin.STANDARDIZED_GENERIC,
+            DtcCodeOrigin.MANUFACTURER_SPECIFIC,
             DtcCodeClassifier.classify("U2100")?.origin
         )
         assertEquals(
-            DtcCodeOrigin.RESERVED_OR_UNCLEAR,
+            DtcCodeOrigin.STANDARDIZED_GENERIC,
+            DtcCodeClassifier.classify("U3000")?.origin
+        )
+        assertEquals(
+            DtcCodeOrigin.MANUFACTURER_SPECIFIC,
             DtcCodeClassifier.classify("P3000")?.origin
+        )
+        assertEquals(
+            DtcCodeOrigin.STANDARDIZED_GENERIC,
+            DtcCodeClassifier.classify("P3400")?.origin
+        )
+        assertEquals(
+            DtcCodeOrigin.RESERVED_OR_UNCLEAR,
+            DtcCodeClassifier.classify("P3A00")?.origin
         )
     }
 
