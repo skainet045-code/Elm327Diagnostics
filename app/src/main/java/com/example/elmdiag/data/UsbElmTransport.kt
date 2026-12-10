@@ -1,5 +1,6 @@
 package com.example.elmdiag.data
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.*
 import android.hardware.usb.*
@@ -58,6 +59,7 @@ class UsbElmTransport(
         }
     }
 
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private suspend fun requestPermission(device: UsbDevice) = suspendCancellableCoroutine { cont ->
         val filter = IntentFilter(ACTION)
         val receiver = object : BroadcastReceiver() {
