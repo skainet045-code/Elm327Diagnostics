@@ -82,6 +82,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -2000,13 +2001,22 @@ fun ElmScreen(viewModel: MainViewModel) {
 @Composable
 private fun PrioraHeroRender(headlightIntensity: Float) {
     Box(Modifier.fillMaxWidth().height(190.dp)) {
-        Image(
-            painter = painterResource(id = com.example.elmdiag.R.drawable.kalina_hero),
-            contentDescription = "Чёрная LADA Kalina 2 Sport",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
-        )
-        Canvas(Modifier.fillMaxSize()) {
+        val connectionMotion = headlightIntensity.coerceIn(0f, 1f)
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                // Subtle suspension settle and body roll on adapter connection.
+                rotationZ = -1.35f * connectionMotion
+                translationY = 5.dp.toPx() * connectionMotion
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.78f)
+            }
+        ) {
+            Image(
+                painter = painterResource(id = com.example.elmdiag.R.drawable.kalina_hero),
+                contentDescription = "Чёрная LADA Kalina 2 Sport",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
+            Canvas(Modifier.fillMaxSize()) {
             val intensity = headlightIntensity.coerceIn(0f, 1f)
             if (intensity > 0.01f) {
                 val lamp = androidx.compose.ui.geometry.Offset(size.width * 0.285f, size.height * 0.60f)
