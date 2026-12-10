@@ -30,7 +30,7 @@ Bitwise and shift inputs must be integral 32-bit values; shift counts are limite
 
 ## Safety and current limitations
 
-- Formula parsing is implemented locally; no `eval`, reflection, scripting runtime or dynamic code execution is used.
+- Formula parsing is implemented locally; no `eval`, reflection, scripting runtime or dynamic code execution is used. Adapter responses containing non-HEX status/noise text or exceeding 4096 normalized characters are rejected rather than partially parsed.
 - Only a response containing the exact configured positive-response prefix can be decoded.
 - The current implementation does not yet handle multi-frame ISO-TP reassembly, ECU-specific pre/post command sequences, related-PID references, shared formula variables, or text-value maps.
 - Definitions can be created in the Service screen and are stored locally on the device. JSON import/export is available; imports are bounded to 200 definitions / 256 KB and every entry is revalidated before saving. Definitions without an ECU-specific header are polled automatically while connected (one custom definition per standard telemetry cycle), using the same serialized ELM command channel. Manual read remains available.
