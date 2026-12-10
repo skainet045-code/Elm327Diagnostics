@@ -31,6 +31,7 @@ import com.example.elmdiag.data.SessionComparisonAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +87,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -1997,173 +2000,45 @@ fun ElmScreen(viewModel: MainViewModel) {
 
 
 @Composable
+@Composable
 private fun PrioraHeroRender(headlightIntensity: Float) {
-    Canvas(Modifier.fillMaxWidth().height(190.dp)) {
-        val w = size.width
-        val h = size.height
-        val point = { x: Float, y: Float -> androidx.compose.ui.geometry.Offset(w * x, h * y) }
-        val tireRadius = h * 0.145f
-        drawOval(
-            Brush.radialGradient(listOf(Color(0x6658B9EF), Color(0x0058B9EF))),
-            topLeft = point(0.08f, 0.72f),
-            size = androidx.compose.ui.geometry.Size(w * 0.86f, h * 0.28f)
+    Box(Modifier.fillMaxWidth().height(190.dp)) {
+        Image(
+            painter = painterResource(id = com.example.elmdiag.R.drawable.kalina_hero),
+            contentDescription = "Чёрная LADA Kalina 2 Sport",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
         )
-        drawOval(Color(0x99030A11), topLeft = point(0.12f, 0.78f), size = androidx.compose.ui.geometry.Size(w * 0.80f, h * 0.11f))
-
-        fun wheel(x: Float, y: Float) {
-            val c = point(x, y)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF202A31), Color(0xFF070C12), Color(0xFF020509))), tireRadius, c)
-            drawCircle(Color(0xFF080D12), tireRadius * 0.82f, c, style = Stroke(h * 0.018f))
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFB8C6D0), Color(0xFF435563), Color(0xFF101A22))), tireRadius * 0.67f, c)
-            for (i in 0 until 10) {
-                val a = Math.toRadians(i * 36.0)
-                val inner = tireRadius * 0.18f
-                val outer = tireRadius * 0.60f
-                val p1 = androidx.compose.ui.geometry.Offset(c.x + kotlin.math.cos(a).toFloat() * inner, c.y + kotlin.math.sin(a).toFloat() * inner)
-                val p2 = androidx.compose.ui.geometry.Offset(c.x + kotlin.math.cos(a).toFloat() * outer, c.y + kotlin.math.sin(a).toFloat() * outer)
-                drawLine(Color(0xFF7F8B92), p1, p2, strokeWidth = h * 0.012f, cap = StrokeCap.Round)
+        Canvas(Modifier.fillMaxSize()) {
+            val intensity = headlightIntensity.coerceIn(0f, 1f)
+            if (intensity > 0.01f) {
+                val lamp = androidx.compose.ui.geometry.Offset(size.width * 0.285f, size.height * 0.60f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(
+                            Color(0xCCF3FCFF).copy(alpha = 0.78f * intensity),
+                            Color(0x66BDEEFF).copy(alpha = 0.42f * intensity),
+                            Color.Transparent
+                        ),
+                        center = lamp,
+                        radius = size.height * 0.30f
+                    ),
+                    radius = size.height * 0.30f,
+                    center = lamp
+                )
+                drawLine(
+                    brush = Brush.linearGradient(
+                        listOf(Color(0x66D8F5FF).copy(alpha = intensity), Color.Transparent),
+                        start = lamp,
+                        end = androidx.compose.ui.geometry.Offset(size.width * 0.015f, size.height * 0.69f)
+                    ),
+                    start = lamp,
+                    end = androidx.compose.ui.geometry.Offset(size.width * 0.015f, size.height * 0.69f),
+                    strokeWidth = size.height * 0.085f,
+                    cap = StrokeCap.Round
+                )
             }
-            drawCircle(Color(0xFF15232E), tireRadius * 0.19f, c)
-            drawCircle(Color(0xFF9EADB8), tireRadius * 0.105f, c)
         }
-        wheel(0.32f, 0.735f)
-        wheel(0.77f, 0.675f)
-
-        val lowerBody = Path().apply {
-            moveTo(w * 0.075f, h * 0.625f)
-            quadraticTo(w * 0.08f, h * 0.555f, w * 0.16f, h * 0.515f)
-            lineTo(w * 0.355f, h * 0.435f)
-            quadraticTo(w * 0.405f, h * 0.305f, w * 0.535f, h * 0.275f)
-            lineTo(w * 0.695f, h * 0.285f)
-            quadraticTo(w * 0.755f, h * 0.295f, w * 0.795f, h * 0.365f)
-            lineTo(w * 0.91f, h * 0.49f)
-            quadraticTo(w * 0.955f, h * 0.535f, w * 0.945f, h * 0.625f)
-            lineTo(w * 0.905f, h * 0.705f)
-            quadraticTo(w * 0.89f, h * 0.75f, w * 0.82f, h * 0.765f)
-            lineTo(w * 0.20f, h * 0.805f)
-            quadraticTo(w * 0.095f, h * 0.79f, w * 0.075f, h * 0.70f)
-            close()
-        }
-        drawPath(lowerBody, Brush.linearGradient(listOf(Color(0xFF65717A), Color(0xFF151B20), Color(0xFF030609)), start = point(0.12f, 0.37f), end = point(0.82f, 0.82f)))
-        drawPath(lowerBody, Color(0xFF9BA8B0).copy(alpha = 0.52f), style = Stroke(width = h * 0.009f))
-
-        val hood = Path().apply {
-            moveTo(w * 0.095f, h * 0.61f)
-            quadraticTo(w * 0.10f, h * 0.54f, w * 0.18f, h * 0.505f)
-            lineTo(w * 0.37f, h * 0.43f)
-            lineTo(w * 0.46f, h * 0.48f)
-            lineTo(w * 0.36f, h * 0.64f)
-            lineTo(w * 0.15f, h * 0.68f)
-            close()
-        }
-        drawPath(hood, Brush.linearGradient(listOf(Color(0xFF7C8991), Color(0xFF252D33), Color(0xFF080D11)), start = point(0.12f, 0.48f), end = point(0.44f, 0.67f)))
-        drawPath(hood, Color(0xFFB7C2C9).copy(alpha = 0.42f), style = Stroke(width = h * 0.006f))
-
-        val roof = Path().apply {
-            moveTo(w * 0.365f, h * 0.435f)
-            lineTo(w * 0.435f, h * 0.30f)
-            quadraticTo(w * 0.46f, h * 0.235f, w * 0.545f, h * 0.225f)
-            lineTo(w * 0.685f, h * 0.24f)
-            quadraticTo(w * 0.735f, h * 0.25f, w * 0.77f, h * 0.315f)
-            lineTo(w * 0.835f, h * 0.435f)
-            lineTo(w * 0.72f, h * 0.47f)
-            lineTo(w * 0.46f, h * 0.50f)
-            close()
-        }
-        drawPath(roof, Brush.linearGradient(listOf(Color(0xFF56636B), Color(0xFF1C242A), Color(0xFF05090D)), start = point(0.42f, 0.24f), end = point(0.78f, 0.48f)))
-
-        val windshield = Path().apply {
-            moveTo(w * 0.405f, h * 0.435f)
-            lineTo(w * 0.455f, h * 0.305f)
-            quadraticTo(w * 0.47f, h * 0.272f, w * 0.515f, h * 0.268f)
-            lineTo(w * 0.565f, h * 0.275f)
-            lineTo(w * 0.58f, h * 0.43f)
-            close()
-        }
-        drawPath(windshield, Brush.linearGradient(listOf(Color(0xFF172F42), Color(0xFF030A12)), start = point(0.45f, 0.27f), end = point(0.56f, 0.45f)))
-        drawLine(Color(0xFFB5C0C7).copy(alpha = 0.42f), point(0.475f, 0.30f), point(0.43f, 0.42f), h * 0.008f)
-
-        val sideGlass = Path().apply {
-            moveTo(w * 0.585f, h * 0.278f)
-            lineTo(w * 0.685f, h * 0.29f)
-            quadraticTo(w * 0.722f, h * 0.30f, w * 0.745f, h * 0.34f)
-            lineTo(w * 0.805f, h * 0.435f)
-            lineTo(w * 0.595f, h * 0.455f)
-            close()
-        }
-        drawPath(sideGlass, Brush.linearGradient(listOf(Color(0xFF142A3A), Color(0xFF02070D)), start = point(0.61f, 0.28f), end = point(0.78f, 0.45f)))
-        drawLine(Color(0xFF74838C).copy(alpha = 0.8f), point(0.585f, 0.278f), point(0.595f, 0.455f), h * 0.009f)
-        drawLine(Color(0xFF5C9CBF).copy(alpha = 0.7f), point(0.69f, 0.29f), point(0.72f, 0.445f), h * 0.008f)
-        drawLine(Color(0xFF5C9CBF).copy(alpha = 0.8f), point(0.745f, 0.34f), point(0.805f, 0.435f), h * 0.008f)
-
-        val rearGlass = Path().apply {
-            moveTo(w * 0.77f, h * 0.33f)
-            quadraticTo(w * 0.79f, h * 0.35f, w * 0.805f, h * 0.38f)
-            lineTo(w * 0.84f, h * 0.44f)
-            lineTo(w * 0.81f, h * 0.45f)
-            lineTo(w * 0.755f, h * 0.355f)
-            close()
-        }
-        drawPath(rearGlass, Color(0xFF07111B))
-
-        val frontFace = Path().apply {
-            moveTo(w * 0.075f, h * 0.625f)
-            lineTo(w * 0.15f, h * 0.59f)
-            lineTo(w * 0.18f, h * 0.70f)
-            lineTo(w * 0.13f, h * 0.745f)
-            quadraticTo(w * 0.075f, h * 0.72f, w * 0.075f, h * 0.625f)
-            close()
-        }
-        drawPath(frontFace, Brush.linearGradient(listOf(Color(0xFF0B3B63), Color(0xFF061C32)), start = point(0.08f, 0.59f), end = point(0.18f, 0.75f)))
-        drawRoundRect(Color(0xFF07121D), topLeft = point(0.105f, 0.66f), size = androidx.compose.ui.geometry.Size(w * 0.085f, h * 0.065f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.012f))
-        for (i in 0..3) drawLine(Color(0xFF6D9AB5), point(0.115f, 0.672f + i * 0.013f), point(0.18f, 0.672f + i * 0.013f), h * 0.004f)
-
-        val headlamp = Path().apply {
-            moveTo(w * 0.105f, h * 0.565f)
-            lineTo(w * 0.205f, h * 0.535f)
-            lineTo(w * 0.235f, h * 0.57f)
-            lineTo(w * 0.165f, h * 0.615f)
-            lineTo(w * 0.105f, h * 0.60f)
-            close()
-        }
-        if (headlightIntensity > 0.01f) {
-            drawOval(
-                Brush.radialGradient(listOf(Color(0x99EAF8FF).copy(alpha = 0.60f * headlightIntensity), Color(0x33D7F1FF).copy(alpha = 0.35f * headlightIntensity), Color(0x001E8ED0))),
-                topLeft = point(-0.02f, 0.48f),
-                size = androidx.compose.ui.geometry.Size(w * 0.39f, h * 0.42f)
-            )
-        }
-        drawPath(headlamp, Brush.linearGradient(
-            if (headlightIntensity > 0.01f) listOf(Color(0xFFFFFFFF).copy(alpha = headlightIntensity), Color(0xFFF2FCFF).copy(alpha = headlightIntensity), Color(0xFFB8F0FF).copy(alpha = 0.45f + 0.55f * headlightIntensity))
-            else listOf(Color(0xFF8DA8B8), Color(0xFF557D93), Color(0xFF294B61)),
-            start = point(0.12f, 0.55f), end = point(0.22f, 0.61f)
-        ))
-        drawPath(headlamp, Color(0xFFFFFFFF).copy(alpha = headlightIntensity).let { if (headlightIntensity <= 0.01f) Color(0xFF52616B) else it }, style = Stroke(h * 0.006f))
-        drawPath(Path().apply {
-            moveTo(w * 0.11f, h * 0.59f)
-            lineTo(w * 0.04f, h * 0.55f)
-            lineTo(w * 0.025f, h * 0.68f)
-            lineTo(w * 0.12f, h * 0.62f)
-            close()
-        }, Brush.linearGradient(listOf(Color(0x66BCEEFF), Color(0x001E8ED0))))
-
-        val rearLamp = Path().apply {
-            moveTo(w * 0.88f, h * 0.48f)
-            lineTo(w * 0.93f, h * 0.52f)
-            lineTo(w * 0.925f, h * 0.59f)
-            lineTo(w * 0.885f, h * 0.575f)
-            close()
-        }
-        drawPath(rearLamp, Brush.linearGradient(listOf(Color(0xFFFF6B6B), Color(0xFF8F1727))))
-
-        drawLine(Color(0xFFB6E9FF).copy(alpha = 0.75f), point(0.23f, 0.49f), point(0.38f, 0.445f), h * 0.006f)
-        drawLine(Color(0xFFB6E9FF).copy(alpha = 0.4f), point(0.39f, 0.66f), point(0.88f, 0.59f), h * 0.005f)
-        drawLine(Color(0xFF071A2A), point(0.58f, 0.46f), point(0.58f, 0.72f), h * 0.006f)
-        drawLine(Color(0xFF071A2A), point(0.76f, 0.45f), point(0.77f, 0.69f), h * 0.006f)
-        drawRoundRect(Color(0xFFB8E9FF), topLeft = point(0.64f, 0.49f), size = androidx.compose.ui.geometry.Size(w * 0.035f, h * 0.012f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.006f))
-        drawRoundRect(Color(0xFF071A2A), topLeft = point(0.48f, 0.735f), size = androidx.compose.ui.geometry.Size(w * 0.42f, h * 0.018f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.009f))
-        drawLine(Color(0xFFBCEEFF).copy(alpha = 0.35f), point(0.19f, 0.78f), point(0.83f, 0.74f), h * 0.006f)
-
     }
 }
 
