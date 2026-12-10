@@ -97,6 +97,7 @@ class ObdParserTest {
         assertTrue(!results[1].passed)
         assertTrue(parser.parseMode05("NO DATA").isEmpty())
         assertTrue(parser.parseMode05("4501010064").isEmpty())
+        assertTrue(parser.parseMode05("4501010064003200C802").isEmpty())
     }
 
     @Test fun parsesMode06MonitorTestRecords() {
@@ -112,6 +113,7 @@ class ObdParserTest {
         assertTrue(!results[1].passed)
         assertTrue(parser.parseMode06("NO DATA").isEmpty())
         assertTrue(parser.parseMode06("4601010064").isEmpty())
+        assertTrue(parser.parseMode06("4601010064003200C802").isEmpty())
     }
 
     @Test fun recognizesMode04ClearAcknowledgementOnly() {
