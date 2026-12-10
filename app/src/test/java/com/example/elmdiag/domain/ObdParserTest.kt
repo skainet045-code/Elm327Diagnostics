@@ -248,6 +248,28 @@ class ObdParserTest {
         assertTrue(extended.parseMode01("41A6000186A").isEmpty())
     }
 
+    @Test fun rejectsExtendedSensorReadingsWhenSensorOneIsNotSupported() {
+        val sensorDefinitions = listOf(
+            PidDefinition("66", "MAF sensor 1", "g/s", formula = "maf_sensor_1"),
+            PidDefinition("67", "Coolant sensor 1", "°C", formula = "temperature_sensor_1"),
+            PidDefinition("68", "Intake sensor 1", "°C", formula = "temperature_sensor_1"),
+            PidDefinition("78", "EGT bank 1 sensor 1", "°C", formula = "extended_temperature_sensor_1"),
+            PidDefinition("79", "EGT bank 2 sensor 1", "°C", formula = "extended_temperature_sensor_1"),
+            PidDefinition("7C", "DPF bank 1 inlet", "°C", formula = "dpf_temp_sensor_1")
+        )
+
+        sensorDefinitions.forEach { definition ->
+            val payload = "00" + "07D0" + "00".repeat(
+                requireNotNull(ObdPidFormula.requiredBytes(definition.formula)) - 3
+            )
+            val parserForSensor = ObdParser(listOf(definition))
+            assertTrue(
+                "PID ${definition.pid} must not decode sensor 1 when support bit 0 is clear",
+                parserForSensor.parseMode01("41${definition.pid}$payload").isEmpty()
+            )
+        }
+    }
+
     @Test fun rejectsTruncatedPayloadForEverySupportedFormula() {
         ObdPidFormula.supportedFormulas.forEach { formula ->
             val requiredBytes = requireNotNull(ObdPidFormula.requiredBytes(formula))
