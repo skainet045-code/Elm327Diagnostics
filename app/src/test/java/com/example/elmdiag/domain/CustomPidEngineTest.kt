@@ -30,6 +30,12 @@ class CustomPidEngineTest {
         val float = pid.copy(formula = "FLOAT32(A,B,C,D)")
         assertEquals(1.0, CustomPidEngine.decode(float, "62F1903F800000")!!, 0.0001)
     }
+    @Test fun supportsComplementAndSingleEqualsComparison() {
+        val pid = CustomPidDefinition("bits", "Bits", "22F190", "62F190", "@~A")
+        assertEquals(-2.0, CustomPidEngine.decode(pid, "62F19001")!!, 0.0001)
+        val conditional = pid.copy(formula = "if(A=1;10;20)")
+        assertEquals(10.0, CustomPidEngine.decode(conditional, "62F19001")!!, 0.0001)
+    }
     @Test fun supportsBitwiseShiftOperators() {
         val pid = CustomPidDefinition("shift", "Shift", "22F190", "62F190", "(A@<<8)+B")
         assertEquals(258.0, CustomPidEngine.decode(pid, "62F1900102")!!, 0.0001)
