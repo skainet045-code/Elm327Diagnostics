@@ -247,7 +247,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             "rpm", "maf", "voltage", "runtime", "distance", "fuel_pressure", "absolute_load", "fuel_rate", "rail_pressure", "evap_pressure", "catalyst_temp", "equivalence_ratio", "minutes", "reference_torque", "injection_timing", "o2_voltage" -> 2
             "temperature_sensor_1" -> 3
             "maf_sensor_1" -> 5
-            "extended_temperature_sensor_1" -> 9
+            "extended_temperature_sensor_1", "dpf_temp_sensor_1" -> 9
             "odometer" -> 4
             "wideband_lambda" -> 4
             else -> return null
@@ -277,6 +277,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
                 val sensorValue = data.substring(2, 6).toIntOrNull(16) ?: return null
                 sensorValue / 10.0 - 40.0
             }
+            "dpf_temp_sensor_1" -> word / 10.0 - 40.0
             "odometer" -> (data.substring(0, 8).toLongOrNull(16) ?: return null) / 10.0
             "wideband_lambda" -> word / 32768.0
             "trim" -> (a - 128) * 100.0 / 128.0
