@@ -8,6 +8,31 @@ object UdsDtcParser {
      */
     fun parse(rawResponse: String): List<UdsDtcRecord> = parseDtcRecords(rawResponse, "5902")
 
+    /** ReadDTCInformation subfunction 0x03: report DTC snapshot identification records. */
+    fun parseSnapshotIdentification(rawResponse: String): List<UdsDtcSnapshotIdentification> {
+        val payload = responsePayload(rawResponse, "5903") ?: return emptyList()
+        if (payload.length < 4) return emptyList()
+        val recordsHex = payload.length - 4
+        if (recordsHex % 8 != 0) return emptyList()
+
+        val records = mutableListOf<UdsDtcSnapshotIdentification>()
+        var offset = 4
+        while (offset < payload.length) {
+            val rawDtc = payload.substring(offset, offset + 6)
+            val recordNumber = payload.substring(offset + 6, offset + 8).toIntOrNull(16)
+                ?: return emptyList()
+            if (rawDtc != "000000") {
+                records += UdsDtcSnapshotIdentification(
+                    code = decodeDtc(rawDtc),
+                    rawCode = rawDtc,
+                    recordNumber = recordNumber
+                )
+            }
+            offset += 8
+        }
+        return records
+    }
+
     /** ReadDTCInformation subfunction 0x0A: report supported DTCs. */
     fun parseSupportedDtc(rawResponse: String): List<UdsDtcRecord> =
         parseDtcRecords(rawResponse, "590A")
@@ -120,6 +145,12 @@ data class UdsDtcRecord(
     val testFailedSinceLastClear: Boolean,
     val testNotCompletedThisOperationCycle: Boolean,
     val warningIndicatorRequested: Boolean
+)
+
+data class UdsDtcSnapshotIdentification(
+    val code: String,
+    val rawCode: String,
+    val recordNumber: Int
 )
 
 data class UdsDtcSnapshot(
