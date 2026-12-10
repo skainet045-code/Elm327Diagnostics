@@ -24,7 +24,12 @@ class J1939Dm1ParserTest {
         )
     }
 
-    @Test fun acceptsLampOnlyMessageWithNoDtcRecords() {
+    @Test fun acceptsTwoByteLampOnlyMessage() {
+        val parsed = J1939Dm1Parser.parse("00 00")
+        assertEquals(emptyList<J1939Dtc>(), parsed?.dtcs)
+    }
+
+    @Test fun ignoresJ1939FillerRecordsAfterLampBytes() {
         assertEquals(emptyList<J1939Dtc>(), J1939Dm1Parser.parse("00 00 FF FF FF FF FF FF")?.dtcs)
     }
 
