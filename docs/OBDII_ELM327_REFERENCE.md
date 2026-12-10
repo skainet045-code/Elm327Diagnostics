@@ -78,6 +78,14 @@ Recently added groups:
 | `34–3B` | Wideband oxygen sensor equivalence ratio (current-type record) | `(A×256+B) / 32768` |
 | `3D–3F` | Additional catalyst temperatures | `(A×256+B) / 10 − 40` °C |
 | `55–58` | Secondary oxygen sensor fuel trims | `(A−128)×100/128` % |
+| `66` | MAF sensor A | Support bit `A.0` must be set; `(B×256+C) / 32` g/s |
+| `67` | Coolant sensor 1 | Support bit `A.0` must be set; `B − 40` °C |
+| `68` | Intake air sensor 1 | Support bit `A.0` must be set; `B − 40` °C |
+| `78–79` | Exhaust gas temperature sensor 1 | Support bit `A.0` must be set; `(B×256+C) / 10 − 40` °C |
+| `7C` | DPF bank 1 inlet temperature | Support bit `A.0` must be set; `(B×256+C) / 10 − 40` °C |
+
+
+For the extended sensor PIDs above, byte A is a support bitmap, not part of the measurement. The decoder refuses to publish sensor 1 data unless bit 0 is set; this avoids displaying stale or undefined bytes for a channel the ECU says it does not support. Other channels remain intentionally unexposed until they have dedicated models and tests.
 
 For PIDs `24–2B` and `34–3B`, the standardized record contains four bytes. The current live value exposes the A/B equivalence ratio only; the C/D voltage/current field is deliberately not mislabelled or inferred. Narrowband PIDs `14–1B` expose voltage only; the separate B-byte trim is not presented as if it were the voltage.
 
