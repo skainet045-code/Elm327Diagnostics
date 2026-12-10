@@ -2353,92 +2353,108 @@ private fun NightshiftPageHero(
 private fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>,
 ) {
-    val rpm = readings["0C"]
-    val speed = readings["0D"]
-    val coolant = readings["05"]
-    // Show only the vehicle ECU's standard PID 42 reading here. ATRV is an
-    // adapter-reported value and inexpensive clones may return a fabricated constant.
-    val voltage = readings["42"]
-    val voltageLabel = "НАПРЯЖЕНИЕ ЭБУ"
-    val load = readings["04"]
-    val throttle = readings["11"]
     val accent = Color(0xFF39A8E8)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("ИЗМЕРИТЕЛЬНЫЕ КАНАЛЫ  /  LIVE DATA", color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.7.sp)
-                Text("Приборная панель", color = Color(0xFFEAF4FA), style = MaterialTheme.typography.titleLarge)
+    val orderedReadings = readings.values.sortedWith(
+        compareBy<com.example.elmdiag.domain.ObdReading> {
+            when (it.pid.uppercase().padStart(2, '0')) {
+                "0C" -> 0
+                "0D" -> 1
+                "05" -> 2
+                "42" -> 3
+                "04" -> 4
+                "11" -> 5
+                else -> 10
             }
-            Text("${readings.size} PID", color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PremiumGaugeCard(Modifier.weight(1f), "ОБОРОТЫ", rpm?.let { "%.0f".format(it.value) } ?: "—", rpm?.unit ?: "об/мин", rpm?.value?.div(8000.0)?.toFloat()?.coerceIn(0f, 1f) ?: 0f, accent)
-            PremiumGaugeCard(Modifier.weight(1f), "СКОРОСТЬ", speed?.let { "%.0f".format(it.value) } ?: "—", speed?.unit ?: "км/ч", speed?.value?.div(240.0)?.toFloat()?.coerceIn(0f, 1f) ?: 0f, Color(0xFF35D6A0))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PremiumMetricCard(Modifier.weight(1f), "ТЕМПЕРАТУРА ОЖ", coolant, Color(0xFFFF806F))
-            PremiumMetricCard(Modifier.weight(1f), voltageLabel, voltage, Color(0xFF55B9FF))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PremiumMetricCard(Modifier.weight(1f), "НАГРУЗКА", load, Color(0xFFB38CFF))
-            PremiumMetricCard(Modifier.weight(1f), "ПОЛОЖЕНИЕ ДРОССЕЛЯ", throttle, Color(0xFFFFB85C))
-        }
-        Text(
-            if (voltage == null) "Напряжение появится только после получения реального PID 42 от ЭБУ."
-            else "LIVE DATA • напряжение получено непосредственно от блока управления",
-            color = Color(0xFF91A9B9), style = MaterialTheme.typography.bodySmall
-        )
-    }
-}
-
-@Composable
-private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, unit: String, fraction: Float, tint: Color) {
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF20282E)),
-        border = BorderStroke(1.dp, Color(0xFF3A4852)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+        }.thenBy { it.name }
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
-            Text(title, color = Color(0xFF9EADB7), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.7.sp)
-            Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
-                Text(value, color = Color(0xFFF0F4F6), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
-                Text(" $unit", color = tint, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 5.dp, bottom = 5.dp))
-            }
-            androidx.compose.foundation.layout.Box(
-                Modifier.fillMaxWidth().height(4.dp).background(Color(0xFF35434C), MaterialTheme.shapes.extraSmall)
-            ) {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).background(tint, MaterialTheme.shapes.extraSmall)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "ИЗМЕРИТЕЛЬНЫЕ КАНАЛЫ  /  LIVE DATA",
+                    color = accent,
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.2.sp
+                )
+                Text(
+                    "Текущие параметры ЭБУ",
+                    color = Color(0xFFEAF4FA),
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
+            Text(
+                "${orderedReadings.size} PID",
+                color = Color(0xFF91A9B9),
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace
+            )
         }
-    }
-}
-
-@Composable
-private fun PremiumMetricCard(modifier: Modifier, title: String, reading: com.example.elmdiag.domain.ObdReading?, tint: Color) {
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF20282E)),
-        border = BorderStroke(1.dp, Color(0xFF3A4852)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.small,
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1B242B)),
+            border = BorderStroke(1.dp, Color(0xFF3A4852)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
-            Text(title, color = Color(0xFF9EADB7), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.45.sp, maxLines = 1)
-            Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
-                Text(reading?.let { "%.1f".format(it.value) } ?: "—", color = Color(0xFFF0F4F6), style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
-                if (reading != null) Text(" ${reading.unit}", color = tint, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 5.dp, bottom = 4.dp))
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .background(Color(0xFF26333C))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text("ПАРАМЕТР", modifier = Modifier.weight(1f), color = Color(0xFF9EADB7), style = MaterialTheme.typography.labelSmall)
+                    Text("ЗНАЧЕНИЕ", color = Color(0xFF9EADB7), style = MaterialTheme.typography.labelSmall)
+                }
+                if (orderedReadings.isEmpty()) {
+                    Text(
+                        "Ожидание данных от ЭБУ. Подключите адаптер и включите зажигание.",
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        color = Color(0xFF91A9B9),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                } else {
+                    orderedReadings.forEachIndexed { index, reading ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .background(if (index % 2 == 0) Color(0xFF1B242B) else Color(0xFF202B33))
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(reading.name, color = Color(0xFFE3EBF0), style = MaterialTheme.typography.bodyMedium)
+                                Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = Color(0xFF8296A4), style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                            }
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                                Text(
+                                    "%.1f".format(reading.value),
+                                    color = Color(0xFFF0F4F6),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    " ${reading.unit}",
+                                    color = accent,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
+                                )
+                            }
+                        }
+                        if (index != orderedReadings.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = Color(0xFF34434D), thickness = 0.5.dp)
+                        }
+                    }
+                }
             }
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(2.dp).background(tint.copy(alpha = 0.75f)))
         }
+        Text(
+            "Отображаются только значения, полученные в ответах ЭБУ. Недоступные параметры не подменяются расчётными данными.",
+            color = Color(0xFF91A9B9),
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
