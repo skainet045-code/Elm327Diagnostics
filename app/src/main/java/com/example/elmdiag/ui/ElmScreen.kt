@@ -2054,6 +2054,7 @@ private fun PrioraHeroRender(headlightIntensity: Float) {
         }
     }
 }
+}
 
 @Composable
 private fun NightshiftNavGlyph(tab: AppTab, tint: Color) {
