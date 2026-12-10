@@ -39,7 +39,7 @@ class UdsDiagnosticClient(
             ),
             cleanupCommand = "ATSH$restoreCanId"
         )
-        val response = exchanges.lastOrNull()?.response.orEmpty().uppercase()
+        val response = exchanges.getOrNull(3)?.response.orEmpty().uppercase()
         val compact = response.filter { it in "0123456789ABCDEF" }
         val negative = compact.indexOf("7F")
         if (negative >= 0 && compact.length >= negative + 6) {
