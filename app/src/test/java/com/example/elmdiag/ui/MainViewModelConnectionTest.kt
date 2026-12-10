@@ -20,7 +20,8 @@ import org.junit.Test
 class MainViewModelConnectionTest {
     private class FakeTransport(
         private val failOnCommand: String? = null,
-        private val suspendConnect: Boolean = false
+        private val suspendConnect: Boolean = false,
+        private val responses: Map<String, String> = emptyMap()
     ) : ElmTransport {
         var connected = false
             private set
@@ -41,7 +42,36 @@ class MainViewModelConnectionTest {
 
         override suspend fun sendCommand(cmd: String): String {
             if (cmd == failOnCommand) error("simulated $cmd failure")
-            return if (cmd == "ATZ") "ELM327 v1.5" else "OK"
+            return when (cmd) {
+                "ATZ" -> "ELM327 v1.5"
+                else -> responses[cmd] ?: "OK"
+            }
+        }
+    }
+
+    @Test
+    fun mode04AcknowledgementClearsCachedMode05Results() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "05" to "45 05 01 64 32 C8",
+                "04" to "44"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.readMode05()
+            advanceUntilIdle()
+            assertEquals(1, viewModel.state.value.mode05Results.size)
+
+            viewModel.clearStoredAndPendingCodes()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.mode05Results.isEmpty())
+        } finally {
+            Dispatchers.resetMain()
         }
     }
 
