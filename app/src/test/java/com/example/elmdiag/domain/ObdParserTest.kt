@@ -84,6 +84,25 @@ class ObdParserTest {
         assertTrue(parser.parseEcuPidSupport("7E8 06 41 00 BE 1F A8").isEmpty())
     }
 
+    @Test fun parsesMode01ReadingsWithoutLosingCanResponderIdentity() {
+        val readings = parser.parseEcuMode01Readings(
+            "7E8 04 41 0C 1A F8 7E9 04 41 0C 0F A0 18DAF110 04 41 0C 20 00",
+            "0C"
+        )
+        assertEquals(3, readings.size)
+        assertEquals(listOf("7E8", "7E9", "18DAF110"), readings.map { it.address })
+        assertEquals(listOf(1726.0, 1000.0, 2048.0), readings.map { it.reading.value })
+        assertTrue(readings.all { it.reading.pid == "0C" })
+    }
+
+    @Test fun rejectsMode01CanFramesWithIncorrectDlcOrIncompletePayload() {
+        assertTrue(parser.parseEcuMode01Readings("7E8 03 41 0C 1A F8", "0C").isEmpty())
+        assertTrue(parser.parseEcuMode01Readings("7E8 04 41 0C 1A", "0C").isEmpty())
+        assertTrue(parser.parseEcuMode01Readings("7E8 04 41 0D 64", "0C").isEmpty())
+        assertTrue(parser.parseEcuMode01Readings("41 0C 1A F8", "0C").isEmpty())
+        assertTrue(parser.parseEcuMode01Readings("7E8 04 41 0C 1A F8", "GG").isEmpty())
+    }
+
     @Test fun parsesLegacyMode05OxygenSensorRecords() {
         val results = parser.parseMode05("45 05 01 12 00 19 06 02 20 30 40")
         assertEquals(2, results.size)
