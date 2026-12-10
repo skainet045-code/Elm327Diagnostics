@@ -651,6 +651,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+            if (selectedTab == AppTab.OVERVIEW) {
             item {
                 PremiumTelemetryPanel(readings = state.readings)
             }
@@ -940,6 +941,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+            }
+
             if (selectedTab == AppTab.SERVICE) {
             item {
                 NightshiftSectionTitle(tr("САМОПРОВЕРКА АДАПТЕРА", language))
@@ -991,10 +994,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                PremiumTelemetryPanel(
-                    readings = state.readings,
-                    adapterVoltage = state.adapterDiagnostics?.supplyVoltage
-                )
+                PremiumTelemetryPanel(readings = state.readings)
             }
 
             item {
