@@ -91,7 +91,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
 
     fun parseSupportedPids(response: String, basePid: String): Set<String> {
         val base = basePid.toIntOrNull(16) ?: return emptySet()
-        if (base !in listOf(0x00, 0x20, 0x40, 0x60)) return emptySet()
+        if (base !in 0x00..0xE0 || base % 0x20 != 0) return emptySet()
         val bytes = normalize(response)
         val marker = "41" + basePid.uppercase().padStart(2, '0')
         val index = bytes.indexOf(marker)
