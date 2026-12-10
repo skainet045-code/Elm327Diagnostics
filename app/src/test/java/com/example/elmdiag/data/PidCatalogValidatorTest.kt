@@ -16,6 +16,7 @@ class PidCatalogValidatorTest {
             PidDefinition("66", "MAF sensor 1", "g/s", formula = "maf_sensor_1"),
             PidDefinition("67", "Coolant sensor 1", "°C", formula = "temperature_sensor_1"),
             PidDefinition("78", "EGT", "°C", formula = "extended_temperature_sensor_1"),
+            PidDefinition("7C", "DPF temperature", "°C", formula = "dpf_temp_sensor_1"),
             PidDefinition("A6", "Odometer", "km", formula = "odometer")
         )
 
