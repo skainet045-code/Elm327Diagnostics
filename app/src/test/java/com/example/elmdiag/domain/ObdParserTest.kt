@@ -178,10 +178,10 @@ class ObdParserTest {
         assertTrue(parser.parseMode03("7E8 03 43 01").isEmpty())
         // ATS0 removes spaces while ATH1 still leaves the CAN identifier in front.
         assertEquals(listOf("P0133", "P0222"), parser.parseMode03(
-            "7E8034301330000\\r\\n7E9034302220000"
+            "7E8034301330000\r\n7E9034302220000"
         ).map { it.code })
         assertEquals(listOf("P0133", "P0222"), parser.parseMode03(
-            "18DAF11003430133\\r\\n18DAF11803430222"
+            "18DAF11003430133\r\n18DAF11803430222"
         ).map { it.code })
     }
 
