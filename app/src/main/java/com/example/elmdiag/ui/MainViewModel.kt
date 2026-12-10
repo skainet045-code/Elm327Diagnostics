@@ -519,7 +519,8 @@ class MainViewModel : ViewModel() {
                     udsDiagnosticMessage = "Чтение списка стоп-кадров UDS…",
                     udsRawResponse = null,
                     udsSnapshotIdentification = emptyList(),
-                    udsDtcSnapshot = null
+                    udsDtcSnapshot = null,
+                    udsDtcExtendedData = null
                 )
             }
             try {
@@ -574,7 +575,8 @@ class MainViewModel : ViewModel() {
                     busy = true,
                     udsDiagnosticMessage = "Чтение стоп-кадра ${rawDtc.uppercase()} / ${recordNumber.toString(16).uppercase().padStart(2, '0')}…",
                     udsRawResponse = null,
-                    udsDtcSnapshot = null
+                    udsDtcSnapshot = null,
+                    udsDtcExtendedData = null
                 )
             }
             try {
@@ -679,7 +681,7 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null, udsDecodedPayload = null, udsVin = null, udsDtcRecords = emptyList(), udsSnapshotIdentification = emptyList(), udsDtcSnapshot = null) }
+            _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null, udsDecodedPayload = null, udsVin = null, udsDtcRecords = emptyList(), udsSnapshotIdentification = emptyList(), udsDtcSnapshot = null, udsDtcExtendedData = null) }
             try {
                 val client = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                 val result = when {
