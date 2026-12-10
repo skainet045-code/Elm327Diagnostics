@@ -122,6 +122,8 @@ class ObdParserTest {
         assertTrue(!parser.parseClearDtcAcknowledgement("NO DATA"))
         assertTrue(!parser.parseClearDtcAcknowledgement("7F 04 44"))
         assertTrue(!parser.parseClearDtcAcknowledgement("7F 04 11"))
+        assertTrue(!parser.parseClearDtcAcknowledgement("garbage44"))
+        assertTrue(!parser.parseClearDtcAcknowledgement("adapter response: 44?"))
     }
 
     @Test fun parsesCommonLivePids() {
