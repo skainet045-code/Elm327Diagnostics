@@ -412,6 +412,8 @@ class MainViewModel : ViewModel() {
             val definitionsByPid = definitions.associateBy { it.pid.uppercase().padStart(2, '0') }
             val defaultFastPids = listOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
             var backgroundCursor = 0
+            var customPidCursor = 0
+            val lastCustomPidFailureLogAt = mutableMapOf<String, Long>()
             val lastFailureLogAt = mutableMapOf<String, Long>()
             // RPM is polled first; a confirmed zero means the engine is stopped.
             // Suppress every live PID until a positive RPM value is received again.
@@ -519,6 +521,56 @@ class MainViewModel : ViewModel() {
                         if (now - lastLogged >= 15_000L) {
                             log("PID $pid временно недоступен: ${error.message ?: error::class.simpleName}")
                             lastFailureLogAt[pid] = now
+                        }
+                    }
+                }
+
+                // Poll at most one user-defined read-only PID per cycle. This shares the
+                // serialized ELM command channel with standard telemetry and avoids flooding
+                // slower adapters. ECU-specific headers remain excluded until safe restoration
+                // of the adapter's addressing state is implemented.
+                val customDefinitions = _state.value.customPids.filter { it.header == null }
+                if (transport?.isConnected() == true && customDefinitions.isNotEmpty()) {
+                    customPidCursor %= customDefinitions.size
+                    val customDefinition = customDefinitions[customPidCursor]
+                    customPidCursor = (customPidCursor + 1) % customDefinitions.size
+                    try {
+                        val exchange = activeProtocol.execute(customDefinition.request.uppercase())
+                        val value = com.example.elmdiag.domain.CustomPidEngine.decode(
+                            customDefinition, exchange.response
+                        )
+                        if (value != null && value.isFinite()) {
+                            val sampleKey = "CPID:" + customDefinition.id
+                            sampleValues[sampleKey] = value
+                            val reading = ObdReading(
+                                pid = sampleKey,
+                                name = customDefinition.name,
+                                value = value,
+                                unit = customDefinition.unit
+                            )
+                            updatedReadings[sampleKey] = reading
+                            _state.update { old ->
+                                old.copy(
+                                    customPidValues = old.customPidValues + (customDefinition.id to value),
+                                    readings = old.readings + (sampleKey to reading)
+                                )
+                            }
+                        } else {
+                            val now = System.currentTimeMillis()
+                            val lastLogged = lastCustomPidFailureLogAt[customDefinition.id] ?: 0L
+                            if (now - lastLogged >= 30_000L) {
+                                log("Пользовательский PID «" + customDefinition.name + "»: ответ не соответствует префиксу/формуле")
+                                lastCustomPidFailureLogAt[customDefinition.id] = now
+                            }
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        val now = System.currentTimeMillis()
+                        val lastLogged = lastCustomPidFailureLogAt[customDefinition.id] ?: 0L
+                        if (now - lastLogged >= 30_000L) {
+                            log("Пользовательский PID «" + customDefinition.name + "» временно недоступен: " + (error.message ?: error::class.simpleName))
+                            lastCustomPidFailureLogAt[customDefinition.id] = now
                         }
                     }
                 }
