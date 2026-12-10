@@ -177,9 +177,16 @@ class ObdParser(private val definitions: List<PidDefinition>) {
 
     /** Positive response to Mode 04 is service 44. Negative/no-data replies are not acknowledgements. */
     fun parseClearDtcAcknowledgement(response: String): Boolean {
-        val bytes = normalize(response)
-        if (bytes.contains("7F04")) return false
-        return bytes.indexOf("44") >= 0
+        // Keep token boundaries: stripping all non-hex characters can turn
+        // arbitrary adapter text (for example "garbage44") into a false ACK.
+        val tokens = response.uppercase()
+            .split(Regex("[^0-9A-F]+"))
+            .filter { it.isNotEmpty() }
+        if (tokens.indices.any { index ->
+                tokens[index] == "7F" && tokens.getOrNull(index + 1) == "04"
+            }
+        ) return false
+        return tokens.any { it == "44" }
     }
 
     /** Parses Mode 01 PID 01: MIL state, DTC count, and raw readiness bytes B-D. */
