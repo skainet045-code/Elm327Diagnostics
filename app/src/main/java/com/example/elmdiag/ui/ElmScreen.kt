@@ -68,6 +68,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -1771,7 +1772,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         }
                         state.udsDtcSnapshot?.let { snapshot ->
-                            Divider(color = Color(0xFF294354))
+                            Spacer(modifier = Modifier.fillMaxWidth().height(1.dp))
                             Text("СТОП-КАДР • ${snapshot.code}", style = MaterialTheme.typography.labelSmall,
                                 color = Color(0xFF7BE0D0))
                             Text(
