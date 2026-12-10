@@ -82,6 +82,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -500,6 +501,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                             Box {
                                 TextButton(
+                                    modifier = Modifier.testTag("navigation_menu_button"),
                                     onClick = { showNavigationMenu = true },
                                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                                 ) {
@@ -514,14 +516,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     onDismissRequest = { showNavigationMenu = false }
                                 ) {
                                     DropdownMenuItem(
+                                        modifier = Modifier.testTag("navigation_sessions_item"),
                                         text = { Text("История сеансов") },
                                         onClick = { showNavigationMenu = false; selectedTab = AppTab.SESSIONS }
                                     )
                                     DropdownMenuItem(
+                                        modifier = Modifier.testTag("navigation_service_item"),
                                         text = { Text("Сервис и подключение") },
                                         onClick = { showNavigationMenu = false; selectedTab = AppTab.SERVICE }
                                     )
                                     DropdownMenuItem(
+                                        modifier = Modifier.testTag("navigation_overview_item"),
                                         text = { Text("Информация об автомобиле") },
                                         onClick = { showNavigationMenu = false; selectedTab = AppTab.OVERVIEW }
                                     )
@@ -545,6 +550,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                             AppTab.FAULTS to "Ошибки"
                         ).forEach { (tab, label) ->
                             Tab(
+                                modifier = Modifier.testTag(
+                                    when (tab) {
+                                        AppTab.OVERVIEW -> "navigation_tab_information"
+                                        AppTab.DATA -> "navigation_tab_parameters"
+                                        AppTab.FAULTS -> "navigation_tab_faults"
+                                        else -> "navigation_tab_other"
+                                    }
+                                ),
                                 selected = selectedTab == tab,
                                 onClick = { selectedTab = tab },
                                 text = {
