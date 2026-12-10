@@ -1384,6 +1384,8 @@ class MainViewModel : ViewModel() {
                     _state.update { current ->
                         current.copy(
                             troubleCodes = current.troubleCodes.filterNot { it.mode == 3 || it.mode == 7 },
+                            // These Mode 01 counters are reset by Mode 04; avoid showing pre-clear values.
+                            readings = current.readings - setOf("21", "30", "31", "4D", "4E"),
                             freezeFrame = null,
                             readiness = null,
                             mode05Results = emptyList(),
