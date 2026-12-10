@@ -141,6 +141,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var scanActive by remember { mutableStateOf(false) }
     var deviceMessage by remember { mutableStateOf("") }
     var showClearCodesConfirmation by remember { mutableStateOf(false) }
+    var udsCanAddress by remember { mutableStateOf("") }
     var dtcSearchQuery by remember { mutableStateOf("") }
     var dtcModeFilter by remember { mutableStateOf(0) }
     var sensorSearchQuery by remember { mutableStateOf("") }
@@ -1792,6 +1793,46 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             }
             if (selectedTab == AppTab.SERVICE) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("ЗАВОДСКАЯ ДИАГНОСТИКА • UDS / CAN", style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF7BE0D0), letterSpacing = 1.2.sp)
+                        Text("Ручные запросы к ЭБУ", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                        Text("Только чтение. Укажите известный физический 11-битный CAN ID запроса именно вашего блока. Пример формата: 7E0. Это не поиск адреса и не гарантия поддержки UDS.",
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                        OutlinedTextField(
+                            value = udsCanAddress,
+                            onValueChange = { value -> udsCanAddress = value.uppercase().filter { it in "0123456789ABCDEF" }.take(3) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Физический CAN ID (3 hex-символа)") },
+                            placeholder = { Text("Например, 7E0") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { viewModel.readUdsVin(udsCanAddress) },
+                                enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("VIN • F190") }
+                            Button(
+                                onClick = { viewModel.readUdsTroubleCodes(udsCanAddress) },
+                                enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Ошибки • 19") }
+                        }
+                        state.udsDiagnosticMessage?.let { message ->
+                            Text(message, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFBCEEFF))
+                        }
+                        state.udsRawResponse?.let { raw ->
+                            Text("СЫРОЙ ОТВЕТ ЭБУ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                            Text(raw, style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8), fontFamily = FontFamily.Monospace)
+                        }
+                    }
+                }
+            }
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
