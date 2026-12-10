@@ -14,7 +14,7 @@ object PidCatalogValidator {
         "evap_pressure", "catalyst_temp", "voltage", "absolute_load",
         "equivalence_ratio", "minutes", "injection_timing", "fuel_rate", "torque",
         "reference_torque", "o2_voltage", "wideband_lambda",
-        "maf_sensor_1", "temperature_sensor_1", "odometer"
+        "maf_sensor_1", "temperature_sensor_1", "extended_temperature_sensor_1", "odometer"
     )
 
     fun validate(definitions: List<PidDefinition>): List<String> {
