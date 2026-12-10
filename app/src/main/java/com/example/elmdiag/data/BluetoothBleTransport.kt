@@ -196,6 +196,7 @@ class BluetoothBleTransport(
                     g: BluetoothGatt,
                     characteristic: BluetoothGattCharacteristic
                 ) {
+                    if (characteristic.uuid != notifyUuid) return
                     characteristic.value?.let { appendNotification(g, it) }
                 }
 
@@ -204,6 +205,7 @@ class BluetoothBleTransport(
                     characteristic: BluetoothGattCharacteristic,
                     value: ByteArray
                 ) {
+                    if (characteristic.uuid != notifyUuid) return
                     appendNotification(g, value)
                 }
             }
