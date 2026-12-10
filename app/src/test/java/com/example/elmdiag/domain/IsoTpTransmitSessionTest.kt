@@ -26,10 +26,12 @@ class IsoTpTransmitSessionTest {
         })
         assertNull(session.nextConsecutiveFrame(100))
         session.acceptFlowControl(byteArrayOf(0x30, 0x02, 0x02), 200)
-        assertNull(session.nextConsecutiveFrame(2_199))
-        val cf1 = session.nextConsecutiveFrame(2_200)!!
+        // STmin constrains spacing between Consecutive Frames, not the first CF after FC.
+        assertNull(session.nextConsecutiveFrame(199))
+        val cf1 = session.nextConsecutiveFrame(200)!!
         assertEquals(1, (IsoTpFrameCodec.decode(cf1) as IsoTpFrameCodec.Frame.Consecutive).sequenceNumber)
-        val cf2 = session.nextConsecutiveFrame(4_200)!!
+        assertNull(session.nextConsecutiveFrame(2_199))
+        val cf2 = session.nextConsecutiveFrame(2_200)!!
         assertEquals(2, (IsoTpFrameCodec.decode(cf2) as IsoTpFrameCodec.Frame.Consecutive).sequenceNumber)
         assertEquals(IsoTpTransmitSession.State.AWAITING_FLOW_CONTROL, session.state)
         assertNull(session.nextConsecutiveFrame(10_000))
