@@ -650,7 +650,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = Color(0xFF7BE0D0), letterSpacing = 1.5.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.DATA to tr("Живые данные", language), AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333)), border = BorderStroke(1.dp, if (tab == AppTab.DATA) Color(0xFF7BE0D0).copy(alpha = 0.28f) else Color(0xFFFFB454).copy(alpha = 0.28f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333)), border = BorderStroke(1.dp, if (tab == AppTab.DATA) Color(0xFF7BE0D0).copy(alpha = 0.28f) else Color(0xFFFFB454).copy(alpha = 0.28f)) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) Color(0xFF7BE0D0) else Color(0xFFFFB454), style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
@@ -661,7 +661,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.SESSIONS to tr("Журнал", language), AppTab.SERVICE to tr("Инструменты", language)).forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333)), border = BorderStroke(1.dp, Color(0xFF72CFFF).copy(alpha = 0.22f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333)), border = BorderStroke(1.dp, Color(0xFF72CFFF).copy(alpha = 0.22f)) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.SESSIONS) "▤" else "⌘", color = Color(0xFF7BE0D0), style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
