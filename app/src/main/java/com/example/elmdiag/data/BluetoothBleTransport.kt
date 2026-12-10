@@ -179,8 +179,11 @@ class BluetoothBleTransport(
                     }
                 }
 
-                private fun appendNotification(bytes: ByteArray) {
+                private fun appendNotification(source: BluetoothGatt, bytes: ByteArray) {
                     synchronized(responseLock) {
+                        // A callback from a GATT instance that has already been replaced
+                        // must never contribute bytes to the active command response.
+                        if (gatt !== source) return
                         bytes.toString(Charsets.US_ASCII).forEach { char ->
                             if (char == '>') promptReceived = true else response.append(char)
                         }
@@ -193,7 +196,7 @@ class BluetoothBleTransport(
                     g: BluetoothGatt,
                     characteristic: BluetoothGattCharacteristic
                 ) {
-                    characteristic.value?.let(::appendNotification)
+                    characteristic.value?.let { appendNotification(g, it) }
                 }
 
                 override fun onCharacteristicChanged(
@@ -201,7 +204,7 @@ class BluetoothBleTransport(
                     characteristic: BluetoothGattCharacteristic,
                     value: ByteArray
                 ) {
-                    appendNotification(value)
+                    appendNotification(g, value)
                 }
             }
 
