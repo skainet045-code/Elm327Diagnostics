@@ -292,21 +292,41 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             10 -> "4A"
             else -> return emptyList()
         }
+        // With AT H1, ELM adapters return one ISO-TP single-frame response per
+        // line, e.g. "7E8 03 43 01 33". Parse each ECU independently so one
+        // responder's CAN header cannot be mistaken for another ECU's DTC bytes.
+        val framedResults = response.lineSequence().mapNotNull { rawLine ->
+            val line = normalize(rawLine)
+            val match = Regex("^([0-9A-F]{3}|[0-9A-F]{8})([0-9A-F]{2})$service([0-9A-F]*)$")
+                .matchEntire(line) ?: return@mapNotNull null
+            val pci = match.groupValues[2].toIntOrNull(16) ?: return@mapNotNull null
+            // Only ISO-TP single-frame payloads are decoded here. Multi-frame
+            // assembly belongs in the transport layer, not in a DTC byte parser.
+            if ((pci and 0xF0) != 0 || (pci and 0x0F) < 3) return@mapNotNull emptyList()
+            val payload = match.groupValues[3]
+            val declaredHexLength = ((pci and 0x0F) - 1) * 2 // exclude service byte
+            if (payload.length < declaredHexLength) return@mapNotNull emptyList()
+            decodeDtcPayload(payload.substring(0, declaredHexLength), mode)
+        }.toList()
+        if (framedResults.isNotEmpty()) return framedResults.flatten().distinctBy { it.code }
+
+        // Headerless ELM output is also common when AT H0 is enabled.
         val bytes = normalize(response)
         val marker = bytes.indexOf(service)
         if (marker < 0) return emptyList()
-        val payload = bytes.substring(marker + 2)
+        return decodeDtcPayload(bytes.substring(marker + 2), mode)
+    }
+
+    private fun decodeDtcPayload(payload: String, mode: Int): List<TroubleCode> {
         // Each DTC occupies exactly two bytes. Reject a truncated tail so a
         // damaged response cannot be presented as a complete fault list.
         if (payload.length % 4 != 0) return emptyList()
         val result = mutableListOf<TroubleCode>()
         var index = 0
         while (index + 4 <= payload.length) {
-            val a = payload.byteAt(index) ?: break
-            val b = payload.byteAt(index + 2) ?: break
-            if (a != 0 || b != 0) {
-                result += TroubleCode(code = decodeDtc(a, b), mode = mode)
-            }
+            val a = payload.byteAt(index) ?: return emptyList()
+            val b = payload.byteAt(index + 2) ?: return emptyList()
+            if (a != 0 || b != 0) result += TroubleCode(code = decodeDtc(a, b), mode = mode)
             index += 4
         }
         return result
@@ -318,3 +338,5 @@ class ObdParser(private val definitions: List<PidDefinition>) {
     private fun String.byteAt(index: Int): Int? =
         if (index + 2 <= length) substring(index, index + 2).toIntOrNull(16) else null
 }
+
+ 
