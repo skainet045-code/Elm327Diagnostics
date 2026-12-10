@@ -15,6 +15,8 @@ import com.example.elmdiag.data.SessionSample
 import com.example.elmdiag.data.SessionCsvExporter
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.data.SessionReportExporter
+import com.example.elmdiag.data.CustomPidStore
+import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
@@ -68,6 +70,7 @@ data class ElmUiState(
     val adapterDiagnostics: AdapterDiagnostics? = null,
     val savedSessions: List<RecordedSession> = emptyList(),
     val savedVehicles: List<VehicleProfile> = emptyList(),
+    val customPids: List<CustomPidDefinition> = emptyList(),
     val activeVehicleId: Long? = null,
     val selectedSessionId: Long? = null,
     val selectedChartPid: String? = null,
@@ -105,6 +108,7 @@ class MainViewModel : ViewModel() {
     @Volatile private var connectingTransport: ElmTransport? = null
     @Volatile private var preferredPollingPids: List<String> = emptyList()
     private var sessionStore: SessionStore? = null
+    private var customPidStore: CustomPidStore? = null
     private var garagePreferences: SharedPreferences? = null
     @Volatile private var activeSessionId: Long? = null
 
@@ -113,6 +117,9 @@ class MainViewModel : ViewModel() {
         val appContext = context.applicationContext
         val store = SessionStore(appContext)
         sessionStore = store
+        val customStore = CustomPidStore(appContext)
+        customPidStore = customStore
+        _state.update { it.copy(customPids = customStore.load()) }
         garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
         viewModelScope.launch {
             val (vehicles, sessions) = withContext(Dispatchers.IO) {
@@ -175,6 +182,38 @@ class MainViewModel : ViewModel() {
             } catch (error: Exception) {
                 log("Не удалось удалить профиль автомобиля: " + (error.message ?: "неизвестная ошибка"))
             }
+        }
+    }
+
+    fun saveCustomPid(definition: CustomPidDefinition) {
+        val error = definition.validate()
+        if (error != null) {
+            log(error)
+            return
+        }
+        val store = customPidStore ?: run {
+            log("Хранилище пользовательских PID ещё не инициализировано")
+            return
+        }
+        val updated = _state.value.customPids.filterNot { it.id == definition.id } + definition
+        try {
+            store.save(updated)
+            _state.update { it.copy(customPids = updated.sortedBy { pid -> pid.name.lowercase() }) }
+            log("Пользовательский PID сохранён: ${definition.name}. Доступен в локальном профиле.")
+        } catch (error: Exception) {
+            log("Не удалось сохранить пользовательский PID: ${error.message ?: "ошибка"}")
+        }
+    }
+
+    fun deleteCustomPid(id: String) {
+        val store = customPidStore ?: return
+        val updated = _state.value.customPids.filterNot { it.id == id }
+        try {
+            store.save(updated)
+            _state.update { it.copy(customPids = updated) }
+            log("Пользовательский PID удалён")
+        } catch (error: Exception) {
+            log("Не удалось удалить пользовательский PID: ${error.message ?: "ошибка"}")
         }
     }
 
