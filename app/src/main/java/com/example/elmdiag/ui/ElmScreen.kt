@@ -17,6 +17,7 @@ import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -147,6 +148,31 @@ fun ElmScreen(viewModel: MainViewModel) {
     val sensorListBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
     var showCustomPidEditor by remember { mutableStateOf(false) }
+    val importCustomPidLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val raw = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("Не удалось открыть файл")
+            }.getOrElse { error ->
+                Toast.makeText(context, "Ошибка чтения: ${error.message}", Toast.LENGTH_LONG).show()
+                ""
+            }
+            if (raw.isNotBlank()) viewModel.importCustomPidsJson(raw)
+        }
+    }
+    val exportCustomPidLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
+                    it.write(viewModel.exportCustomPidsJson())
+                } ?: error("Не удалось создать файл")
+            }.onSuccess {
+                Toast.makeText(context, "Набор пользовательских PID экспортирован", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                Toast.makeText(context, "Ошибка экспорта: ${error.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     var showNavigationMenu by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf(runCatching { UiLanguage.valueOf(context.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("language", "RU") ?: "RU") }.getOrDefault(UiLanguage.RU)) }
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
@@ -1011,6 +1037,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                             style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                         Button(onClick = { showCustomPidEditor = true }, modifier = Modifier.fillMaxWidth()) {
                             Text("＋ ДОБАВИТЬ CUSTOM PID")
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { importCustomPidLauncher.launch(arrayOf("application/json", "text/*")) },
+                                modifier = Modifier.weight(1f)) { Text("ИМПОРТ JSON") }
+                            OutlinedButton(onClick = { exportCustomPidLauncher.launch("torqmax-custom-pids.json") },
+                                modifier = Modifier.weight(1f), enabled = state.customPids.isNotEmpty()) { Text("ЭКСПОРТ JSON") }
                         }
                         if (state.customPids.isEmpty()) {
                             Text("Сохранённых пользовательских PID пока нет.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
