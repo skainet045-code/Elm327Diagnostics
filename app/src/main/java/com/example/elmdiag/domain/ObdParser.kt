@@ -295,12 +295,15 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         // With AT H1, ELM adapters expose ISO-TP frames with one CAN responder
         // per line. Keep each responder's frames separate: CAN IDs are not DTC data.
         val framesByEcu = linkedMapOf<String, MutableList<Pair<Int, String>>>()
-        val framePattern = Regex("^([0-9A-F]{3}|[0-9A-F]{8})([0-9A-F]{2})([0-9A-F]*)$")
+        // Require a visible CAN-ID token before the PCI. Without this boundary,
+        // a headerless payload such as "4301330000" can be misread as CAN ID 430.
+        val framePattern = Regex("^\\s*([0-9A-F]{3}|[0-9A-F]{8})\\s+([0-9A-F]{2})([0-9A-F]*)\\s*$", RegexOption.IGNORE_CASE)
         response.lineSequence().forEach { rawLine ->
-            val match = framePattern.matchEntire(normalize(rawLine)) ?: return@forEach
-            val address = match.groupValues[1]
+            val match = framePattern.matchEntire(rawLine) ?: return@forEach
+            val address = match.groupValues[1].uppercase()
             val pci = match.groupValues[2].toIntOrNull(16) ?: return@forEach
-            framesByEcu.getOrPut(address) { mutableListOf() }.add(pci to match.groupValues[3])
+            val data = normalize(match.groupValues[3])
+            framesByEcu.getOrPut(address) { mutableListOf() }.add(pci to data)
         }
         if (framesByEcu.isNotEmpty()) {
             val results = mutableListOf<TroubleCode>()
@@ -319,10 +322,16 @@ class ObdParser(private val definitions: List<PidDefinition>) {
                             (first.second.substring(0, 2).toIntOrNull(16) ?: return@forEach)
                         if (declaredBytes < 3) return@forEach
                         val assembled = StringBuilder(first.second.substring(2))
-                        frames.drop(1).forEach { (pci, data) ->
-                            if ((pci ushr 4) == 2 && data.length >= 2 && assembled.length < declaredBytes * 2) {
-                                assembled.append(data.substring(2))
-                            }
+                        var expectedSequence = 1
+                        for ((pci, data) in frames.drop(1)) {
+                            // Consecutive-frame sequence numbers are part of ISO-TP integrity.
+                            // Reject gaps, duplicates, malformed frames, and incomplete transfers.
+                            if ((pci ushr 4) != 2 || data.length < 2 ||
+                                (pci and 0x0F) != expectedSequence
+                            ) return@forEach
+                            assembled.append(data.substring(2))
+                            expectedSequence = (expectedSequence + 1) and 0x0F
+                            if (assembled.length >= declaredBytes * 2) break
                         }
                         if (assembled.length < declaredBytes * 2) return@forEach
                         assembled.substring(0, declaredBytes * 2)
