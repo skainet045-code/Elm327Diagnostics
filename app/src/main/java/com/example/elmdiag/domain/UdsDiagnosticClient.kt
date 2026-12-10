@@ -29,6 +29,30 @@ class UdsDiagnosticClient(
     suspend fun readTroubleCodes(): UdsReadResult =
         executeRead("1902FF", 0x59, "1902FF")
 
+    /** Read one ECU snapshot record for a six-digit DTC and record number (0x19 0x04). */
+    suspend fun readDtcSnapshot(dtc: String, recordNumber: Int): UdsReadResult {
+        val code = normalizeDtc(dtc)
+        require(recordNumber in 0x01..0xFF) { "Snapshot record number must be 1..255" }
+        val request = "1904$code" + recordNumber.toString(16).uppercase().padStart(2, '0')
+        return executeRead(request, 0x59, request)
+    }
+
+    /** Read one ECU extended-data record for a six-digit DTC (0x19 0x06). */
+    suspend fun readDtcExtendedData(dtc: String, recordNumber: Int): UdsReadResult {
+        val code = normalizeDtc(dtc)
+        require(recordNumber in 0x01..0xFE) { "Extended-data record number must be 1..254" }
+        val request = "1906$code" + recordNumber.toString(16).uppercase().padStart(2, '0')
+        return executeRead(request, 0x59, request)
+    }
+
+    private fun normalizeDtc(dtc: String): String {
+        val normalized = dtc.trim().uppercase()
+        require(normalized.matches(Regex("[0-9A-F]{6}"))) {
+            "DTC must be exactly six hexadecimal digits (raw UDS format)"
+        }
+        return normalized
+    }
+
     private suspend fun executeRead(request: String, positiveService: Int, echoPrefix: String): UdsReadResult {
         val exchanges = protocol.executeSequence(
             commands = listOf(
