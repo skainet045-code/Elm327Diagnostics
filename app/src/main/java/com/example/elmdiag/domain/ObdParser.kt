@@ -292,23 +292,48 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             10 -> "4A"
             else -> return emptyList()
         }
-        // With AT H1, ELM adapters return one ISO-TP single-frame response per
-        // line, e.g. "7E8 03 43 01 33". Parse each ECU independently so one
-        // responder's CAN header cannot be mistaken for another ECU's DTC bytes.
-        val framedResults = response.lineSequence().mapNotNull { rawLine ->
-            val line = normalize(rawLine)
-            val match = Regex("^([0-9A-F]{3}|[0-9A-F]{8})([0-9A-F]{2})$service([0-9A-F]*)$")
-                .matchEntire(line) ?: return@mapNotNull null
-            val pci = match.groupValues[2].toIntOrNull(16) ?: return@mapNotNull null
-            // Only ISO-TP single-frame payloads are decoded here. Multi-frame
-            // assembly belongs in the transport layer, not in a DTC byte parser.
-            if ((pci and 0xF0) != 0 || (pci and 0x0F) < 3) return@mapNotNull emptyList()
-            val payload = match.groupValues[3]
-            val declaredHexLength = ((pci and 0x0F) - 1) * 2 // exclude service byte
-            if (payload.length < declaredHexLength) return@mapNotNull emptyList()
-            decodeDtcPayload(payload.substring(0, declaredHexLength), mode)
-        }.toList()
-        if (framedResults.isNotEmpty()) return framedResults.flatten().distinctBy { it.code }
+        // With AT H1, ELM adapters expose ISO-TP frames with one CAN responder
+        // per line. Keep each responder's frames separate: CAN IDs are not DTC data.
+        val framesByEcu = linkedMapOf<String, MutableList<Pair<Int, String>>>()
+        val framePattern = Regex("^([0-9A-F]{3}|[0-9A-F]{8})([0-9A-F]{2})([0-9A-F]*)$")
+        response.lineSequence().forEach { rawLine ->
+            val match = framePattern.matchEntire(normalize(rawLine)) ?: return@forEach
+            val address = match.groupValues[1]
+            val pci = match.groupValues[2].toIntOrNull(16) ?: return@forEach
+            framesByEcu.getOrPut(address) { mutableListOf() }.add(pci to match.groupValues[3])
+        }
+        if (framesByEcu.isNotEmpty()) {
+            val results = mutableListOf<TroubleCode>()
+            framesByEcu.values.forEach { frames ->
+                val first = frames.firstOrNull() ?: return@forEach
+                val frameType = first.first ushr 4
+                val payload = when (frameType) {
+                    0 -> {
+                        val declaredBytes = first.first and 0x0F
+                        if (declaredBytes < 3 || first.second.length < declaredBytes * 2) return@forEach
+                        first.second.substring(0, declaredBytes * 2)
+                    }
+                    1 -> {
+                        if (first.second.length < 2) return@forEach
+                        val declaredBytes = ((first.first and 0x0F) shl 8) or
+                            (first.second.substring(0, 2).toIntOrNull(16) ?: return@forEach)
+                        if (declaredBytes < 3) return@forEach
+                        val assembled = StringBuilder(first.second.substring(2))
+                        frames.drop(1).forEach { (pci, data) ->
+                            if ((pci ushr 4) == 2 && data.length >= 2 && assembled.length < declaredBytes * 2) {
+                                assembled.append(data.substring(2))
+                            }
+                        }
+                        if (assembled.length < declaredBytes * 2) return@forEach
+                        assembled.substring(0, declaredBytes * 2)
+                    }
+                    else -> return@forEach
+                }
+                if (!payload.startsWith(service)) return@forEach
+                results += decodeDtcPayload(payload.substring(2), mode)
+            }
+            return results.distinctBy { it.code }
+        }
 
         // Headerless ELM output is also common when AT H0 is enabled.
         val bytes = normalize(response)
