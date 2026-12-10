@@ -1810,7 +1810,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         },
                                         enabled = state.connected && !state.busy &&
                                             udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
-                                            extendedRecord != null && extendedRecord in 1..254,
+                                            extendedRecord != null && extendedRecord in 1..0xEF,
                                         modifier = Modifier.fillMaxWidth()
                                     ) { Text("Прочитать расширенные данные • 19 06") }
                                 }
