@@ -68,6 +68,22 @@ class UdsDtcParserTest {
     }
 
     @Test
+    fun parsesSnapshotIdentificationRecords() {
+        val records = UdsDtcParser.parseSnapshotIdentification("590312345601AABBCC02")
+        assertEquals(2, records.size)
+        assertEquals("P123456", records[0].code)
+        assertEquals(0x01, records[0].recordNumber)
+        assertEquals("P2ABBCC", records[1].code)
+        assertEquals(0x02, records[1].recordNumber)
+    }
+
+    @Test
+    fun acceptsEmptySnapshotIdentificationAndRejectsTruncatedRecords() {
+        assertTrue(UdsDtcParser.parseSnapshotIdentification("5903").isEmpty())
+        assertTrue(UdsDtcParser.parseSnapshotIdentification("590312345601AABBCC").isEmpty())
+    }
+
+    @Test
     fun parsesSupportedDtcResponseWithAvailabilityMask() {
         val records = UdsDtcParser.parseSupportedDtc("590AFF0000010801234504")
         assertEquals(2, records.size)
