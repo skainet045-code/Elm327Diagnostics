@@ -45,7 +45,7 @@ object UdsDtcParser {
     }
 
     /**
-     * Parses 59 04: DTC (3 bytes), status, snapshot record number,
+     * Parses 59 04: status availability mask, DTC (3 bytes), status, snapshot record number,
      * number of DIDs, then ECU-defined DID/value bytes.
      * Snapshot values remain opaque because DID lengths/semantics are ECU-specific.
      */
@@ -70,12 +70,12 @@ object UdsDtcParser {
     }
 
     /**
-     * Parses 59 06: DTC (3 bytes), status, extended-data record number,
+     * Parses 59 06: status availability mask, DTC (3 bytes), status, extended-data record number,
      * followed by ECU-defined bytes. The data is intentionally not decoded.
      */
     fun parseExtendedData(rawResponse: String): UdsDtcExtendedData? {
         val payload = responsePayload(rawResponse, "5906") ?: return null
-        if (payload.length < 18 || (payload.length - 18) % 2 != 0) return null
+        if (payload.length < 16 || (payload.length - 16) % 2 != 0) return null
         val availabilityMask = payload.substring(4, 6).toIntOrNull(16) ?: return null
         val rawDtc = payload.substring(6, 12)
         val status = payload.substring(12, 14).toIntOrNull(16) ?: return null
