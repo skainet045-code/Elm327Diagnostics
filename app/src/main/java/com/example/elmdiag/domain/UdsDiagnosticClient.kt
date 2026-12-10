@@ -37,7 +37,7 @@ class UdsDiagnosticClient(
                 "ATSH$requestCanId",
                 request
             ),
-            cleanupCommand = "ATSH$restoreCanId"
+            cleanupCommands = listOf("ATSH$restoreCanId", "ATSP0")
         )
         val response = exchanges.getOrNull(3)?.response.orEmpty().uppercase()
         val compact = response.filter { it in "0123456789ABCDEF" }
