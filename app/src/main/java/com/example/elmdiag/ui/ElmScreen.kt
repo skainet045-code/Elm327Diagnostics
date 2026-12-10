@@ -879,7 +879,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                         } else {
                             Text(tr("Данные автомобиля не указаны", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                         }
-                        Text(if (vehicle.vin.isNotBlank()) "VIN  ${vehicle.vin}" else tr("VIN не сохранён", language),
+                        val maskedVehicleVin = if (vehicle.vin.isNotBlank()) "VIN  •••••••••••••${vehicle.vin.takeLast(4)}" else tr("VIN не сохранён", language)
+                        Text(maskedVehicleVin,
                             style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), fontFamily = FontFamily.Monospace)
                         val systemCandidates = EcuSystemCatalog.candidatesFor(vehicle)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
