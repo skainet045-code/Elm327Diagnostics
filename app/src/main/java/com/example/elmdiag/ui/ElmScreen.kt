@@ -1309,9 +1309,10 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.SESSIONS) {
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    border = BorderStroke(1.dp, Color(0xFF294354))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("SESSION ARCHIVE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0), letterSpacing = 1.5.sp)
                         Text("${state.savedSessions.size} сохранённых сеансов", style = MaterialTheme.typography.headlineSmall)
                         Text("Записи содержат только полученные от ЭБУ отсчёты и временные метки.",
@@ -1342,9 +1343,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val sessionVehicle = state.savedVehicles.firstOrNull { it.id == session.vehicleId }
                 val sessionFinished = session.endedAtMillis != null
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    border = BorderStroke(1.dp, Color(0xFF263E4D))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("СЕАНС №${session.id}", style = MaterialTheme.typography.labelSmall,
@@ -1537,8 +1539,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val pendingCount = state.troubleCodes.count { it.mode == 7 }
                 val permanentCount = state.troubleCodes.count { it.mode == 10 }
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF171D23)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    border = BorderStroke(1.dp, Color(0xFF59432F)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
