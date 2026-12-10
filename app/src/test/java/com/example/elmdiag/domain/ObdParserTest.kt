@@ -194,6 +194,7 @@ class ObdParserTest {
                 PidDefinition("68", "Intake sensor 1", "°C", formula = "temperature_sensor_1"),
                 PidDefinition("78", "EGT bank 1 sensor 1", "°C", formula = "extended_temperature_sensor_1"),
                 PidDefinition("79", "EGT bank 2 sensor 1", "°C", formula = "extended_temperature_sensor_1"),
+                PidDefinition("7C", "DPF temperature", "°C", formula = "dpf_temp_sensor_1"),
                 PidDefinition("8E", "Engine friction torque", "%", formula = "torque"),
                 PidDefinition("A6", "Odometer", "km", formula = "odometer")
             )
@@ -205,11 +206,13 @@ class ObdParserTest {
         assertEquals(30.0, extended.parseMode01("4168014650").single().value, 0.001)
         assertEquals(160.0, extended.parseMode01("41780107D0000000000000").single().value, 0.001)
         assertEquals(260.0, extended.parseMode01("4179010BB8000000000000").single().value, 0.001)
+        assertEquals(160.0, extended.parseMode01("417C07D000000000000000").single().value, 0.001)
         assertEquals(3.0, extended.parseMode01("418E80").single().value, 0.001)
         assertEquals(10000.0, extended.parseMode01("41A6000186A0").single().value, 0.001)
 
         assertTrue(extended.parseMode01("41660103E8").isEmpty())
         assertTrue(extended.parseMode01("41780107D000000000").isEmpty())
+        assertTrue(extended.parseMode01("417C07D000000000").isEmpty())
         assertTrue(extended.parseMode01("41A6000186A").isEmpty())
     }
 
