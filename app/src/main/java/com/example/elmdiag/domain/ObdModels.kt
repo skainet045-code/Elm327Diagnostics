@@ -51,6 +51,9 @@ data class AdapterDiagnostics(
 /** ECU that answered a generic functional OBD-II PID support request. */
 data class EcuPidSupport(val address: String, val supportedPids: Set<String>)
 
+/** One Mode 01 reading paired with the CAN responder that supplied it. */
+data class EcuPidReading(val address: String, val reading: ObdReading)
+
 /** Additional generic Mode 09 identity records; values are kept exactly as ECU reports them. */
 data class EcuIdentification(
     val calibrationIds: List<String> = emptyList(),
