@@ -185,6 +185,29 @@ class ObdParserTest {
         assertTrue(expanded.parseMode01("NO DATA").isEmpty())
     }
 
+    @Test fun parsesExtendedMafCoolantIntakeAndOdometerSensors() {
+        val extended = ObdParser(
+            listOf(
+                PidDefinition("59", "Rail pressure", "kPa", formula = "fuel_pressure"),
+                PidDefinition("66", "MAF sensor 1", "g/s", formula = "maf_sensor_1"),
+                PidDefinition("67", "Coolant sensor 1", "°C", formula = "temperature_sensor_1"),
+                PidDefinition("68", "Intake sensor 1", "°C", formula = "temperature_sensor_1"),
+                PidDefinition("8E", "Engine friction torque", "%", formula = "torque"),
+                PidDefinition("A6", "Odometer", "km", formula = "odometer")
+            )
+        )
+
+        assertEquals(1000.0, extended.parseMode01("41590064").single().value, 0.001)
+        assertEquals(31.25, extended.parseMode01("41660103E8").single().value, 0.001)
+        assertEquals(40.0, extended.parseMode01("4167035060").single().value, 0.001)
+        assertEquals(30.0, extended.parseMode01("4168014650").single().value, 0.001)
+        assertEquals(3.0, extended.parseMode01("418E80").single().value, 0.001)
+        assertEquals(10000.0, extended.parseMode01("41A6000186A0").single().value, 0.001)
+
+        assertTrue(extended.parseMode01("41660103E").isEmpty())
+        assertTrue(extended.parseMode01("41A6000186A").isEmpty())
+    }
+
     @Test fun parsesCalculatedLoad() {
         assertEquals(50.196078, parser.parseMode01("410480").single().value, 0.00001)
     }
