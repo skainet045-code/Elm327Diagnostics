@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.TimeoutCancellationException
 import java.net.SocketTimeoutException
+import java.io.IOException
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -43,6 +44,7 @@ class BluetoothBleTransport(
     private val responseLock = Object()
     private val response = StringBuilder()
     @Volatile private var promptReceived = false
+    private var writeFailure: String? = null
 
     override suspend fun connect() = withContext(Dispatchers.IO) {
         disconnect()
@@ -193,6 +195,19 @@ class BluetoothBleTransport(
                     }
                 }
 
+                override fun onCharacteristicWrite(
+                    g: BluetoothGatt,
+                    characteristic: BluetoothGattCharacteristic,
+                    status: Int
+                ) {
+                    if (gatt !== g) return
+                    if (characteristic.uuid != writeUuid || status == BluetoothGatt.GATT_SUCCESS) return
+                    synchronized(responseLock) {
+                        writeFailure = "BLE command write failed: GATT status $status"
+                        responseLock.notifyAll()
+                    }
+                }
+
                 private fun appendNotification(source: BluetoothGatt, bytes: ByteArray) {
                     synchronized(responseLock) {
                         // A callback from a GATT instance that has already been replaced
@@ -261,6 +276,7 @@ class BluetoothBleTransport(
         writer = null
         synchronized(responseLock) {
             promptReceived = false
+            writeFailure = null
             response.setLength(0)
             responseLock.notifyAll()
         }
@@ -279,6 +295,7 @@ class BluetoothBleTransport(
             synchronized(responseLock) {
                 response.setLength(0)
                 promptReceived = false
+                writeFailure = null
             }
 
             val writeType = when {
@@ -301,26 +318,38 @@ class BluetoothBleTransport(
             }
             check(queued) { "BLE command write could not be queued" }
 
-            val deadline = System.currentTimeMillis() + 8_000
+            val deadline = System.nanoTime() + 8_000_000_000L
+            var failure: String? = null
+            var result: String? = null
             synchronized(responseLock) {
-                while (!promptReceived && gatt != null && System.currentTimeMillis() < deadline) {
+                while (!promptReceived && writeFailure == null &&
+                    gatt === activeGatt && System.nanoTime() < deadline
+                ) {
                     responseLock.wait(100)
                 }
-                if (!promptReceived) {
-                    // A late notification after timeout could otherwise be mistaken for
-                    // the next command's response. Tear down this GATT session.
+                failure = writeFailure
+                if (promptReceived && failure == null) {
+                    result = response.toString()
+                } else {
+                    // A late notification after a failed/expired command could otherwise
+                    // be mistaken for the next command's response. Retire this GATT.
                     if (gatt === activeGatt) {
                         gatt = null
                         writer = null
                     }
                     response.setLength(0)
                     promptReceived = false
-                    runCatching { activeGatt.disconnect() }
-                    runCatching { activeGatt.close() }
-                    throw SocketTimeoutException("BLE ELM327 response timed out; connection closed")
+                    writeFailure = null
                 }
-                response.toString()
             }
+            if (failure != null || result == null) {
+                runCatching { activeGatt.disconnect() }
+                runCatching { activeGatt.close() }
+                if (failure != null) throw IOException(failure)
+                if (gatt !== activeGatt) throw IOException("BLE adapter disconnected during command")
+                throw SocketTimeoutException("BLE ELM327 response timed out; connection closed")
+            }
+            result!!
         }
     }
 }
