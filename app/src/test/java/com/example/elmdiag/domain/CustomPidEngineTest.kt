@@ -6,7 +6,7 @@ import org.junit.Test
 class CustomPidEngineTest {
     @Test fun decodesTwoByteUdsValueWithArithmetic() {
         val pid = CustomPidDefinition("coolant", "Coolant", "22F190", "62F190", "(A*256+B)/10-40", "°C")
-        assertEquals(21.6, CustomPidEngine.decode(pid, "62F1900268"), 0.0001)
+        assertEquals(21.6, CustomPidEngine.decode(pid, "62F1900268")!!, 0.0001)
     }
     @Test fun supportsByteVariablesBeyondZ() {
         val pid = CustomPidDefinition("long", "Long", "22F190", "62F190", "AA*256+AB")
@@ -20,19 +20,19 @@ class CustomPidEngineTest {
     }
     @Test fun supportsBitwiseFunctionsAndSignedValues() {
         val pid = CustomPidDefinition("bits", "Bits", "22F190", "62F190", "GetBit(A,3)*100+SIGNED(B)")
-        assertEquals(72.0, CustomPidEngine.decode(pid, "62F19088E4"), 0.0001)
+        assertEquals(72.0, CustomPidEngine.decode(pid, "62F19088E4")!!, 0.0001)
         val combined = pid.copy(formula = "ShortSigned(A,B)")
-        assertEquals(-30492.0, CustomPidEngine.decode(combined, "62F19088E4"), 0.0001)
+        assertEquals(-30492.0, CustomPidEngine.decode(combined, "62F19088E4")!!, 0.0001)
     }
     @Test fun supportsConditionalAndFloatFunctions() {
         val pid = CustomPidDefinition("if", "If", "22F190", "62F190", "if(A>5;5;A)")
-        assertEquals(5.0, CustomPidEngine.decode(pid, "62F19009"), 0.0001)
+        assertEquals(5.0, CustomPidEngine.decode(pid, "62F19009")!!, 0.0001)
         val float = pid.copy(formula = "FLOAT32(A,B,C,D)")
-        assertEquals(1.0, CustomPidEngine.decode(float, "62F1903F800000"), 0.0001)
+        assertEquals(1.0, CustomPidEngine.decode(float, "62F1903F800000")!!, 0.0001)
     }
     @Test fun supportsBitwiseShiftOperators() {
         val pid = CustomPidDefinition("shift", "Shift", "22F190", "62F190", "(A@<<8)+B")
-        assertEquals(258.0, CustomPidEngine.decode(pid, "62F1900102"), 0.0001)
+        assertEquals(258.0, CustomPidEngine.decode(pid, "62F1900102")!!, 0.0001)
     }
     @Test fun validatesReadOnlyHexRequestAndHeader() {
         val valid = CustomPidDefinition("x", "X", "22F190", "62F190", "A")
