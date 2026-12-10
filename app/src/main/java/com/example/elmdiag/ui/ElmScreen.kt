@@ -556,8 +556,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     ) { contentPadding ->
         LazyColumn(
             state = pageListState,
-            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B151F), Color(0xFF080E14), Color(0xFF0B1219)))).padding(contentPadding).padding(horizontal = 18.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(17.dp)
+            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF151D23), Color(0xFF11171C), Color(0xFF151D23)))).padding(contentPadding).padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (selectedTab != AppTab.OVERVIEW) {
                 item {
@@ -599,7 +599,6 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
                         }
-                        PrioraHeroRender()
                         val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
                         if (garageVehicle != null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -681,9 +680,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                     },
                     enabled = state.connected && !state.busy,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
                 ) {
-                    Text("ПРОВЕРИТЬ АВТОМОБИЛЬ")
+                    Text("ЗАПУСТИТЬ ОБЩУЮ ДИАГНОСТИКУ")
                 }
             }
             item {
@@ -2328,49 +2327,55 @@ private fun NightshiftPageHero(
     eyebrow: String, title: String, subtitle: String, metricValue: String,
     metricLabel: String, connected: Boolean, accent: Color, onMetricClick: () -> Unit = {}
 ) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(9.dp),
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF202B32)),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.24f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
-        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(
-            Brush.linearGradient(listOf(Color(0xFF2A3943), Color(0xFF202B32), Color(0xFF182127))))) {
-            androidx.compose.foundation.layout.Box(modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
-                .padding(top = 18.dp, end = 18.dp).background(accent.copy(alpha = 0.09f),
-                    androidx.compose.foundation.shape.CircleShape).padding(23.dp))
-            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(eyebrow, color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.6.sp)
-                    Surface(color = if (connected) Color(0xFF153A32) else Color(0xFF382B1D),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
-                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text("●", color = if (connected) Color(0xFF69D8A9) else Color(0xFFFFB96E), style = MaterialTheme.typography.labelSmall)
-                            Text(if (connected) "ONLINE" else "OFFLINE",
-                                color = if (connected) Color(0xFF9BE9C7) else Color(0xFFFFD19C),
-                                style = MaterialTheme.typography.labelSmall, letterSpacing = 0.7.sp)
-                        }
-                    }
+        border = BorderStroke(1.dp, Color(0xFF3B4A54)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Text(eyebrow, color = accent, style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.0.sp, fontFamily = FontFamily.Monospace)
+                Surface(
+                    color = if (connected) Color(0xFF17372F) else Color(0xFF3A3022),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                ) {
+                    Text(
+                        if (connected) "СВЯЗЬ УСТАНОВЛЕНА" else "НЕТ СВЯЗИ",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        color = if (connected) Color(0xFF8ED7B6) else Color(0xFFFFC47D),
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
-                Text(title, color = Color(0xFFF2F7FA), style = MaterialTheme.typography.headlineMedium)
-                Text(subtitle, color = Color(0xFFA8BBC7), style = MaterialTheme.typography.bodyMedium)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("СОСТОЯНИЕ СИСТЕМЫ", color = Color(0xFF78909E), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.8.sp)
-                        Text(if (connected) "Связь с адаптером активна" else "Ожидание подключения",
-                            color = if (connected) Color(0xFF8BE0BC) else Color(0xFFFFC27D), style = MaterialTheme.typography.labelMedium)
-                    }
-                    Column(
-                        modifier = Modifier
-                            .then(if (metricLabel == "ПАРАМЕТРОВ") Modifier.clickable(onClick = onMetricClick) else Modifier)
-                            .padding(4.dp),
-                        horizontalAlignment = androidx.compose.ui.Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
-                    ) {
-                        Text(metricValue, color = Color(0xFFF2F7FA), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Monospace)
-                        Text(metricLabel, color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 0.9.sp)
-                    }
+            }
+            Text(title, color = Color(0xFFF0F4F6), style = MaterialTheme.typography.titleLarge)
+            Text(subtitle, color = Color(0xFFAAB7BF), style = MaterialTheme.typography.bodySmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Text(
+                    if (connected) "АДАПТЕР ГОТОВ К РАБОТЕ" else "ПОДКЛЮЧИТЕ ДИАГНОСТИЧЕСКИЙ АДАПТЕР",
+                    color = if (connected) Color(0xFF8ED7B6) else Color(0xFFFFC47D),
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Column(
+                    modifier = Modifier.clickable(onClick = onMetricClick).padding(start = 8.dp),
+                    horizontalAlignment = androidx.compose.ui.Alignment.End
+                ) {
+                    Text(metricValue, color = Color(0xFFF0F4F6),
+                        style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
+                    Text(metricLabel, color = accent, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
