@@ -1537,17 +1537,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val storedCount = state.troubleCodes.count { it.mode != 7 && it.mode != 10 }
                 val pendingCount = state.troubleCodes.count { it.mode == 7 }
                 val permanentCount = state.troubleCodes.count { it.mode == 10 }
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
-                    border = BorderStroke(1.dp, Color(0xFF59432F)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1B242B)),
+                    border = BorderStroke(1.dp, Color(0xFF3A4852)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("DIAGNOSTIC CENTER", style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFFFFB454), letterSpacing = 1.5.sp)
-                                Text("Обзор кодов DTC", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                                Text("DTC / ECU STATUS", style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF39A8E8), letterSpacing = 1.2.sp)
+                                Text("Память неисправностей", style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5))
                             }
                             Surface(color = if (state.connected) Color(0xFF153A32) else Color(0xFF39291B),
                                 shape = MaterialTheme.shapes.small) {
@@ -1557,7 +1557,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                        Text(state.troubleCodes.size.toString(), style = MaterialTheme.typography.displaySmall,
+                        Text(state.troubleCodes.size.toString(), style = MaterialTheme.typography.headlineLarge,
                             color = if (state.troubleCodes.isEmpty()) Color(0xFFB7C7D1) else Color(0xFFFFD09A))
                         Text(if (state.troubleCodes.isEmpty()) "Коды DTC в текущем списке отсутствуют"
                             else "Кодов получено от ЭБУ", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB7C7D1))
@@ -1577,7 +1577,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             onClick = viewModel::runHealthCheck,
                             enabled = state.connected && !state.busy,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
                         ) {
                             Text("ЗАПУСТИТЬ КОМПЛЕКСНУЮ ПРОВЕРКУ")
                         }
