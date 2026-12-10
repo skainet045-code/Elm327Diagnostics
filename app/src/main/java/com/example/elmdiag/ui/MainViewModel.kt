@@ -426,7 +426,7 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Чтение идентификаторов ЭБУ…") }
+            _state.update { it.copy(busy = true, ecuIdentification = null, dashboardMessage = "Чтение идентификаторов ЭБУ…") }
             try {
                 val parser = ObdParser(catalog)
                 val vinExchange = activeProtocol.execute("0902")
@@ -498,7 +498,7 @@ class MainViewModel : ViewModel() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) { log("Для проверки готовности подключите адаптер"); return }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Чтение готовности экологических систем…") }
+            _state.update { it.copy(busy = true, readiness = null, dashboardMessage = "Чтение готовности экологических систем…") }
             try {
                 val exchange = activeProtocol.execute("0101")
                 logExchange(exchange)
@@ -894,7 +894,7 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Чтение данных стоп-кадра…") }
+            _state.update { it.copy(busy = true, freezeFrame = null, dashboardMessage = "Чтение данных стоп-кадра…") }
             try {
                 val parser = ObdParser(catalog)
                 val dtcExchange = activeProtocol.execute("0202")
