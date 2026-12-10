@@ -1,0 +1,36 @@
+package com.example.elmdiag.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class J1939Dm1ParserTest {
+    @Test fun parsesLampStatesAndOneDtc() {
+        // SPN 12345 = 0x03039; FMI 5; CM 1; occurrence count 7.
+        val parsed = J1939Dm1Parser.parse("1B 00 39 30 2B 0F")
+        assertEquals(3, parsed?.malfunctionIndicatorLamp)
+        assertEquals(2, parsed?.redStopLamp)
+        assertEquals(1, parsed?.amberWarningLamp)
+        assertEquals(0, parsed?.protectLamp)
+        assertEquals(0, parsed?.lampFlashStatus)
+        assertEquals(listOf(J1939Dtc(12345, 5, 1, 7)), parsed?.dtcs)
+    }
+
+    @Test fun parsesMultipleDtcRecords() {
+        val parsed = J1939Dm1Parser.parse("00 00 01 00 08 06 02 00")
+        assertEquals(
+            listOf(J1939Dtc(1, 1, 0, 4), J1939Dtc(1544, 0, 0, 1)),
+            parsed?.dtcs
+        )
+    }
+
+    @Test fun acceptsLampOnlyMessageWithNoDtcRecords() {
+        assertEquals(emptyList<J1939Dtc>(), J1939Dm1Parser.parse("00 00")?.dtcs)
+    }
+
+    @Test fun rejectsMalformedOrIncompletePayloads() {
+        listOf("", "0", "GG", "00", "00 00 01", "00 00 01 02 03").forEach {
+            assertNull(J1939Dm1Parser.parse(it))
+        }
+    }
+}
