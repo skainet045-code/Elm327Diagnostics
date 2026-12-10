@@ -153,6 +153,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var dtcModeFilter by remember { mutableStateOf(0) }
     var sensorSearchQuery by remember { mutableStateOf("") }
     var showFavoriteSensorsOnly by remember { mutableStateOf(false) }
+    var selectedSensorDetails by remember { mutableStateOf<com.example.elmdiag.domain.ObdReading?>(null) }
     var dashboardPreset by remember {
         mutableStateOf(runCatching {
             DashboardPreset.valueOf(context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
@@ -1092,7 +1093,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 pair.forEach { reading ->
                                     Card(
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).clickable { selectedSensorDetails = reading },
                                         colors = CardDefaults.cardColors(containerColor = Color(0xFF111A22))
                                     ) {
                                         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1293,7 +1294,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             } else {
                 items(filteredSensorReadings, key = { it.pid }) { reading ->
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().clickable { selectedSensorDetails = reading },
                         shape = MaterialTheme.shapes.large,
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))
@@ -1925,6 +1926,30 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Text(tr("Открытый код • Универсальный OBD-II • v0.2.0", language), style = MaterialTheme.typography.labelSmall)
             }
+        }
+        selectedSensorDetails?.let { reading ->
+            AlertDialog(
+                onDismissRequest = { selectedSensorDetails = null },
+                title = { Text(reading.name) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("PID ${reading.pid}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("%.1f".format(reading.value) + if (reading.unit.isBlank()) "" else " ${reading.unit}",
+                            style = MaterialTheme.typography.headlineMedium, color = Color(0xFF35BFA8))
+                        Text("Значение получено от ЭБУ. Показатель обновляется вместе с потоком текущих данных.",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.selectChartPid(reading.pid)
+                        selectedSensorDetails = null
+                    }) { Text("Показать график") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { selectedSensorDetails = null }) { Text("Закрыть") }
+                }
+            )
         }
         if (showAddVehicleDialog) {
             AlertDialog(
