@@ -1,0 +1,69 @@
+package com.example.elmdiag.domain
+
+/**
+ * Read-only UDS access over an ELM327 CAN/ISO-TP link.
+ *
+ * This is a transport primitive, not a vehicle database: callers must supply a documented
+ * physical ECU request ID and a known-good return-to-default header. It deliberately exposes
+ * only read services (0x22 and 0x19); actuator tests, resets, security access and programming
+ * require separately validated vehicle/ECU procedures.
+ */
+class UdsDiagnosticClient(
+    private val protocol: ElmProtocol,
+    private val requestCanId: String,
+    private val restoreCanId: String = "7DF"
+) {
+    init {
+        requireCanId(requestCanId)
+        requireCanId(restoreCanId)
+    }
+
+    /** Read a UDS Data Identifier (service 0x22), e.g. F190 for VIN. */
+    suspend fun readDataByIdentifier(did: String): UdsReadResult {
+        val normalized = did.trim().uppercase()
+        require(normalized.matches(Regex("[0-9A-F]{4}"))) { "DID must be exactly four hexadecimal digits" }
+        return executeRead("22$normalized", 0x62, "22$normalized")
+    }
+
+    /** Read DTC information (service 0x19, subfunction 0x02, status mask 0xFF). */
+    suspend fun readTroubleCodes(): UdsReadResult =
+        executeRead("1902FF", 0x59, "1902FF")
+
+    private suspend fun executeRead(request: String, positiveService: Int, echoPrefix: String): UdsReadResult {
+        val exchanges = protocol.executeSequence(
+            commands = listOf(
+                "ATSP6",                 // ISO 15765-4 CAN, 11-bit, 500 kbit/s; caller selects matching vehicle link
+                "ATCAF1",                // ELM handles ISO-TP formatting and flow control
+                "ATSH$requestCanId",
+                request
+            ),
+            cleanupCommand = "ATSH$restoreCanId"
+        )
+        val response = exchanges.lastOrNull()?.response.orEmpty().uppercase()
+        val compact = response.filter { it in "0123456789ABCDEF" }
+        val negative = compact.indexOf("7F")
+        if (negative >= 0 && compact.length >= negative + 6) {
+            val service = compact.substring(negative + 2, negative + 4).toInt(16)
+            val nrc = compact.substring(negative + 4, negative + 6).toInt(16)
+            return UdsReadResult(request, response, false, negativeResponseService = service, negativeResponseCode = nrc)
+        }
+        val positiveHex = positiveService.toString(16).uppercase().padStart(2, '0')
+        val prefix = echoPrefix.uppercase()
+        val positive = compact.contains(positiveHex + prefix.drop(2))
+        return UdsReadResult(request, response, positive)
+    }
+
+    private fun requireCanId(value: String) {
+        require(value.matches(Regex("[0-9A-Fa-f]{3}"))) {
+            "CAN identifier must be an 11-bit, three-digit hexadecimal ID"
+        }
+    }
+}
+
+data class UdsReadResult(
+    val request: String,
+    val rawResponse: String,
+    val positiveResponse: Boolean,
+    val negativeResponseService: Int? = null,
+    val negativeResponseCode: Int? = null
+)
