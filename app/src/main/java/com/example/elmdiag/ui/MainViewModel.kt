@@ -210,6 +210,8 @@ class MainViewModel : ViewModel() {
                 val parser = ObdParser(catalog)
                 val supported = discoverSupportedPids(newProtocol, parser)
                 _state.update { it.copy(supportedPids = supported) }
+                // Identify responding powertrain OBD ECUs automatically before live polling.
+                discoverPowertrainResponders(newProtocol, parser)
                 // Probe ECU voltage even when an ECU omits PID 42 from an incomplete
                 // support bitmap, while retaining the normal fallback for empty bitmaps.
                 val fallbackPids = setOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
@@ -809,6 +811,44 @@ class MainViewModel : ViewModel() {
      * Discovers responders to the standardized functional OBD-II PID 00 request.
      * This is a powertrain/emissions ECU scan, not a full-vehicle module scan.
      */
+    private suspend fun discoverPowertrainResponders(
+        activeProtocol: ElmProtocol,
+        parser: ObdParser
+    ) {
+        _state.update {
+            it.copy(
+                powertrainEcus = emptyList(),
+                powertrainEcuScanMessage = "Поиск отвечающих блоков двигателя OBD-II…"
+            )
+        }
+        try {
+            val exchanges = activeProtocol.executeSequence(
+                commands = listOf("ATH1", "0100"),
+                cleanupCommand = "ATH0"
+            )
+            exchanges.forEach(::logExchange)
+            val response = exchanges.firstOrNull { it.command == "0100" }?.response.orEmpty()
+            val responders = parser.parseEcuPidSupport(response)
+            _state.update {
+                it.copy(
+                    powertrainEcus = responders,
+                    powertrainEcuScanMessage = if (responders.isEmpty()) {
+                        "Идентификаторы отдельных ЭБУ не получены. Это не означает отсутствие других блоков автомобиля."
+                    } else {
+                        "Найдено ответчиков силового агрегата OBD-II: ${responders.size}. Поиск не охватывает ABS, SRS и фирменные блоки."
+                    }
+                )
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            log("Автопоиск ответчиков OBD-II недоступен: ${error.message ?: error::class.simpleName}")
+            _state.update {
+                it.copy(powertrainEcuScanMessage = "Автопоиск ответчиков OBD-II недоступен для этого адаптера")
+            }
+        }
+    }
+
     fun scanPowertrainEcus() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
@@ -816,30 +856,9 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, powertrainEcus = emptyList(), powertrainEcuScanMessage = "Поиск отвечающих блоков общего OBD-II…") }
+            _state.update { it.copy(busy = true) }
             try {
-                val exchanges = activeProtocol.executeSequence(
-                    commands = listOf("ATH1", "0100"),
-                    cleanupCommand = "ATH0"
-                )
-                exchanges.forEach(::logExchange)
-                val response = exchanges.firstOrNull { it.command == "0100" }?.response.orEmpty()
-                val responders = ObdParser(catalog).parseEcuPidSupport(response)
-                _state.update {
-                    it.copy(
-                        powertrainEcus = responders,
-                        powertrainEcuScanMessage = if (responders.isEmpty()) {
-                            "Индивидуальные заголовки ЭБУ не получены. Адаптер или ЭБУ может не передавать идентификаторы ответчиков; это не означает отсутствие других блоков автомобиля."
-                        } else {
-                            "Найдено ответчиков силового агрегата OBD-II: ${responders.size}. Поиск не охватывает ABS, SRS, кузовные и другие фирменные блоки."
-                        }
-                    )
-                }
-            } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                log("Ошибка поиска отвечающих ЭБУ OBD-II: ${error.message ?: error::class.simpleName}")
-                _state.update { it.copy(powertrainEcuScanMessage = "Не удалось выполнить поиск отвечающих ЭБУ") }
+                discoverPowertrainResponders(activeProtocol, ObdParser(catalog))
             } finally {
                 _state.update { it.copy(busy = false) }
             }
