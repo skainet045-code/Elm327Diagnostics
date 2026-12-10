@@ -1386,6 +1386,7 @@ class MainViewModel : ViewModel() {
                             troubleCodes = current.troubleCodes.filterNot { it.mode == 3 || it.mode == 7 },
                             freezeFrame = null,
                             readiness = null,
+                            mode05Results = emptyList(),
                             mode06Results = emptyList(),
                             dashboardMessage = "ЭБУ подтвердил сброс Mode 04. Постоянные ошибки сохранены; для готовности мониторов может потребоваться поездка."
                         )
