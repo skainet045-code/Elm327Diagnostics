@@ -304,6 +304,9 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val a = data.byteAt(0) ?: return null
         val b = if (requiredBytes >= 2) data.byteAt(2) ?: return null else 0
         val word = a * 256 + b
+        if (formula in setOf("maf_sensor_1", "temperature_sensor_1", "extended_temperature_sensor_1", "dpf_temp_sensor_1") && (a and 0x01) == 0) {
+            return null
+        }
         return when (formula) {
             "rpm" -> word / 4.0
             "temperature" -> a - 40.0
