@@ -34,7 +34,7 @@ class UdsDiagnosticClientTest {
         val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0").readDataByIdentifier("f190")
 
         assertTrue(result.positiveResponse)
-        assertEquals(listOf("ATSP6", "ATCAF1", "ATSH7E0", "22F190", "ATSH7DF"), transport.commands)
+        assertEquals(listOf("ATSP6", "ATCAF1", "ATSH7E0", "22F190", "ATSH7DF", "ATSP0"), transport.commands)
         assertEquals("22F190", result.request)
     }
 
