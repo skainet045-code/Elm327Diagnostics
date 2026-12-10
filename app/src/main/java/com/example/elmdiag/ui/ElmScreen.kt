@@ -935,6 +935,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                 style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE6F1F5))
                                             Text(candidate.family.description + " Протоколы: " + candidate.family.typicalProtocols,
                                                 style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                                            candidate.family.typicalOperations().forEach { operation ->
+                                                Text("• " + operation, style = MaterialTheme.typography.labelSmall,
+                                                    color = Color(0xFF9BB0BC))
+                                            }
                                         }
                                     }
                                 }
