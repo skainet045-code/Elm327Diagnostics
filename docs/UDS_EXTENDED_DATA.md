@@ -19,3 +19,7 @@ For a single-record request, accepted values are `01–EF`:
 The current `19 06` parser handles one returned record envelope, so `F0–FF` selectors are intentionally rejected. The `19 1A` discovery request also rejects reserved `F0–FD` values. Support for `19 1A` is optional and was introduced in ISO 14229-1:2020; an ECU may respond with a negative response or not support the subfunction.
 
 All operations are read-only. They do not enter programming sessions, perform security access, actuate components, or clear DTCs.
+
+## Response pending
+
+If the ECU returns a matching negative-response frame with NRC `78` (ResponsePending), the client exposes `UdsReadResult.responsePending = true` separately from a final rejection. The current ELM command exchange returns the response text received for that command; it does not yet implement an asynchronous receive loop for the ECU's eventual final response. Do not treat a pending result as a completed successful read or as proof that the request was rejected.
