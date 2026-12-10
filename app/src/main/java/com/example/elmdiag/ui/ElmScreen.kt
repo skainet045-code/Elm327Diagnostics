@@ -1,6 +1,7 @@
 package com.example.elmdiag.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -335,6 +336,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val activeScanCallback = remember { mutableStateOf<ScanCallback?>(null) }
     val classicReceiver = remember { mutableStateOf<BroadcastReceiver?>(null) }
 
+    @SuppressLint("MissingPermission")
     fun stopBleScan() {
         val scanner = activeScanner.value
         val callback = activeScanCallback.value
@@ -349,6 +351,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         scanActive = false
     }
 
+    @SuppressLint("MissingPermission")
     fun startBluetoothDiscovery() {
         bluetoothDevices.clear()
         selectedBluetooth = null
