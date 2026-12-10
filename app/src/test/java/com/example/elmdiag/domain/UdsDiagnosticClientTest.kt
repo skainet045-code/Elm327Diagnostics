@@ -53,6 +53,39 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
+    fun readExtendedDtcDataUsesService1906AndRestoresDefaultHeader() = runBlocking {
+        val transport = FakeTransport { command ->
+            if (command == "1906D3000108") "7E8 06 59 06 D3 00 01 08 01 27 A0>"
+            else "OK>"
+        }
+        transport.connect()
+
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+            .readDtcExtendedData("D30001", 0x08)
+
+        assertTrue(result.positiveResponse)
+        assertEquals("1906D3000108", result.request)
+        assertEquals(
+            listOf("ATSP6", "ATCAF1", "ATSH7E0", "1906D3000108", "ATSH7DF", "ATSP0"),
+            transport.commands
+        )
+    }
+
+    @Test
+    fun extendedDataRecordNumberMustBeInDocumentedRange() = runBlocking {
+        val transport = FakeTransport { "NO DATA>" }
+        transport.connect()
+
+        val failure = runCatching {
+            UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+                .readDtcExtendedData("D30001", 0xFF)
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(transport.commands.isEmpty())
+    }
+
+    @Test
     fun invalidDidIsRejectedBeforeSendingCommands() = runBlocking {
         val transport = FakeTransport { "NO DATA>" }
         transport.connect()
