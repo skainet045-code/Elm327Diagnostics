@@ -9,12 +9,15 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Build
 import com.example.elmdiag.domain.ElmTransport
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.TimeoutCancellationException
 import java.net.SocketTimeoutException
@@ -321,19 +324,35 @@ class BluetoothBleTransport(
             var failure: String? = null
             var result: String? = null
             var disconnected = false
-            synchronized(responseLock) {
-                while (!promptReceived && writeFailure == null &&
-                    gatt === activeGatt && System.nanoTime() < deadline
-                ) {
-                    responseLock.wait(100)
+            val coroutineContext = currentCoroutineContext()
+            try {
+                synchronized(responseLock) {
+                    while (!promptReceived && writeFailure == null &&
+                        gatt === activeGatt && System.nanoTime() < deadline
+                    ) {
+                        responseLock.wait(100)
+                        // Object.wait is blocking; explicitly observe coroutine cancellation
+                        // after each short wait rather than waiting for the full command timeout.
+                        coroutineContext.ensureActive()
+                    }
+                    failure = writeFailure
+                    if (promptReceived && failure == null) {
+                        result = response.toString()
+                    } else {
+                        disconnected = gatt !== activeGatt
+                        // A late notification after a failed/expired command could otherwise
+                        // be mistaken for the next command's response. Retire this GATT.
+                        if (gatt === activeGatt) {
+                            gatt = null
+                            writer = null
+                        }
+                        response.setLength(0)
+                        promptReceived = false
+                        writeFailure = null
+                    }
                 }
-                failure = writeFailure
-                if (promptReceived && failure == null) {
-                    result = response.toString()
-                } else {
-                    disconnected = gatt !== activeGatt
-                    // A late notification after a failed/expired command could otherwise
-                    // be mistaken for the next command's response. Retire this GATT.
+            } catch (cancelled: CancellationException) {
+                synchronized(responseLock) {
                     if (gatt === activeGatt) {
                         gatt = null
                         writer = null
@@ -341,7 +360,11 @@ class BluetoothBleTransport(
                     response.setLength(0)
                     promptReceived = false
                     writeFailure = null
+                    responseLock.notifyAll()
                 }
+                runCatching { activeGatt.disconnect() }
+                runCatching { activeGatt.close() }
+                throw cancelled
             }
             if (failure != null || result == null) {
                 runCatching { activeGatt.disconnect() }
