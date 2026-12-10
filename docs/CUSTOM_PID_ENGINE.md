@@ -33,7 +33,7 @@ Bitwise and shift inputs must be integral 32-bit values; shift counts are limite
 - Formula parsing is implemented locally; no `eval`, reflection, scripting runtime or dynamic code execution is used.
 - Only a response containing the exact configured positive-response prefix can be decoded.
 - The current implementation does not yet handle multi-frame ISO-TP reassembly, ECU-specific pre/post command sequences, related-PID references, shared formula variables, text-value maps, profile import/export or automatic polling.
-- Definitions can be created in the Service screen and are stored locally on the device. They can be manually read when connected if no ECU-specific header is set; the request is serialized through the same ELM command mutex as standard polling.
+- Definitions can be created in the Service screen and are stored locally on the device. JSON import/export is available; imports are bounded to 200 definitions / 256 KB and every entry is revalidated before saving. They can be manually read when connected if no ECU-specific header is set; the request is serialized through the same ELM command mutex as standard polling.
 - ECU-specific headers are retained as metadata but manual execution is disabled for them until safe header switching and restoration are implemented.
 - Custom PIDs are not yet part of automatic live polling, charting or session recording.
 - A PID definition is not proof that a particular ECU supports the request. Use verified vehicle-specific documentation and validate on the target vehicle.
