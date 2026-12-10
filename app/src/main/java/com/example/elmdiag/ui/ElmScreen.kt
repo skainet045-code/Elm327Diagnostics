@@ -114,6 +114,7 @@ import com.example.elmdiag.data.VehicleSensorCatalog
 import com.example.elmdiag.data.SensorAccess
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.DtcCatalog
+import com.example.elmdiag.domain.CustomPidDefinition
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -145,6 +146,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val pageListState = rememberLazyListState()
     val sensorListBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
+    var showCustomPidEditor by remember { mutableStateOf(false) }
     var showNavigationMenu by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf(runCatching { UiLanguage.valueOf(context.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("language", "RU") ?: "RU") }.getOrDefault(UiLanguage.RU)) }
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
@@ -997,6 +999,52 @@ fun ElmScreen(viewModel: MainViewModel) {
                             color = Color(0xFFE6F1F5))
                         readiness?.let { Text(tr("Байты состояния мониторов (B–D): ${it.statusBytes}", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC)) }
                     }
+                }
+            }
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    border = BorderStroke(1.dp, Color(0xFF294354))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NightshiftSectionTitle("ПОЛЬЗОВАТЕЛЬСКИЕ PID")
+                        Text("Собственные read-only параметры по формуле. Поддерживаются HEX-запрос, префикс ответа, байтовые переменные A…Z/AA…, арифметика и безопасные функции.",
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                        Button(onClick = { showCustomPidEditor = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("＋ ДОБАВИТЬ CUSTOM PID")
+                        }
+                        if (state.customPids.isEmpty()) {
+                            Text("Сохранённых пользовательских PID пока нет.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                        } else {
+                            state.customPids.forEach { definition ->
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(definition.name, style = MaterialTheme.typography.titleSmall, color = Color(0xFFE6F1F5))
+                                        Text("${definition.request.uppercase()} → ${definition.responsePrefix.uppercase()} • ${definition.formula}",
+                                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC), fontFamily = FontFamily.Monospace)
+                                        if (definition.make != null || definition.model != null) {
+                                            Text(listOfNotNull(definition.make, definition.model, definition.engine).joinToString(" • "),
+                                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
+                                        }
+                                    }
+                                    TextButton(onClick = { viewModel.deleteCustomPid(definition.id) }) { Text("Удалить") }
+                                }
+                                androidx.compose.material3.HorizontalDivider(color = Color(0xFF34434D), thickness = 0.5.dp)
+                            }
+                        }
+                        Text("Пока это локальный каталог формул: автоматический опрос и запросы к ЭБУ для пользовательских PID ещё не включены. Заголовки ECU сохраняются как метаданные, но не переключаются автоматически.",
+                            style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFC47D))
+                    }
+                }
+            }
+            if (showCustomPidEditor) {
+                item {
+                    CustomPidEditorDialog(
+                        onDismiss = { showCustomPidEditor = false },
+                        onSave = { definition ->
+                            viewModel.saveCustomPid(definition)
+                            showCustomPidEditor = false
+                        }
+                    )
                 }
             }
             }
@@ -2506,4 +2554,59 @@ private fun PremiumTelemetryPanel(
             style = MaterialTheme.typography.bodySmall
         )
     }
+}
+
+
+@Composable
+private fun CustomPidEditorDialog(onDismiss: () -> Unit, onSave: (CustomPidDefinition) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var request by remember { mutableStateOf("22F190") }
+    var response by remember { mutableStateOf("62F190") }
+    var formula by remember { mutableStateOf("(A*256+B)/10") }
+    var unit by remember { mutableStateOf("") }
+    var header by remember { mutableStateOf("") }
+    var make by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var engine by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Новый пользовательский PID") },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Только read-only запросы. Пример: 22F190 / 62F190 / (A*256+B)/10",
+                    style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                OutlinedTextField(name, { name = it }, label = { Text("Название") }, singleLine = true)
+                OutlinedTextField(request, { request = it }, label = { Text("HEX-запрос (без пробелов)") }, singleLine = true)
+                OutlinedTextField(response, { response = it }, label = { Text("Префикс положительного ответа") }, singleLine = true)
+                OutlinedTextField(formula, { formula = it }, label = { Text("Формула") }, singleLine = true)
+                OutlinedTextField(unit, { unit = it }, label = { Text("Единица измерения") }, singleLine = true)
+                OutlinedTextField(header, { header = it }, label = { Text("Адрес ECU (необязательно)") }, singleLine = true)
+                OutlinedTextField(make, { make = it }, label = { Text("Марка (необязательно)") }, singleLine = true)
+                OutlinedTextField(model, { model = it }, label = { Text("Модель (необязательно)") }, singleLine = true)
+                OutlinedTextField(engine, { engine = it }, label = { Text("Двигатель (необязательно)") }, singleLine = true)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val definition = CustomPidDefinition(
+                    id = "custom-" + java.util.UUID.randomUUID().toString(),
+                    name = name.trim(),
+                    request = request.filterNot(Char::isWhitespace).uppercase(),
+                    responsePrefix = response.filterNot(Char::isWhitespace).uppercase(),
+                    formula = formula.trim(),
+                    unit = unit.trim(),
+                    header = header.trim().takeIf { it.isNotEmpty() }?.uppercase(),
+                    make = make.trim().takeIf { it.isNotEmpty() },
+                    model = model.trim().takeIf { it.isNotEmpty() },
+                    engine = engine.trim().takeIf { it.isNotEmpty() }
+                )
+                error = definition.validate()
+                if (error == null) onSave(definition)
+            }) { Text("Сохранить") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+    )
 }
