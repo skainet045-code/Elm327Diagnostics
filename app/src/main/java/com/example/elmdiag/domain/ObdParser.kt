@@ -295,15 +295,26 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         // With AT H1, ELM adapters expose ISO-TP frames with one CAN responder
         // per line. Keep each responder's frames separate: CAN IDs are not DTC data.
         val framesByEcu = linkedMapOf<String, MutableList<Pair<Int, String>>>()
-        // Require a visible CAN-ID token before the PCI. Without this boundary,
-        // a headerless payload such as "4301330000" can be misread as CAN ID 430.
-        val framePattern = Regex("^\\s*([0-9A-F]{3}|[0-9A-F]{8})\\s+([0-9A-F]{2})((?:\\s*[0-9A-F]{2})*)\\s*$", RegexOption.IGNORE_CASE)
+        // ELM adapters may keep spaces (ATS1) or concatenate bytes (ATS0).
+        // Validate the service position before treating an ambiguous compact
+        // headerless reply as a CAN frame.
+        val spacedFrame = Regex("^\\s*([0-9A-F]{8}|[0-9A-F]{3})\\s+([0-9A-F]{2})((?:\\s*[0-9A-F]{2})*)\\s*$", RegexOption.IGNORE_CASE)
+        val compactFrame = Regex("^([0-9A-F]{8}|[0-9A-F]{3})([0-9A-F]{2})([0-9A-F]*)$", RegexOption.IGNORE_CASE)
         response.lineSequence().forEach { rawLine ->
-            val match = framePattern.matchEntire(rawLine) ?: return@forEach
+            val spaced = spacedFrame.matchEntire(rawLine)
+            val compact = if (spaced == null) compactFrame.matchEntire(normalize(rawLine)) else null
+            val match = spaced ?: compact ?: return@forEach
             val address = match.groupValues[1].uppercase()
             val pci = match.groupValues[2].toIntOrNull(16) ?: return@forEach
             val data = normalize(match.groupValues[3])
-            framesByEcu.getOrPut(address) { mutableListOf() }.add(pci to data)
+            val frameType = pci ushr 4
+            val plausible = when (frameType) {
+                0 -> (pci and 0x0F) >= 3 && data.startsWith(service)
+                1 -> data.length >= 4 && data.substring(2, 4) == service
+                2 -> framesByEcu[address]?.lastOrNull()?.first?.let { it ushr 4 == 1 } == true
+                else -> false
+            }
+            if (plausible) framesByEcu.getOrPut(address) { mutableListOf() }.add(pci to data)
         }
         if (framesByEcu.isNotEmpty()) {
             val results = mutableListOf<TroubleCode>()
