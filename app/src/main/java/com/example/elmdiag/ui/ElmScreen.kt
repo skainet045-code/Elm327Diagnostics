@@ -1719,7 +1719,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         color = if (result.passed) Color(0xFF7BE0D0) else Color(0xFFFFB454),
                                         style = MaterialTheme.typography.labelSmall)
                                 }
-                                Text(tr("Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit}", language))
+                                Text(tr("Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit} • UASID: ${result.unitAndScalingId.toString(16).uppercase().padStart(2, '0')}", language))
                             }
                         }
                     }
