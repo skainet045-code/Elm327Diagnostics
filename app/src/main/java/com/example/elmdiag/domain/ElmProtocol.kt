@@ -1,6 +1,8 @@
 package com.example.elmdiag.domain
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -45,12 +47,14 @@ class ElmProtocol(private val transport: ElmTransport) {
                 failure = error
             }
             val cleanup = listOfNotNull(cleanupCommand) + cleanupCommands
-            if (transport.isConnected()) {
-                cleanup.forEach { command ->
-                    try {
-                        exchanges += ElmExchange(command, executeCommand(command))
-                    } catch (cleanupError: Throwable) {
-                        if (failure == null) failure = cleanupError else failure?.addSuppressed(cleanupError)
+            withContext(NonCancellable) {
+                if (transport.isConnected()) {
+                    cleanup.forEach { command ->
+                        try {
+                            exchanges += ElmExchange(command, executeCommand(command))
+                        } catch (cleanupError: Throwable) {
+                            if (failure == null) failure = cleanupError else failure?.addSuppressed(cleanupError)
+                        }
                     }
                 }
             }
