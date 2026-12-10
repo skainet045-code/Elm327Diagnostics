@@ -131,6 +131,9 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val marker = bytes.indexOf("45")
         if (marker < 0) return emptyList()
         val payload = bytes.substring(marker + 2)
+        // A Mode 05 record is exactly eight bytes. Reject a truncated response
+        // instead of publishing a misleading partial set of monitor results.
+        if (payload.length % 16 != 0) return emptyList()
         val results = mutableListOf<Mode05OxygenSensorTestResult>()
         var index = 0
         while (index + 16 <= payload.length) {
@@ -155,6 +158,9 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val marker = bytes.indexOf("46")
         if (marker < 0) return emptyList()
         val payload = bytes.substring(marker + 2)
+        // A Mode 06 record is exactly eight bytes. Reject a truncated response
+        // instead of silently dropping an incomplete tail.
+        if (payload.length % 16 != 0) return emptyList()
         val results = mutableListOf<Mode06TestResult>()
         var index = 0
         while (index + 16 <= payload.length) {
