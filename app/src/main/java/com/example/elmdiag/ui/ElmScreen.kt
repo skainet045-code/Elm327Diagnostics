@@ -747,8 +747,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 PremiumTelemetryPanel(
-                    readings = state.readings,
-                    adapterVoltage = state.adapterDiagnostics?.supplyVoltage
+                    readings = state.readings
                 )
             }
             item {
@@ -2215,16 +2214,13 @@ private fun NightshiftPageHero(
 @Composable
 private fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>,
-    adapterVoltage: String? = null
 ) {
     val rpm = readings["0C"]
     val speed = readings["0D"]
     val coolant = readings["05"]
-    val voltage = readings["42"] ?: adapterVoltage
-        ?.let { Regex("[0-9]+(?:[.,][0-9]+)?").find(it)?.value }
-        ?.replace(',', '.')
-        ?.toDoubleOrNull()
-        ?.let { com.example.elmdiag.domain.ObdReading("ATRV", "Напряжение адаптера", it, "V") }
+    // PID 42 is measured by the vehicle ECU. ELM ATRV is only the adapter's
+    // own supply report and may be fixed/estimated by inexpensive clone adapters.
+    val voltage = readings["42"]
     val load = readings["04"]
     val throttle = readings["11"]
     val accent = Color(0xFF7BE0D0)
