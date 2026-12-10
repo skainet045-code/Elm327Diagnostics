@@ -85,3 +85,13 @@ No universal app can expose every sensor on every production vehicle through one
 - [SAE J1979 / ISO 15031 OBD services overview](https://www.omniinstruments.co.uk/wp-content/uploads/2025/02/File-1440051195.pdf)
 - [TORQMAX global ECU/system coverage plan](GLOBAL_ECU_SYSTEM_COVERAGE.md)
 - [TORQMAX third-party data and license review](../THIRD_PARTY_NOTICES.md)
+
+
+## UDS extended DTC data record selector
+
+The read-only UDS 0x19/0x06 UI requests exactly one extended-data record. It accepts
+record numbers 0x01–0xEF only. Per ISO 14229, 0x01–0x8F are manufacturer-specific,
+0x90–0x9F are regulated emissions OBD records, and 0xA0–0xEF are regulated records.
+0xF0–0xFD are reserved; 0xFE and 0xFF are multi-record selectors and are intentionally
+not accepted by this single-record parser. The record payload remains opaque unless
+verified ECU-specific metadata defines its fields and scaling.
