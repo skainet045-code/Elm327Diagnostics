@@ -81,6 +81,7 @@ data class ElmUiState(
     val healthScanCompletedAtMillis: Long? = null,
     val udsDiagnosticMessage: String? = null,
     val udsRawResponse: String? = null,
+    val udsVin: String? = null,
     val udsDtcRecords: List<com.example.elmdiag.domain.UdsDtcRecord> = emptyList()
 )
 
@@ -476,7 +477,7 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null, udsDtcRecords = emptyList()) }
+            _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null, udsVin = null, udsDtcRecords = emptyList()) }
             try {
                 val client = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                 val result = if (operation.startsWith("VIN")) client.readDataByIdentifier("F190")
@@ -484,18 +485,19 @@ class MainViewModel : ViewModel() {
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse) else emptyList()
+                val vin = if (operation.startsWith("VIN")) com.example.elmdiag.domain.UdsVinParser.parse(result.rawResponse) else null
                 val message = when {
                     result.positiveResponse -> "$operation: положительный ответ ЭБУ"
                     result.negativeResponseCode != null -> "$operation: отрицательный ответ ЭБУ, NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
                     else -> "$operation: нет распознанного положительного ответа"
                 }
-                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse, udsDtcRecords = dtcRecords) }
+                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse, udsVin = vin, udsDtcRecords = dtcRecords) }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 val message = error.message ?: error::class.simpleName ?: "ошибка"
                 log("UDS $operation: $message")
-                _state.update { it.copy(udsDiagnosticMessage = "UDS-запрос не выполнен: $message", udsRawResponse = null) }
+                _state.update { it.copy(udsDiagnosticMessage = "UDS-запрос не выполнен: $message", udsRawResponse = null, udsVin = null, udsDtcRecords = emptyList()) }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
