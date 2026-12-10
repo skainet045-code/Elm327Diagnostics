@@ -6,7 +6,10 @@ import com.example.elmdiag.domain.ElmTransport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.net.SocketTimeoutException
@@ -22,20 +25,55 @@ class BluetoothClassicTransport(
     }
 
     @Volatile private var socket: BluetoothSocket? = null
+    private val connectionLock = Any()
     private var input: BufferedInputStream? = null
     private var output: BufferedOutputStream? = null
 
-    override suspend fun connect() = withContext(Dispatchers.IO) {
-        disconnectInternal()
+    override suspend fun connect() {
+        disconnect()
         val candidate = device.createRfcommSocketToServiceRecord(SPP_UUID)
         try {
-            candidate.connect()
-            currentCoroutineContext().ensureActive()
-            socket = candidate
-            input = BufferedInputStream(candidate.inputStream)
-            output = BufferedOutputStream(candidate.outputStream)
+            withContext(Dispatchers.IO) {
+                suspendCancellableCoroutine<Unit> { continuation ->
+                    // Closing the candidate from the cancellation handler interrupts a
+                    // blocking RFCOMM connect instead of leaving it alive in the IO pool.
+                    continuation.invokeOnCancellation {
+                        synchronized(connectionLock) {
+                            if (socket === candidate) {
+                                socket = null
+                                input = null
+                                output = null
+                            }
+                            runCatching { candidate.close() }
+                        }
+                    }
+                    try {
+                        candidate.connect()
+                        synchronized(connectionLock) {
+                            if (!continuation.isActive) {
+                                runCatching { candidate.close() }
+                                return@suspendCancellableCoroutine
+                            }
+                            socket = candidate
+                            input = BufferedInputStream(candidate.inputStream)
+                            output = BufferedOutputStream(candidate.outputStream)
+                        }
+                        continuation.resume(Unit)
+                    } catch (error: Throwable) {
+                        runCatching { candidate.close() }
+                        if (continuation.isActive) continuation.resumeWithException(error)
+                    }
+                }
+            }
         } catch (error: Throwable) {
-            runCatching { candidate.close() }
+            synchronized(connectionLock) {
+                if (socket === candidate) {
+                    socket = null
+                    input = null
+                    output = null
+                }
+                runCatching { candidate.close() }
+            }
             throw error
         }
     }
@@ -84,10 +122,12 @@ class BluetoothClassicTransport(
     }
 
     private fun disconnectInternal() {
-        val oldSocket = socket
-        socket = null
-        input = null
-        output = null
-        runCatching { oldSocket?.close() }
+        synchronized(connectionLock) {
+            val oldSocket = socket
+            socket = null
+            input = null
+            output = null
+            runCatching { oldSocket?.close() }
+        }
     }
 }
