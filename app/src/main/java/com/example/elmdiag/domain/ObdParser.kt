@@ -244,8 +244,9 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val requiredBytes = when (formula) {
             "temperature", "speed", "load", "trim", "pressure", "pressure3", "timing", "fuel_level", "throttle", "egr", "egr_error", "purge", "warmups", "torque" -> 1
             "rpm", "maf", "voltage", "runtime", "distance", "fuel_pressure", "absolute_load", "fuel_rate", "rail_pressure", "evap_pressure", "catalyst_temp", "equivalence_ratio", "minutes", "reference_torque", "injection_timing", "o2_voltage" -> 2
-            "temperature_sensor_1" -> 2
-            "maf_sensor_1", "extended_temperature_sensor_1" -> 3
+            "temperature_sensor_1" -> 3
+            "maf_sensor_1" -> 5
+            "extended_temperature_sensor_1" -> 9
             "odometer" -> 4
             "wideband_lambda" -> 4
             else -> return null
