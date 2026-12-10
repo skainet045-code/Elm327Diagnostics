@@ -461,95 +461,61 @@ fun ElmScreen(viewModel: MainViewModel) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = Color.Transparent, shadowElevation = 0.dp) {
-                androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF1A2229), Color(0xFF10161B))))) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                        Surface(
-                            color = Color(0xFF1C3545),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
-                        ) {
-                            Text("T", modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                color = Color(0xFF72C5F2), style = MaterialTheme.typography.titleLarge,
-                                fontFamily = FontFamily.Monospace)
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("TORQMAX DIAGNOSTICS", style = MaterialTheme.typography.titleMedium,
-                                color = Color(0xFFF0F7FA), letterSpacing = 1.2.sp)
-                            Text(
-                                when (selectedTab) {
-                                    AppTab.OVERVIEW -> "АВТОМОБИЛЬ"
-                                    AppTab.DATA -> "LIVE-ДАННЫЕ"
-                                    AppTab.FAULTS -> "ДИАГНОСТИКА"
-                                    AppTab.SESSIONS -> "ИСТОРИЯ"
-                                    AppTab.SERVICE -> "СЕРВИС"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF7893A4), letterSpacing = 1.0.sp
-                            )
-                        }
-                    }
-                    Surface(
-                        color = if (state.connected) Color(0xFF12352F) else Color(0xFF30271D),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            Surface(color = Color(0xFF1A2229), shadowElevation = 2.dp) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                        ) {
-                            Text("●", color = if (state.connected) Color(0xFF9AE8CA) else Color(0xFFFFD09A))
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Surface(color = Color(0xFF1C3545),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
+                                Text("T", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                    color = Color(0xFF72C5F2), style = MaterialTheme.typography.titleMedium,
+                                    fontFamily = FontFamily.Monospace)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text("TORQMAX DIAGNOSTICS", style = MaterialTheme.typography.titleSmall,
+                                    color = Color(0xFFF0F4F6), letterSpacing = 0.8.sp)
+                                Text("OBD-II  /  " + (if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"),
+                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF9AAAB4))
+                            }
+                        }
+                        Surface(color = if (state.connected) Color(0xFF17372F) else Color(0xFF3A3022),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
                             Text(if (state.connected) "ONLINE" else "OFFLINE",
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (state.connected) Color(0xFF9AE8CA) else Color(0xFFFFD09A))
+                                color = if (state.connected) Color(0xFF8ED7B6) else Color(0xFFFFC47D))
                         }
                     }
-                }
-                }
-            }
-        },
-        bottomBar = {
-            NavigationBar(
-                containerColor = Color(0xFF11171C),
-                contentColor = Color(0xFF39A8E8),
-                tonalElevation = 8.dp
-            ) {
-                val destinations = listOf(
-                    Triple(AppTab.OVERVIEW, "Авто", "navigation_tab_information"),
-                    Triple(AppTab.DATA, "Данные", "navigation_tab_parameters"),
-                    Triple(AppTab.FAULTS, "Ошибки", "navigation_tab_faults"),
-                    Triple(AppTab.SESSIONS, "История", "navigation_sessions_item"),
-                    Triple(AppTab.SERVICE, "Сервис", "navigation_service_item")
-                )
-                destinations.forEach { (tab, label, tag) ->
-                    val selected = selectedTab == tab
-                    NavigationBarItem(
-                        modifier = Modifier.testTag(tag),
-                        selected = selected,
-                        onClick = { selectedTab = tab },
-                        icon = {
-                            NightshiftNavGlyph(
-                                tab,
-                                if (selected) Color(0xFF39A8E8) else Color(0xFF8195A3)
-                            )
-                        },
-                        label = {
-                            Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall)
-                        },
-                        alwaysShowLabel = true,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color(0xFF39A8E8),
-                            selectedTextColor = Color(0xFF9CEBFF),
-                            indicatorColor = Color(0xFF17384A),
-                            unselectedIconColor = Color(0xFF8195A3),
-                            unselectedTextColor = Color(0xFF91A5B1)
-                        )
+                    val tabItems = listOf(
+                        AppTab.OVERVIEW to "АВТО",
+                        AppTab.DATA to "ПАРАМЕТРЫ",
+                        AppTab.FAULTS to "ОШИБКИ",
+                        AppTab.SESSIONS to "СЕАНСЫ",
+                        AppTab.SERVICE to "СЕРВИС"
                     )
+                    TabRow(
+                        selectedTabIndex = tabItems.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0),
+                        containerColor = Color(0xFF11171C),
+                        contentColor = Color(0xFF39A8E8),
+                        indicator = { tabPositions ->
+                            androidx.compose.material3.TabRowDefaults.SecondaryIndicator(
+                                Modifier.tabIndicatorOffset(tabPositions[tabItems.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0)]),
+                                color = Color(0xFF39A8E8),
+                                height = 2.dp
+                            )
+                        }
+                    ) {
+                        tabItems.forEach { (tab, label) ->
+                            Tab(selected = selectedTab == tab, onClick = { selectedTab = tab },
+                                text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall,
+                                    letterSpacing = 0.1.sp) })
+                        }
+                    }
                 }
             }
         }
