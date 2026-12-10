@@ -5,15 +5,17 @@ Single Frame (SF), First Frame (FF), Consecutive Frame (CF), and Flow Control (F
 
 It validates frame lengths and 12-bit PDU lengths, rejects reserved PCI and Flow Status values, decodes STmin in milliseconds or 100-microsecond units, and segments a PDU into FF/CF frames with 4-bit sequence-number rollover.
 
-## Scope boundary
+## Stateful building blocks and scope boundary
 
-This is a stateless frame codec, **not** a complete ISO-TP transport. It does not implement CAN hardware I/O, physical/extended/mixed addressing, receive reassembly, Flow Control scheduling, block-size handling, N_As/N_Bs/N_Cs timers, or CAN FD escape-length formats. It must not be exposed as live ECU communication until a raw-frame VCI transport and stateful session layer are implemented and tested.
+The repository also includes a receive-side PDU reassembler and a deterministic sender-side state machine for Classical CAN normal addressing. The sender handles SF vs. FF start, FC Continue/Wait/Overflow, bounded WAIT frames, block size, STmin pacing deadlines, sequence rollover through the codec, and caller-driven FC timeout checks. It uses monotonic microsecond timestamps supplied by its caller and does not sleep or create timers.
+
+These are still protocol building blocks, **not** a complete live transport. They do not implement CAN hardware I/O, CAN-ID filtering/routing, physical/extended/mixed addressing, FC transmission scheduling on RX, real-time timer integration, cancellation orchestration, retransmission, CAN FD escape-length formats, or a validated raw-frame VCI. They must not be exposed as live ECU communication until those pieces are integrated and tested against a physical interface.
 
 The current ELM327 UDS path uses adapter-managed ISO-TP formatting (ATCAF1); it does not route raw CAN frames through this codec. Raw-frame VCI support is a separate future integration.
 
 ## Tests
 
-Unit tests cover SF padding, FF/CF decoding, FC status, STmin conversion, multi-frame segmentation and sequence rollover, and malformed/reserved inputs.
+Unit tests cover SF padding, FF/CF decoding, FC status, STmin conversion, segmentation/reassembly, sequence rollover, malformed frames, sender block-size boundaries, WAIT/OVERFLOW handling, STmin deadlines, and caller-driven timeout behavior.
 
 ## References
 
