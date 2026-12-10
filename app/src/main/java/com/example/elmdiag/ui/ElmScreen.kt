@@ -1026,12 +1026,20 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                 style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
                                         }
                                     }
-                                    TextButton(onClick = { viewModel.deleteCustomPid(definition.id) }) { Text("Удалить") }
+                                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                                        state.customPidValues[definition.id]?.let { value ->
+                                            Text("${"%.2f".format(value)} ${definition.unit}", color = Color(0xFF39A8E8),
+                                                style = MaterialTheme.typography.labelMedium)
+                                        }
+                                        TextButton(onClick = { viewModel.readCustomPid(definition.id) },
+                                            enabled = state.connected && !state.busy && definition.header == null) { Text("Считать") }
+                                        TextButton(onClick = { viewModel.deleteCustomPid(definition.id) }) { Text("Удалить") }
+                                    }
                                 }
                                 androidx.compose.material3.HorizontalDivider(color = Color(0xFF34434D), thickness = 0.5.dp)
                             }
                         }
-                        Text("Пока это локальный каталог формул: автоматический опрос и запросы к ЭБУ для пользовательских PID ещё не включены. Заголовки ECU сохраняются как метаданные, но не переключаются автоматически.",
+                        Text("Запросы без отдельного адреса ECU можно выполнять вручную кнопкой «Считать». Автоматический опрос пока не включён. Заголовки ECU сохраняются как метаданные и отключают чтение до реализации безопасного переключения.",
                             style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFC47D))
                     }
                 }
