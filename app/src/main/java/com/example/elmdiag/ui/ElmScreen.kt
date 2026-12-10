@@ -152,6 +152,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var deviceMessage by remember { mutableStateOf("") }
     var showClearCodesConfirmation by remember { mutableStateOf(false) }
     var udsCanAddress by remember { mutableStateOf("") }
+    var udsExtendedRecordNumber by remember { mutableStateOf("01") }
     var udsDataIdentifier by remember { mutableStateOf("") }
     var dtcSearchQuery by remember { mutableStateOf("") }
     var dtcModeFilter by remember { mutableStateOf(0) }
@@ -1760,6 +1761,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                             enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Найти доступные стоп-кадры • 19 03") }
+                        OutlinedTextField(
+                            value = udsExtendedRecordNumber,
+                            onValueChange = { value ->
+                                udsExtendedRecordNumber = value.uppercase()
+                                    .filter { it in "0123456789ABCDEF" }.take(2)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Номер расширенной записи (HEX)") },
+                            placeholder = { Text("01") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+                        )
                         if (state.udsSnapshotIdentification.isEmpty()) {
                             Text(
                                 "Список записей ещё не получен. Поддержка UDS и этой подфункции зависит от конкретного ЭБУ.",
@@ -1786,6 +1799,20 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                 Text("Прочитать стоп-кадр № ${snapshotRecord.recordNumber.toString(16).uppercase().padStart(2, '0')}")
                                             }
                                         }
+                                    val extendedRecord = udsExtendedRecordNumber.toIntOrNull(16)
+                                    OutlinedButton(
+                                        onClick = {
+                                            extendedRecord?.let { record ->
+                                                viewModel.readUdsDtcExtendedData(
+                                                    udsCanAddress, indexedDtc.rawCode, record
+                                                )
+                                            }
+                                        },
+                                        enabled = state.connected && !state.busy &&
+                                            udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
+                                            extendedRecord != null && extendedRecord in 1..254,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text("Прочитать расширенные данные • 19 06") }
                                 }
                             }
                         }
@@ -1801,6 +1828,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
                             Text(
                                 snapshot.rawDataHex.ifBlank { "ЭБУ не вернул байты значений." },
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8),
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                        state.udsDtcExtendedData?.let { data ->
+                            Spacer(modifier = Modifier.fillMaxWidth().height(1.dp))
+                            Text("РАСШИРЕННЫЕ ДАННЫЕ • ${data.code}", style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF7BE0D0))
+                            Text(
+                                "Запись: 0x${data.recordNumber.toString(16).uppercase().padStart(2, '0')} • Статус DTC: 0x${data.statusByte.toString(16).uppercase().padStart(2, '0')}",
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6F1F5)
+                            )
+                            Text("Данные ЭБУ (HEX, формат зависит от производителя):",
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                            Text(
+                                data.rawDataHex.ifBlank { "ЭБУ не вернул байты расширенных данных." },
                                 style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8),
                                 fontFamily = FontFamily.Monospace
                             )
