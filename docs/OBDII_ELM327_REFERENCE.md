@@ -32,6 +32,22 @@ Useful AT command families for future adapter diagnostics:
 
 Do not expose arbitrary AT/CAN commands as a casual "service function". Header, filter, protocol and formatting changes can invalidate the active polling session; restore known defaults in a finally/cleanup path.
 
+### ATDPN protocol-number interpretation
+
+The classifier follows the ELM327 protocol-number table rather than treating every CAN selection as generic OBD-II:
+
+| ATDPN number | Link protocol | Capability conclusion |
+|---|---|---|
+| `1–2` | SAE J1850 PWM/VPW | Generic OBD-II over J1850 |
+| `3` | ISO 9141-2 | Generic OBD-II over K-Line |
+| `4–5` | ISO 14230-4 KWP2000 | Generic OBD-II over K-Line |
+| `6–9` | ISO 15765-4 CAN (11/29-bit, 500/250 kbit/s) | Generic OBD-II over CAN; UDS is not inferred |
+| `A` | SAE J1939, 29-bit CAN, nominally 250 kbit/s | Heavy-duty J1939 only; not generic OBD-II |
+| `B–C` | User-defined CAN profiles | No OBD-II, UDS or OEM service capability is inferred |
+
+An `A` prefix on the returned number means automatic protocol selection (for example, `A6` means protocol 6); the protocol number `A` itself identifies SAE J1939. User-defined protocol settings may be changed in the adapter, so their nominal bus configuration is not treated as a verified capability.
+
+
 ## 3. Generic OBD-II services
 
 | Service | Positive response | Meaning | Access class |
@@ -51,7 +67,7 @@ A generic OBD-II scan is not a full-system scan. ABS, SRS, TCM, BCM, EPS, ADAS, 
 
 ## 4. Standardized Mode 01 PID coverage
 
-The bundled `app/src/main/assets/pids.json` contains 80 display definitions. It includes core engine parameters, fuel trims, pressures, temperatures, throttle/pedal position, fuel use, oxygen sensors, catalyst temperatures, EGR/EVAP values and emissions-related counters.
+The bundled `app/src/main/assets/pids.json` contains 89 display definitions. It includes core engine parameters, fuel trims, pressures, temperatures, throttle/pedal position, fuel use, oxygen sensors, catalyst temperatures, EGR/EVAP values and emissions-related counters.
 
 Recently added groups:
 
