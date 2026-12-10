@@ -41,7 +41,7 @@ object J1939Dm1Parser {
 
         val lamp1 = bytes[0]
         val lamp2 = bytes[1]
-        val dtcs = bytes.drop(2).chunked(4).map { record ->
+        val dtcs = bytes.drop(2).chunked(4).filterNot { record -> record.all { it == 0xFF } }.map { record ->
             val spn = record[0] or (record[1] shl 8) or ((record[2] and 0x07) shl 16)
             val fmi = (record[2] shr 3) and 0x1F
             val conversionMethod = record[3] and 0x01
