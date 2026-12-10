@@ -1,32 +1,47 @@
 # Third-party automotive references and license review
 
-TORQMAX OBD uses its own Kotlin transport, serialized ELM command channel, OBD-II parsers and Compose UI. The projects below were reviewed as feature and protocol references. No application source files from these repositories have been copied into TORQMAX by this review.
+TORQMAX currently has its own Kotlin transport, serialized ELM command channel, OBD-II parsers and Compose UI. The projects below are reviewed as feature/protocol references. No application source files from these repositories have been copied into TORQMAX.
 
-| Project | License / data status | Decision |
+| Project | Verified license status | Integration decision |
 |---|---|---|
-| [kotlin-obd-api](https://github.com/eltonvs/kotlin-obd-api) | Apache-2.0; Kotlin/JVM OBD command and parsing API | Do not add as a runtime dependency yet: it overlaps the existing ElmProtocol, ObdParser, and transports. Revisit only for a clearly isolated missing capability and after API/version verification. |
-| [AndrOBD](https://github.com/fr3ts0n/AndrOBD) | GPL-3.0 | Feature reference only. Do not copy source into the MIT-licensed TORQMAX repository unless the product license strategy is deliberately changed and reviewed. |
-| [OpenOBD](https://github.com/Foadsf/OpenOBD) | GPL-3.0 | Feature reference only. Do not copy source into this MIT-licensed project. |
-| [Wal33D/dtc-database](https://github.com/Wal33D/dtc-database) | MIT code/data license stated by repository; dataset description provenance is not documented | Not imported. A permissive repository license alone does not establish the provenance or redistribution rights of every underlying description. |
-| [driveforgelabs/vehicle-db](https://github.com/driveforgelabs/vehicle-db) | MIT; includes third-party DTC rows imported from Wal33D with an explicitly documented provenance gap | Reviewed but not imported. Manufacturer-specific datasets and copied descriptions need independent source review; do not ship them as verified OEM data. |
-| [usb-serial-for-android](https://github.com/mik3y/usb-serial-for-android) | Existing project dependency | Already integrated as the USB serial transport; do not add a duplicate serial library. |
+| [AndrOBD](https://github.com/fr3ts0n/AndrOBD) | GitHub identifies GPL-3.0; F-Droid identifies GPL-3.0-or-later | Android application, not a drop-in Kotlin library. Do not merge its source into the MIT app without an intentional product-wide licensing change and full GPL compliance. Use as a feature reference; a separately distributed companion app is a distinct architecture option. |
+| [python-OBD](https://github.com/brendan-w/python-OBD) | Current brendan-w/python-OBD pyproject declares GPL-2.0-only; README says GNU GPL v2 | Python serial library, not an Android/Kotlin library. GPL-2.0-only is incompatible with GPL-3.0-covered code for a combined derivative. Do not bundle its code with AndrOBD code in one combined program. Use protocol behavior as a reference and implement native Kotlin equivalents independently. |
+| [kotlin-obd-api](https://github.com/eltonvs/kotlin-obd-api) | Apache-2.0 | Do not add as a runtime dependency yet: it overlaps existing transports/parsers. Revisit only for a clearly isolated missing capability and after API/version verification. |
+| [OpenOBD](https://github.com/Foadsf/OpenOBD) | GPL-3.0 | Feature reference only. Do not copy source into this MIT-licensed project without a licensing decision. |
+| [Wal33D/dtc-database](https://github.com/Wal33D/dtc-database) | MIT stated by repository; dataset description provenance is not documented | Not imported; a permissive repository license alone does not establish provenance or redistribution rights for every description. |
+| [driveforgelabs/vehicle-db](https://github.com/driveforgelabs/vehicle-db) | MIT; includes third-party DTC rows imported from Wal33D with a documented provenance gap | Reviewed but not imported. Manufacturer-specific datasets and copied descriptions need independent source review. |
+| [usb-serial-for-android](https://github.com/mik3y/usb-serial-for-android) | Existing project dependency | Already integrated as USB serial transport; do not add a duplicate serial library. |
 
-## Engineering rules
+## Engineering and licensing rules
 
-- Preserve the repository's MIT license unless the owner explicitly chooses another license after review.
+- Preserve the repository's MIT license unless the owner explicitly chooses another licensing strategy after review.
+- GPL-2.0-only and GPL-3.0 are not compatible for combining their covered code into one derivative work. Do not combine python-OBD source and AndrOBD source into one TORQMAX codebase/APK.
+- Merely placing GPL code in another module or APK does not automatically settle whether a combined distribution is a derivative/combined work; obtain legal review before distributing a linked or tightly coupled package.
+- A library's license does not automatically grant rights to datasets it packages.
 - Keep third-party source code, data, and documentation attribution separate.
-- A library's license does not automatically grant rights to the datasets it packages.
-- Do not scrape, mirror, or redistribute proprietary ECU definitions, calibration files, OEM diagnostic databases, security access keys, or service procedures.
-- Manufacturer-specific DTC descriptions and ECU profiles must have a traceable public source or independently documented physical test evidence.
-- Every imported DTC row should retain code, make, description, provenance, source version, and review status.
+- Do not redistribute proprietary ECU definitions, calibration files, OEM diagnostic databases, security access keys, or service procedures without permission.
+- Manufacturer-specific DTC descriptions and ECU profiles need traceable public sources or documented physical test evidence.
 - Do not represent a generic ELM327 link as proof of ABS/SRS/TCM/BCM, UDS, DoIP, J1939, programming, or bidirectional test support.
-- Evaluate dependencies for maintenance, Android/Kotlin compatibility, transitive dependencies, license, security advisories, APK size, and actual feature gap before adding them.
+- Evaluate dependencies for maintenance, Android/Kotlin compatibility, transitive dependencies, license, security advisories, APK size, and an actual feature gap before adding them.
+
+## Native implementation plan
+
+TORQMAX should obtain useful behavior without copying GPL implementation code:
+
+1. Compare AndrOBD connection and ELM initialization behavior against existing Bluetooth SPP, BLE, USB and Wi-Fi transports.
+2. Compare python-OBD standard command/PID definitions and response normalization against the existing Mode 01 catalog and parser.
+3. Implement independently specified protocol behavior in Kotlin from protocol documentation, with parser and transport tests.
+4. Preserve the existing serialized command channel and cancellation/cleanup guarantees.
+5. Keep unsupported PID and ECU capabilities hidden until discovered from the actual ECU or validated against exact vehicle/ECU hardware.
+6. Record provenance for every third-party data row and ship only data whose redistribution license is clear.
 
 ## Sources consulted
 
-- [AndrOBD README and GPL-3.0 license](https://github.com/fr3ts0n/AndrOBD)
-- [OpenOBD README and GPL-3.0 license](https://github.com/Foadsf/OpenOBD)
-- [kotlin-obd-api README and Apache-2.0 license](https://github.com/eltonvs/kotlin-obd-api)
+- [AndrOBD repository and GPL-3.0 indicator](https://github.com/fr3ts0n/AndrOBD)
+- [AndrOBD F-Droid metadata (GPL-3.0-or-later)](https://f-droid.org/en/packages/com.fr3ts0n.ecu.gui.androbd/)
+- [python-OBD README](https://github.com/brendan-w/python-OBD)
+- [python-OBD pyproject.toml (GPL-2.0-only)](https://github.com/brendan-w/python-OBD/blob/master/pyproject.toml)
+- [kotlin-obd-api](https://github.com/eltonvs/kotlin-obd-api)
 - [Wal33D DTC database](https://github.com/Wal33D/dtc-database)
 - [vehicle-db legal notes](https://github.com/driveforgelabs/vehicle-db/blob/main/LEGAL.md)
 - [vehicle-db third-party notices](https://github.com/driveforgelabs/vehicle-db/blob/main/THIRD_PARTY_NOTICES.md)
