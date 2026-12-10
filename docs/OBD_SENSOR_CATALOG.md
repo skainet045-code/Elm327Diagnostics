@@ -15,10 +15,10 @@ Generic ELM327 OBD-II normally exposes emissions-related powertrain data. It doe
 | Mode 01 PID | Signal | Decoding |
 |---|---|---|
 | `59` | Absolute fuel-rail pressure | 16-bit value × 10 kPa |
-| `66` | MAF sensor 1 | Bytes B–C / 32 g/s; byte A is a support bitmap |
-| `67` | Coolant temperature sensor 1 | Byte B − 40 °C; byte A is a support bitmap |
+| `66` | MAF sensor 1 | 5-byte payload: bytes B–C / 32 g/s; byte A is a support bitmap |
+| `67` | Coolant temperature sensor 1 | 3-byte payload: byte B − 40 °C; byte A is a support bitmap |
 | `68` | Intake-air temperature sensor 1 | Byte B − 40 °C; byte A is a support bitmap |
-| `78` / `79` | Exhaust-gas temperature, bank 1 / 2 sensor 1 | Bytes B–C / 10 − 40 °C; byte A is a support bitmap |
+| `78` / `79` | Exhaust-gas temperature, bank 1 / 2 sensor 1 | 9-byte payload: bytes B–C / 10 − 40 °C; byte A is a support bitmap |
 | `7C` | DPF temperature | 16-bit value / 10 − 40 °C |
 | `8E` | Engine friction torque | Byte A − 125 % |
 | `A6` | Odometer | 32-bit value / 10 km |
