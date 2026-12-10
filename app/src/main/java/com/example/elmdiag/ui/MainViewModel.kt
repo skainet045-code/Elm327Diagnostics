@@ -210,11 +210,18 @@ class MainViewModel : ViewModel() {
                 val parser = ObdParser(catalog)
                 val supported = discoverSupportedPids(newProtocol, parser)
                 _state.update { it.copy(supportedPids = supported) }
-                // Probe ECU voltage even when an older ECU omits PID 42 from its
-                // support bitmap. Some ECUs answer the PID despite incomplete bitmaps.
-                val pollable = catalog.filter {
-                    it.pid.uppercase().padStart(2, '0') in supported ||
+                // Probe ECU voltage even when an ECU omits PID 42 from an incomplete
+                // support bitmap, while retaining the normal fallback for empty bitmaps.
+                val fallbackPids = setOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
+                val supportedPollable = catalog.filter {
+                    it.pid.uppercase().padStart(2, '0') in supported
+                }
+                val pollable = if (supportedPollable.isEmpty()) {
+                    catalog.filter { it.pid.uppercase().padStart(2, '0') in fallbackPids }
+                } else {
+                    (supportedPollable + catalog.filter {
                         it.pid.uppercase().padStart(2, '0') == "42"
+                    }).distinctBy { it.pid.uppercase().padStart(2, '0') }
                 }
                 if (pollable.isEmpty()) {
                     // Some adapters/ECUs fail to provide a usable 0100 bitmap even when
