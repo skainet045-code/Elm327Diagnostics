@@ -38,10 +38,22 @@ object DtcCodeClassifier {
             else -> return null
         }
         val familyDigit = code[1].digitToIntOrNull() ?: return null
-        val origin = when (familyDigit) {
-            0, 2 -> DtcCodeOrigin.STANDARDIZED_GENERIC
-            1 -> DtcCodeOrigin.MANUFACTURER_SPECIFIC
-            else -> DtcCodeOrigin.RESERVED_OR_UNCLEAR
+        val origin = when (system) {
+            DtcSystem.POWERTRAIN -> when (familyDigit) {
+                0, 2 -> DtcCodeOrigin.STANDARDIZED_GENERIC
+                1 -> DtcCodeOrigin.MANUFACTURER_SPECIFIC
+                3 -> when (code[2].digitToIntOrNull()) {
+                    in 0..3 -> DtcCodeOrigin.MANUFACTURER_SPECIFIC
+                    in 4..9 -> DtcCodeOrigin.STANDARDIZED_GENERIC
+                    else -> DtcCodeOrigin.RESERVED_OR_UNCLEAR
+                }
+                else -> DtcCodeOrigin.RESERVED_OR_UNCLEAR
+            }
+            DtcSystem.CHASSIS, DtcSystem.BODY, DtcSystem.NETWORK -> when (familyDigit) {
+                0, 3 -> DtcCodeOrigin.STANDARDIZED_GENERIC
+                1, 2 -> DtcCodeOrigin.MANUFACTURER_SPECIFIC
+                else -> DtcCodeOrigin.RESERVED_OR_UNCLEAR
+            }
         }
         return DtcCodeClassification(code, system, origin, familyDigit)
     }
