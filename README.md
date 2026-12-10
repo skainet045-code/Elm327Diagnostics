@@ -16,6 +16,7 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - Generic OBD-II services: Mode 01 live data, Mode 02 freeze frame, Mode 03 stored DTCs, Mode 04 clear request/response handling, Mode 05 oxygen-sensor tests, Mode 06 monitor tests, Mode 07 pending DTCs, Mode 09 vehicle information and Mode 0A permanent DTCs
 - Bundled catalog of 89 standardized Mode 01 PID definitions with parser-backed formulas (`app/src/main/assets/pids.json`)
 - Limited UDS support for VIN/DID identification, DTC snapshots and supported extended-record discovery; unsupported services are not guessed or forced
+- Initial SAE J1939 DM1 payload decoder with SPN/FMI/occurrence parsing, generic FMI descriptions and tests; live J1939 transport, ECU discovery and physical VCI validation are not yet implemented
 - Vehicle profiles, saved diagnostic sessions, CSV/PDF exports and session comparison
 - Curated generic DTC explanations plus a broad vehicle-make catalog and candidate ECU/sensor catalogs; catalog entries do not imply that a specific vehicle exposes those signals
 - Premium industrial TORQMAX interface, branded launcher icon and splash screen
