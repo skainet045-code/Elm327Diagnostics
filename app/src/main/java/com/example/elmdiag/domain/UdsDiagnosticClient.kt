@@ -110,4 +110,8 @@ data class UdsReadResult(
     val positiveResponse: Boolean,
     val negativeResponseService: Int? = null,
     val negativeResponseCode: Int? = null
-)
+) {
+    /** NRC 0x78 means the ECU has not finished processing; it is not a final rejection. */
+    val responsePending: Boolean
+        get() = negativeResponseCode == 0x78
+}
