@@ -18,6 +18,8 @@ Generic ELM327 OBD-II normally exposes emissions-related powertrain data. It doe
 | `66` | MAF sensor 1 | Bytes B–C / 32 g/s; byte A is a support bitmap |
 | `67` | Coolant temperature sensor 1 | Byte B − 40 °C; byte A is a support bitmap |
 | `68` | Intake-air temperature sensor 1 | Byte B − 40 °C; byte A is a support bitmap |
+| `78` / `79` | Exhaust-gas temperature, bank 1 / 2 sensor 1 | Bytes B–C / 10 − 40 °C; byte A is a support bitmap |
+| `7C` | DPF temperature | 16-bit value / 10 − 40 °C |
 | `8E` | Engine friction torque | Byte A − 125 % |
 | `A6` | Odometer | 32-bit value / 10 km |
 
@@ -28,7 +30,7 @@ The PID 67/68 payloads can contain more than one sensor channel. This implementa
 The bundled PID asset already includes common readings for:
 
 - Engine speed, vehicle speed, calculated/absolute load and torque.
-- Coolant, intake-air, ambient-air, oil and catalyst temperatures.
+- Coolant, intake-air, ambient-air, oil, catalyst, exhaust-gas and DPF temperatures.
 - MAF, manifold pressure, fuel pressure and fuel rate.
 - Throttle and accelerator-pedal positions.
 - Short/long-term fuel trims and oxygen-sensor lambda/voltage.
