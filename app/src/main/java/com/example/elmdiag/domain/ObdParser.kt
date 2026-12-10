@@ -1,5 +1,7 @@
 package com.example.elmdiag.domain
 
+data class ObdNegativeResponse(val rejectedService: Int, val code: Int)
+
 /** Defensive parser for standard OBD-II replies. */
 class ObdParser(private val definitions: List<PidDefinition>) {
 
@@ -78,6 +80,32 @@ class ObdParser(private val definitions: List<PidDefinition>) {
 
     /** Returns a VIN only when the ECU response contains exactly one valid VIN record. */
     fun parseVinMode09(response: String): String? = parseMode09Vins(response).singleOrNull()
+
+    /** Parse ISO 14229 negative response: 7F, rejected service, NRC. */
+    fun parseNegativeResponse(response: String): ObdNegativeResponse? {
+        val bytes = normalize(response)
+        val marker = bytes.indexOf("7F")
+        if (marker < 0 || bytes.length < marker + 6) return null
+        val service = bytes.substring(marker + 2, marker + 4).toIntOrNull(16) ?: return null
+        val code = bytes.substring(marker + 4, marker + 6).toIntOrNull(16) ?: return null
+        return ObdNegativeResponse(service, code)
+    }
+
+    fun describeNegativeResponse(code: Int): String = when (code) {
+        0x10 -> "GeneralReject"
+        0x11 -> "ServiceNotSupported"
+        0x12 -> "SubFunctionNotSupported"
+        0x13 -> "IncorrectMessageLengthOrInvalidFormat"
+        0x21 -> "BusyRepeatRequest"
+        0x22 -> "ConditionsNotCorrect"
+        0x31 -> "RequestOutOfRange"
+        0x33 -> "SecurityAccessDenied"
+        0x35 -> "InvalidKey"
+        0x36 -> "ExceededNumberOfAttempts"
+        0x37 -> "RequiredTimeDelayNotExpired"
+        0x78 -> "ResponsePending"
+        else -> "неизвестный код NRC"
+    }
 
     fun parseMode01(response: String): List<ObdReading> {
         val bytes = normalize(response)
