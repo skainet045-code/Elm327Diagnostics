@@ -25,6 +25,8 @@ Generic ELM327 OBD-II normally exposes emissions-related powertrain data. It doe
 
 The PID 67/68 payloads can contain more than one sensor channel. This implementation deliberately labels and displays only channel 1; it does not reinterpret the support bitmap as a measurement or merge sensor channels.
 
+The live-data discovery chain now follows the ECU-advertised Mode 01 support bitmaps through ranges `00`, `20`, `40`, `60`, `80`, `A0`, `C0` and `E0`. This is required to discover later signals such as EGT and odometer; the parser rejects any bitmap bit that would produce a PID above `FF`.
+
 ## Existing standardized signal families
 
 The bundled PID asset already includes common readings for:
