@@ -28,6 +28,9 @@ import com.example.elmdiag.data.SessionComparisonAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.rememberBringIntoViewRequester
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -130,6 +133,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
+    val sensorListBringIntoViewRequester = rememberBringIntoViewRequester()
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
     var language by remember { mutableStateOf(runCatching { UiLanguage.valueOf(context.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("language", "RU") ?: "RU") }.getOrDefault(UiLanguage.RU)) }
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
@@ -434,7 +438,14 @@ fun ElmScreen(viewModel: MainViewModel) {
         onDispose { stopBleScan() }
     }
 
-    LaunchedEffect(selectedTab) { pageListState.scrollToItem(if (selectedTab == AppTab.DATA) 9 else 0) }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == AppTab.DATA) {
+            kotlinx.coroutines.yield()
+            sensorListBringIntoViewRequester.bringIntoView()
+        } else {
+            pageListState.scrollToItem(0)
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -586,7 +597,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
                         if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF72CFFF),
                         onMetricClick = {
-                            if (selectedTab == AppTab.DATA) scope.launch { pageListState.animateScrollToItem(9) }
+                            if (selectedTab == AppTab.DATA) scope.launch { sensorListBringIntoViewRequester.bringIntoView() }
                         })
                 }
             }
@@ -1229,8 +1240,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                NightshiftSectionTitle(tr("ПОИСК И ИЗБРАННОЕ", language))
-                OutlinedTextField(
+                Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(sensorListBringIntoViewRequester)) {
+                    NightshiftSectionTitle(tr("ПОИСК И ИЗБРАННОЕ", language))
+                    OutlinedTextField(
                     value = sensorSearchQuery,
                     onValueChange = { sensorSearchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
@@ -1243,11 +1255,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                     onClick = { showFavoriteSensorsOnly = !showFavoriteSensorsOnly },
                     label = { Text(if (showFavoriteSensorsOnly) tr("Только избранные", language) else tr("Все параметры", language)) }
                 )
-                Text(
-                    tr("Избранных: ${favoriteSensorPids.size} • Доступно сейчас: ${state.readings.size}", language),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    Text(
+                        tr("Избранных: ${favoriteSensorPids.size} • Доступно сейчас: ${state.readings.size}", language),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             val filteredSensorReadings = state.readings.values
                 .filter { reading ->
