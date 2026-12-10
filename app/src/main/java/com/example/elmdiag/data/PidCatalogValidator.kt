@@ -1,21 +1,14 @@
 package com.example.elmdiag.data
 
 import com.example.elmdiag.domain.PidDefinition
+import com.example.elmdiag.domain.ObdPidFormula
 
 /**
  * Validates the bundled PID catalog before it is used for ECU polling.
  * Formula names must match the decoders implemented by ObdParser.
  */
 object PidCatalogValidator {
-    private val supportedFormulas = setOf(
-        "load", "temperature", "trim", "pressure3", "pressure", "rpm", "speed",
-        "timing", "maf", "throttle", "runtime", "distance", "rail_pressure",
-        "fuel_pressure", "egr", "egr_error", "purge", "fuel_level", "warmups",
-        "evap_pressure", "catalyst_temp", "voltage", "absolute_load",
-        "equivalence_ratio", "minutes", "injection_timing", "fuel_rate", "torque",
-        "reference_torque", "o2_voltage", "wideband_lambda",
-        "maf_sensor_1", "temperature_sensor_1", "extended_temperature_sensor_1", "dpf_temp_sensor_1", "odometer"
-    )
+    private val supportedFormulas = ObdPidFormula.supportedFormulas
 
     fun validate(definitions: List<PidDefinition>): List<String> {
         val errors = mutableListOf<String>()
