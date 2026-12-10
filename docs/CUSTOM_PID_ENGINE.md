@@ -10,7 +10,7 @@ A `CustomPidDefinition` stores:
 - an optional CAN request header;
 - a formula, unit, description and optional vehicle applicability metadata.
 
-The request and response prefix are validated as hexadecimal data. This decoder does not execute ELM commands and does not implement write/coding/action PIDs.
+Requests are restricted to read-only diagnostic services (01, 02, 03, 05, 06, 07, 09, 0A, 19, 21 and 22). The response prefix is validated as hexadecimal data. Write, coding and action services are rejected.
 
 ## Byte variables
 
@@ -32,8 +32,10 @@ Bitwise and shift inputs must be integral 32-bit values; shift counts are limite
 
 - Formula parsing is implemented locally; no `eval`, reflection, scripting runtime or dynamic code execution is used.
 - Only a response containing the exact configured positive-response prefix can be decoded.
-- The current implementation does not yet handle multi-frame ISO-TP reassembly, ECU-specific pre/post command sequences, related-PID references, shared formula variables, text-value maps, or profile import/export.
-- Definitions are not yet connected to a user editor, persistent custom-PID store or live polling scheduler.
+- The current implementation does not yet handle multi-frame ISO-TP reassembly, ECU-specific pre/post command sequences, related-PID references, shared formula variables, text-value maps, profile import/export or automatic polling.
+- Definitions can be created in the Service screen and are stored locally on the device. They can be manually read when connected if no ECU-specific header is set; the request is serialized through the same ELM command mutex as standard polling.
+- ECU-specific headers are retained as metadata but manual execution is disabled for them until safe header switching and restoration are implemented.
+- Custom PIDs are not yet part of automatic live polling, charting or session recording.
 - A PID definition is not proof that a particular ECU supports the request. Use verified vehicle-specific documentation and validate on the target vehicle.
 - No write, security-access, coding, actuator or service-action requests are enabled by this feature.
 
