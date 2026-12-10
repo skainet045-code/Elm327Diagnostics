@@ -29,6 +29,10 @@ class UdsDiagnosticClient(
     suspend fun readTroubleCodes(): UdsReadResult =
         executeRead("1902FF", 0x59, "1902FF")
 
+    /** Read the ECU's supported DTC list (0x19 0x0A). */
+    suspend fun readSupportedTroubleCodes(): UdsReadResult =
+        executeRead("190A", 0x59, "190A")
+
     /** Read one ECU snapshot record for a six-digit DTC and record number (0x19 0x04). */
     suspend fun readDtcSnapshot(dtc: String, recordNumber: Int): UdsReadResult {
         val code = normalizeDtc(dtc)
