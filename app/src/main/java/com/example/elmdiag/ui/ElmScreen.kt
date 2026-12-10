@@ -1781,7 +1781,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             },
                             enabled = state.connected && !state.busy &&
                                 udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
-                                (udsExtendedRecordNumber.toIntOrNull(16) in 1..0xEF),
+                                (udsExtendedRecordNumber.toIntOrNull(16)?.let { it in 1..0xEF } == true),
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Найти ошибки с этой записью • 19 1A") }
                         if (state.udsSnapshotIdentification.isEmpty()) {
