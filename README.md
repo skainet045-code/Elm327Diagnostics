@@ -18,6 +18,7 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - Limited UDS support for VIN/DID identification, DTC snapshots and supported extended-record discovery; unsupported services are not guessed or forced
 - Initial SAE J1939 DM1 payload decoder with SPN/FMI/occurrence parsing, generic FMI descriptions and tests; live J1939 transport, ECU discovery and physical VCI validation are not yet implemented
 - ISO 15765-2 Classical CAN frame codec for SF/FF/CF/FC, STmin decoding and payload segmentation with unit tests; this is a frame-level building block only, not yet wired to raw CAN hardware or a stateful ISO-TP transport
+- ISO-TP Classical CAN receive-side PDU reassembler with sequence validation, rollover, padding trim and payload caps; still a transport building block only, not wired to CAN hardware or live ECU scans
 - Vehicle profiles, saved diagnostic sessions, CSV/PDF exports and session comparison
 - Curated generic DTC explanations plus a broad vehicle-make catalog and candidate ECU/sensor catalogs; catalog entries do not imply that a specific vehicle exposes those signals
 - Premium industrial TORQMAX interface, branded launcher icon and splash screen
