@@ -45,48 +45,44 @@ object UdsDtcParser {
     }
 
     /**
-     * Parses 59 04: status availability mask, DTC (3 bytes), status, snapshot record number,
+     * Parses 59 04: DTC (3 bytes), status, snapshot record number,
      * number of DIDs, then ECU-defined DID/value bytes.
      * Snapshot values remain opaque because DID lengths/semantics are ECU-specific.
      */
     fun parseSnapshot(rawResponse: String): UdsDtcSnapshot? {
         val payload = responsePayload(rawResponse, "5904") ?: return null
         if (payload.length == 4) return null // valid positive response, no snapshot available
-        if (payload.length < 18 || (payload.length - 18) % 2 != 0) return null
-        val availabilityMask = payload.substring(4, 6).toIntOrNull(16) ?: return null
-        val rawDtc = payload.substring(6, 12)
-        val status = payload.substring(12, 14).toIntOrNull(16) ?: return null
-        val recordNumber = payload.substring(14, 16).toIntOrNull(16) ?: return null
-        val identifierCount = payload.substring(16, 18).toIntOrNull(16) ?: return null
+        if (payload.length < 16 || (payload.length - 16) % 2 != 0) return null
+        val rawDtc = payload.substring(4, 10)
+        val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
+        val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
+        val identifierCount = payload.substring(14, 16).toIntOrNull(16) ?: return null
         return UdsDtcSnapshot(
             code = decodeDtc(rawDtc),
             rawCode = rawDtc,
-            statusAvailabilityMask = availabilityMask,
             statusByte = status,
             recordNumber = recordNumber,
             identifierCount = identifierCount,
-            rawDataHex = payload.substring(18)
+            rawDataHex = payload.substring(16)
         )
     }
 
     /**
-     * Parses 59 06: status availability mask, DTC (3 bytes), status, extended-data record number,
+     * Parses 59 06: DTC (3 bytes), status, extended-data record number,
      * followed by ECU-defined bytes. The data is intentionally not decoded.
      */
     fun parseExtendedData(rawResponse: String): UdsDtcExtendedData? {
         val payload = responsePayload(rawResponse, "5906") ?: return null
-        if (payload.length < 16 || (payload.length - 16) % 2 != 0) return null
-        val availabilityMask = payload.substring(4, 6).toIntOrNull(16) ?: return null
-        val rawDtc = payload.substring(6, 12)
-        val status = payload.substring(12, 14).toIntOrNull(16) ?: return null
-        val recordNumber = payload.substring(14, 16).toIntOrNull(16) ?: return null
+        if (payload.length < 14 || (payload.length - 14) % 2 != 0) return null
+        val rawDtc = payload.substring(4, 10)
+        val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
+        val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
         return UdsDtcExtendedData(
             code = decodeDtc(rawDtc),
             rawCode = rawDtc,
-            statusAvailabilityMask = availabilityMask,
             statusByte = status,
             recordNumber = recordNumber,
-            rawDataHex = payload.substring(16)
+            rawDataHex = payload.substring(14)
         )
     }
 
@@ -129,7 +125,6 @@ data class UdsDtcRecord(
 data class UdsDtcSnapshot(
     val code: String,
     val rawCode: String,
-    val statusAvailabilityMask: Int,
     val statusByte: Int,
     val recordNumber: Int,
     val identifierCount: Int,
@@ -139,7 +134,6 @@ data class UdsDtcSnapshot(
 data class UdsDtcExtendedData(
     val code: String,
     val rawCode: String,
-    val statusAvailabilityMask: Int,
     val statusByte: Int,
     val recordNumber: Int,
     val rawDataHex: String
