@@ -494,13 +494,13 @@ fun ElmScreen(viewModel: MainViewModel) {
             Surface(color = TorqmaxPalette.backgroundElevated, shadowElevation = 2.dp) {
                 Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Surface(color = Color(0xFF1C3545),
+                            Surface(color = TorqmaxPalette.surfaceRaised,
                                 shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
                                 Text("T", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.titleMedium,
@@ -508,12 +508,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text("TORQMAX DIAGNOSTICS", style = MaterialTheme.typography.titleSmall,
-                                    color = Color(0xFFF0F4F6), letterSpacing = 0.8.sp)
+                                    color = TorqmaxPalette.ivory, letterSpacing = 0.8.sp)
                                 Text("OBD-II  /  " + (if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"),
                                     style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                             }
                         }
-                        Surface(color = if (state.connected) Color(0xFF17372F) else Color(0xFF3A3022),
+                        Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
                             Text(if (state.connected) "ONLINE" else "OFFLINE",
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
@@ -709,7 +709,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("CONNECTION SETUP", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.bronze, letterSpacing = 1.4.sp)
-                                Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFFEAF4FA))
+                                Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                             }
                             Surface(color = if (state.connected) Color(0xFF153A32) else Color(0xFF382B1D), shape = MaterialTheme.shapes.small) {
                                 Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) Color(0xFF9BE9C7) else Color(0xFFFFD19C), style = MaterialTheme.typography.labelSmall)
@@ -1071,7 +1071,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         TextButton(onClick = { viewModel.deleteCustomPid(definition.id) }) { Text("Удалить") }
                                     }
                                 }
-                                androidx.compose.material3.HorizontalDivider(color = Color(0xFF34434D), thickness = 0.5.dp)
+                                androidx.compose.material3.HorizontalDivider(color = TorqmaxPalette.borderSubtle, thickness = 0.5.dp)
                             }
                         }
                         Text("PID без отдельного адреса ECU автоматически опрашиваются при подключении (по одному за цикл) и попадают в график и запись сеанса. Кнопка «Считать» запускает разовое чтение. PID с отдельным CAN/ECU-заголовком пока хранятся как профильные данные: выполнение отключено до безопасного переключения и восстановления адреса.",
@@ -1676,8 +1676,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val pendingCount = state.troubleCodes.count { it.mode == 7 }
                 val permanentCount = state.troubleCodes.count { it.mode == 10 }
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1B242B)),
-                    border = BorderStroke(1.dp, Color(0xFF3A4852)),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.border),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -1706,7 +1706,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         shape = MaterialTheme.shapes.medium) {
                                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
-                                            Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFF91A9B9))
+                                            Text(label, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                         }
                                     }
                                 }
@@ -2014,7 +2014,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     shape = MaterialTheme.shapes.small,
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF20282E)),
-                    border = BorderStroke(1.dp, Color(0xFF3A4852))
+                    border = BorderStroke(1.dp, TorqmaxPalette.border)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -2069,8 +2069,8 @@ fun ElmScreen(viewModel: MainViewModel) {
             if (selectedTab == AppTab.SERVICE) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1B242B)),
-                    border = BorderStroke(1.dp, Color(0xFF3A4852)),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.border),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("ЗАВОДСКАЯ ДИАГНОСТИКА • UDS / CAN", style = MaterialTheme.typography.labelSmall,
@@ -2166,7 +2166,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     color = if (state.connected) Color(0xFF83E6C1) else Color(0xFFFFC078), style = MaterialTheme.typography.labelSmall)
                             }
-                            Text("${state.logs.size} событий", color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall)
+                            Text("${state.logs.size} событий", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
                         }
                         if (state.logs.isEmpty()) {
                             Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF0A141D), shape = MaterialTheme.shapes.small) {
@@ -2436,14 +2436,14 @@ private fun NightshiftPageHero(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
         border = BorderStroke(1.dp, TorqmaxPalette.border),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface, TorqmaxPalette.backgroundElevated))).padding(horizontal = 18.dp, vertical = 17.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2453,7 +2453,7 @@ private fun NightshiftPageHero(
                 Text(eyebrow, color = accent, style = MaterialTheme.typography.labelSmall,
                     letterSpacing = 1.0.sp, fontFamily = FontFamily.Monospace)
                 Surface(
-                    color = if (connected) Color(0xFF17372F) else Color(0xFF3A3022),
+                    color = if (connected) Color(0xFF1C342B) else Color(0xFF352B1B),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
                 ) {
                     Text(
@@ -2464,8 +2464,8 @@ private fun NightshiftPageHero(
                     )
                 }
             }
-            Text(title, color = Color(0xFFF0F4F6), style = MaterialTheme.typography.titleLarge)
-            Text(subtitle, color = Color(0xFFAAB7BF), style = MaterialTheme.typography.bodySmall)
+            Text(title, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.titleLarge)
+            Text(subtitle, color = TorqmaxPalette.muted, style = MaterialTheme.typography.bodySmall)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -2480,7 +2480,7 @@ private fun NightshiftPageHero(
                     modifier = Modifier.clickable(onClick = onMetricClick).padding(start = 8.dp),
                     horizontalAlignment = androidx.compose.ui.Alignment.End
                 ) {
-                    Text(metricValue, color = Color(0xFFF0F4F6),
+                    Text(metricValue, color = TorqmaxPalette.ivory,
                         style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
                     Text(metricLabel, color = accent, style = MaterialTheme.typography.labelSmall)
                 }
@@ -2522,13 +2522,13 @@ private fun PremiumTelemetryPanel(
                 )
                 Text(
                     "Текущие параметры ЭБУ",
-                    color = Color(0xFFEAF4FA),
+                    color = TorqmaxPalette.ivory,
                     style = MaterialTheme.typography.titleMedium
                 )
             }
             Text(
                 "${orderedReadings.size} PID",
-                color = Color(0xFF91A9B9),
+                color = TorqmaxPalette.muted,
                 style = MaterialTheme.typography.labelMedium,
                 fontFamily = FontFamily.Monospace
             )
@@ -2536,43 +2536,43 @@ private fun PremiumTelemetryPanel(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.small,
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1B242B)),
-            border = BorderStroke(1.dp, Color(0xFF3A4852)),
+            colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+            border = BorderStroke(1.dp, TorqmaxPalette.border),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column {
                 Row(
                     modifier = Modifier.fillMaxWidth()
-                        .background(Color(0xFF26333C))
+                        .background(TorqmaxPalette.surfaceRaised)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
-                    Text("ПАРАМЕТР", modifier = Modifier.weight(1f), color = Color(0xFF9EADB7), style = MaterialTheme.typography.labelSmall)
-                    Text("ЗНАЧЕНИЕ", color = Color(0xFF9EADB7), style = MaterialTheme.typography.labelSmall)
+                    Text("ПАРАМЕТР", modifier = Modifier.weight(1f), color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                    Text("ЗНАЧЕНИЕ", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
                 }
                 if (orderedReadings.isEmpty()) {
                     Text(
                         "Ожидание данных от ЭБУ. Подключите адаптер и включите зажигание.",
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        color = Color(0xFF91A9B9),
+                        color = TorqmaxPalette.muted,
                         style = MaterialTheme.typography.bodySmall
                     )
                 } else {
                     orderedReadings.forEachIndexed { index, reading ->
                         Row(
                             modifier = Modifier.fillMaxWidth()
-                                .background(if (index % 2 == 0) Color(0xFF1B242B) else TorqmaxPalette.surface)
+                                .background(if (index % 2 == 0) TorqmaxPalette.surface else TorqmaxPalette.surface)
                                 .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(reading.name, color = Color(0xFFE3EBF0), style = MaterialTheme.typography.bodyMedium)
-                                Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = Color(0xFF8296A4), style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                                Text(reading.name, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.bodyMedium)
+                                Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
                             }
                             Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                                 Text(
                                     "%.1f".format(reading.value),
-                                    color = Color(0xFFF0F4F6),
+                                    color = TorqmaxPalette.ivory,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontFamily = FontFamily.Monospace
                                 )
@@ -2585,7 +2585,7 @@ private fun PremiumTelemetryPanel(
                             }
                         }
                         if (index != orderedReadings.lastIndex) {
-                            androidx.compose.material3.HorizontalDivider(color = Color(0xFF34434D), thickness = 0.5.dp)
+                            androidx.compose.material3.HorizontalDivider(color = TorqmaxPalette.borderSubtle, thickness = 0.5.dp)
                         }
                     }
                 }
@@ -2593,7 +2593,7 @@ private fun PremiumTelemetryPanel(
         }
         Text(
             "Отображаются только значения, полученные в ответах ЭБУ. Недоступные параметры не подменяются расчётными данными.",
-            color = Color(0xFF91A9B9),
+            color = TorqmaxPalette.muted,
             style = MaterialTheme.typography.bodySmall
         )
     }
