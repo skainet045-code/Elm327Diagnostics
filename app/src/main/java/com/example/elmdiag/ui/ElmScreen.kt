@@ -669,7 +669,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
                         if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF72CFFF),
                         onMetricClick = {
-                            if (selectedTab == AppTab.DATA) scope.launch { pageListState.animateScrollToItem(9) }
+                            if (selectedTab == AppTab.DATA) scope.launch { pageListState.animateScrollToItem(5) }
                         })
                 }
             }
