@@ -444,7 +444,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             // The DATA page has a hero, live gauges and graph before the sensor
             // search/list. Scroll to the known LazyColumn item instead of relying
             // on BringIntoViewRequester for an item that may not be composed yet.
-            pageListState.animateScrollToItem(3)
+            pageListState.animateScrollToItem(9)
         } else {
             pageListState.scrollToItem(0)
         }
