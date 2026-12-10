@@ -72,17 +72,36 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
-    fun extendedDataRecordNumberMustBeInDocumentedRange() = runBlocking {
-        val transport = FakeTransport { "NO DATA>" }
-        transport.connect()
+    fun rejectsReservedAndMultiRecordSelectorsForSingleRecordParser() = runBlocking {
+        for (recordNumber in listOf(0x00, 0xF0, 0xFD, 0xFE, 0xFF)) {
+            val transport = FakeTransport { "NO DATA>" }
+            transport.connect()
 
-        val failure = runCatching {
-            UdsDiagnosticClient(ElmProtocol(transport), "7E0")
-                .readDtcExtendedData("D30001", 0xFF)
-        }.exceptionOrNull()
+            val failure = runCatching {
+                UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+                    .readDtcExtendedData("D30001", recordNumber)
+            }.exceptionOrNull()
 
-        assertTrue(failure is IllegalArgumentException)
-        assertTrue(transport.commands.isEmpty())
+            assertTrue("record 0x${recordNumber.toString(16)}", failure is IllegalArgumentException)
+            assertTrue(transport.commands.isEmpty())
+        }
+    }
+
+    @Test
+    fun acceptsSingleRecordNumbersAcrossStandardDefinedRanges() = runBlocking {
+        for (recordNumber in listOf(0x01, 0x8F, 0x90, 0x9F, 0xA0, 0xEF)) {
+            val transport = FakeTransport { command ->
+                if (command == "1906D30001${recordNumber.toString(16).uppercase().padStart(2, '0')}") {
+                    "7E8 06 59 06 D3 00 01 08 ${recordNumber.toString(16).uppercase().padStart(2, '0')} 27 A0>"
+                } else "OK>"
+            }
+            transport.connect()
+
+            val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+                .readDtcExtendedData("D30001", recordNumber)
+
+            assertTrue("record 0x${recordNumber.toString(16)}", result.positiveResponse)
+        }
     }
 
     @Test
