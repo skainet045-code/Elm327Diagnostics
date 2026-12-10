@@ -123,6 +123,8 @@ class MainViewModel : ViewModel() {
                 garagePreferences?.edit()?.putLong("active_vehicle_id", id)?.apply()
                 _state.update { it.copy(savedVehicles = vehicles, activeVehicleId = id, vehicleVin = profile.vin.takeIf { it.isNotBlank() }) }
                 log("Профиль автомобиля сохранён: " + profile.displayName)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Не удалось сохранить профиль автомобиля: " + (error.message ?: "неизвестная ошибка"))
             }
@@ -155,6 +157,8 @@ class MainViewModel : ViewModel() {
                         vehicleVin = if (wasActive) null else it.vehicleVin
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Не удалось удалить профиль автомобиля: " + (error.message ?: "неизвестная ошибка"))
             }
@@ -243,6 +247,8 @@ class MainViewModel : ViewModel() {
                         dashboardMessage = "Подключение отменено"
                     )
                 }
+                throw error
+            } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 runCatching { selectedTransport.disconnect() }
@@ -341,9 +347,10 @@ class MainViewModel : ViewModel() {
                             sampleValues[reading.pid] = reading.value
                             updatedReadings[reading.pid] = reading
                         }
-                    } catch (error: Exception) {
-                        if (error is CancellationException) throw error
-                        val now = System.currentTimeMillis()
+                    } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                                val now = System.currentTimeMillis()
                         val lastLogged = lastFailureLogAt[pid] ?: 0L
                         if (now - lastLogged >= 15_000L) {
                             log("PID $pid временно недоступен: ${error.message ?: error::class.simpleName}")
@@ -439,7 +446,9 @@ class MainViewModel : ViewModel() {
                         activeProtocol.execute(command).also(::logExchange).response
                     } catch (error: CancellationException) {
                         throw error
-                    } catch (error: Exception) {
+                    } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                         log("PID Mode 09 ${command.takeLast(2)} недоступен: " + (error.message ?: "не поддерживается"))
                         ""
                     }
@@ -484,6 +493,8 @@ class MainViewModel : ViewModel() {
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка чтения идентификаторов Mode 09: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать идентификаторы ЭБУ") }
@@ -504,6 +515,8 @@ class MainViewModel : ViewModel() {
                 logExchange(exchange)
                 val status = ObdParser(catalog).parseReadiness(exchange.response)
                 _state.update { it.copy(readiness = status, dashboardMessage = if (status == null) "ЭБУ не вернул корректный ответ о готовности систем" else "Статус готовности обновлён") }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -550,7 +563,9 @@ class MainViewModel : ViewModel() {
                     activeProtocol.execute(command).also(::logExchange).response
                 } catch (error: CancellationException) {
                     throw error
-                } catch (error: Exception) {
+                } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                     log("Команда $command недоступна: ${error.message ?: error::class.simpleName}")
                     null
                 }
@@ -679,7 +694,9 @@ class MainViewModel : ViewModel() {
                     _state.update { it.copy(powertrainEcus = parser.parseEcuPidSupport(response)) }
                 } catch (error: CancellationException) {
                     throw error
-                } catch (error: Exception) {
+                } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                     log("Поиск отвечающих OBD-II ЭБУ не выполнен: ${error.message ?: error::class.simpleName}")
                 }
 
@@ -695,6 +712,8 @@ class MainViewModel : ViewModel() {
                     )
                 }
                 log("Комплексная проверка OBD-II завершена; получено DTC: $codeCount")
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -728,6 +747,8 @@ class MainViewModel : ViewModel() {
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка чтения Mode 05: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать тесты кислородных датчиков") }
@@ -756,6 +777,8 @@ class MainViewModel : ViewModel() {
                         dashboardMessage = if (results.isEmpty()) "Корректные записи Mode 06 не получены" else "Получено тестов Mode 06: ${results.size}"
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -799,6 +822,8 @@ class MainViewModel : ViewModel() {
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка поиска отвечающих ЭБУ OBD-II: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(powertrainEcuScanMessage = "Не удалось выполнить поиск отвечающих ЭБУ") }
@@ -840,6 +865,8 @@ class MainViewModel : ViewModel() {
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка самопроверки адаптера: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось проверить адаптер") }
@@ -879,6 +906,8 @@ class MainViewModel : ViewModel() {
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка сброса Mode 04: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Ошибка сброса Mode 04") }
@@ -912,7 +941,9 @@ class MainViewModel : ViewModel() {
                         parser.parseMode02Reading(exchange.response, definition)?.let(readings::add)
                     } catch (error: CancellationException) {
                         throw error
-                    } catch (error: Exception) {
+                    } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                         log("PID ${definition.pid} в стоп-кадре недоступен: ${error.message ?: error::class.simpleName}")
                     }
                 }
@@ -921,6 +952,8 @@ class MainViewModel : ViewModel() {
                     it.copy(freezeFrame = snapshot, dashboardMessage = if (snapshot == null)
                         "Корректные данные стоп-кадра Mode 02 не получены" else "Данные стоп-кадра обновлены")
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -967,6 +1000,8 @@ class MainViewModel : ViewModel() {
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка чтения кодов Mode $mode: ${error.message ?: error::class.simpleName}")
             } finally {
@@ -986,6 +1021,8 @@ class MainViewModel : ViewModel() {
             _state.update { it.copy(busy = true) }
             try {
                 logExchange(activeProtocol.testAtz())
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -1021,6 +1058,8 @@ class MainViewModel : ViewModel() {
                     }
                 }
                 log("Соединение разорвано")
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка отключения: ${error.message}")
             } finally {
@@ -1070,7 +1109,9 @@ class MainViewModel : ViewModel() {
                     _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList()) }
                     log("Запись параметров начата • сеанс №" + id)
                     refreshSavedSessions()
-                } catch (error: Exception) {
+                } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                     _state.update { it.copy(busy = false, isRecording = false) }
                     log("Не удалось начать запись сеанса: " + (error.message ?: "неизвестная ошибка"))
                 }
@@ -1087,7 +1128,9 @@ class MainViewModel : ViewModel() {
                             store.finishSession(id, System.currentTimeMillis())
                         }
                         refreshSavedSessions()
-                    } catch (error: Exception) {
+                    } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                         log("Не удалось завершить сеанс записи: " + (error.message ?: "неизвестная ошибка"))
                     }
                 }
@@ -1110,6 +1153,8 @@ class MainViewModel : ViewModel() {
             try {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
                 _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples, comparisonSessionId = null, comparisonSessionSamples = emptyList()) }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Не удалось открыть сохранённый сеанс: " + (error.message ?: "неизвестная ошибка"))
             }
@@ -1129,6 +1174,8 @@ class MainViewModel : ViewModel() {
                         comparisonSessionSamples = samples
                     ) else it
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Не удалось загрузить сеанс для сравнения: " + (error.message ?: "неизвестная ошибка"))
             }
@@ -1167,6 +1214,8 @@ class MainViewModel : ViewModel() {
                         comparisonSessionSamples = emptyList()
                     ) else it.copy(savedSessions = remaining)
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Не удалось удалить сохранённый сеанс: " + (error.message ?: "неизвестная ошибка"))
             }
@@ -1180,6 +1229,8 @@ class MainViewModel : ViewModel() {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
                 val csv = SessionCsvExporter.toCsv(samples)
                 onReady(csv)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Не удалось экспортировать CSV: " + (error.message ?: "неизвестная ошибка"))
             }
@@ -1194,6 +1245,8 @@ class MainViewModel : ViewModel() {
             try {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
                 onReady(SessionReportExporter.build(session, vehicle, samples))
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Не удалось подготовить PDF-отчёт: " + (error.message ?: "неизвестная ошибка"))
             }
