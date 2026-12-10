@@ -7,7 +7,7 @@ import org.junit.Test
 class J1939Dm1ParserTest {
     @Test fun parsesLampStatesAndOneDtc() {
         // SPN 12345 = 0x03039; FMI 5; CM 1; occurrence count 7.
-        val parsed = J1939Dm1Parser.parse("1B 00 39 30 2B 0F")
+        val parsed = J1939Dm1Parser.parse("1B 00 39 30 28 0F")
         assertEquals(3, parsed?.malfunctionIndicatorLamp)
         assertEquals(2, parsed?.redStopLamp)
         assertEquals(1, parsed?.amberWarningLamp)
@@ -17,9 +17,9 @@ class J1939Dm1ParserTest {
     }
 
     @Test fun parsesMultipleDtcRecords() {
-        val parsed = J1939Dm1Parser.parse("00 00 01 00 08 06 02 00")
+        val parsed = J1939Dm1Parser.parse("00 00 01 00 08 06 08 06 00 02")
         assertEquals(
-            listOf(J1939Dtc(1, 1, 0, 4), J1939Dtc(1544, 0, 0, 1)),
+            listOf(J1939Dtc(1, 1, 0, 3), J1939Dtc(1544, 0, 0, 1)),
             parsed?.dtcs
         )
     }
