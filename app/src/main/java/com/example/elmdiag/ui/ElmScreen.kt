@@ -1826,6 +1826,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                         state.udsDiagnosticMessage?.let { message ->
                             Text(message, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFBCEEFF))
                         }
+                        if (state.udsDtcRecords.isNotEmpty()) {
+                            Text("РАСШИФРОВАННЫЕ DTC", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                            state.udsDtcRecords.forEach { dtc ->
+                                Text(
+                                    "${dtc.code} • " + listOfNotNull(
+                                        if (dtc.confirmed) "подтверждённая" else null,
+                                        if (dtc.pending) "ожидающая" else null,
+                                        if (dtc.testFailed) "тест не пройден" else null,
+                                        if (dtc.warningIndicatorRequested) "индикатор неисправности запрошен" else null
+                                    ).ifEmpty { listOf("статус: 0x${dtc.statusByte.toString(16).uppercase().padStart(2, '0')}") }.joinToString(" • "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFE6F1F5),
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
                         state.udsRawResponse?.let { raw ->
                             Text("СЫРОЙ ОТВЕТ ЭБУ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
                             Text(raw, style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8), fontFamily = FontFamily.Monospace)
