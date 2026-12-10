@@ -88,7 +88,8 @@ data class ElmUiState(
     val udsVin: String? = null,
     val udsDtcRecords: List<com.example.elmdiag.domain.UdsDtcRecord> = emptyList(),
     val udsSnapshotIdentification: List<UdsDtcSnapshotIdentification> = emptyList(),
-    val udsDtcSnapshot: UdsDtcSnapshot? = null
+    val udsDtcSnapshot: UdsDtcSnapshot? = null,
+    val udsDtcExtendedData: com.example.elmdiag.domain.UdsDtcExtendedData? = null
 )
 
 class MainViewModel : ViewModel() {
@@ -606,6 +607,60 @@ class MainViewModel : ViewModel() {
                         udsDiagnosticMessage = "Не удалось прочитать стоп-кадр: $message",
                         udsRawResponse = null,
                         udsDtcSnapshot = null
+                    )
+                }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** Reads one explicitly selected UDS extended-data record; payload stays opaque without ECU metadata. */
+    fun readUdsDtcExtendedData(requestCanId: String, rawDtc: String, recordNumber: Int) {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для чтения расширенных данных подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    busy = true,
+                    udsDiagnosticMessage = "Чтение расширенных данных ${rawDtc.uppercase()} / ${recordNumber.toString(16).uppercase().padStart(2, '0')}…",
+                    udsRawResponse = null,
+                    udsDtcExtendedData = null
+                )
+            }
+            try {
+                val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
+                    .readDtcExtendedData(rawDtc, recordNumber)
+                val data = if (result.positiveResponse) {
+                    com.example.elmdiag.domain.UdsDtcParser.parseExtendedData(result.rawResponse)
+                } else null
+                log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
+                log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
+                val message = when {
+                    data != null -> "Расширенные данные ${data.code}: запись 0x${data.recordNumber.toString(16).uppercase().padStart(2, '0')} получена; формат OEM"
+                    result.negativeResponseCode != null -> "Чтение расширенных данных: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
+                    else -> "ЭБУ не вернул распознаваемые расширенные данные"
+                }
+                _state.update {
+                    it.copy(
+                        udsDiagnosticMessage = message,
+                        udsRawResponse = result.rawResponse,
+                        udsDtcExtendedData = data
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = error.message ?: error::class.simpleName ?: "ошибка"
+                log("UDS 19 06: $message")
+                _state.update {
+                    it.copy(
+                        udsDiagnosticMessage = "Не удалось прочитать расширенные данные: $message",
+                        udsRawResponse = null,
+                        udsDtcExtendedData = null
                     )
                 }
             } finally {
