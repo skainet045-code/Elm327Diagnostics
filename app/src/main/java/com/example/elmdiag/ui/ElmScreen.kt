@@ -1708,6 +1708,90 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Text(tr("В текущем списке нет кодов. Это не подтверждает отсутствие неисправностей: проверьте поддержку ЭБУ, другие блоки и условия считывания.", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                 }
             }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    border = BorderStroke(1.dp, Color(0xFF294354))
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Text("ЗАВОДСКИЕ ОШИБКИ • UDS / CAN", style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF7BE0D0), letterSpacing = 1.1.sp)
+                        Text("Стоп-кадры конкретного ЭБУ", style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFFE6F1F5))
+                        Text(
+                            "Введите документированный физический CAN ID блока. Сначала запросите индекс 19 03; приложение покажет только номера записей, объявленные самим ЭБУ.",
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC)
+                        )
+                        OutlinedTextField(
+                            value = udsCanAddress,
+                            onValueChange = { value -> udsCanAddress = value.uppercase().filter { it in "0123456789ABCDEF" }.take(3) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Физический CAN ID") },
+                            placeholder = { Text("Например, 7E0") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+                        )
+                        Button(
+                            onClick = { viewModel.readUdsSnapshotIdentification(udsCanAddress) },
+                            enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Найти доступные стоп-кадры • 19 03") }
+                        if (state.udsSnapshotIdentification.isEmpty()) {
+                            Text(
+                                "Список записей ещё не получен. Поддержка UDS и этой подфункции зависит от конкретного ЭБУ.",
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC)
+                            )
+                        } else {
+                            state.udsSnapshotIdentification.distinctBy { it.rawCode }.forEach { indexedDtc ->
+                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text(indexedDtc.code, style = MaterialTheme.typography.titleSmall,
+                                        color = Color(0xFFFFB454), fontFamily = FontFamily.Monospace)
+                                    state.udsSnapshotIdentification
+                                        .filter { it.rawCode == indexedDtc.rawCode }
+                                        .forEach { snapshotRecord ->
+                                            OutlinedButton(
+                                                onClick = {
+                                                    viewModel.readUdsDtcSnapshot(
+                                                        udsCanAddress, snapshotRecord.rawCode, snapshotRecord.recordNumber
+                                                    )
+                                                },
+                                                enabled = state.connected && !state.busy &&
+                                                    udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text("Прочитать стоп-кадр № ${snapshotRecord.recordNumber.toString(16).uppercase().padStart(2, '0')}")
+                                            }
+                                        }
+                                }
+                            }
+                        }
+                        state.udsDtcSnapshot?.let { snapshot ->
+                            Divider(color = Color(0xFF294354))
+                            Text("СТОП-КАДР • ${snapshot.code}", style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF7BE0D0))
+                            Text(
+                                "Запись: 0x${snapshot.recordNumber.toString(16).uppercase().padStart(2, '0')} • Статус DTC: 0x${snapshot.statusByte.toString(16).uppercase().padStart(2, '0')} • Идентификаторов: ${snapshot.identifierCount}",
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6F1F5)
+                            )
+                            Text("Данные ЭБУ (HEX, без предположений о формате):",
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
+                            Text(
+                                snapshot.rawDataHex.ifBlank { "ЭБУ не вернул байты значений." },
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8),
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                        state.udsDiagnosticMessage?.let { message ->
+                            Text(message, style = MaterialTheme.typography.bodySmall, color = Color(0xFFBCEEFF))
+                        }
+                    }
+                }
+            }
             val filteredTroubleCodes = state.troubleCodes.filter { trouble ->
                 (dtcModeFilter == 0 || trouble.mode == dtcModeFilter) &&
                     (dtcSearchQuery.isBlank() || trouble.code.contains(dtcSearchQuery.trim(), ignoreCase = true) ||
