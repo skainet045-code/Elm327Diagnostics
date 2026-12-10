@@ -323,6 +323,9 @@ class MainViewModel : ViewModel() {
             val defaultFastPids = listOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
             var backgroundCursor = 0
             val lastFailureLogAt = mutableMapOf<String, Long>()
+            // RPM is polled first; a confirmed zero means the engine is stopped.
+            // Suppress every live PID until a positive RPM value is received again.
+            var engineOff = false
             // Keep raw ECU replies visible when the adapter is connected but parsing yields no readings.
             val lastUnparsedResponseLogAt = mutableMapOf<String, Long>()
 
@@ -382,17 +385,31 @@ class MainViewModel : ViewModel() {
                             }
                         }
                         parsedReadings.forEach { reading ->
-                            sampleValues[reading.pid] = reading.value
-                            updatedReadings[reading.pid] = reading
+                            if (reading.pid.uppercase().padStart(2, '0') == "0C") {
+                                engineOff = reading.value <= 0.0
+                                if (engineOff) {
+                                    // Do not display zeros or values left over from before shutdown.
+                                    _state.update { old -> old.copy(readings = emptyMap()) }
+                                }
+                            }
+                            if (!engineOff) {
+                                sampleValues[reading.pid] = reading.value
+                                updatedReadings[reading.pid] = reading
+                            }
                         }
                         // Publish each completed ECU response immediately instead of waiting
                         // for the entire multi-PID polling batch to finish.
-                        if (parsedReadings.isNotEmpty()) {
+                        if (engineOff) {
+                            _state.update { old -> old.copy(readings = emptyMap()) }
+                        } else if (parsedReadings.isNotEmpty()) {
                             _state.update { old ->
+                                val liveReadings = parsedReadings.filter { reading ->
+                                    reading.pid.uppercase().padStart(2, '0') != "0C" || reading.value > 0.0
+                                }
                                 val selectedPid = old.selectedChartPid
-                                    ?: parsedReadings.firstOrNull()?.pid
+                                    ?: liveReadings.firstOrNull()?.pid
                                 old.copy(
-                                    readings = old.readings + parsedReadings.associateBy { it.pid },
+                                    readings = old.readings + liveReadings.associateBy { it.pid },
                                     selectedChartPid = selectedPid
                                 )
                             }
