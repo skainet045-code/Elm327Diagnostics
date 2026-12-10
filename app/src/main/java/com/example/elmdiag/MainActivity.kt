@@ -16,16 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.elmdiag.ui.TorqmaxTheme
 import com.example.elmdiag.ui.ElmScreen
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.data.PidCatalogLoader
@@ -35,8 +26,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(17, 23, 28)
-        window.navigationBarColor = android.graphics.Color.rgb(7, 13, 19)
+        window.statusBarColor = android.graphics.Color.rgb(17, 17, 15)
+        window.navigationBarColor = android.graphics.Color.rgb(12, 12, 10)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
@@ -56,42 +47,7 @@ class MainActivity : ComponentActivity() {
                     stopService(Intent(this@MainActivity, ConnectionKeepAliveService::class.java))
                 }
             }
-            val nightshiftTypography = Typography().copy(
-                displayLarge = TextStyle(fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp),
-                headlineLarge = TextStyle(fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.55).sp),
-                headlineMedium = TextStyle(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp),
-                headlineSmall = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-                titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
-                titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-                titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-                bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal),
-                bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal),
-                bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
-                labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.15.sp),
-                labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
-                labelSmall = TextStyle(fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.45.sp)
-            )
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFF39A8E8),
-                onPrimary = Color(0xFF07131D),
-                secondary = Color(0xFFD6B477),
-                tertiary = Color(0xFF238ACB),
-                onSecondary = Color(0xFF211A0D),
-                background = Color(0xFF11171C),
-                onBackground = Color(0xFFE6F1F5),
-                surface = Color(0xFF1B242B),
-                onSurface = Color(0xFFE6F1F5),
-                surfaceVariant = Color(0xFF29343C),
-                onSurfaceVariant = Color(0xFFA3B4BE),
-                outline = Color(0xFF3B4A54),
-                error = Color(0xFFFF7770)
-            ), typography = nightshiftTypography, shapes = Shapes(
-                extraSmall = RoundedCornerShape(4.dp),
-                small = RoundedCornerShape(6.dp),
-                medium = RoundedCornerShape(8.dp),
-                large = RoundedCornerShape(10.dp),
-                extraLarge = RoundedCornerShape(12.dp)
-            )) {
+            TorqmaxTheme {
                 ElmScreen(viewModel)
             }
         }
