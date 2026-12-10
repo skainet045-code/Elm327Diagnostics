@@ -24,6 +24,6 @@ class PidCatalogLoader(private val context: Context) {
                     )
                 )
             }
-        }.distinctBy { it.pid }
+        }.also(PidCatalogValidator::requireValid)
     }
 }
