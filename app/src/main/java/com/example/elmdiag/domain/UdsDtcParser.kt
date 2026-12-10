@@ -1,23 +1,15 @@
 package com.example.elmdiag.domain
 
-/** Parser for UDS ReadDTCInformation (0x19 0x02) positive responses. */
+/** Parser for positive UDS ReadDTCInformation (0x19) responses. */
 object UdsDtcParser {
     /**
      * Parses the payload portion of a positive 59 02 response.
-     * The response contains a status-availability byte followed by fixed 4-byte
-     * DTC/status records. Truncated records are rejected rather than partially shown.
      * ELM327 CAF mode should be enabled so ISO-TP framing is removed by the adapter.
      */
     fun parse(rawResponse: String): List<UdsDtcRecord> {
-        val hex = rawResponse.uppercase().filter { it in "0123456789ABCDEF" }
-        val marker = hex.indexOf("5902")
-        if (marker < 0) return emptyList()
-
-        val nextMarker = hex.indexOf("5902", marker + 4)
-        val payload = hex.substring(marker, if (nextMarker >= 0) nextMarker else hex.length)
+        val payload = responsePayload(rawResponse, "5902") ?: return emptyList()
         if (payload.length < 6) return emptyList()
-
-        val recordsHex = payload.length - 6 // 59 02 + status-availability mask
+        val recordsHex = payload.length - 6
         if (recordsHex % 8 != 0) return emptyList()
 
         val records = mutableListOf<UdsDtcRecord>()
@@ -46,6 +38,56 @@ object UdsDtcParser {
         return records
     }
 
+    /**
+     * Parses 59 04: DTC (3 bytes), status, snapshot record number,
+     * number of DIDs, then ECU-defined DID/value bytes.
+     * Snapshot values remain opaque because DID lengths/semantics are ECU-specific.
+     */
+    fun parseSnapshot(rawResponse: String): UdsDtcSnapshot? {
+        val payload = responsePayload(rawResponse, "5904") ?: return null
+        if (payload.length == 4) return null // valid positive response, no snapshot available
+        if (payload.length < 16 || (payload.length - 16) % 2 != 0) return null
+        val rawDtc = payload.substring(4, 10)
+        val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
+        val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
+        val identifierCount = payload.substring(14, 16).toIntOrNull(16) ?: return null
+        return UdsDtcSnapshot(
+            code = decodeDtc(rawDtc),
+            rawCode = rawDtc,
+            statusByte = status,
+            recordNumber = recordNumber,
+            identifierCount = identifierCount,
+            rawDataHex = payload.substring(16)
+        )
+    }
+
+    /**
+     * Parses 59 06: DTC (3 bytes), status, extended-data record number,
+     * followed by ECU-defined bytes. The data is intentionally not decoded.
+     */
+    fun parseExtendedData(rawResponse: String): UdsDtcExtendedData? {
+        val payload = responsePayload(rawResponse, "5906") ?: return null
+        if (payload.length < 14 || (payload.length - 14) % 2 != 0) return null
+        val rawDtc = payload.substring(4, 10)
+        val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
+        val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
+        return UdsDtcExtendedData(
+            code = decodeDtc(rawDtc),
+            rawCode = rawDtc,
+            statusByte = status,
+            recordNumber = recordNumber,
+            rawDataHex = payload.substring(14)
+        )
+    }
+
+    private fun responsePayload(rawResponse: String, marker: String): String? {
+        val hex = rawResponse.uppercase().filter { it in "0123456789ABCDEF" }
+        val start = hex.indexOf(marker)
+        if (start < 0) return null
+        val next = hex.indexOf(marker, start + marker.length)
+        return hex.substring(start, if (next >= 0) next else hex.length)
+    }
+
     private fun decodeDtc(hex: String): String {
         if (hex.length != 6 || hex.any { it !in "0123456789ABCDEF" }) return hex
         val first = hex.substring(0, 2).toInt(16)
@@ -72,4 +114,21 @@ data class UdsDtcRecord(
     val testFailedSinceLastClear: Boolean,
     val testNotCompletedThisOperationCycle: Boolean,
     val warningIndicatorRequested: Boolean
+)
+
+data class UdsDtcSnapshot(
+    val code: String,
+    val rawCode: String,
+    val statusByte: Int,
+    val recordNumber: Int,
+    val identifierCount: Int,
+    val rawDataHex: String
+)
+
+data class UdsDtcExtendedData(
+    val code: String,
+    val rawCode: String,
+    val statusByte: Int,
+    val recordNumber: Int,
+    val rawDataHex: String
 )
