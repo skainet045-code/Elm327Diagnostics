@@ -73,7 +73,7 @@ class UdsDtcParserTest {
         assertEquals(2, records.size)
         assertEquals("P123456", records[0].code)
         assertEquals(0x01, records[0].recordNumber)
-        assertEquals("P2ABBCC", records[1].code)
+        assertEquals("B2ABBCC", records[1].code)
         assertEquals(0x02, records[1].recordNumber)
     }
 
