@@ -297,7 +297,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val framesByEcu = linkedMapOf<String, MutableList<Pair<Int, String>>>()
         // Require a visible CAN-ID token before the PCI. Without this boundary,
         // a headerless payload such as "4301330000" can be misread as CAN ID 430.
-        val framePattern = Regex("^\\s*([0-9A-F]{3}|[0-9A-F]{8})\\s+([0-9A-F]{2})([0-9A-F]*)\\s*$", RegexOption.IGNORE_CASE)
+        val framePattern = Regex("^\\s*([0-9A-F]{3}|[0-9A-F]{8})\\s+([0-9A-F]{2})((?:\\s*[0-9A-F]{2})*)\\s*$", RegexOption.IGNORE_CASE)
         response.lineSequence().forEach { rawLine ->
             val match = framePattern.matchEntire(rawLine) ?: return@forEach
             val address = match.groupValues[1].uppercase()
