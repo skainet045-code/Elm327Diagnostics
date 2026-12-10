@@ -1,6 +1,10 @@
 package com.example.elmdiag.data
 
+import android.annotation.SuppressLint
+import android.Manifest
+import android.content.pm.PackageManager
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
@@ -30,6 +34,7 @@ import kotlin.coroutines.resumeWithException
  * BLE UART transport for adapters exposing the Nordic UART Service.
  * Generic BLE adapters need a matching service/characteristic profile.
  */
+@SuppressLint("MissingPermission")
 class BluetoothBleTransport(
     private val context: Context,
     private val device: BluetoothDevice,
@@ -49,7 +54,16 @@ class BluetoothBleTransport(
     @Volatile private var promptReceived = false
     private var writeFailure: String? = null
 
+    private fun requireConnectPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) {
+            throw SecurityException("Bluetooth connect permission is required")
+        }
+    }
+
     override suspend fun connect() = withContext(Dispatchers.IO) {
+        requireConnectPermission()
         disconnect()
         try {
             // Bound GATT connection and service discovery for adapters that never callback.
@@ -163,7 +177,7 @@ class BluetoothBleTransport(
                         return
                     }
                     val queued = if (Build.VERSION.SDK_INT >= 33) {
-                        g.writeDescriptor(cccd, enableValue) == BluetoothGatt.GATT_SUCCESS
+                        g.writeDescriptor(cccd, enableValue) == BluetoothStatusCodes.SUCCESS
                     } else {
                         @Suppress("DEPRECATION")
                         cccd.value = enableValue
@@ -291,6 +305,7 @@ class BluetoothBleTransport(
 
     override suspend fun sendCommand(cmd: String): String = commandMutex.withLock {
         withContext(Dispatchers.IO) {
+            requireConnectPermission()
             require(cmd.isNotBlank()) { "Command must not be blank" }
             val activeGatt = gatt ?: error("BLE adapter is not connected")
             val characteristic = writer ?: error("BLE write characteristic unavailable")
@@ -309,7 +324,7 @@ class BluetoothBleTransport(
             }
             val bytes = (cmd.trim() + "\r").toByteArray(Charsets.US_ASCII)
             val queued = if (Build.VERSION.SDK_INT >= 33) {
-                activeGatt.writeCharacteristic(characteristic, bytes, writeType) == BluetoothGatt.GATT_SUCCESS
+                activeGatt.writeCharacteristic(characteristic, bytes, writeType) == BluetoothStatusCodes.SUCCESS
             } else {
                 @Suppress("DEPRECATION")
                 characteristic.writeType = writeType
