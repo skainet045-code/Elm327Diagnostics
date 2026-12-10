@@ -33,6 +33,40 @@ object UdsDtcParser {
         return records
     }
 
+    /**
+     * ReadDTCInformation 0x1A (ISO 14229-1:2020): DTCs supporting one extended-data record.
+     * Response header is status-availability mask + echoed record number, then DTC/status tuples.
+     */
+    fun parseSupportedExtendedDataRecord(rawResponse: String): UdsDtcExtendedRecordSupport? {
+        val payload = responsePayload(rawResponse, "591A") ?: return null
+        if (payload.length < 8 || (payload.length - 8) % 8 != 0) return null
+        val availabilityMask = payload.substring(4, 6).toIntOrNull(16) ?: return null
+        val recordNumber = payload.substring(6, 8).toIntOrNull(16) ?: return null
+        val records = mutableListOf<UdsDtcRecord>()
+        var offset = 8
+        while (offset < payload.length) {
+            val rawDtc = payload.substring(offset, offset + 6)
+            val status = payload.substring(offset + 6, offset + 8).toIntOrNull(16) ?: return null
+            if (rawDtc != "000000") {
+                records += UdsDtcRecord(
+                    code = decodeDtc(rawDtc),
+                    rawCode = rawDtc,
+                    statusByte = status,
+                    testFailed = status and 0x01 != 0,
+                    testFailedThisOperationCycle = status and 0x02 != 0,
+                    pending = status and 0x04 != 0,
+                    confirmed = status and 0x08 != 0,
+                    testNotCompletedSinceLastClear = status and 0x10 != 0,
+                    testFailedSinceLastClear = status and 0x20 != 0,
+                    testNotCompletedThisOperationCycle = status and 0x40 != 0,
+                    warningIndicatorRequested = status and 0x80 != 0
+                )
+            }
+            offset += 8
+        }
+        return UdsDtcExtendedRecordSupport(availabilityMask, recordNumber, records)
+    }
+
     /** ReadDTCInformation subfunction 0x0A: report supported DTCs. */
     fun parseSupportedDtc(rawResponse: String): List<UdsDtcRecord> =
         parseDtcRecords(rawResponse, "590A")
@@ -168,4 +202,10 @@ data class UdsDtcExtendedData(
     val statusByte: Int,
     val recordNumber: Int,
     val rawDataHex: String
+)
+
+data class UdsDtcExtendedRecordSupport(
+    val statusAvailabilityMask: Int,
+    val recordNumber: Int,
+    val dtcs: List<UdsDtcRecord>
 )
