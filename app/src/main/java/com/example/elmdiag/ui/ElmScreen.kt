@@ -806,7 +806,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)), border = BorderStroke(1.dp, Color(0xFF294354))) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -1930,12 +1930,14 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.SERVICE) {
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1B242B)),
+                    border = BorderStroke(1.dp, Color(0xFF3A4852)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("ЗАВОДСКАЯ ДИАГНОСТИКА • UDS / CAN", style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF39A8E8), letterSpacing = 1.2.sp)
-                        Text("Ручные запросы к ЭБУ", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                        Text("Ручные запросы к ЭБУ", style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5))
                         Text("Только чтение. Укажите известный физический 11-битный CAN ID запроса именно вашего блока. Пример формата: 7E0. Это не поиск адреса и не гарантия поддержки UDS.",
                             style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                         OutlinedTextField(
@@ -2017,7 +2019,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("ELM327 • CONSOLE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8), letterSpacing = 1.5.sp)
-                                Text("Терминал адаптера", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
+                                Text("Терминал адаптера", style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5))
                             }
                             TextButton(onClick = viewModel::clearLogs, enabled = state.logs.isNotEmpty()) { Text("Очистить") }
                         }
@@ -2029,14 +2031,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text("${state.logs.size} событий", color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall)
                         }
                         if (state.logs.isEmpty()) {
-                            Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF0A141D), shape = MaterialTheme.shapes.large) {
-                                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF0A141D), shape = MaterialTheme.shapes.small) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text("ОЖИДАНИЕ ОБМЕНА ДАННЫМИ", color = Color(0xFF39A8E8), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
                                     Text("Здесь появятся команды ELM327 и ответы адаптера после подключения.", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         } else {
-                            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).background(Color(0xFF08121A), MaterialTheme.shapes.large).verticalScroll(rememberScrollState()).padding(10.dp),
+                            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).background(Color(0xFF08121A), MaterialTheme.shapes.small).verticalScroll(rememberScrollState()).padding(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 state.logs.takeLast(150).forEachIndexed { index, line ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
