@@ -53,6 +53,15 @@ class UdsDiagnosticClient(
         return executeRead(request, 0x59, request)
     }
 
+    /** ReadDTCInformation 0x1A (ISO 14229-1:2020): list DTCs supporting one record. */
+    suspend fun readSupportedDtcExtendedDataRecord(recordNumber: Int): UdsReadResult {
+        require(recordNumber in 0x01..0xEF) {
+            "Extended-data record number must be in 0x01..0xEF"
+        }
+        val request = "191A" + recordNumber.toString(16).uppercase().padStart(2, '0')
+        return executeRead(request, 0x59, request)
+    }
+
     private fun normalizeDtc(dtc: String): String {
         val normalized = dtc.trim().uppercase()
         require(normalized.matches(Regex("[0-9A-F]{6}"))) {
