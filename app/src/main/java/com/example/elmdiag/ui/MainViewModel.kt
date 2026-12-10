@@ -770,7 +770,7 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, powertrainEcuScanMessage = "Поиск отвечающих блоков общего OBD-II…") }
+            _state.update { it.copy(busy = true, powertrainEcus = emptyList(), powertrainEcuScanMessage = "Поиск отвечающих блоков общего OBD-II…") }
             try {
                 val exchanges = activeProtocol.executeSequence(
                     commands = listOf("ATH1", "0100"),
@@ -789,6 +789,8 @@ class MainViewModel : ViewModel() {
                         }
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка поиска отвечающих ЭБУ OBD-II: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(powertrainEcuScanMessage = "Не удалось выполнить поиск отвечающих ЭБУ") }
