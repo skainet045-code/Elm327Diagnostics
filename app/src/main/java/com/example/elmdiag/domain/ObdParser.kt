@@ -266,7 +266,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
                     tokens[0].matches(Regex("(?:[0-9A-F]{3}|[0-9A-F]{8})")) &&
                     tokens[2] == "44" -> true // CAN header, DLC, positive service
                 tokens.size >= 2 &&
-                    tokens[0].toIntOrNull(16) in 1..8 &&
+                    tokens[0].toIntOrNull(16)?.let { it in 1..8 } == true &&
                     tokens[1] == "44" -> true // Headerless single-frame DLC
                 else -> false
             }
