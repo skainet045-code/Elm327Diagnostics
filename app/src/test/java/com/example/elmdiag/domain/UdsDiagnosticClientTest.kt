@@ -53,6 +53,38 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
+    fun positivePayloadByteSevenFIsNotMisclassifiedAsNegativeResponse() = runBlocking {
+        val transport = FakeTransport { command ->
+            if (command == "22F190") "7E8 07 62 F1 90 7F 01 02>"
+            else "OK>"
+        }
+        transport.connect()
+
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+            .readDataByIdentifier("F190")
+
+        assertTrue(result.positiveResponse)
+        assertNull(result.negativeResponseService)
+        assertNull(result.negativeResponseCode)
+    }
+
+    @Test
+    fun unrelatedNegativeServiceMarkerIsNotReportedAsNrc() = runBlocking {
+        val transport = FakeTransport { command ->
+            if (command == "22F190") "7E8 07 7F 19 11 62 F1 90>"
+            else "OK>"
+        }
+        transport.connect()
+
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+            .readDataByIdentifier("F190")
+
+        assertFalse(result.positiveResponse)
+        assertNull(result.negativeResponseService)
+        assertNull(result.negativeResponseCode)
+    }
+
+    @Test
     fun readExtendedDtcDataUsesService1906AndRestoresDefaultHeader() = runBlocking {
         val transport = FakeTransport { command ->
             if (command == "1906D3000108") "7E8 06 59 06 D3 00 01 08 01 27 A0>"
