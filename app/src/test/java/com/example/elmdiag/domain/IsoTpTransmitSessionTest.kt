@@ -75,7 +75,7 @@ class IsoTpTransmitSessionTest {
 
     @Test fun decodesSubMillisecondStminForTransmitPacing() {
         val session = IsoTpTransmitSession()
-        session.begin(ByteArray(9), 0)
+        session.begin(ByteArray(15), 0)
         session.acceptFlowControl(byteArrayOf(0x30, 0x00, 0xF1.toByte()), 10)
         assertTrue(session.nextConsecutiveFrame(10) != null)
         assertNull(session.nextConsecutiveFrame(109))
