@@ -80,7 +80,8 @@ data class ElmUiState(
     val healthScanMessage: String = "Комплексная проверка ещё не выполнялась",
     val healthScanCompletedAtMillis: Long? = null,
     val udsDiagnosticMessage: String? = null,
-    val udsRawResponse: String? = null
+    val udsRawResponse: String? = null,
+    val udsDtcRecords: List<com.example.elmdiag.domain.UdsDtcRecord> = emptyList()
 )
 
 class MainViewModel : ViewModel() {
@@ -475,19 +476,20 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null) }
+            _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null, udsDtcRecords = emptyList()) }
             try {
                 val client = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                 val result = if (operation.startsWith("VIN")) client.readDataByIdentifier("F190")
                     else client.readTroubleCodes()
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
+                val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse) else emptyList()
                 val message = when {
                     result.positiveResponse -> "$operation: положительный ответ ЭБУ"
                     result.negativeResponseCode != null -> "$operation: отрицательный ответ ЭБУ, NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
                     else -> "$operation: нет распознанного положительного ответа"
                 }
-                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse) }
+                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse, udsDtcRecords = dtcRecords) }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
