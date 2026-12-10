@@ -88,6 +88,8 @@ class MainViewModel : ViewModel() {
     private var protocol: ElmProtocol? = null
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
+    private var connectionJob: Job? = null
+    @Volatile private var connectingTransport: ElmTransport? = null
     @Volatile private var preferredPollingPids: List<String> = emptyList()
     private var sessionStore: SessionStore? = null
     private var garagePreferences: SharedPreferences? = null
@@ -188,7 +190,8 @@ class MainViewModel : ViewModel() {
     /** Connects any supported transport through the same ELM protocol and OBD pipeline. */
     fun connectWithTransport(selectedTransport: ElmTransport, label: String) {
         if (_state.value.busy || _state.value.connected) return
-        viewModelScope.launch {
+        connectingTransport = selectedTransport
+        connectionJob = viewModelScope.launch {
             _state.update { it.copy(busy = true, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
@@ -250,6 +253,7 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(connected = transport?.isConnected() == true, dashboardMessage = "Не удалось подключиться") }
                 log("Ошибка подключения/инициализации: ${error.message ?: error::class.simpleName}")
             } finally {
+                if (connectingTransport === selectedTransport) connectingTransport = null
                 _state.update { it.copy(busy = false, connected = transport?.isConnected() == true) }
             }
         }
@@ -956,28 +960,35 @@ class MainViewModel : ViewModel() {
     }
 
     fun disconnect() {
-        if (_state.value.busy) return
+        // Disconnect is an emergency stop for an active operation, not an action
+        // that should be rejected merely because the UI is busy.
+        connectionJob?.cancel()
+        connectionJob = null
+        connectingTransport = null
         pollingJob?.cancel()
         pollingJob = null
+        val oldTransport = transport
+        transport = null
+        protocol = null
+        val sessionId = activeSessionId
+        activeSessionId = null
         viewModelScope.launch {
-            val oldTransport = transport
-            transport = null
-            protocol = null
-            val sessionId = activeSessionId
-            activeSessionId = null
             try {
+                // Close the transport before disk/session cleanup so blocked adapter
+                // commands are interrupted promptly.
+                oldTransport?.disconnect()
                 if (sessionId != null) {
                     sessionStore?.let { store ->
                         withContext(Dispatchers.IO) { store.finishSession(sessionId, System.currentTimeMillis()) }
                     }
                 }
-                oldTransport?.disconnect()
                 log("Соединение разорвано")
             } catch (error: Exception) {
                 log("Ошибка отключения: ${error.message}")
             } finally {
                 _state.update {
                     it.copy(
+                        busy = false,
                         connected = false,
                         readings = emptyMap(),
                         supportedPids = emptySet(),
@@ -998,7 +1009,6 @@ class MainViewModel : ViewModel() {
             refreshSavedSessions()
         }
     }
-
     fun setRecording(enabled: Boolean) {
         if (enabled) {
             if (_state.value.isRecording || _state.value.busy) return
