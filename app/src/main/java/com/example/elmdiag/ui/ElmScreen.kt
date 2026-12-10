@@ -1694,11 +1694,24 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(tr("Датчик ${result.sensorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}", language), style = MaterialTheme.typography.titleSmall)
-                                    Text(if (result.passed) "В ПРЕДЕЛАХ ДИАПАЗОНА" else "ВНЕ ДИАПАЗОНА",
-                                        color = if (result.passed) Color(0xFF7BE0D0) else Color(0xFFFFB454),
-                                        style = MaterialTheme.typography.labelSmall)
+                                    Text(
+                                        when (result.passed) {
+                                            true -> "В ПРЕДЕЛАХ ДИАПАЗОНА"
+                                            false -> "ВНЕ ДИАПАЗОНА"
+                                            null -> "БЕЗ ПОРОГОВ"
+                                        },
+                                        color = if (result.passed == false) Color(0xFFFFB454) else Color(0xFF7BE0D0),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
                                 }
-                                Text(tr("Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit}", language))
+                                Text(
+                                    tr(
+                                        if (result.minimumLimit != null && result.maximumLimit != null)
+                                            "Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit}"
+                                        else "Значение: ${result.measuredValue} • Пороговые значения не предусмотрены",
+                                        language
+                                    )
+                                )
                             }
                         }
                     }
