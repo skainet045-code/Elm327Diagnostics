@@ -108,6 +108,8 @@ import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RussianVehicleCatalog
 import com.example.elmdiag.data.GlobalVehicleCatalog
 import com.example.elmdiag.data.EcuSystemCatalog
+import com.example.elmdiag.data.VehicleSensorCatalog
+import com.example.elmdiag.data.SensorAccess
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.DtcCatalog
 import kotlinx.coroutines.delay
@@ -918,6 +920,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             candidate.family.typicalOperations().forEach { operation ->
                                                 Text("• " + operation, style = MaterialTheme.typography.labelSmall,
                                                     color = Color(0xFF9BB0BC))
+                                            }
+                                            val candidateSensors = VehicleSensorCatalog.forSystem(candidate.family)
+                                            if (candidateSensors.isNotEmpty()) {
+                                                Text("ДАТЧИКИ И ПАРАМЕТРЫ • КАНДИДАТЫ",
+                                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                                                candidateSensors.forEach { sensor ->
+                                                    val accessLabel = when (sensor.access) {
+                                                        SensorAccess.STANDARD_OBD -> "OBD-II PID ${sensor.standardPid}"
+                                                        SensorAccess.OEM_DIAGNOSTIC -> "OEM / ЭБУ"
+                                                        SensorAccess.SPECIALIZED_ADAPTER -> "Спец. адаптер"
+                                                    }
+                                                    Text(
+                                                        "• ${sensor.name}${if (sensor.unit.isNotBlank()) " (${sensor.unit})" else ""} — $accessLabel",
+                                                        style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
