@@ -270,16 +270,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
 
     /** Decodes standardized Mode 01/02 PID formulas from the response data bytes. */
     private fun decodeFormula(formula: String, data: String): Double? {
-        val requiredBytes = when (formula) {
-            "temperature", "speed", "load", "trim", "pressure", "pressure3", "timing", "fuel_level", "throttle", "egr", "egr_error", "purge", "warmups", "torque" -> 1
-            "rpm", "maf", "voltage", "runtime", "distance", "fuel_pressure", "absolute_load", "fuel_rate", "rail_pressure", "evap_pressure", "catalyst_temp", "equivalence_ratio", "minutes", "reference_torque", "injection_timing", "o2_voltage" -> 2
-            "temperature_sensor_1" -> 3
-            "maf_sensor_1" -> 5
-            "extended_temperature_sensor_1", "dpf_temp_sensor_1" -> 9
-            "odometer" -> 4
-            "wideband_lambda" -> 4
-            else -> return null
-        }
+        val requiredBytes = ObdPidFormula.requiredBytes(formula) ?: return null
         if (data.length < requiredBytes * 2) return null
         val a = data.byteAt(0) ?: return null
         val b = if (requiredBytes >= 2) data.byteAt(2) ?: return null else 0
