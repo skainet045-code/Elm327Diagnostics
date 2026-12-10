@@ -39,6 +39,7 @@ See [commercial product strategy](docs/PRODUCT_STRATEGY.md) and [paid release ch
 - **Bluetooth LE:** currently supports BLE adapters exposing Nordic UART Service UUIDs. Proprietary GATT profiles require a profile definition and are not assumed compatible.
 - **USB:** supported serial chipsets depend on the USB serial library's driver/prober and device firmware; CH340, FTDI and CP210x families are intended targets.
 - Generic OBD-II availability depends on the ECU, vehicle year/market and adapter quality. Manufacturer-specific modules and enhanced PIDs are not yet implemented.
+- Reported compatibility must include the exact vehicle year/engine/market, adapter model/chipset, transport, detected protocol and observed ECU response. A make/model catalog entry alone is not a compatibility claim.
 
 No physical adapter or vehicle has been validated by this repository's CI.
 
@@ -64,12 +65,12 @@ Edit `app/src/main/assets/pids.json`. Each entry contains:
 
 The parser supports the formula keys used by the bundled catalog, including `rpm`, `temperature`, `speed`, `maf`, `load`, `voltage`, `trim`, `o2_voltage`, `wideband_lambda`, `catalyst_temp`, pressure, fuel-rate and throttle formulas. Every new formula must be implemented and covered by parser tests in `ObdParser`. The catalog is bundled with the app; it does not download remote definitions or execute downloaded code.
 
-See [ELM327 / OBD-II engineering reference](docs/OBDII_ELM327_REFERENCE.md) for the service matrix, adapter command families, PID formula coverage, compatibility limits and public reference sources.
+See [ELM327 / OBD-II engineering reference](docs/OBDII_ELM327_REFERENCE.md) for the service matrix, adapter command families, PID formula coverage, compatibility limits and public reference sources. See [compatibility validation](docs/COMPATIBILITY_VALIDATION.md) for how real vehicle/adapter support is recorded and verified.
 
 ## Safety and diagnostic limits
 
 - Use the app only while the vehicle is safely parked.
-- Modes 03, 07 and 0A read stored, pending and permanent generic powertrain DTCs respectively; code clearing is not implemented.
+- Modes 03, 07 and 0A read stored, pending and permanent generic powertrain DTCs respectively. Mode 04 is an explicit, user-confirmed clear request; it is never automatic and may be rejected by the ECU. Clearing codes can erase diagnostic evidence and reset emissions readiness.
 - An empty generic DTC response does not prove that the vehicle has no faults.
 - Generic OBD-II is not a replacement for manufacturer-specific workshop diagnostics.
 - Never rely on a phone dashboard while driving.
