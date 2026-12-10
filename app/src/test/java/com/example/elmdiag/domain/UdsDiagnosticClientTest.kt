@@ -69,6 +69,20 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
+    fun reportsResponsePendingSeparatelyFromFinalNegativeResponse() = runBlocking {
+        val transport = FakeTransport { command ->
+            if (command == "1902FF") "7E8 03 7F 19 78>" else "OK>"
+        }
+        transport.connect()
+
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0").readTroubleCodes()
+
+        assertFalse(result.positiveResponse)
+        assertTrue(result.responsePending)
+        assertEquals(0x78, result.negativeResponseCode)
+    }
+
+    @Test
     fun unrelatedNegativeServiceMarkerIsNotReportedAsNrc() = runBlocking {
         val transport = FakeTransport { command ->
             if (command == "22F190") "7E8 03 7F 19 11>"
