@@ -299,22 +299,35 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         // Validate the service position before treating an ambiguous compact
         // headerless reply as a CAN frame.
         val spacedFrame = Regex("^\\s*([0-9A-F]{8}|[0-9A-F]{3})\\s+([0-9A-F]{2})((?:\\s*[0-9A-F]{2})*)\\s*$", RegexOption.IGNORE_CASE)
-        val compactFrame = Regex("^([0-9A-F]{8}|[0-9A-F]{3})([0-9A-F]{2})([0-9A-F]*)$", RegexOption.IGNORE_CASE)
         response.lineSequence().forEach { rawLine ->
             val spaced = spacedFrame.matchEntire(rawLine)
-            val compact = if (spaced == null) compactFrame.matchEntire(normalize(rawLine)) else null
-            val match = spaced ?: compact ?: return@forEach
-            val address = match.groupValues[1].uppercase()
-            val pci = match.groupValues[2].toIntOrNull(16) ?: return@forEach
-            val data = normalize(match.groupValues[3])
-            val frameType = pci ushr 4
-            val plausible = when (frameType) {
-                0 -> (pci and 0x0F) >= 3 && data.startsWith(service)
-                1 -> data.length >= 4 && data.substring(2, 4) == service
-                2 -> framesByEcu[address]?.firstOrNull()?.first?.let { it ushr 4 == 1 } == true
-                else -> false
+            val compact = normalize(rawLine)
+            val candidates = if (spaced != null) {
+                listOf(Triple(spaced.groupValues[1].uppercase(),
+                    spaced.groupValues[2].toIntOrNull(16) ?: return@forEach,
+                    normalize(spaced.groupValues[3])))
+            } else {
+                // Compact 11-bit and 29-bit headers are ambiguous without separators.
+                // Try both legal widths and accept only a candidate whose PCI/service
+                // position is valid for this ECU's current ISO-TP sequence.
+                listOf(8, 3).mapNotNull { headerLength ->
+                    if (compact.length < headerLength + 2) return@mapNotNull null
+                    val address = compact.substring(0, headerLength)
+                    val pci = compact.substring(headerLength, headerLength + 2).toIntOrNull(16)
+                        ?: return@mapNotNull null
+                    Triple(address, pci, compact.substring(headerLength + 2))
+                }
             }
-            if (plausible) framesByEcu.getOrPut(address) { mutableListOf() }.add(pci to data)
+            val accepted = candidates.firstOrNull { (address, pci, data) ->
+                when (pci ushr 4) {
+                    0 -> (pci and 0x0F) >= 3 && data.startsWith(service)
+                    1 -> data.length >= 4 && data.substring(2, 4) == service
+                    2 -> framesByEcu[address]?.firstOrNull()?.first?.let { it ushr 4 == 1 } == true
+                    else -> false
+                }
+            } ?: return@forEach
+            framesByEcu.getOrPut(accepted.first) { mutableListOf() }
+                .add(accepted.second to accepted.third)
         }
         if (framesByEcu.isNotEmpty()) {
             val results = mutableListOf<TroubleCode>()
