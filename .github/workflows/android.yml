@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -25,6 +25,19 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Import generated Kalina artwork
+        if: hashFiles('app/src/main/res/drawable/kalina_hero.png') == ''
+        env:
+          KALINA_IMAGE_URL: "https://dnznrvs05pmza.cloudfront.net/gemini/nano_banana_puffin/images/3ea9fb82-5478-4821-b642-a06ae5c32941/d84cc914-8032-46c2-9960-e67ac664aed9/Photorealistic_premium_automotive_CGI_studio_render_of_a_bla.png?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiODllZjliOTRhNmVlNDVkYyIsImJ1Y2tldCI6InJ1bndheS10YXNrLWFydGlmYWN0cyIsInN0YWdlIjoicHJvZCIsImV4cCI6MTc5Njk5MTEyNH0.gCOBB_JFh1xv-DDmvEbnDxvMFfcSAuos5ztOX90FcGw"
+        run: |
+          mkdir -p app/src/main/res/drawable
+          curl --fail --location --retry 3 "$KALINA_IMAGE_URL" -o app/src/main/res/drawable/kalina_hero.png
+          file app/src/main/res/drawable/kalina_hero.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/res/drawable/kalina_hero.png
+          git commit -m "Add generated LADA Kalina hero artwork"
+          git push origin HEAD:main
       - name: Build debug APK and run unit tests
         run: gradle :app:assembleDebug :app:testDebugUnitTest
       - name: Upload debug APK
