@@ -59,6 +59,30 @@ class IsoTpTransmitSessionTest {
         assertEquals(IsoTpTransmitSession.State.FAILED, overflow.state)
     }
 
+    @Test fun transmitterSequenceNumberRollsOverAfterFifteen() {
+        val payload = ByteArray(120) { it.toByte() }
+        val session = IsoTpTransmitSession()
+        session.begin(payload, 0)
+        session.acceptFlowControl(byteArrayOf(0x30, 0x00, 0x00), 0)
+        val sequenceNumbers = mutableListOf<Int>()
+        while (session.state == IsoTpTransmitSession.State.READY) {
+            val frame = session.nextConsecutiveFrame(0)!!
+            sequenceNumbers += (IsoTpFrameCodec.decode(frame) as IsoTpFrameCodec.Frame.Consecutive).sequenceNumber
+        }
+        assertEquals((1..15).toList() + listOf(0, 1), sequenceNumbers)
+        assertEquals(IsoTpTransmitSession.State.COMPLETE, session.state)
+    }
+
+    @Test fun decodesSubMillisecondStminForTransmitPacing() {
+        val session = IsoTpTransmitSession()
+        session.begin(ByteArray(9), 0)
+        session.acceptFlowControl(byteArrayOf(0x30, 0x00, 0xF1.toByte()), 10)
+        assertTrue(session.nextConsecutiveFrame(10) != null)
+        assertNull(session.nextConsecutiveFrame(109))
+        assertTrue(session.nextConsecutiveFrame(110) != null)
+        assertEquals(IsoTpTransmitSession.State.COMPLETE, session.state)
+    }
+
     @Test fun timesOutWaitingForFlowControl() {
         val session = IsoTpTransmitSession(flowControlTimeoutMicros = 500)
         session.begin(ByteArray(8), 1_000)
