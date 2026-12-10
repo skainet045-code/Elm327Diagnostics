@@ -29,6 +29,7 @@ import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
 import com.example.elmdiag.domain.DtcCatalog
 import com.example.elmdiag.domain.UdsDiagnosticClient
+import com.example.elmdiag.domain.UdsDataIdentifierParser
 import com.example.elmdiag.domain.EcuIdentification
 import com.example.elmdiag.domain.EcuPidSupport
 import kotlinx.coroutines.CancellationException
@@ -493,7 +494,7 @@ class MainViewModel : ViewModel() {
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse) else emptyList()
                 val effectiveDid = dataIdentifier ?: if (operation.startsWith("VIN")) "F190" else null
-                val decodedPayload = effectiveDid?.let { com.example.elmdiag.domain.UdsDataIdentifierParser.parsePayload(result.rawResponse, it) }
+                val decodedPayload = effectiveDid?.let { UdsDataIdentifierParser.parsePayload(result.rawResponse, it) }
                 val vin = if (effectiveDid?.equals("F190", ignoreCase = true) == true) com.example.elmdiag.domain.UdsVinParser.parse(result.rawResponse) else null
                 val message = when {
                     result.positiveResponse -> "$operation: положительный ответ ЭБУ"
