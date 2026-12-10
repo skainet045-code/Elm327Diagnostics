@@ -176,7 +176,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
                 address = address,
                 reading = ObdReading(normalizedPid, definition.name, value, definition.unit)
             )
-        }.distinctBy { it.address }
+        }.distinctBy { it.address }.toList()
     }
 
     /**
