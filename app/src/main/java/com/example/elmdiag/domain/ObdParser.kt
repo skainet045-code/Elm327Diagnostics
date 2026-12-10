@@ -151,6 +151,35 @@ class ObdParser(private val definitions: List<PidDefinition>) {
     }
 
     /**
+     * Parses a single-frame Mode 01 PID response from each individually addressed CAN ECU.
+     * Requires headers and DLC (AT H1); it deliberately does not guess ECU identity from
+     * headerless functional responses or attempt ISO-TP reassembly.
+     */
+    fun parseEcuMode01Readings(response: String, pid: String): List<EcuPidReading> {
+        val normalizedPid = pid.uppercase().padStart(2, '0')
+        if (!normalizedPid.matches(Regex("[0-9A-F]{2}"))) return emptyList()
+        val definition = definitions.firstOrNull {
+            it.pid.uppercase().padStart(2, '0') == normalizedPid
+        } ?: return emptyList()
+        val requiredBytes = ObdPidFormula.requiredBytes(definition.formula) ?: return emptyList()
+        val dataLength = requiredBytes * 2
+        val pattern = Regex("([0-9A-F]{8}|[0-9A-F]{3})([0-9A-F]{2})41$normalizedPid([0-9A-F]{$dataLength})")
+        val normalized = normalize(response)
+        return pattern.findAll(normalized).mapNotNull { match ->
+            val address = match.groupValues[1]
+            val declaredLength = match.groupValues[2].toIntOrNull(16) ?: return@mapNotNull null
+            if (declaredLength != requiredBytes + 2) return@mapNotNull null
+            val data = match.groupValues[3]
+            val value = decodeFormula(definition.formula, data) ?: return@mapNotNull null
+            if (!value.isFinite()) return@mapNotNull null
+            EcuPidReading(
+                address = address,
+                reading = ObdReading(normalizedPid, definition.name, value, definition.unit)
+            )
+        }.distinctBy { it.address }
+    }
+
+    /**
      * Parses legacy standardized Mode 05 oxygen-sensor records:
      * TID, oxygen-sensor ID, measured value, minimum and maximum (unsigned 16-bit).
      * Values remain raw because the applicable test-ID scaling is not inferred.
