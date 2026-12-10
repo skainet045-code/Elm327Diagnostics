@@ -15,7 +15,7 @@ enum class SensorAccess {
 
 enum class SensorValueKind {
     TEMPERATURE, PRESSURE, SPEED, VOLTAGE, CURRENT, STATE, POSITION,
-    TORQUE, FLOW, COUNT, DISTANCE, RATIO, CONCENTRATION
+    TORQUE, FLOW, COUNT, DISTANCE, RATIO, CONCENTRATION, RESISTANCE
 }
 
 data class VehicleSensorDefinition(
@@ -102,7 +102,7 @@ object VehicleSensorCatalog {
         VehicleSensorDefinition("hv_battery.pack_current", EcuSystemFamily.HIGH_VOLTAGE_BATTERY, "Ток HV-батареи", "A", SensorValueKind.CURRENT, SensorAccess.OEM_DIAGNOSTIC, "Ток заряда/разряда батареи."),
         VehicleSensorDefinition("hv_battery.cell_voltage", EcuSystemFamily.HIGH_VOLTAGE_BATTERY, "Напряжение ячеек HV-батареи", "V", SensorValueKind.VOLTAGE, SensorAccess.OEM_DIAGNOSTIC, "Напряжения отдельных ячеек/групп и разброс между ними."),
         VehicleSensorDefinition("hv_battery.cell_temp", EcuSystemFamily.HIGH_VOLTAGE_BATTERY, "Температуры HV-батареи", "°C", SensorValueKind.TEMPERATURE, SensorAccess.OEM_DIAGNOSTIC, "Температурные датчики модулей и ячеек."),
-        VehicleSensorDefinition("hv_battery.isolation", EcuSystemFamily.HIGH_VOLTAGE_BATTERY, "Сопротивление изоляции HV", "kΩ", SensorValueKind.PRESSURE, SensorAccess.OEM_DIAGNOSTIC, "Контроль изоляции высоковольтной цепи; не заменяет проверку безопасности."),
+        VehicleSensorDefinition("hv_battery.isolation", EcuSystemFamily.HIGH_VOLTAGE_BATTERY, "Сопротивление изоляции HV", "kΩ", SensorValueKind.RESISTANCE, SensorAccess.OEM_DIAGNOSTIC, "Контроль изоляции высоковольтной цепи; не заменяет проверку безопасности."),
         VehicleSensorDefinition("inverter.motor_speed", EcuSystemFamily.INVERTER_MOTOR, "Обороты тягового электродвигателя", "rpm", SensorValueKind.SPEED, SensorAccess.OEM_DIAGNOSTIC, "Скорость ротора и режим инвертора."),
         VehicleSensorDefinition("inverter.motor_torque", EcuSystemFamily.INVERTER_MOTOR, "Момент тягового электродвигателя", "Nm", SensorValueKind.TORQUE, SensorAccess.OEM_DIAGNOSTIC, "Запрошенный и фактический момент электромотора."),
         VehicleSensorDefinition("inverter.temperature", EcuSystemFamily.INVERTER_MOTOR, "Температура инвертора", "°C", SensorValueKind.TEMPERATURE, SensorAccess.OEM_DIAGNOSTIC, "Температура силовых ключей и охлаждающей плиты."),
