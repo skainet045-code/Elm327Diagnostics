@@ -73,10 +73,10 @@ class MainActivity : ComponentActivity() {
             )
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Color(0xFF39A8E8),
-                onPrimary = Color(0xFF06231F),
-                secondary = Color(0xFFFFA34D),
+                onPrimary = Color(0xFF07131D),
+                secondary = Color(0xFFD6B477),
                 tertiary = Color(0xFF238ACB),
-                onSecondary = Color(0xFF2B1907),
+                onSecondary = Color(0xFF211A0D),
                 background = Color(0xFF11171C),
                 onBackground = Color(0xFFE6F1F5),
                 surface = Color(0xFF1B242B),
