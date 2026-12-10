@@ -478,7 +478,15 @@ class MainViewModel : ViewModel() {
                                 val lastLogged = lastUnparsedResponseLogAt[pid] ?: 0L
                                 if (now - lastLogged >= 15_000L) {
                                     val raw = response.ifBlank { "<пустой ответ>" }.take(120)
-                                    log("PID $pid: ответ ЭБУ не распознан парсером: $raw")
+                                    val negative = parser.parseNegativeResponse(response)
+                                    if (negative != null) {
+                                        val service = "%02X".format(negative.rejectedService)
+                                        val nrc = "%02X".format(negative.code)
+                                        val meaning = parser.describeNegativeResponse(negative.code)
+                                        log("PID $pid: ЭБУ отклонил запрос службы $service (NRC $nrc — $meaning): $raw")
+                                    } else {
+                                        log("PID $pid: ответ ЭБУ не распознан парсером: $raw")
+                                    }
                                     lastUnparsedResponseLogAt[pid] = now
                                 }
                             }
