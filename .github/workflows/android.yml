@@ -29,7 +29,6 @@ jobs:
         run: gradle :app:assembleDebug :app:testDebugUnitTest
       - name: Run Android Lint audit
         run: gradle :app:lintDebug
-        continue-on-error: true
       - name: Upload Android Lint report
         if: always()
         uses: actions/upload-artifact@v4
