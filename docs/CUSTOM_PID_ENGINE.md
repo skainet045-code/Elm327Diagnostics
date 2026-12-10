@@ -22,8 +22,8 @@ Example: `(A*256+B)/10-40`.
 ## Supported operators and functions
 
 - Arithmetic: `+`, `-`, `*`, `/`, parentheses.
-- Comparisons for conditionals: `>`, `<`, `>=`, `<=`, `==`, `!=`.
-- Bitwise: `@&`, `@^`, `@<<`, `@>>`.
+- Comparisons for conditionals: `>`, `<`, `>=`, `<=`, `=`, `==`, `!=`.
+- Bitwise: unary complement `@~`, AND `@&`, XOR `@^`, left shift `@<<`, right shift `@>>`.
 - Functions: `GetBit(A,N)`, `SIGNED(A)`, `ShortSigned(A,B)`, `And(A,B)`, `Shr(A,B)`, `Shl(A,B)`, `MAX(A,B)`, `MIN(A,B)`, `abs(A)`, `FLOAT32(A,B,C,D)`, `FLOAT64(A,B,C,D,E,F,G,H)`, `if(condition;trueValue;falseValue)`.
 
 Bitwise and shift inputs must be integral 32-bit values; shift counts are limited to 0–31. Division by zero, missing bytes, malformed formulas, unsupported functions and non-finite results are rejected.
