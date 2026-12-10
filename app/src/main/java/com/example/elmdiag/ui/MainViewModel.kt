@@ -534,7 +534,9 @@ class MainViewModel : ViewModel() {
                     mode05Results = emptyList(),
                     mode06Results = emptyList(),
                     ecuIdentification = null,
-                    adapterDiagnostics = null
+                    adapterDiagnostics = null,
+                    powertrainEcus = emptyList(),
+                    powertrainEcuScanMessage = null
                 )
             }
             suspend fun request(command: String): String? {
@@ -705,7 +707,7 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Чтение тестов кислородных датчиков…") }
+            _state.update { it.copy(busy = true, mode05Results = emptyList(), dashboardMessage = "Чтение тестов кислородных датчиков…") }
             try {
                 val exchange = activeProtocol.execute("05")
                 logExchange(exchange)
@@ -716,6 +718,8 @@ class MainViewModel : ViewModel() {
                         dashboardMessage = if (results.isEmpty()) "ЭБУ не вернул записи Mode 05 (для многих CAN ЭБУ это ожидаемо)" else "Получено тестов кислородных датчиков: ${results.size}"
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка чтения Mode 05: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать тесты кислородных датчиков") }
@@ -733,7 +737,7 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Чтение тестов бортовых мониторов…") }
+            _state.update { it.copy(busy = true, mode06Results = emptyList(), dashboardMessage = "Чтение тестов бортовых мониторов…") }
             try {
                 val exchange = activeProtocol.execute("06")
                 logExchange(exchange)
@@ -744,6 +748,8 @@ class MainViewModel : ViewModel() {
                         dashboardMessage = if (results.isEmpty()) "Корректные записи Mode 06 не получены" else "Получено тестов Mode 06: ${results.size}"
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка чтения Mode 06: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать результаты тестов мониторов") }
