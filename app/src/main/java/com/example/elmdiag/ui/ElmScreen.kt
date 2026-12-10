@@ -667,7 +667,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         else -> "—" to "СТАТУС"
                     }
                     NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
-                        if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF72CFFF))
+                        if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF72CFFF),
+                        onMetricClick = {
+                            if (selectedTab == AppTab.DATA) scope.launch { pageListState.animateScrollToItem(8) }
+                        })
                 }
             }
             if (selectedTab == AppTab.OVERVIEW) {
@@ -743,7 +746,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                 )
             }
             item {
-                PremiumTelemetryPanel(readings = state.readings)
+                PremiumTelemetryPanel(
+                    readings = state.readings,
+                    adapterVoltage = state.adapterDiagnostics?.supplyVoltage
+                )
             }
             item {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = Color(0xFF7BE0D0), letterSpacing = 1.5.sp)
@@ -1080,7 +1086,14 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 PremiumTelemetryPanel(readings = state.readings)
             }
+
             item {
+                if (state.adapterDiagnostics == null && state.connected) {
+                    TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = !state.busy) {
+                        Text("Считать напряжение адаптера (ATRV)")
+                    }
+                }
+            }            item {
                 NightshiftSectionTitle(tr("ДАННЫЕ АВТОМОБИЛЯ", language))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан однозначно — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
                 state.ecuIdentification?.let { identity ->
@@ -2145,7 +2158,7 @@ private fun NightshiftSectionTitle(title: String, accent: Color = Color(0xFF72CF
 @Composable
 private fun NightshiftPageHero(
     eyebrow: String, title: String, subtitle: String, metricValue: String,
-    metricLabel: String, connected: Boolean, accent: Color
+    metricLabel: String, connected: Boolean, accent: Color, onMetricClick: () -> Unit = {}
 ) {
     Card(modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF111F2B)),
@@ -2179,7 +2192,13 @@ private fun NightshiftPageHero(
                         Text(if (connected) "Связь с адаптером активна" else "Ожидание подключения",
                             color = if (connected) Color(0xFF8BE0BC) else Color(0xFFFFC27D), style = MaterialTheme.typography.labelMedium)
                     }
-                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .then(if (metricLabel == "ПАРАМЕТРОВ") Modifier.clickable(onClick = onMetricClick) else Modifier)
+                            .padding(4.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
                         Text(metricValue, color = Color(0xFFF2F7FA), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Monospace)
                         Text(metricLabel, color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 0.9.sp)
                     }
@@ -2191,12 +2210,17 @@ private fun NightshiftPageHero(
 
 @Composable
 private fun PremiumTelemetryPanel(
-    readings: Map<String, com.example.elmdiag.domain.ObdReading>
+    readings: Map<String, com.example.elmdiag.domain.ObdReading>,
+    adapterVoltage: String? = null
 ) {
     val rpm = readings["0C"]
     val speed = readings["0D"]
     val coolant = readings["05"]
-    val voltage = readings["42"]
+    val voltage = readings["42"] ?: adapterVoltage
+        ?.let { Regex("[0-9]+(?:[.,][0-9]+)?").find(it)?.value }
+        ?.replace(',', '.')
+        ?.toDoubleOrNull()
+        ?.let { com.example.elmdiag.domain.ObdReading("ATRV", "Напряжение адаптера", it, "V") }
     val load = readings["04"]
     val throttle = readings["11"]
     val accent = Color(0xFF7BE0D0)
@@ -2206,7 +2230,7 @@ private fun PremiumTelemetryPanel(
                 Text("LIVE VEHICLE TELEMETRY", color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.7.sp)
                 Text("Приборная панель", color = Color(0xFFEAF4FA), style = MaterialTheme.typography.titleLarge)
             }
-            Text("\${readings.size} PID", color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
+            Text("${readings.size} PID", color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PremiumGaugeCard(Modifier.weight(1f), "ОБОРОТЫ", rpm?.let { "%.0f".format(it.value) } ?: "—", rpm?.unit ?: "об/мин", rpm?.value?.div(8000.0)?.toFloat()?.coerceIn(0f, 1f) ?: 0f, accent)
@@ -2274,7 +2298,7 @@ private fun PremiumMetricCard(modifier: Modifier, title: String, reading: com.ex
             Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.5.sp, maxLines = 1)
             Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                 Text(reading?.let { "%.1f".format(it.value) } ?: "—", color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
-                if (reading != null) Text(" \${reading.unit}", color = tint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp))
+                if (reading != null) Text(" ${reading.unit}", color = tint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp))
             }
             androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(3.dp).background(tint))
         }
