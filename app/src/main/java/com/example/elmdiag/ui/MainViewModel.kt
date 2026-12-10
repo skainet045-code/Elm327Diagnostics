@@ -445,10 +445,8 @@ class MainViewModel : ViewModel() {
                     return try {
                         activeProtocol.execute(command).also(::logExchange).response
                     } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                         log("PID Mode 09 ${command.takeLast(2)} недоступен: " + (error.message ?: "не поддерживается"))
                         ""
                     }
@@ -492,10 +490,8 @@ class MainViewModel : ViewModel() {
                     }
                 }
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка чтения идентификаторов Mode 09: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать идентификаторы ЭБУ") }
             } finally {
@@ -516,10 +512,8 @@ class MainViewModel : ViewModel() {
                 val status = ObdParser(catalog).parseReadiness(exchange.response)
                 _state.update { it.copy(readiness = status, dashboardMessage = if (status == null) "ЭБУ не вернул корректный ответ о готовности систем" else "Статус готовности обновлён") }
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка чтения готовности систем: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать статус готовности") }
             } finally { _state.update { it.copy(busy = false) } }
@@ -563,9 +557,7 @@ class MainViewModel : ViewModel() {
                     activeProtocol.execute(command).also(::logExchange).response
                 } catch (error: CancellationException) {
                     throw error
-                } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                } catch (error: Exception) {
                     log("Команда $command недоступна: ${error.message ?: error::class.simpleName}")
                     null
                 }
@@ -694,9 +686,7 @@ class MainViewModel : ViewModel() {
                     _state.update { it.copy(powertrainEcus = parser.parseEcuPidSupport(response)) }
                 } catch (error: CancellationException) {
                     throw error
-                } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                } catch (error: Exception) {
                     log("Поиск отвечающих OBD-II ЭБУ не выполнен: ${error.message ?: error::class.simpleName}")
                 }
 
@@ -713,10 +703,8 @@ class MainViewModel : ViewModel() {
                 }
                 log("Комплексная проверка OBD-II завершена; получено DTC: $codeCount")
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 val message = "Проверка завершилась с ошибкой: ${error.message ?: error::class.simpleName}"
                 _state.update { it.copy(healthScanMessage = message, dashboardMessage = message) }
                 log(message)
@@ -746,10 +734,8 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка чтения Mode 05: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать тесты кислородных датчиков") }
             } finally {
@@ -778,10 +764,8 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка чтения Mode 06: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать результаты тестов мониторов") }
             } finally {
@@ -821,10 +805,8 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка поиска отвечающих ЭБУ OBD-II: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(powertrainEcuScanMessage = "Не удалось выполнить поиск отвечающих ЭБУ") }
             } finally {
@@ -864,10 +846,8 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка самопроверки адаптера: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось проверить адаптер") }
             } finally {
@@ -905,10 +885,8 @@ class MainViewModel : ViewModel() {
                     log("Сброс Mode 04 не подтверждён ЭБУ")
                 }
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка сброса Mode 04: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Ошибка сброса Mode 04") }
             } finally {
@@ -940,10 +918,8 @@ class MainViewModel : ViewModel() {
                         logExchange(exchange)
                         parser.parseMode02Reading(exchange.response, definition)?.let(readings::add)
                     } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                         log("PID ${definition.pid} в стоп-кадре недоступен: ${error.message ?: error::class.simpleName}")
                     }
                 }
@@ -953,10 +929,8 @@ class MainViewModel : ViewModel() {
                         "Корректные данные стоп-кадра Mode 02 не получены" else "Данные стоп-кадра обновлены")
                 }
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка чтения стоп-кадра Mode 02: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать стоп-кадр") }
             } finally { _state.update { it.copy(busy = false) } }
@@ -999,10 +973,8 @@ class MainViewModel : ViewModel() {
                     )
                 }
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка чтения кодов Mode $mode: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -1022,10 +994,8 @@ class MainViewModel : ViewModel() {
             try {
                 logExchange(activeProtocol.testAtz())
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
+                    throw error
+                } catch (error: Exception) {
                 log("Ошибка ATZ: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(connected = transport?.isConnected() == true) }
             } finally {
