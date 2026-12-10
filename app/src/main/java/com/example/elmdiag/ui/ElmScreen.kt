@@ -563,6 +563,14 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.OVERVIEW) {
             item {
+                Text(
+                    "Приборная панель",
+                    modifier = Modifier.testTag("overview_page_title"),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color(0xFFE6F1F5)
+                )
+            }
+            item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.extraLarge,
