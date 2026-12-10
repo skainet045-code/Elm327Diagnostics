@@ -10,7 +10,7 @@ class CustomPidEngineTest {
     }
     @Test fun supportsByteVariablesBeyondZ() {
         val pid = CustomPidDefinition("long", "Long", "22F190", "62F190", "AA*256+AB")
-        assertEquals(258.0, CustomPidEngine.decode(pid, "62F190" + "00".repeat(26) + "0102"), 0.0001)
+        assertEquals(258.0, CustomPidEngine.decode(pid, "62F190" + "00".repeat(26) + "0102")!!, 0.0001)
     }
     @Test fun rejectsNegativeResponseAndMalformedFormula() {
         val valid = CustomPidDefinition("x", "X", "22F190", "62F190", "A")
