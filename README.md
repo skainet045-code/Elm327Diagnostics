@@ -30,7 +30,7 @@ This is an engineering build, not a finished commercial release. A successful CI
 
 The intended public product is one paid edition. There will be no free tier, ad-supported edition, or intentionally crippled free version. Initial distribution priority is Russian Android app stores, starting with RuStore and followed by other suitable local storefronts. Google Play is a later expansion channel. Validate each store's current build formats, payment rules, moderation requirements and update process separately.
 
-A paid Google Play listing charges for the app download. This repository currently has an MIT license, which permits third parties to build and redistribute their own versions under its terms. Selling the official app while keeping source code public is possible, but does not prevent independent builds. If exclusive control of the software is required, the owner must decide on a proprietary/commercial licensing strategy before the first public commercial release; changing licensing cannot retroactively revoke rights already granted under MIT.
+The repository is publicly viewable but is now marked proprietary: no open-source permission is granted to copy, modify, redistribute, or commercially exploit the original project code without written permission from the applicable rights holder. This change applies prospectively and does not revoke rights already granted under earlier MIT-licensed versions; recipients of those versions may continue to rely on the MIT license that accompanied them. Third-party dependencies and materials remain governed by their own licenses.
 
 See [commercial product strategy](docs/PRODUCT_STRATEGY.md) and [paid release checklist](docs/PAID_RELEASE_CHECKLIST.md).
 
@@ -80,7 +80,7 @@ See [ELM327 / OBD-II engineering reference](docs/OBDII_ELM327_REFERENCE.md) for 
 
 ## License
 
-The current repository is MIT-licensed. See [LICENSE](LICENSE). See the licensing note above before any commercial launch.
+The original project code is proprietary and all rights are reserved unless written permission is granted. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). Previously distributed MIT-licensed versions remain subject to the MIT terms that accompanied those versions.
 
 
 ### Russian-first interface
