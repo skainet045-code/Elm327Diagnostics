@@ -53,6 +53,16 @@ class VerifiedEcuProfileRegistryTest {
         } catch (_: IllegalArgumentException) { }
     }
 
+    @Test fun rejectsAmbiguousDuplicateExactIdentities() {
+        val duplicateIdentity = profile.copy(id = "second-profile")
+        try {
+            VerifiedEcuProfileRegistry(listOf(profile, duplicateIdentity))
+            throw AssertionError("Expected duplicate exact ECU identity to be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Two records for one exact ECU identity would make lookup ambiguous.
+        }
+    }
+
     @Test fun preservesOnlyExplicitlyApprovedOperations() {
         val registry = VerifiedEcuProfileRegistry(listOf(profile))
         assertEquals(
