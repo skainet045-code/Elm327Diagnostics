@@ -27,6 +27,7 @@ import com.example.elmdiag.data.SessionAnalyzer
 import com.example.elmdiag.data.SessionComparisonAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -456,7 +457,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = Color(0xFF080F16), shadowElevation = 3.dp) {
+            Surface(color = Color.Transparent, shadowElevation = 0.dp) {
+                androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF101E29), Color(0xFF080F16))))) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -504,11 +506,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                     }
                 }
+                }
             }
         },
         bottomBar = {
             NavigationBar(
-                containerColor = Color(0xFF080F16),
+                containerColor = Color(0xFF070C11),
                 contentColor = Color(0xFF75DFFF),
                 tonalElevation = 8.dp
             ) {
@@ -582,7 +585,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.extraLarge,
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27)),
+                    border = BorderStroke(1.dp, Color(0xFF294354))
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF172E40), Color(0xFF111D29), Color(0xFF101923)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1714,7 +1718,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27)),
+                    border = BorderStroke(1.dp, Color(0xFF294354))
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -2134,7 +2139,8 @@ private fun NightshiftPageHero(
 ) {
     Card(modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF111F2B)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.24f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
         androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(
             Brush.linearGradient(listOf(Color(0xFF183246), Color(0xFF111F2B), Color(0xFF101923))))) {
             androidx.compose.foundation.layout.Box(modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
@@ -2224,7 +2230,7 @@ private fun PremiumTelemetryPanel(
 
 @Composable
 private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, unit: String, fraction: Float, tint: Color) {
-    Card(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF101D2A)), elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
+    Card(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF101D2A)), border = BorderStroke(1.dp, tint.copy(alpha = 0.28f)), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.1.sp)
             Text(value, color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Monospace)
@@ -2267,7 +2273,7 @@ private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, u
 
 @Composable
 private fun PremiumMetricCard(modifier: Modifier, title: String, reading: com.example.elmdiag.domain.ObdReading?, tint: Color) {
-    Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+    Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)), border = BorderStroke(1.dp, tint.copy(alpha = 0.20f)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.5.sp, maxLines = 1)
             Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
