@@ -29,6 +29,10 @@ class UdsDiagnosticClient(
     suspend fun readTroubleCodes(): UdsReadResult =
         executeRead("1902FF", 0x59, "1902FF")
 
+    /** Read the ECU's DTC-to-snapshot-record index (0x19 0x03). */
+    suspend fun readSnapshotIdentification(): UdsReadResult =
+        executeRead("1903", 0x59, "1903")
+
     /** Read the ECU's supported DTC list (0x19 0x0A). */
     suspend fun readSupportedTroubleCodes(): UdsReadResult =
         executeRead("190A", 0x59, "190A")
