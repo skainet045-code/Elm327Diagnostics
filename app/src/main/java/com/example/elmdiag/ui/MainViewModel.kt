@@ -28,6 +28,7 @@ import com.example.elmdiag.domain.FreezeFrameSnapshot
 import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
 import com.example.elmdiag.domain.DtcCatalog
+import com.example.elmdiag.domain.UdsDiagnosticClient
 import com.example.elmdiag.domain.EcuIdentification
 import com.example.elmdiag.domain.EcuPidSupport
 import kotlinx.coroutines.CancellationException
@@ -77,7 +78,9 @@ data class ElmUiState(
     val powertrainEcuScanMessage: String? = null,
     val dashboardMessage: String = "Подключите адаптер OBD-II для чтения текущих параметров",
     val healthScanMessage: String = "Комплексная проверка ещё не выполнялась",
-    val healthScanCompletedAtMillis: Long? = null
+    val healthScanCompletedAtMillis: Long? = null,
+    val udsDiagnosticMessage: String? = null,
+    val udsRawResponse: String? = null
 )
 
 class MainViewModel : ViewModel() {
@@ -453,6 +456,46 @@ class MainViewModel : ViewModel() {
                 refreshSavedSessions()
             } else {
                 _state.update { it.copy(connected = transport?.isConnected() == true) }
+            }
+        }
+    }
+
+    /**
+     * Manual read-only UDS probe for a known 11-bit CAN physical request ID.
+     * The address must come from reliable vehicle documentation; no address is guessed.
+     */
+    fun readUdsVin(requestCanId: String) = runUdsRead(requestCanId, "VIN (DID F190)")
+
+    fun readUdsTroubleCodes(requestCanId: String) = runUdsRead(requestCanId, "DTC (service 19)")
+
+    private fun runUdsRead(requestCanId: String, operation: String) {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для UDS-запроса подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null) }
+            try {
+                val client = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
+                val result = if (operation.startsWith("VIN")) client.readDataByIdentifier("F190")
+                    else client.readTroubleCodes()
+                log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
+                log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
+                val message = when {
+                    result.positiveResponse -> "$operation: положительный ответ ЭБУ"
+                    result.negativeResponseCode != null -> "$operation: отрицательный ответ ЭБУ, NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
+                    else -> "$operation: нет распознанного положительного ответа"
+                }
+                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = error.message ?: error::class.simpleName ?: "ошибка"
+                log("UDS $operation: $message")
+                _state.update { it.copy(udsDiagnosticMessage = "UDS-запрос не выполнен: $message", udsRawResponse = null) }
+            } finally {
+                _state.update { it.copy(busy = false) }
             }
         }
     }
