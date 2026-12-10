@@ -17,9 +17,6 @@ import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.media.AudioFormat
-import android.media.AudioManager
-import android.media.AudioTrack
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -68,9 +65,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -83,7 +77,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -128,75 +121,6 @@ private fun tr(ru: String, language: UiLanguage): String {
 
 private enum class TransportChoice(val title: String) { WIFI("Wi-Fi"), BLUETOOTH("Bluetooth"), USB("USB") }
 
-private fun playEngineStartSound() {
-    Thread {
-        val sampleRate = 22050
-        val durationSeconds = 2.8
-        val samples = ShortArray((sampleRate * durationSeconds).toInt())
-        var phase = 0.0
-        for (i in samples.indices) {
-            val t = i.toDouble() / sampleRate
-            val rpmHz = when {
-                t < 0.35 -> 34.0 + 105.0 * (t / 0.35)
-                t < 1.15 -> 139.0 - 72.0 * ((t - 0.35) / 0.8)
-                else -> 67.0 + 3.0 * kotlin.math.sin((t - 1.15) * 2.8)
-            }
-            phase += 2.0 * Math.PI * rpmHz / sampleRate
-            val engine = kotlin.math.sin(phase) +
-                0.52 * kotlin.math.sin(phase * 2.0 + 0.25) +
-                0.28 * kotlin.math.sin(phase * 3.0 + 0.6) +
-                0.13 * kotlin.math.sin(phase * 4.0 + 1.1)
-            val envelope = (t / 0.045).coerceIn(0.0, 1.0) * if (t > 1.15) 0.72 else 1.0
-            val burble = 0.12 * kotlin.math.sin(phase * 0.5) * kotlin.math.sin(phase * 7.0)
-            samples[i] = ((engine * 0.19 + burble) * envelope * Short.MAX_VALUE).toInt().coerceIn(-32767, 32767).toShort()
-        }
-        var track: AudioTrack? = null
-        try {
-            track = AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, samples.size * 2, AudioTrack.MODE_STATIC)
-            track.write(samples, 0, samples.size)
-            track.play()
-            Thread.sleep((durationSeconds * 1000).toLong())
-        } catch (_: Exception) {
-        } finally {
-            runCatching { track?.stop() }
-            runCatching { track?.release() }
-        }
-    }.apply { name = "elm-engine-start-sfx"; isDaemon = true }.start()
-}
-
-private fun playEngineStopSound() {
-    Thread {
-        val sampleRate = 22050
-        val durationSeconds = 2.2
-        val samples = ShortArray((sampleRate * durationSeconds).toInt())
-        var phase = 0.0
-        for (i in samples.indices) {
-            val t = i.toDouble() / sampleRate
-            val hz = when {
-                t < 0.45 -> 70.0 - 20.0 * (t / 0.45)
-                t < 1.35 -> 50.0 - 31.0 * ((t - 0.45) / 0.9)
-                else -> 19.0 * (1.0 - (t - 1.35) / 0.85).coerceIn(0.0, 1.0)
-            }
-            phase += 2.0 * Math.PI * hz / sampleRate
-            val engine = kotlin.math.sin(phase) + 0.48 * kotlin.math.sin(phase * 2.0 + 0.2) + 0.24 * kotlin.math.sin(phase * 3.0 + 0.55) + 0.10 * kotlin.math.sin(phase * 4.0 + 0.9)
-            val fade = if (t < 1.35) 0.72 else ((2.2 - t) / 0.85).coerceIn(0.0, 1.0)
-            val burble = 0.10 * kotlin.math.sin(phase * 0.45) * kotlin.math.sin(phase * 5.0)
-            samples[i] = ((engine * 0.17 + burble) * fade * Short.MAX_VALUE).toInt().coerceIn(-32767, 32767).toShort()
-        }
-        var track: AudioTrack? = null
-        try {
-            track = AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, samples.size * 2, AudioTrack.MODE_STATIC)
-            track.write(samples, 0, samples.size)
-            track.play()
-            Thread.sleep((durationSeconds * 1000).toLong())
-        } catch (_: Exception) {
-        } finally {
-            runCatching { track?.stop() }
-            runCatching { track?.release() }
-        }
-    }.apply { name = "elm-engine-stop-sfx"; isDaemon = true }.start()
-}
 private enum class BluetoothKind { CLASSIC, BLE }
 private data class BluetoothCandidate(val device: BluetoothDevice, val kind: BluetoothKind, val displayName: String)
 
@@ -253,13 +177,6 @@ fun ElmScreen(viewModel: MainViewModel) {
         favoriteSensorPids = updated
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
             .edit().putStringSet("favorite_pids", updated).apply()
-    }
-
-    var wasConnected by remember { mutableStateOf(state.connected) }
-    LaunchedEffect(state.connected) {
-        if (state.connected && !wasConnected) playEngineStartSound()
-        if (!state.connected && wasConnected) playEngineStopSound()
-        wasConnected = state.connected
     }
 
     LaunchedEffect(favoriteSensorPids, dashboardPreset) {
@@ -688,17 +605,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
                         }
-                        val headlightIntensity by animateFloatAsState(
-                            targetValue = if (state.connected) 1f else 0f,
-                            // A single eased progress value drives both suspension movement and lamp glow.
-                            // The longer transition avoids a sudden visual snap on connect/disconnect.
-                            animationSpec = tween(
-                                durationMillis = 1100,
-                                easing = FastOutSlowInEasing
-                            ),
-                            label = "connection-settle"
-                        )
-                        PrioraHeroRender(headlightIntensity)
+                        PrioraHeroRender()
                         val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
                         if (garageVehicle != null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -2039,51 +1946,13 @@ fun ElmScreen(viewModel: MainViewModel) {
 
 
 @Composable
-private fun PrioraHeroRender(headlightIntensity: Float) {
-    val intensity = headlightIntensity.coerceIn(0f, 1f)
-    Box(Modifier.fillMaxWidth().height(190.dp)) {
-        // Keep the car and its lighting in one hardware layer. Only layer properties
-        // change during the transition; the image and light gradients stay static.
-        Box(
-            Modifier.fillMaxSize().graphicsLayer {
-                rotationZ = -1.2f * intensity
-                translationY = 4.dp.toPx() * intensity
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.78f)
-            }
-        ) {
-            Image(
-                painter = painterResource(id = com.example.elmdiag.R.drawable.kalina_hero),
-                contentDescription = "Чёрная LADA Kalina 2 Sport",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
-            )
-            Canvas(
-                Modifier.fillMaxSize().graphicsLayer { alpha = intensity }
-            ) {
-                val lamp = androidx.compose.ui.geometry.Offset(size.width * 0.285f, size.height * 0.60f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(Color(0xC6F3FCFF), Color(0x55BDEEFF), Color.Transparent),
-                        center = lamp,
-                        radius = size.height * 0.30f
-                    ),
-                    radius = size.height * 0.30f,
-                    center = lamp
-                )
-                drawLine(
-                    brush = Brush.linearGradient(
-                        listOf(Color(0x66D8F5FF), Color.Transparent),
-                        start = lamp,
-                        end = androidx.compose.ui.geometry.Offset(size.width * 0.015f, size.height * 0.69f)
-                    ),
-                    start = lamp,
-                    end = androidx.compose.ui.geometry.Offset(size.width * 0.015f, size.height * 0.69f),
-                    strokeWidth = size.height * 0.085f,
-                    cap = StrokeCap.Round
-                )
-            }
-        }
-    }
+private fun PrioraHeroRender() {
+    Image(
+        painter = painterResource(id = com.example.elmdiag.R.drawable.kalina_hero),
+        contentDescription = "Чёрная LADA Kalina 2 Sport",
+        modifier = Modifier.fillMaxWidth().height(190.dp),
+        contentScale = ContentScale.Fit
+    )
 }
 
 @Composable
