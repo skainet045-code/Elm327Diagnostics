@@ -89,7 +89,8 @@ data class ElmUiState(
     val udsDtcRecords: List<com.example.elmdiag.domain.UdsDtcRecord> = emptyList(),
     val udsSnapshotIdentification: List<UdsDtcSnapshotIdentification> = emptyList(),
     val udsDtcSnapshot: UdsDtcSnapshot? = null,
-    val udsDtcExtendedData: com.example.elmdiag.domain.UdsDtcExtendedData? = null
+    val udsDtcExtendedData: com.example.elmdiag.domain.UdsDtcExtendedData? = null,
+    val udsExtendedRecordSupport: com.example.elmdiag.domain.UdsDtcExtendedRecordSupport? = null
 )
 
 class MainViewModel : ViewModel() {
@@ -663,6 +664,60 @@ class MainViewModel : ViewModel() {
                         udsDiagnosticMessage = "Не удалось прочитать расширенные данные: $message",
                         udsRawResponse = null,
                         udsDtcExtendedData = null
+                    )
+                }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** Discover DTCs that advertise one extended-data record (UDS 0x19/0x1A, ISO 2020). */
+    fun readUdsExtendedRecordSupport(requestCanId: String, recordNumber: Int) {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для поиска поддерживаемых расширенных записей подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    busy = true,
+                    udsDiagnosticMessage = "Поиск DTC для записи 0x${recordNumber.toString(16).uppercase().padStart(2, '0')}…",
+                    udsRawResponse = null,
+                    udsExtendedRecordSupport = null
+                )
+            }
+            try {
+                val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
+                    .readSupportedDtcExtendedDataRecord(recordNumber)
+                val support = if (result.positiveResponse) {
+                    com.example.elmdiag.domain.UdsDtcParser.parseSupportedExtendedDataRecord(result.rawResponse)
+                } else null
+                log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
+                log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
+                val message = when {
+                    support != null -> "ЭБУ сообщил DTC с поддержкой записи 0x${support.recordNumber.toString(16).uppercase().padStart(2, '0')}: ${support.dtcs.size}"
+                    result.negativeResponseCode != null -> "Поиск расширенной записи: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')} (возможно, ЭБУ не поддерживает 19 1A)"
+                    else -> "ЭБУ не вернул распознаваемый список поддерживаемых DTC"
+                }
+                _state.update {
+                    it.copy(
+                        udsDiagnosticMessage = message,
+                        udsRawResponse = result.rawResponse,
+                        udsExtendedRecordSupport = support
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = error.message ?: error::class.simpleName ?: "ошибка"
+                log("UDS 19 1A: $message")
+                _state.update {
+                    it.copy(
+                        udsDiagnosticMessage = "Не удалось получить список поддерживаемых DTC: $message",
+                        udsRawResponse = null,
+                        udsExtendedRecordSupport = null
                     )
                 }
             } finally {
