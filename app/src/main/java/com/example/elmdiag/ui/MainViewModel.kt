@@ -808,7 +808,7 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Проверка адаптера…") }
+            _state.update { it.copy(busy = true, adapterDiagnostics = null, dashboardMessage = "Проверка адаптера…") }
             try {
                 val version = activeProtocol.execute("ATI")
                 val description = activeProtocol.execute("ATDP")
@@ -830,6 +830,8 @@ class MainViewModel : ViewModel() {
                         dashboardMessage = "Самопроверка адаптера завершена"
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка самопроверки адаптера: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось проверить адаптер") }
