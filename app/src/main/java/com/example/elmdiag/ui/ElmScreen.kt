@@ -462,7 +462,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Surface(color = Color.Transparent, shadowElevation = 0.dp) {
-                androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF101E29), Color(0xFF080F16))))) {
+                androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF1A2229), Color(0xFF10161B))))) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -471,15 +471,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                         Surface(
-                            color = Color(0xFF123044),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+                            color = Color(0xFF1C3545),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
                         ) {
                             Text("T", modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                color = Color(0xFF8DE8D9), style = MaterialTheme.typography.titleLarge,
+                                color = Color(0xFF72C5F2), style = MaterialTheme.typography.titleLarge,
                                 fontFamily = FontFamily.Monospace)
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("TORQMAX OBD", style = MaterialTheme.typography.titleMedium,
+                            Text("TORQMAX DIAGNOSTICS", style = MaterialTheme.typography.titleMedium,
                                 color = Color(0xFFF0F7FA), letterSpacing = 1.2.sp)
                             Text(
                                 when (selectedTab) {
@@ -515,8 +515,8 @@ fun ElmScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             NavigationBar(
-                containerColor = Color(0xFF070C11),
-                contentColor = Color(0xFF75DFFF),
+                containerColor = Color(0xFF11171C),
+                contentColor = Color(0xFF39A8E8),
                 tonalElevation = 8.dp
             ) {
                 val destinations = listOf(
@@ -535,7 +535,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         icon = {
                             NightshiftNavGlyph(
                                 tab,
-                                if (selected) Color(0xFF75DFFF) else Color(0xFF8195A3)
+                                if (selected) Color(0xFF39A8E8) else Color(0xFF8195A3)
                             )
                         },
                         label = {
@@ -543,7 +543,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         alwaysShowLabel = true,
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color(0xFF75DFFF),
+                            selectedIconColor = Color(0xFF39A8E8),
                             selectedTextColor = Color(0xFF9CEBFF),
                             indicatorColor = Color(0xFF17384A),
                             unselectedIconColor = Color(0xFF8195A3),
@@ -576,7 +576,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         else -> "—" to "СТАТУС"
                     }
                     NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
-                        if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF72CFFF),
+                        if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) Color(0xFFFFB36B) else Color(0xFF238ACB),
                         onMetricClick = {
                             selectedTab = AppTab.DATA
                             scope.launch { pageListState.scrollToItem(0) }
@@ -589,12 +589,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.extraLarge,
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27)),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF202A31)),
                     border = BorderStroke(1.dp, Color(0xFF294354))
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF172E40), Color(0xFF111D29), Color(0xFF101923)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF26343E), Color(0xFF1D282F), Color(0xFF182127)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(tr("N I G H T S H I F T   /   O B D - I I", language), color = Color(0xFF7BE0D0), style = MaterialTheme.typography.labelSmall)
+                            Text(tr("TORQMAX  /  OBD-II DIAGNOSTIC SYSTEM", language), color = Color(0xFF39A8E8), style = MaterialTheme.typography.labelSmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
@@ -627,13 +627,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         } else {
                             TextButton(onClick = { selectedTab = AppTab.OVERVIEW; showAddVehicleDialog = true }) {
-                                Text(tr("＋  ДОБАВИТЬ АВТОМОБИЛЬ", language), color = Color(0xFF7BE0D0))
+                                Text(tr("＋  ДОБАВИТЬ АВТОМОБИЛЬ", language), color = Color(0xFF39A8E8))
                             }
                         }
                         Text(tr("ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ", language), style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794), letterSpacing = 1.4.sp)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(tr(if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "АДАПТЕР НЕ ПОДКЛЮЧЁН", language),
-                                color = if (state.connected) Color(0xFF7BE0D0) else Color(0xFFFFB454),
+                                color = if (state.connected) Color(0xFF39A8E8) else Color(0xFFFFB454),
                                 style = MaterialTheme.typography.labelLarge)
                             Text(tr(if (state.busy) "ВЫПОЛНЯЕТСЯ" else if (state.connected) "СИСТЕМА ГОТОВА" else "ОЖИДАНИЕ АДАПТЕРА", language),
                                 color = if (state.busy) Color(0xFFFFB454) else Color(0xFF9BB0BC),
@@ -651,12 +651,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                 PremiumTelemetryPanel(readings = state.readings)
             }
             item {
-                Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = Color(0xFF7BE0D0), letterSpacing = 1.5.sp)
+                Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = Color(0xFF39A8E8), letterSpacing = 1.5.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.DATA to tr("Живые данные", language), AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333)), border = BorderStroke(1.dp, if (tab == AppTab.DATA) Color(0xFF7BE0D0).copy(alpha = 0.28f) else Color(0xFFFFB454).copy(alpha = 0.28f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF202B33)), border = BorderStroke(1.dp, if (tab == AppTab.DATA) Color(0xFF39A8E8).copy(alpha = 0.28f) else Color(0xFFFFB454).copy(alpha = 0.28f))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) Color(0xFF7BE0D0) else Color(0xFFFFB454), style = MaterialTheme.typography.headlineMedium)
+                                Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) Color(0xFF39A8E8) else Color(0xFFFFB454), style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
                                 TextButton(onClick = { selectedTab = tab }) { Text("Открыть") }
                             }
@@ -665,9 +665,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.SESSIONS to tr("Журнал", language), AppTab.SERVICE to tr("Инструменты", language)).forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142333)), border = BorderStroke(1.dp, Color(0xFF72CFFF).copy(alpha = 0.22f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF202B33)), border = BorderStroke(1.dp, Color(0xFF238ACB).copy(alpha = 0.22f))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(if (tab == AppTab.SESSIONS) "▤" else "⌘", color = Color(0xFF7BE0D0), style = MaterialTheme.typography.headlineMedium)
+                                Text(if (tab == AppTab.SESSIONS) "▤" else "⌘", color = Color(0xFF39A8E8), style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
                                 TextButton(onClick = { selectedTab = tab }) { Text("Открыть") }
                             }
@@ -687,11 +687,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF111D29)), border = BorderStroke(1.dp, Color(0xFF294354)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF1D282F)), border = BorderStroke(1.dp, Color(0xFF294354)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text("CONNECTION SETUP", style = MaterialTheme.typography.labelSmall, color = Color(0xFF72CFFF), letterSpacing = 1.4.sp)
+                                Text("CONNECTION SETUP", style = MaterialTheme.typography.labelSmall, color = Color(0xFF238ACB), letterSpacing = 1.4.sp)
                                 Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFFEAF4FA))
                             }
                             Surface(color = if (state.connected) Color(0xFF153A32) else Color(0xFF382B1D), shape = MaterialTheme.shapes.small) {
@@ -845,7 +845,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("MY GARAGE • VEHICLE PROFILES", style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF7BE0D0), letterSpacing = 1.2.sp)
+                                    color = Color(0xFF39A8E8), letterSpacing = 1.2.sp)
                                 Text("Гараж автомобилей", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
                             }
                             TextButton(onClick = { showAddVehicleDialog = true }) { Text("＋ Добавить") }
@@ -865,13 +865,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val isActiveVehicle = state.activeVehicleId == vehicle.id
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     elevation = CardDefaults.cardElevation(defaultElevation = if (isActiveVehicle) 4.dp else 1.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (isActiveVehicle) Color(0xFF142A35) else Color(0xFF111D27)), border = BorderStroke(1.dp, if (isActiveVehicle) Color(0xFF45BFA7).copy(alpha = 0.42f) else Color(0xFF294354))) {
+                    colors = CardDefaults.cardColors(containerColor = if (isActiveVehicle) Color(0xFF142A35) else Color(0xFF202A31)), border = BorderStroke(1.dp, if (isActiveVehicle) Color(0xFF45BFA7).copy(alpha = 0.42f) else Color(0xFF294354))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("VEHICLE PROFILE", style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF7BE0D0), letterSpacing = 1.1.sp)
+                                    color = Color(0xFF39A8E8), letterSpacing = 1.1.sp)
                                 Text(vehicle.displayName, style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
                             }
                             if (isActiveVehicle) {
@@ -900,7 +900,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("${systemCandidates.size} семейств систем для проверки",
-                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                             TextButton(onClick = { showSystemCatalog = !showSystemCatalog }) {
                                 Text(if (showSystemCatalog) "Свернуть" else "Системы и блоки")
                             }
@@ -925,7 +925,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             val candidateSensors = VehicleSensorCatalog.forSystem(candidate.family)
                                             if (candidateSensors.isNotEmpty()) {
                                                 Text("ДАТЧИКИ И ПАРАМЕТРЫ • КАНДИДАТЫ",
-                                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                                                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                                                 candidateSensors.forEach { sensor ->
                                                     val accessLabel = when (sensor.access) {
                                                         SensorAccess.STANDARD_OBD -> "OBD-II PID ${sensor.standardPid}"
@@ -976,7 +976,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     else -> null
                                 }
                             }
-                            Text("ОПРЕДЕЛЁННЫЕ ВОЗМОЖНОСТИ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF72CFFF), letterSpacing = 1.sp)
+                            Text("ОПРЕДЕЛЁННЫЕ ВОЗМОЖНОСТИ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF238ACB), letterSpacing = 1.sp)
                             Text(capabilityLabels.ifEmpty { listOf("нет") }.joinToString(" • "), color = Color(0xFFE6F1F5))
                             Text("UDS / OEM / DoIP не подтверждаются одним ATDPN.",
                                 style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
@@ -1006,14 +1006,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("LIVE TELEMETRY", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0), letterSpacing = 1.4.sp)
+                            Text("LIVE TELEMETRY", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8), letterSpacing = 1.4.sp)
                             Text(if (state.connected) "Поток данных активен" else "Ожидание подключения",
                                 style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5))
                             Text("${state.readings.size} параметров • ${favoriteSensorPids.size} избранных",
                                 style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
                         }
                         Text(if (state.connected) "●" else "○", style = MaterialTheme.typography.headlineLarge,
-                            color = if (state.connected) Color(0xFF7BE0D0) else Color(0xFFFFB454))
+                            color = if (state.connected) Color(0xFF39A8E8) else Color(0xFFFFB454))
                     }
                 }
             }
@@ -1107,7 +1107,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             Text(reading.name, style = MaterialTheme.typography.labelMedium, color = Color(0xFF9BB0BC), maxLines = 2)
                                             Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = Color(0xFFE6F1F5), maxLines = 1)
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                Text(reading.unit, style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                                                Text(reading.unit, style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                                                 Text("PID ${reading.pid}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
                                             }
                                         }
@@ -1131,7 +1131,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val chartReading = chartPid?.let { state.readings[it] }
                 val chartValues = chartPid?.let { pid -> chartHistory.mapNotNull { it.values[pid] } }.orEmpty()
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF202A31))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
@@ -1172,11 +1172,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, y),
                                         androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
                                 }
-                                drawPath(path, Color(0xFF7BE0D0), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                                drawPath(path, Color(0xFF39A8E8), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                                 val firstY = size.height - (((chartValues.first() - minValue) / range).toFloat() * (size.height - 8f) + 4f)
                                 val lastY = size.height - (((chartValues.last() - minValue) / range).toFloat() * (size.height - 8f) + 4f)
                                 drawCircle(Color(0xFFBCEEFF), radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(0f, firstY))
-                                drawCircle(Color(0xFF7BE0D0), radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width, lastY))
+                                drawCircle(Color(0xFF39A8E8), radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width, lastY))
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1228,7 +1228,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text(state.readings[pid]?.name ?: "PID $pid", style = MaterialTheme.typography.labelLarge)
-                                        Text("PID $pid • ${state.readings[pid]?.unit.orEmpty()}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                                        Text("PID $pid • ${state.readings[pid]?.unit.orEmpty()}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                                     }
                                     if (values.size >= 2) {
                                         val low = values.minOrNull() ?: 0.0
@@ -1241,7 +1241,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                 val y = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
                                                 if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
                                             }
-                                            drawPath(path, Color(0xFF7BE0D0), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                                            drawPath(path, Color(0xFF39A8E8), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
                                         }
                                         Text("MIN ${"%.1f".format(low)}   •   MAX ${"%.1f".format(high)}   •   N=${values.size}",
                                             style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
@@ -1289,7 +1289,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             if (filteredSensorReadings.isEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF202A31))) {
                         Text(
                             if (state.readings.isEmpty()) tr("Данные датчиков пока не получены. Подключитесь к ЭБУ: список строится только по реально поддерживаемым параметрам.", language)
                             else tr("По этому запросу параметры не найдены. Проверьте поиск или снимите фильтр избранного.", language),
@@ -1304,7 +1304,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         modifier = Modifier.fillMaxWidth().clickable { selectedSensorDetails = reading },
                         shape = MaterialTheme.shapes.large,
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF202A31))
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 15.dp),
@@ -1322,7 +1322,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 }
                             }
                             Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = Color(0xFF7BE0D0), maxLines = 1)
+                                Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = Color(0xFF39A8E8), maxLines = 1)
                                 Surface(color = Color(0xFF15303A), shape = MaterialTheme.shapes.small) {
                                     Text(reading.unit.ifBlank { "—" }, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                         style = MaterialTheme.typography.labelSmall, color = Color(0xFFBCEEFF))
@@ -1346,7 +1346,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
                     border = BorderStroke(1.dp, Color(0xFF294354))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("SESSION ARCHIVE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0), letterSpacing = 1.5.sp)
+                        Text("SESSION ARCHIVE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8), letterSpacing = 1.5.sp)
                         Text("${state.savedSessions.size} сохранённых сеансов", style = MaterialTheme.typography.headlineSmall)
                         Text("Записи содержат только полученные от ЭБУ отсчёты и временные метки.",
                             style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
@@ -1363,7 +1363,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("NO RECORDINGS YET", style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF7BE0D0), letterSpacing = 1.3.sp)
+                                    color = Color(0xFF39A8E8), letterSpacing = 1.3.sp)
                                 Text("История пока пуста", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
                                 Text("Подключите адаптер и запустите запись параметров. Приложение сохранит реальные отсчёты и временные метки — без искусственно восстановленных значений.",
                                     style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
@@ -1383,7 +1383,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("СЕАНС №${session.id}", style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF7BE0D0), letterSpacing = 1.2.sp)
+                                color = Color(0xFF39A8E8), letterSpacing = 1.2.sp)
                             Surface(color = if (sessionFinished) Color(0xFF18313A) else Color(0xFF3A2A19),
                                 shape = MaterialTheme.shapes.small) {
                                 Text(if (sessionFinished) "ЗАВЕРШЁН" else "ВЫПОЛНЯЕТСЯ",
@@ -1398,7 +1398,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Surface(modifier = Modifier.weight(1f), color = Color(0xFF0B151E), shape = MaterialTheme.shapes.medium) {
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text("ОТСЧЁТЫ ЭБУ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
-                                    Text(session.sampleCount.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFF7BE0D0))
+                                    Text(session.sampleCount.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFF39A8E8))
                                 }
                             }
                             Surface(modifier = Modifier.weight(1f), color = Color(0xFF0B151E), shape = MaterialTheme.shapes.medium) {
@@ -1431,7 +1431,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             TextButton(onClick = { viewModel.deleteSavedSession(session.id) }, enabled = sessionFinished) { Text(tr("Удалить", language)) }
                         }
                         if (state.selectedSessionId == session.id) {
-                            Text(tr("Выбранный сеанс • ", language) + state.selectedSessionSamples.size + " samples", color = Color(0xFF7BE0D0), style = MaterialTheme.typography.labelMedium)
+                            Text(tr("Выбранный сеанс • ", language) + state.selectedSessionSamples.size + " samples", color = Color(0xFF39A8E8), style = MaterialTheme.typography.labelMedium)
                             state.selectedSessionSamples.lastOrNull()?.let { sample ->
                                 Text(tr("Последний отсчёт: ", language) + sample.values.entries.take(4).joinToString(" • ") { it.key + " " + "%.1f".format(it.value) },
                                     style = MaterialTheme.typography.bodySmall)
@@ -1439,7 +1439,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             val selectedSamples = state.selectedSessionSamples
                             val comparisonCandidates = state.savedSessions.filter { candidate -> candidate.id != session.id && candidate.endedAtMillis != null && ((session.vehicleId != null && candidate.vehicleId == session.vehicleId) || (!session.vin.isNullOrBlank() && candidate.vin == session.vin)) }
                             val comparisonSession = state.savedSessions.firstOrNull { it.id == state.comparisonSessionId }
-                            Text("СРАВНЕНИЕ С ДРУГИМ СЕАНСОМ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF7BE0D0))
+                            Text("СРАВНЕНИЕ С ДРУГИМ СЕАНСОМ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF39A8E8))
                             if (comparisonCandidates.isEmpty()) {
                                 Text("Для сравнения нужен ещё один завершённый сеанс.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                             } else {
@@ -1477,7 +1477,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                         style = MaterialTheme.typography.bodySmall)
                                                     Text("Разница: ${if (metric.difference > 0) "+" else ""}${"%.2f".format(metric.difference)}" +
                                                         (metric.percentChange?.let { " (${if (it > 0) "+" else ""}${"%.1f".format(it)}%)" } ?: " (база 0)"),
-                                                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF7BE0D0))
+                                                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF39A8E8))
                                                     Text("Отсчётов A / B: ${metric.beforeSampleCount} / ${metric.afterSampleCount}",
                                                         style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
                                                 }
@@ -1499,7 +1499,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 selectedSamples.mapNotNull { sample -> sample.values[playbackPid]?.let { sample.timestampMillis to it } }
                             }
                             if (playbackPids.isNotEmpty()) {
-                                Text("ГРАФИК ЗАПИСАННОГО СЕАНСА", style = MaterialTheme.typography.labelLarge, color = Color(0xFF7BE0D0))
+                                Text("ГРАФИК ЗАПИСАННОГО СЕАНСА", style = MaterialTheme.typography.labelLarge, color = Color(0xFF39A8E8))
                                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     playbackPids.forEach { pid ->
                                         FilterChip(selected = playbackPid == pid, onClick = { playbackPid = pid }, label = { Text("PID $pid") })
@@ -1521,7 +1521,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                     val y = size.height - (((value - minPoint) / valueRange).toFloat() * (size.height - 12f) + 6f)
                                                     androidx.compose.ui.geometry.Offset(x, y)
                                                 }
-                                                for (index in 1 until coordinates.size) drawLine(Color(0xFF7BE0D0), coordinates[index - 1], coordinates[index], strokeWidth = 3f)
+                                                for (index in 1 until coordinates.size) drawLine(Color(0xFF39A8E8), coordinates[index - 1], coordinates[index], strokeWidth = 3f)
                                                 coordinates.forEach { point -> drawCircle(Color(0xFFE6F1F5), radius = 3.5f, center = point) }
                                             }
                                             Text("Начало: ${DateFormat.getTimeInstance().format(Date(firstTime))} • Конец: ${DateFormat.getTimeInstance().format(Date(lastTime))}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
@@ -1540,7 +1540,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFF9BB0BC)
                                 )
-                                Text("АНАЛИЗ ЗАПИСАННЫХ ПАРАМЕТРОВ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF7BE0D0))
+                                Text("АНАЛИЗ ЗАПИСАННЫХ ПАРАМЕТРОВ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF39A8E8))
                                 sessionMetrics.take(8).forEach { metric ->
                                     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1218))) {
                                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -1551,7 +1551,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             Text("Мин ${"%.1f".format(metric.minimum)} • Среднее ${"%.1f".format(metric.average)} • Макс ${"%.1f".format(metric.maximum)}",
                                                 style = MaterialTheme.typography.bodySmall)
                                             Text("Изменение: ${if (metric.change > 0) "+" else ""}${"%.1f".format(metric.change)} • начало ${"%.1f".format(metric.first)} → конец ${"%.1f".format(metric.last)}",
-                                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF7BE0D0))
+                                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF39A8E8))
                                         }
                                     }
                                 }
@@ -1649,7 +1649,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Text(tr("Сырые значения SAE. Масштаб и единицы зависят от ID теста и не угадываются без проверенного описания ЭБУ.", language), style = MaterialTheme.typography.bodySmall)
                     state.mode05Results.forEach { result ->
                         Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27))) {
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF202A31))) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(tr("Датчик ${result.sensorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}", language), style = MaterialTheme.typography.titleSmall)
@@ -1659,7 +1659,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             false -> "ВНЕ ДИАПАЗОНА"
                                             null -> "БЕЗ ПОРОГОВ"
                                         },
-                                        color = if (result.passed == false) Color(0xFFFFB454) else Color(0xFF7BE0D0),
+                                        color = if (result.passed == false) Color(0xFFFFB454) else Color(0xFF39A8E8),
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }
@@ -1688,7 +1688,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(tr("Монитор ${result.monitorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}", language), style = MaterialTheme.typography.titleSmall)
                                     Text(if (result.passed) "В ПРЕДЕЛАХ НОРМЫ" else "ВНЕ ДИАПАЗОНА",
-                                        color = if (result.passed) Color(0xFF7BE0D0) else Color(0xFFFFB454),
+                                        color = if (result.passed) Color(0xFF39A8E8) else Color(0xFFFFB454),
                                         style = MaterialTheme.typography.labelSmall)
                                 }
                                 Text(tr("Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit} • UASID: ${result.unitAndScalingId.toString(16).uppercase().padStart(2, '0')}", language))
@@ -1740,7 +1740,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Text("ЗАВОДСКИЕ ОШИБКИ • UDS / CAN", style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF7BE0D0), letterSpacing = 1.1.sp)
+                            color = Color(0xFF39A8E8), letterSpacing = 1.1.sp)
                         Text("Стоп-кадры конкретного ЭБУ", style = MaterialTheme.typography.titleMedium,
                             color = Color(0xFFE6F1F5))
                         Text(
@@ -1830,7 +1830,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         state.udsDtcSnapshot?.let { snapshot ->
                             Spacer(modifier = Modifier.fillMaxWidth().height(1.dp))
                             Text("СТОП-КАДР • ${snapshot.code}", style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF7BE0D0))
+                                color = Color(0xFF39A8E8))
                             Text(
                                 "Запись: 0x${snapshot.recordNumber.toString(16).uppercase().padStart(2, '0')} • Статус DTC: 0x${snapshot.statusByte.toString(16).uppercase().padStart(2, '0')} • Идентификаторов: ${snapshot.identifierCount}",
                                 style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6F1F5)
@@ -1847,7 +1847,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Spacer(modifier = Modifier.fillMaxWidth().height(1.dp))
                             Text(
                                 "ПОДДЕРЖКА ЗАПИСИ 0x${support.recordNumber.toString(16).uppercase().padStart(2, '0')}",
-                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0)
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8)
                             )
                             Text(
                                 "Маска доступности статуса: 0x${support.statusAvailabilityMask.toString(16).uppercase().padStart(2, '0')} • DTC: ${support.dtcs.size}",
@@ -1864,7 +1864,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         state.udsDtcExtendedData?.let { data ->
                             Spacer(modifier = Modifier.fillMaxWidth().height(1.dp))
                             Text("РАСШИРЕННЫЕ ДАННЫЕ • ${data.code}", style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF7BE0D0))
+                                color = Color(0xFF39A8E8))
                             Text(
                                 "Запись: 0x${data.recordNumber.toString(16).uppercase().padStart(2, '0')} • Статус DTC: 0x${data.statusByte.toString(16).uppercase().padStart(2, '0')}",
                                 style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6F1F5)
@@ -1901,7 +1901,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val severityColor = when (definition?.severity) {
                     com.example.elmdiag.domain.DtcSeverity.URGENT -> Color(0xFFFF8A65)
                     com.example.elmdiag.domain.DtcSeverity.ATTENTION -> Color(0xFFFFB454)
-                    com.example.elmdiag.domain.DtcSeverity.INFO -> Color(0xFF7BE0D0)
+                    com.example.elmdiag.domain.DtcSeverity.INFO -> Color(0xFF39A8E8)
                     null -> Color(0xFF9BB0BC)
                 }
                 val modeLabel = when (trouble.mode) { 7 -> "ОЖИДАЮЩАЯ"; 10 -> "ПОСТОЯННАЯ"; else -> "СОХРАНЁННАЯ" }
@@ -1909,7 +1909,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111D27)),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF202A31)),
                     border = BorderStroke(1.dp, Color(0xFF294354))
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1941,12 +1941,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(definition.explanation, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB7C7D1))
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("ВОЗМОЖНЫЕ ПРИЧИНЫ", style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF7BE0D0), letterSpacing = 0.8.sp)
+                                    color = Color(0xFF39A8E8), letterSpacing = 0.8.sp)
                                 Text(definition.commonCauses, style = MaterialTheme.typography.bodySmall)
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("ЧТО ПРОВЕРИТЬ", style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF7BE0D0), letterSpacing = 0.8.sp)
+                                    color = Color(0xFF39A8E8), letterSpacing = 0.8.sp)
                                 Text(definition.recommendedChecks, style = MaterialTheme.typography.bodySmall)
                             }
                         } else {
@@ -1968,7 +1968,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("ЗАВОДСКАЯ ДИАГНОСТИКА • UDS / CAN", style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF7BE0D0), letterSpacing = 1.2.sp)
+                            color = Color(0xFF39A8E8), letterSpacing = 1.2.sp)
                         Text("Ручные запросы к ЭБУ", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
                         Text("Только чтение. Укажите известный физический 11-битный CAN ID запроса именно вашего блока. Пример формата: 7E0. Это не поиск адреса и не гарантия поддержки UDS.",
                             style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
@@ -2013,15 +2013,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(message, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFBCEEFF))
                         }
                         state.udsVin?.let { vin ->
-                            Text("VIN ЭБУ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                            Text("VIN ЭБУ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                             Text(vin, style = MaterialTheme.typography.titleMedium, color = Color(0xFFE6F1F5), fontFamily = FontFamily.Monospace)
                         }
                         state.udsDecodedPayload?.let { payload ->
-                            Text("ДАННЫЕ DID • HEX", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                            Text("ДАННЫЕ DID • HEX", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                             Text(payload, style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6F1F5), fontFamily = FontFamily.Monospace)
                         }
                         if (state.udsDtcRecords.isNotEmpty()) {
-                            Text("РАСШИФРОВАННЫЕ DTC", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                            Text("РАСШИФРОВАННЫЕ DTC", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                             state.udsDtcRecords.forEach { dtc ->
                                 Text(
                                     "${dtc.code} • " + listOfNotNull(
@@ -2037,7 +2037,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         }
                         state.udsRawResponse?.let { raw ->
-                            Text("СЫРОЙ ОТВЕТ ЭБУ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                            Text("СЫРОЙ ОТВЕТ ЭБУ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                             Text(raw, style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8), fontFamily = FontFamily.Monospace)
                         }
                     }
@@ -2050,7 +2050,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text("ELM327 • CONSOLE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0), letterSpacing = 1.5.sp)
+                                Text("ELM327 • CONSOLE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8), letterSpacing = 1.5.sp)
                                 Text("Терминал адаптера", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE6F1F5))
                             }
                             TextButton(onClick = viewModel::clearLogs, enabled = state.logs.isNotEmpty()) { Text("Очистить") }
@@ -2065,7 +2065,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         if (state.logs.isEmpty()) {
                             Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF0A141D), shape = MaterialTheme.shapes.large) {
                                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text("ОЖИДАНИЕ ОБМЕНА ДАННЫМИ", color = Color(0xFF7BE0D0), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
+                                    Text("ОЖИДАНИЕ ОБМЕНА ДАННЫМИ", color = Color(0xFF39A8E8), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
                                     Text("Здесь появятся команды ELM327 и ответы адаптера после подключения.", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
@@ -2074,7 +2074,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 state.logs.takeLast(150).forEachIndexed { index, line ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
-                                        Text(if (line.isCommand) "TX" else "RX", color = if (line.isCommand) Color(0xFF7BE0D0) else Color(0xFF83E6C1),
+                                        Text(if (line.isCommand) "TX" else "RX", color = if (line.isCommand) Color(0xFF39A8E8) else Color(0xFF83E6C1),
                                             style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
                                         Text(line.text, modifier = Modifier.weight(1f), color = if (line.isCommand) Color(0xFFBCEEFF) else Color(0xFFB8E6C8),
                                             fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
@@ -2123,7 +2123,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 title = { Text(tr("Добавить автомобиль в гараж", language)) },
                 text = {
                     Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("МИРОВОЙ КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF7BE0D0))
+                        Text("МИРОВОЙ КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = Color(0xFF39A8E8))
                         Text("Популярные марки показаны сразу. Введите название, страну или модель для поиска по расширенному каталогу.",
                             style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
                         OutlinedTextField(
@@ -2163,7 +2163,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         OutlinedTextField(value = vehicleVin, onValueChange = { vehicleVin = it.uppercase().take(17) }, label = { Text(tr("VIN (необязательно)", language)) }, singleLine = true)
                         val ecuProfiles = RussianVehicleCatalog.controllersFor(vehicleMake)
                         if (ecuProfiles.isNotEmpty()) {
-                            Text("ПРОФИЛИ ЭБУ В ПУБЛИЧНОМ КАТАЛОГЕ: " + ecuProfiles.size, style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0))
+                            Text("ПРОФИЛИ ЭБУ В ПУБЛИЧНОМ КАТАЛОГЕ: " + ecuProfiles.size, style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                             Text("Это справочник семейств блоков, а не подтверждение совместимости с выбранной моделью. Точный ЭБУ нужно определить на автомобиле.",
                                 style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
                             TextButton(onClick = { showVehicleEcuCatalog = !showVehicleEcuCatalog }) {
@@ -2313,7 +2313,7 @@ private fun NightshiftNavGlyph(tab: AppTab, tint: Color) {
 }
 
 @Composable
-private fun NightshiftSectionTitle(title: String, accent: Color = Color(0xFF72CFFF)) {
+private fun NightshiftSectionTitle(title: String, accent: Color = Color(0xFF238ACB)) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Box(
@@ -2328,12 +2328,12 @@ private fun NightshiftPageHero(
     eyebrow: String, title: String, subtitle: String, metricValue: String,
     metricLabel: String, connected: Boolean, accent: Color, onMetricClick: () -> Unit = {}
 ) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF111F2B)),
+    Card(modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(9.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF202B32)),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.24f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
         androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(
-            Brush.linearGradient(listOf(Color(0xFF183246), Color(0xFF111F2B), Color(0xFF101923))))) {
+            Brush.linearGradient(listOf(Color(0xFF2A3943), Color(0xFF202B32), Color(0xFF182127))))) {
             androidx.compose.foundation.layout.Box(modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
                 .padding(top = 18.dp, end = 18.dp).background(accent.copy(alpha = 0.09f),
                     androidx.compose.foundation.shape.CircleShape).padding(23.dp))
@@ -2390,11 +2390,11 @@ private fun PremiumTelemetryPanel(
     val voltageLabel = "НАПРЯЖЕНИЕ ЭБУ"
     val load = readings["04"]
     val throttle = readings["11"]
-    val accent = Color(0xFF7BE0D0)
+    val accent = Color(0xFF39A8E8)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("LIVE VEHICLE TELEMETRY", color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.7.sp)
+                Text("ИЗМЕРИТЕЛЬНЫЕ КАНАЛЫ  /  LIVE DATA", color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.7.sp)
                 Text("Приборная панель", color = Color(0xFFEAF4FA), style = MaterialTheme.typography.titleLarge)
             }
             Text("${readings.size} PID", color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
@@ -2421,7 +2421,7 @@ private fun PremiumTelemetryPanel(
 
 @Composable
 private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, unit: String, fraction: Float, tint: Color) {
-    Card(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF101D2A)), border = BorderStroke(1.dp, tint.copy(alpha = 0.28f)), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
+    Card(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF1A242B)), border = BorderStroke(1.dp, tint.copy(alpha = 0.28f)), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.1.sp)
             Text(value, color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Monospace)
@@ -2474,8 +2474,8 @@ private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, u
 
 @Composable
 private fun PremiumMetricCard(modifier: Modifier, title: String, reading: com.example.elmdiag.domain.ObdReading?, tint: Color) {
-    Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)), border = BorderStroke(1.dp, tint.copy(alpha = 0.28f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF192A38), Color(0xFF142130)))).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF202A31)), border = BorderStroke(1.dp, tint.copy(alpha = 0.28f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF192A38), Color(0xFF202A31)))).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.5.sp, maxLines = 1)
             Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                 Text(reading?.let { "%.1f".format(it.value) } ?: "—", color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
