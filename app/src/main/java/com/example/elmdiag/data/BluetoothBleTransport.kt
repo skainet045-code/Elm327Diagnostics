@@ -10,6 +10,7 @@ import android.content.Context
 import android.os.Build
 import com.example.elmdiag.domain.ElmTransport
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -209,18 +210,29 @@ class BluetoothBleTransport(
             } else {
                 device.connectGatt(context, false, callback)
             }
-            gatt = created
-                    continuation.invokeOnCancellation {
-                        writer = null
-                        gatt = null
-                        runCatching { created.disconnect() }
-                        runCatching { created.close() }
-                    }
+            val activeGatt = checkNotNull(created) {
+                "Android could not create a BLE GATT connection"
+            }
+            gatt = activeGatt
+            continuation.invokeOnCancellation {
+                if (gatt === activeGatt) {
+                    writer = null
+                    gatt = null
+                }
+                runCatching { activeGatt.disconnect() }
+                runCatching { activeGatt.close() }
+            }
                 }
             }
         } catch (timeout: TimeoutCancellationException) {
+            withContext(NonCancellable) { disconnect() }
             throw SocketTimeoutException("BLE connection timed out during GATT discovery; check adapter power and UART profile")
                 .also { it.initCause(timeout) }
+        } catch (error: Exception) {
+            // Service lookup, notification setup, and platform GATT calls can fail
+            // after connectGatt has already allocated a native connection.
+            withContext(NonCancellable) { disconnect() }
+            throw error
         }
     }
 
