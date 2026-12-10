@@ -2393,52 +2393,28 @@ private fun PremiumTelemetryPanel(
 
 @Composable
 private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, unit: String, fraction: Float, tint: Color) {
-    Card(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Color(0xFF1A242B)), border = BorderStroke(1.dp, tint.copy(alpha = 0.28f)), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.1.sp)
-            Text(value, color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Monospace)
-            Text(unit, color = tint, style = MaterialTheme.typography.labelMedium)
-            Canvas(Modifier.fillMaxWidth().height(94.dp)) {
-                val diameter = size.width.coerceAtMost(size.height) - 18.dp.toPx()
-                val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
-                val arcTopLeft = androidx.compose.ui.geometry.Offset((size.width - diameter) / 2f, 4.dp.toPx())
-                drawArc(
-                    color = Color(0xFF263747),
-                    startAngle = 135f,
-                    sweepAngle = 270f,
-                    useCenter = false,
-                    topLeft = arcTopLeft,
-                    size = arcSize,
-                    style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF20282E)),
+        border = BorderStroke(1.dp, Color(0xFF3A4852)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(title, color = Color(0xFF9EADB7), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.7.sp)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                Text(value, color = Color(0xFFF0F4F6), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
+                Text(" $unit", color = tint, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 5.dp, bottom = 5.dp))
+            }
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().height(4.dp).background(Color(0xFF35434C), MaterialTheme.shapes.extraSmall)
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).background(tint, MaterialTheme.shapes.extraSmall)
                 )
-                val dialCenter = androidx.compose.ui.geometry.Offset(arcTopLeft.x + diameter / 2f, arcTopLeft.y + diameter / 2f)
-                for (tick in 0..24) {
-                    val angle = Math.toRadians(135.0 + tick * (270.0 / 24.0))
-                    val major = tick % 2 == 0
-                    val outerRadius = diameter / 2f + 4.dp.toPx()
-                    val innerRadius = diameter / 2f - if (major) 9.dp.toPx() else 5.dp.toPx()
-                    val outer = androidx.compose.ui.geometry.Offset(dialCenter.x + kotlin.math.cos(angle).toFloat() * outerRadius, dialCenter.y + kotlin.math.sin(angle).toFloat() * outerRadius)
-                    val inner = androidx.compose.ui.geometry.Offset(dialCenter.x + kotlin.math.cos(angle).toFloat() * innerRadius, dialCenter.y + kotlin.math.sin(angle).toFloat() * innerRadius)
-                    drawLine(tint.copy(alpha = if (major) 0.72f else 0.28f), inner, outer, strokeWidth = if (major) 1.8.dp.toPx() else 1.dp.toPx(), cap = StrokeCap.Round)
-                }
-                if (fraction > 0f) drawArc(
-                    color = tint,
-                    startAngle = 135f,
-                    sweepAngle = 270f * fraction,
-                    useCenter = false,
-                    topLeft = arcTopLeft,
-                    size = arcSize,
-                    style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
-                )
-                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, arcTopLeft.y + diameter / 2f)
-                val angle = Math.toRadians((135f + 270f * fraction).toDouble())
-                val radius = diameter / 2f - 1.dp.toPx()
-                val pointer = androidx.compose.ui.geometry.Offset(
-                    center.x + kotlin.math.cos(angle).toFloat() * radius,
-                    center.y + kotlin.math.sin(angle).toFloat() * radius
-                )
-                drawLine(tint, center, pointer, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-                drawCircle(tint, radius = 4.dp.toPx(), center = center)
             }
         }
     }
@@ -2446,14 +2422,23 @@ private fun PremiumGaugeCard(modifier: Modifier, title: String, value: String, u
 
 @Composable
 private fun PremiumMetricCard(modifier: Modifier, title: String, reading: com.example.elmdiag.domain.ObdReading?, tint: Color) {
-    Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color(0xFF202A31)), border = BorderStroke(1.dp, tint.copy(alpha = 0.28f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF192A38), Color(0xFF202A31)))).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(title, color = Color(0xFF91A9B9), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.5.sp, maxLines = 1)
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF20282E)),
+        border = BorderStroke(1.dp, Color(0xFF3A4852)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(title, color = Color(0xFF9EADB7), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.45.sp, maxLines = 1)
             Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
-                Text(reading?.let { "%.1f".format(it.value) } ?: "—", color = Color(0xFFF2F8FC), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
-                if (reading != null) Text(" ${reading.unit}", color = tint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp))
+                Text(reading?.let { "%.1f".format(it.value) } ?: "—", color = Color(0xFFF0F4F6), style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
+                if (reading != null) Text(" ${reading.unit}", color = tint, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 5.dp, bottom = 4.dp))
             }
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(3.dp).background(tint))
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(2.dp).background(tint.copy(alpha = 0.75f)))
         }
     }
 }
