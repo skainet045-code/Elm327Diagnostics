@@ -142,6 +142,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var deviceMessage by remember { mutableStateOf("") }
     var showClearCodesConfirmation by remember { mutableStateOf(false) }
     var udsCanAddress by remember { mutableStateOf("") }
+    var udsDataIdentifier by remember { mutableStateOf("") }
     var dtcSearchQuery by remember { mutableStateOf("") }
     var dtcModeFilter by remember { mutableStateOf(0) }
     var sensorSearchQuery by remember { mutableStateOf("") }
@@ -1811,6 +1812,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
                         )
+                        OutlinedTextField(
+                            value = udsDataIdentifier,
+                            onValueChange = { value -> udsDataIdentifier = value.uppercase().filter { it in "0123456789ABCDEF" }.take(4) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Дополнительный DID (4 hex-символа)") },
+                            placeholder = { Text("Например, F40C — только если DID документирован") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+                        )
+                        Button(
+                            onClick = { viewModel.readUdsDataIdentifier(udsCanAddress, udsDataIdentifier) },
+                            enabled = state.connected && !state.busy &&
+                                udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
+                                udsDataIdentifier.matches(Regex("[0-9A-F]{4}")),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Прочитать DID • 22") }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { viewModel.readUdsVin(udsCanAddress) },
