@@ -34,7 +34,7 @@ enum class EcuSystemFamily(
     INFOTAINMENT("Мультимедиа / телематика", "Головное устройство, навигация и телематический модуль.", "CAN / UDS, DoIP"),
     TRAILER("Прицеп / дополнительное оборудование", "Модуль фаркопа, прицепа и кузовного оборудования.", "CAN / UDS, J1939"),
     HEAVY_DUTY("Коммерческие системы", "EBS, ретардер, кузовной контроллер и вспомогательные модули.", "J1939 / J1708, RP1210"),
-    MOTORCYCLE("Мотоциклетные системы", "Двигатель, ABS, приборы и электронные ассистенты мотоцикла.", "OEM CAN / K-Line")
+    MOTORCYCLE("Мотоциклетные системы", "Двигатель, ABS, приборы и электронные ассистенты мотоцикла.", "OEM CAN / K-Line");
     
     /** Typical diagnostic functions; availability must be confirmed for the exact ECU and adapter. */
     fun typicalOperations(): List<String> = when (this) {
