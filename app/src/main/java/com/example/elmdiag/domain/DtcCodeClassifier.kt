@@ -42,11 +42,13 @@ object DtcCodeClassifier {
             DtcSystem.POWERTRAIN -> when (familyDigit) {
                 0, 2 -> DtcCodeOrigin.STANDARDIZED_GENERIC
                 1 -> DtcCodeOrigin.MANUFACTURER_SPECIFIC
-                3 -> when (code[2].digitToIntOrNull()) {
-                    in 0..3 -> DtcCodeOrigin.MANUFACTURER_SPECIFIC
-                    in 4..9 -> DtcCodeOrigin.STANDARDIZED_GENERIC
-                    else -> DtcCodeOrigin.RESERVED_OR_UNCLEAR
-                }
+                3 -> code[2].digitToIntOrNull()?.let { subrange ->
+                    when (subrange) {
+                        in 0..3 -> DtcCodeOrigin.MANUFACTURER_SPECIFIC
+                        in 4..9 -> DtcCodeOrigin.STANDARDIZED_GENERIC
+                        else -> DtcCodeOrigin.RESERVED_OR_UNCLEAR
+                    }
+                } ?: DtcCodeOrigin.RESERVED_OR_UNCLEAR
                 else -> DtcCodeOrigin.RESERVED_OR_UNCLEAR
             }
             DtcSystem.CHASSIS, DtcSystem.BODY, DtcSystem.NETWORK -> when (familyDigit) {
