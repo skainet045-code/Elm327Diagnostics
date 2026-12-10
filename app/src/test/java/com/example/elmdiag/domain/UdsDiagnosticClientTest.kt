@@ -71,7 +71,7 @@ class UdsDiagnosticClientTest {
     @Test
     fun unrelatedNegativeServiceMarkerIsNotReportedAsNrc() = runBlocking {
         val transport = FakeTransport { command ->
-            if (command == "22F190") "7E8 07 7F 19 11 62 F1 90>"
+            if (command == "22F190") "7E8 03 7F 19 11>"
             else "OK>"
         }
         transport.connect()
