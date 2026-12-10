@@ -437,6 +437,8 @@ class MainViewModel : ViewModel() {
                 suspend fun optionalPid(command: String): String {
                     return try {
                         activeProtocol.execute(command).also(::logExchange).response
+                    } catch (error: CancellationException) {
+                        throw error
                     } catch (error: Exception) {
                         log("PID Mode 09 ${command.takeLast(2)} недоступен: " + (error.message ?: "не поддерживается"))
                         ""
@@ -480,6 +482,8 @@ class MainViewModel : ViewModel() {
                         log("VIN mismatch: connected vehicle does not match the selected garage profile")
                     }
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка чтения идентификаторов Mode 09: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать идентификаторы ЭБУ") }
@@ -500,6 +504,8 @@ class MainViewModel : ViewModel() {
                 logExchange(exchange)
                 val status = ObdParser(catalog).parseReadiness(exchange.response)
                 _state.update { it.copy(readiness = status, dashboardMessage = if (status == null) "ЭБУ не вернул корректный ответ о готовности систем" else "Статус готовности обновлён") }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка чтения готовности систем: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать статус готовности") }
@@ -869,6 +875,8 @@ class MainViewModel : ViewModel() {
                     _state.update { it.copy(dashboardMessage = "ЭБУ не подтвердил сброс Mode 04; локальные данные об ошибках не очищены") }
                     log("Сброс Mode 04 не подтверждён ЭБУ")
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка сброса Mode 04: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Ошибка сброса Mode 04") }
@@ -900,6 +908,8 @@ class MainViewModel : ViewModel() {
                         val exchange = activeProtocol.execute(command)
                         logExchange(exchange)
                         parser.parseMode02Reading(exchange.response, definition)?.let(readings::add)
+                    } catch (error: CancellationException) {
+                        throw error
                     } catch (error: Exception) {
                         log("PID ${definition.pid} в стоп-кадре недоступен: ${error.message ?: error::class.simpleName}")
                     }
@@ -909,6 +919,8 @@ class MainViewModel : ViewModel() {
                     it.copy(freezeFrame = snapshot, dashboardMessage = if (snapshot == null)
                         "Корректные данные стоп-кадра Mode 02 не получены" else "Данные стоп-кадра обновлены")
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка чтения стоп-кадра Mode 02: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать стоп-кадр") }
@@ -951,6 +963,8 @@ class MainViewModel : ViewModel() {
                         }
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка чтения кодов Mode $mode: ${error.message ?: error::class.simpleName}")
             } finally {
@@ -970,6 +984,8 @@ class MainViewModel : ViewModel() {
             _state.update { it.copy(busy = true) }
             try {
                 logExchange(activeProtocol.testAtz())
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 log("Ошибка ATZ: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(connected = transport?.isConnected() == true) }
