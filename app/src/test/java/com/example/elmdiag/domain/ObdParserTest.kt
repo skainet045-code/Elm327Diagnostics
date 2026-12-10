@@ -132,6 +132,15 @@ class ObdParserTest {
         assertTrue(!parser.parseClearDtcAcknowledgement("adapter response: 4 4"))
     }
 
+    @Test fun parsesAndExplainsNegativeEcuResponses() {
+        assertEquals(ObdNegativeResponse(0x01, 0x12), parser.parseNegativeResponse("7F 01 12"))
+        assertEquals(ObdNegativeResponse(0x01, 0x12), parser.parseNegativeResponse("7E8 03 7F 01 12"))
+        assertEquals("SubFunctionNotSupported", parser.describeNegativeResponse(0x12))
+        assertEquals("ServiceNotSupported", parser.describeNegativeResponse(0x11))
+        assertEquals(null, parser.parseNegativeResponse("NO DATA"))
+        assertEquals(null, parser.parseNegativeResponse("410C1AF8"))
+    }
+
     @Test fun parsesCommonLivePids() {
         assertEquals(1726.0, parser.parseMode01("41 0C 1A F8").single().value, 0.001)
         assertEquals(90.0, parser.parseMode01("41 05 82").single().value, 0.001)
