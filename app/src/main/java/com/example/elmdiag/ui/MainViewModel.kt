@@ -312,7 +312,7 @@ class MainViewModel : ViewModel() {
                     preferredPollingPids +
                         listOfNotNull(_state.value.selectedChartPid) +
                         defaultFastPids
-                    ).distinct().mapNotNull { definitionsByPid[it] }.take(8)
+).distinct().mapNotNull { definitionsByPid[it] }.take(5)
                 val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
                     it.pid.uppercase().padStart(2, '0') in fastPidSet
@@ -349,6 +349,18 @@ class MainViewModel : ViewModel() {
                         parsedReadings.forEach { reading ->
                             sampleValues[reading.pid] = reading.value
                             updatedReadings[reading.pid] = reading
+                        }
+                        // Publish each completed ECU response immediately instead of waiting
+                        // for the entire multi-PID polling batch to finish.
+                        if (parsedReadings.isNotEmpty()) {
+                            _state.update { old ->
+                                val selectedPid = old.selectedChartPid
+                                    ?: parsedReadings.firstOrNull()?.pid
+                                old.copy(
+                                    readings = old.readings + parsedReadings.associateBy { it.pid },
+                                    selectedChartPid = selectedPid
+                                )
+                            }
                         }
                     } catch (error: CancellationException) {
                 throw error
