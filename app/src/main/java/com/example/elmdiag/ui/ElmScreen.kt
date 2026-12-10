@@ -502,60 +502,38 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
         },
         bottomBar = {
-            // Floating premium dock. The system navigation inset is applied outside
-            // the dock so it can never sit underneath Android's three-button area.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF080F16))
-                    .navigationBarsPadding()
-                    .padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 9.dp)
+            NavigationBar(
+                containerColor = Color(0xFF080F16),
+                contentColor = Color(0xFFE4F8FF),
+                tonalElevation = 0.dp
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .background(Color(0xFF111D28), androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
-                        .padding(horizontal = 4.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    AppTab.values().forEach { tab ->
-                        val label = when (tab) {
-                            AppTab.OVERVIEW -> "Авто"
-                            AppTab.DATA -> "Данные"
-                            AppTab.FAULTS -> "Ошибки"
-                            AppTab.SESSIONS -> "Журнал"
-                            AppTab.SERVICE -> "Сервис"
-                        }
-                        val selected = selectedTab == tab
-                        Column(
-                            modifier = Modifier.weight(1f).height(64.dp)
-                                .clickable {
-                                    selectedTab = tab
-                                    scope.launch { pageListState.scrollToItem(0) }
-                                }
-                                .padding(horizontal = 1.dp, vertical = 5.dp),
-                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
+                AppTab.values().forEach { tab ->
+                    val label = when (tab) {
+                        AppTab.OVERVIEW -> "Авто"
+                        AppTab.DATA -> "Данные"
+                        AppTab.FAULTS -> "Ошибки"
+                        AppTab.SESSIONS -> "Журнал"
+                        AppTab.SERVICE -> "Сервис"
+                    }
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        icon = {
                             NightshiftNavGlyph(
                                 tab = tab,
-                                tint = if (selected) Color(0xFF75DFFF) else Color(0xFF718997)
+                                tint = if (selectedTab == tab) Color(0xFF75DFFF) else Color(0xFF718997)
                             )
-                            Text(
-                                tr(label, language),
-                                maxLines = 1,
-                                color = if (selected) Color(0xFFE4F8FF) else Color(0xFF8499A5),
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                            Box(
-                                modifier = Modifier.padding(top = 3.dp).width(13.dp).height(2.dp)
-                                    .background(
-                                        if (selected) Color(0xFF67D8FF) else Color.Transparent,
-                                        androidx.compose.foundation.shape.RoundedCornerShape(50)
-                                    )
-                            )
-                        }
-                    }
+                        },
+                        label = { Text(tr(label, language), maxLines = 1) },
+                        alwaysShowLabel = true,
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color(0xFF75DFFF),
+                            selectedTextColor = Color(0xFFE4F8FF),
+                            indicatorColor = Color(0xFF183246),
+                            unselectedIconColor = Color(0xFF718997),
+                            unselectedTextColor = Color(0xFF8499A5)
+                        )
+                    )
                 }
             }
         }
