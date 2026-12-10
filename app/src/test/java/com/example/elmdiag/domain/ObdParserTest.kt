@@ -143,10 +143,15 @@ class ObdParserTest {
 
     @Test fun recognizesMode04ClearAcknowledgementOnly() {
         assertTrue(parser.parseClearDtcAcknowledgement("44"))
-        assertTrue(parser.parseClearDtcAcknowledgement("7E8 44"))
         assertTrue(parser.parseClearDtcAcknowledgement("7E8 01 44"))
         assertTrue(parser.parseClearDtcAcknowledgement("18DAF110 01 44"))
+        assertTrue(parser.parseClearDtcAcknowledgement("7E8 02 01 44"))
+        assertTrue(parser.parseClearDtcAcknowledgement("18DAF110 08 01 44 00 00 00 00 00 00"))
         assertTrue(parser.parseClearDtcAcknowledgement("01 44"))
+        assertTrue(parser.parseClearDtcAcknowledgement("08 01 44 00 00 00 00 00 00"))
+        assertTrue(!parser.parseClearDtcAcknowledgement("7E8 44"))
+        assertTrue(!parser.parseClearDtcAcknowledgement("7E8 02 02 44"))
+        assertTrue(!parser.parseClearDtcAcknowledgement("7E8 03 01 44"))
         assertTrue(!parser.parseClearDtcAcknowledgement("7E8 00 44"))
         assertTrue(!parser.parseClearDtcAcknowledgement("7E8 09 44"))
         assertTrue(!parser.parseClearDtcAcknowledgement("18DAF110 FF 44"))
