@@ -466,11 +466,14 @@ class MainViewModel : ViewModel() {
      * Manual read-only UDS probe for a known 11-bit CAN physical request ID.
      * The address must come from reliable vehicle documentation; no address is guessed.
      */
-    fun readUdsVin(requestCanId: String) = runUdsRead(requestCanId, "VIN (DID F190)")
+    fun readUdsVin(requestCanId: String) = runUdsRead(requestCanId, "VIN (DID F190)", "F190")
 
     fun readUdsTroubleCodes(requestCanId: String) = runUdsRead(requestCanId, "DTC (service 19)")
 
-    private fun runUdsRead(requestCanId: String, operation: String) {
+    /** Reads a caller-supplied, documented UDS DID using read-only service 0x22. */
+    fun readUdsDataIdentifier(requestCanId: String, did: String) = runUdsRead(requestCanId, "DID ${did.trim().uppercase()}", did.trim())
+
+    private fun runUdsRead(requestCanId: String, operation: String, dataIdentifier: String? = null) {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
             log("Для UDS-запроса подключите адаптер и дождитесь завершения текущей операции")
@@ -480,12 +483,15 @@ class MainViewModel : ViewModel() {
             _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null, udsVin = null, udsDtcRecords = emptyList()) }
             try {
                 val client = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
-                val result = if (operation.startsWith("VIN")) client.readDataByIdentifier("F190")
-                    else client.readTroubleCodes()
+                val result = when {
+                    dataIdentifier != null -> client.readDataByIdentifier(dataIdentifier)
+                    operation.startsWith("VIN") -> client.readDataByIdentifier("F190")
+                    else -> client.readTroubleCodes()
+                }
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse) else emptyList()
-                val vin = if (operation.startsWith("VIN")) com.example.elmdiag.domain.UdsVinParser.parse(result.rawResponse) else null
+                val vin = if (dataIdentifier?.equals("F190", ignoreCase = true) == true || operation.startsWith("VIN")) com.example.elmdiag.domain.UdsVinParser.parse(result.rawResponse) else null
                 val message = when {
                     result.positiveResponse -> "$operation: положительный ответ ЭБУ"
                     result.negativeResponseCode != null -> "$operation: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}" + (com.example.elmdiag.domain.UdsNegativeResponseCatalog.describe(result.negativeResponseCode)?.let { " • $it" } ?: " • неизвестный код ответа")
