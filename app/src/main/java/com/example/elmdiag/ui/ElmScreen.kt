@@ -1773,6 +1773,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
                         )
+                        Button(
+                            onClick = {
+                                udsExtendedRecordNumber.toIntOrNull(16)?.let { record ->
+                                    viewModel.readUdsExtendedRecordSupport(udsCanAddress, record)
+                                }
+                            },
+                            enabled = state.connected && !state.busy &&
+                                udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
+                                (udsExtendedRecordNumber.toIntOrNull(16) in 1..0xEF),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Найти ошибки с этой записью • 19 1A") }
                         if (state.udsSnapshotIdentification.isEmpty()) {
                             Text(
                                 "Список записей ещё не получен. Поддержка UDS и этой подфункции зависит от конкретного ЭБУ.",
@@ -1831,6 +1842,24 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8),
                                 fontFamily = FontFamily.Monospace
                             )
+                        }
+                        state.udsExtendedRecordSupport?.let { support ->
+                            Spacer(modifier = Modifier.fillMaxWidth().height(1.dp))
+                            Text(
+                                "ПОДДЕРЖКА ЗАПИСИ 0x${support.recordNumber.toString(16).uppercase().padStart(2, '0')}",
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF7BE0D0)
+                            )
+                            Text(
+                                "Маска доступности статуса: 0x${support.statusAvailabilityMask.toString(16).uppercase().padStart(2, '0')} • DTC: ${support.dtcs.size}",
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6F1F5)
+                            )
+                            support.dtcs.forEach { dtc ->
+                                Text(
+                                    "${dtc.code} • статус 0x${dtc.statusByte.toString(16).uppercase().padStart(2, '0')}",
+                                    style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8E6C8),
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
                         }
                         state.udsDtcExtendedData?.let { data ->
                             Spacer(modifier = Modifier.fillMaxWidth().height(1.dp))
