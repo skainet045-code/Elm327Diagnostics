@@ -311,7 +311,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             val plausible = when (frameType) {
                 0 -> (pci and 0x0F) >= 3 && data.startsWith(service)
                 1 -> data.length >= 4 && data.substring(2, 4) == service
-                2 -> framesByEcu[address]?.lastOrNull()?.first?.let { it ushr 4 == 1 } == true
+                2 -> framesByEcu[address]?.firstOrNull()?.first?.let { it ushr 4 == 1 } == true
                 else -> false
             }
             if (plausible) framesByEcu.getOrPut(address) { mutableListOf() }.add(pci to data)
