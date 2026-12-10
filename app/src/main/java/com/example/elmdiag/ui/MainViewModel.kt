@@ -298,20 +298,14 @@ class MainViewModel : ViewModel() {
         val first = activeProtocol.execute("0100")
         logExchange(first)
         supported += parser.parseSupportedPids(first.response, "00")
-        if ("20" in supported) {
-            val second = activeProtocol.execute("0120")
-            logExchange(second)
-            supported += parser.parseSupportedPids(second.response, "20")
-        }
-        if ("40" in supported) {
-            val third = activeProtocol.execute("0140")
-            logExchange(third)
-            supported += parser.parseSupportedPids(third.response, "40")
-        }
-        if ("60" in supported) {
-            val fourth = activeProtocol.execute("0160")
-            logExchange(fourth)
-            supported += parser.parseSupportedPids(fourth.response, "60")
+        // Each bitmap advertises whether the next 0x20 PID range exists.
+        // Walk the chain through the extended J1979 ranges so PIDs 78, A6, etc. are discoverable.
+        listOf("20", "40", "60", "80", "A0", "C0", "E0").forEach { base ->
+            if (base in supported) {
+                val exchange = activeProtocol.execute("01$base")
+                logExchange(exchange)
+                supported += parser.parseSupportedPids(exchange.response, base)
+            }
         }
         return supported
     }
