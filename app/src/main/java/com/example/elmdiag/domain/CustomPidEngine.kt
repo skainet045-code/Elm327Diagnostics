@@ -45,6 +45,7 @@ object CustomPidEngine {
                 take("<=") -> "<="
                 take("!=") -> "!="
                 take("==") -> "=="
+                take("=") -> "=="
                 take(">") -> ">"
                 take("<") -> "<"
                 else -> return left
@@ -104,6 +105,7 @@ object CustomPidEngine {
             whitespace()
             if (take("+")) return factor()
             if (take("-")) return -factor()
+            if (take("@~")) return integer(factor()).inv().toDouble()
             if (take("(")) {
                 val value = comparison()
                 whitespace()
