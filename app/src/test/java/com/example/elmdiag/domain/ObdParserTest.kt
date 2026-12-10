@@ -192,6 +192,8 @@ class ObdParserTest {
                 PidDefinition("66", "MAF sensor 1", "g/s", formula = "maf_sensor_1"),
                 PidDefinition("67", "Coolant sensor 1", "°C", formula = "temperature_sensor_1"),
                 PidDefinition("68", "Intake sensor 1", "°C", formula = "temperature_sensor_1"),
+                PidDefinition("78", "EGT bank 1 sensor 1", "°C", formula = "extended_temperature_sensor_1"),
+                PidDefinition("79", "EGT bank 2 sensor 1", "°C", formula = "extended_temperature_sensor_1"),
                 PidDefinition("8E", "Engine friction torque", "%", formula = "torque"),
                 PidDefinition("A6", "Odometer", "km", formula = "odometer")
             )
@@ -201,6 +203,8 @@ class ObdParserTest {
         assertEquals(31.25, extended.parseMode01("41660103E8").single().value, 0.001)
         assertEquals(40.0, extended.parseMode01("4167035060").single().value, 0.001)
         assertEquals(30.0, extended.parseMode01("4168014650").single().value, 0.001)
+        assertEquals(160.0, extended.parseMode01("41780107D0").single().value, 0.001)
+        assertEquals(260.0, extended.parseMode01("4179010BB8").single().value, 0.001)
         assertEquals(3.0, extended.parseMode01("418E80").single().value, 0.001)
         assertEquals(10000.0, extended.parseMode01("41A6000186A0").single().value, 0.001)
 
