@@ -44,6 +44,8 @@ class CustomPidEngineTest {
         val valid = CustomPidDefinition("x", "X", "22F190", "62F190", "A")
         assertNull(valid.validate())
         assertNotNull(valid.copy(request = "ATZ").validate())
+        assertNotNull(valid.copy(request = "04").validate())
+        assertNotNull(valid.copy(request = "2EF190").validate())
         assertNotNull(valid.copy(header = "7E").validate())
     }
 }
