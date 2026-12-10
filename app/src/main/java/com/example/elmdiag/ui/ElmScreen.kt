@@ -521,42 +521,45 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 color = if (state.connected) Color(0xFF8ED7B6) else Color(0xFFFFC47D))
                         }
                     }
-                    val tabItems = listOf(
-                        AppTab.OVERVIEW to "АВТО",
-                        AppTab.DATA to "ПАРАМЕТРЫ",
-                        AppTab.FAULTS to "ОШИБКИ",
-                        AppTab.SESSIONS to "СЕАНСЫ",
-                        AppTab.SERVICE to "СЕРВИС"
-                    )
-                    TabRow(
-                        selectedTabIndex = tabItems.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0),
-                        containerColor = TorqmaxPalette.background,
-                        contentColor = TorqmaxPalette.champagne,
-                        indicator = { tabPositions ->
-                            androidx.compose.material3.TabRowDefaults.SecondaryIndicator(
-                                Modifier.tabIndicatorOffset(tabPositions[tabItems.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0)]),
-                                color = TorqmaxPalette.champagne,
-                                height = 2.dp
-                            )
-                        }
-                    ) {
-                        tabItems.forEach { (tab, label) ->
-                            val navigationTag = when (tab) {
-                                AppTab.DATA -> "navigation_tab_parameters"
-                                AppTab.FAULTS -> "navigation_tab_faults"
-                                AppTab.OVERVIEW -> "navigation_tab_information"
-                                AppTab.SESSIONS -> "navigation_sessions_item"
-                                else -> "navigation_tab_service"
-                            }
-                            Tab(
-                                selected = selectedTab == tab,
-                                onClick = { selectedTab = tab },
-                                modifier = Modifier.testTag(navigationTag),
-                                text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall,
-                                    letterSpacing = 0.1.sp) }
-                            )
-                        }
+                }
+            }
+        },
+        bottomBar = {
+            val tabItems = listOf(
+                AppTab.OVERVIEW to "Авто",
+                AppTab.DATA to "Данные",
+                AppTab.FAULTS to "Ошибки",
+                AppTab.SESSIONS to "Сеансы",
+                AppTab.SERVICE to "Сервис"
+            )
+            NavigationBar(
+                containerColor = TorqmaxPalette.backgroundElevated,
+                contentColor = TorqmaxPalette.ivory,
+                tonalElevation = 0.dp
+            ) {
+                tabItems.forEach { (tab, label) ->
+                    val navigationTag = when (tab) {
+                        AppTab.DATA -> "navigation_tab_parameters"
+                        AppTab.FAULTS -> "navigation_tab_faults"
+                        AppTab.OVERVIEW -> "navigation_tab_information"
+                        AppTab.SESSIONS -> "navigation_sessions_item"
+                        AppTab.SERVICE -> "navigation_tab_service"
                     }
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        modifier = Modifier.testTag(navigationTag),
+                        icon = { NightshiftNavGlyph(tab, if (selectedTab == tab) TorqmaxPalette.champagne else TorqmaxPalette.subdued) },
+                        label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                        alwaysShowLabel = true,
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = TorqmaxPalette.champagne,
+                            selectedTextColor = TorqmaxPalette.champagne,
+                            unselectedIconColor = TorqmaxPalette.subdued,
+                            unselectedTextColor = TorqmaxPalette.subdued,
+                            indicatorColor = TorqmaxPalette.champagne.copy(alpha = 0.12f)
+                        )
+                    )
                 }
             }
         }
