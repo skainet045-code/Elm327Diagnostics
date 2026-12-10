@@ -248,8 +248,6 @@ class MainViewModel : ViewModel() {
                     )
                 }
                 throw error
-            } catch (error: CancellationException) {
-                throw error
             } catch (error: Exception) {
                 runCatching { selectedTransport.disconnect() }
                 if (transport === selectedTransport) {
@@ -260,7 +258,12 @@ class MainViewModel : ViewModel() {
                 log("Ошибка подключения/инициализации: ${error.message ?: error::class.simpleName}")
             } finally {
                 if (connectingTransport === selectedTransport) connectingTransport = null
-                _state.update { it.copy(busy = false, connected = transport?.isConnected() == true) }
+                val isConnected = transport === selectedTransport && selectedTransport.isConnected()
+                _state.update { it.copy(busy = false, connected = isConnected) }
+                // Read adapter supply voltage automatically after a successful connection.
+                // The diagnostic routine runs in its own coroutine and shares the protocol mutex
+                // with live polling, so it cannot interleave ELM commands.
+                if (isConnected) readAdapterDiagnostics()
             }
         }
     }
