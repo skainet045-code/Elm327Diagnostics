@@ -499,13 +499,16 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 )
                             }
                             Box {
-                                Text(
-                                    "⋮",
-                                    modifier = Modifier.clickable { showNavigationMenu = true }
-                                        .padding(horizontal = 13.dp, vertical = 5.dp),
-                                    color = Color(0xFFE4F8FF),
-                                    style = MaterialTheme.typography.headlineMedium
-                                )
+                                TextButton(
+                                    onClick = { showNavigationMenu = true },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        "⋮",
+                                        color = Color(0xFFE4F8FF),
+                                        style = MaterialTheme.typography.headlineMedium
+                                    )
+                                }
                                 DropdownMenu(
                                     expanded = showNavigationMenu,
                                     onDismissRequest = { showNavigationMenu = false }
@@ -526,7 +529,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         }
                     }
-                    TabRow(
+                    if (selectedTab == AppTab.OVERVIEW || selectedTab == AppTab.DATA || selectedTab == AppTab.FAULTS) TabRow(
                         selectedTabIndex = when (selectedTab) {
                             AppTab.OVERVIEW -> 0
                             AppTab.DATA -> 1
