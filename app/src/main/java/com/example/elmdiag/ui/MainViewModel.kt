@@ -240,6 +240,22 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    fun exportCustomPidsJson(): String = customPidStore?.exportJson() ?: "[]"
+
+    fun importCustomPidsJson(raw: String) {
+        val store = customPidStore ?: run {
+            log("Хранилище пользовательских PID ещё не инициализировано")
+            return
+        }
+        try {
+            val imported = store.importJson(raw)
+            _state.update { it.copy(customPids = imported.sortedBy { pid -> pid.name.lowercase() }) }
+            log("Импортировано пользовательских PID: ${imported.size}. Команды записи и кодирования не принимаются.")
+        } catch (error: Exception) {
+            log("Импорт PID отклонён: ${error.message ?: "неверный формат"}")
+        }
+    }
+
     fun deleteCustomPid(id: String) {
         val store = customPidStore ?: return
         val updated = _state.value.customPids.filterNot { it.id == id }
