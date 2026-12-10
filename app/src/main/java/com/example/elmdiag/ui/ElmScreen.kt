@@ -936,34 +936,47 @@ fun ElmScreen(viewModel: MainViewModel) {
 
             if (selectedTab == AppTab.SERVICE) {
             item {
-                NightshiftSectionTitle(tr("САМОПРОВЕРКА АДАПТЕРА", language))
-                val adapterInfo = state.adapterDiagnostics
-                if (adapterInfo == null) {
-                    Text(tr("Проверка не выполнялась. Здесь отображаются прошивка, протокол и напряжение самого адаптера, а не ЭБУ автомобиля.", language), style = MaterialTheme.typography.bodySmall)
-                } else {
-                    Text(tr("Прошивка: ${adapterInfo.elmVersion}", language))
-                    Text(tr("Протокол: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})", language))
-                    Text(adapterInfo.protocolAssessment, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
-                    val capabilityLabels = adapterInfo.adapterCapabilities.mapNotNull { capability ->
-                        when (capability) {
-                            com.example.elmdiag.domain.AdapterCapability.ELM327_OBD2 -> "Generic OBD-II"
-                            com.example.elmdiag.domain.AdapterCapability.KLINE -> "K-Line"
-                            com.example.elmdiag.domain.AdapterCapability.J1850 -> "J1850"
-                            else -> null
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    border = BorderStroke(1.dp, Color(0xFF294354))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        NightshiftSectionTitle(tr("САМОПРОВЕРКА АДАПТЕРА", language))
+                        val adapterInfo = state.adapterDiagnostics
+                        if (adapterInfo == null) {
+                            Text(tr("Проверка не выполнялась. Здесь отображаются прошивка, протокол и напряжение самого адаптера, а не ЭБУ автомобиля.", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                        } else {
+                            Text(tr("Прошивка: ${adapterInfo.elmVersion}", language), color = Color(0xFFE6F1F5))
+                            Text(tr("Протокол: ${adapterInfo.protocolDescription} (${adapterInfo.protocolNumber})", language), color = Color(0xFFE6F1F5))
+                            Text(adapterInfo.protocolAssessment, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB454))
+                            val capabilityLabels = adapterInfo.adapterCapabilities.mapNotNull { capability ->
+                                when (capability) {
+                                    com.example.elmdiag.domain.AdapterCapability.ELM327_OBD2 -> "Generic OBD-II"
+                                    com.example.elmdiag.domain.AdapterCapability.KLINE -> "K-Line"
+                                    com.example.elmdiag.domain.AdapterCapability.J1850 -> "J1850"
+                                    else -> null
+                                }
+                            }
+                            Text("ОПРЕДЕЛЁННЫЕ ВОЗМОЖНОСТИ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF72CFFF), letterSpacing = 1.sp)
+                            Text(capabilityLabels.ifEmpty { listOf("нет") }.joinToString(" • "), color = Color(0xFFE6F1F5))
+                            Text("UDS / OEM / DoIP не подтверждаются одним ATDPN.",
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
+                            Text(tr("Напряжение адаптера: ${adapterInfo.supplyVoltage}", language), color = Color(0xFFE6F1F5))
                         }
                     }
-                    Text("Определённые возможности: " + capabilityLabels.ifEmpty { listOf("нет") }.joinToString(" • "),
-                        style = MaterialTheme.typography.bodySmall)
-                    Text("UDS / OEM / DoIP не подтверждаются одним ATDPN.",
-                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
-                    Text(tr("Напряжение адаптера: ${adapterInfo.supplyVoltage}", language))
                 }
             }
             item {
-                Text(tr("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", language), style = MaterialTheme.typography.titleLarge, color = Color(0xFFFFB454))
-                val readiness = state.readiness
-                Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ")
-                readiness?.let { Text(tr("Байты состояния мониторов (B–D): ${it.statusBytes}", language), style = MaterialTheme.typography.bodySmall) }
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101D28)),
+                    border = BorderStroke(1.dp, Color(0xFF59432F))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        NightshiftSectionTitle(tr("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", language), Color(0xFFFFB454))
+                        val readiness = state.readiness
+                        Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ",
+                            color = Color(0xFFE6F1F5))
+                        readiness?.let { Text(tr("Байты состояния мониторов (B–D): ${it.statusBytes}", language), style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC)) }
+                    }
+                }
             }
             }
             if (selectedTab == AppTab.DATA) {
