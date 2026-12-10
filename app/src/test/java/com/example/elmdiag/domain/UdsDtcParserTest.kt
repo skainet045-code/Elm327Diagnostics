@@ -8,7 +8,7 @@ class UdsDtcParserTest {
     @Test fun parsesMultipleDtcRecordsAndStatusBits() {
         val records = UdsDtcParser.parse("5902FF000001090123452D")
         assertEquals(2, records.size)
-        assertEquals("P0001", records[0].code)
+        assertEquals("P000001", records[0].code)
         assertTrue(records[0].confirmed)
         assertTrue(records[0].testFailed)
         assertEquals("P012345", records[1].code)
