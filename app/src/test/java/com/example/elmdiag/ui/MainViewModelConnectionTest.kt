@@ -134,4 +134,27 @@ class MainViewModelConnectionTest {
             Dispatchers.resetMain()
         }
     }
+    @Test
+    fun disconnectCancelsAnInFlightConnectionEvenWhileBusy() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(suspendConnect = true)
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.busy)
+
+            viewModel.disconnect()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.busy)
+            assertFalse(viewModel.state.value.connected)
+            assertFalse(fake.connected)
+            assertEquals(1, fake.disconnectCalls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
 }
