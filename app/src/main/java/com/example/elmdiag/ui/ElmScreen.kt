@@ -2181,7 +2181,7 @@ private fun PremiumTelemetryPanel(
     // ATRV is an adapter-side measurement, not an ECU PID. Use it only as a clearly
     // labelled fallback when the ECU has not supplied PID 42.
     val adapterVoltageValue = adapterVoltage
-        ?.let { Regex("""(\\d{1,2}(?:\\.\\d{1,3})?)\\s*V?""", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1)?.toDoubleOrNull() }
+        ?.let { Regex("""(\d{1,2}(?:\.\d{1,3})?)\s*V?""", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1)?.toDoubleOrNull() }
         ?.takeIf { it in 5.0..20.0 }
     val voltage = ecuVoltage ?: adapterVoltageValue?.let {
         com.example.elmdiag.domain.ObdReading("ATRV", "Напряжение адаптера", it, "V")
