@@ -1,0 +1,333 @@
+package com.example.elmdiag.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.elmdiag.domain.CustomPidDefinition
+
+@Composable
+internal fun PrioraHeroRender() {
+    Image(
+        painter = painterResource(id = com.example.elmdiag.R.drawable.kalina_hero),
+        contentDescription = "Чёрная LADA Kalina 2 Sport",
+        modifier = Modifier.fillMaxWidth().height(190.dp),
+        contentScale = ContentScale.Fit
+    )
+}
+
+@Composable
+internal fun NightshiftNavGlyph(tab: AppTab, tint: Color) {
+    Canvas(Modifier.size(22.dp)) {
+        val stroke = 1.8.dp.toPx()
+        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+        when (tab) {
+            AppTab.OVERVIEW -> {
+                val p = Path().apply {
+                    moveTo(size.width * 0.12f, size.height * 0.55f)
+                    lineTo(size.width * 0.23f, size.height * 0.38f)
+                    quadraticTo(size.width * 0.27f, size.height * 0.32f, size.width * 0.37f, size.height * 0.32f)
+                    lineTo(size.width * 0.63f, size.height * 0.32f)
+                    quadraticTo(size.width * 0.73f, size.height * 0.32f, size.width * 0.77f, size.height * 0.38f)
+                    lineTo(size.width * 0.88f, size.height * 0.55f)
+                    lineTo(size.width * 0.88f, size.height * 0.72f)
+                    lineTo(size.width * 0.12f, size.height * 0.72f)
+                    close()
+                }
+                drawPath(p, tint, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawLine(tint, androidx.compose.ui.geometry.Offset(size.width * 0.27f, size.height * 0.55f), androidx.compose.ui.geometry.Offset(size.width * 0.73f, size.height * 0.55f), strokeWidth = stroke)
+                drawCircle(tint, 1.7.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.28f, size.height * 0.73f))
+                drawCircle(tint, 1.7.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.72f, size.height * 0.73f))
+            }
+            AppTab.DATA -> {
+                drawArc(tint, 135f, 270f, false, androidx.compose.ui.geometry.Offset(size.width * 0.12f, size.height * 0.12f), androidx.compose.ui.geometry.Size(size.width * 0.76f, size.height * 0.76f), style = Stroke(stroke, cap = StrokeCap.Round))
+                drawLine(tint, center, androidx.compose.ui.geometry.Offset(size.width * 0.69f, size.height * 0.34f), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawCircle(tint, 1.8.dp.toPx(), center)
+            }
+            AppTab.FAULTS -> {
+                val p = Path().apply {
+                    moveTo(center.x, size.height * 0.10f)
+                    lineTo(size.width * 0.91f, size.height * 0.84f)
+                    lineTo(size.width * 0.09f, size.height * 0.84f)
+                    close()
+                }
+                drawPath(p, tint, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawLine(tint, androidx.compose.ui.geometry.Offset(center.x, size.height * 0.35f), androidx.compose.ui.geometry.Offset(center.x, size.height * 0.59f), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawCircle(tint, 1.2.dp.toPx(), androidx.compose.ui.geometry.Offset(center.x, size.height * 0.70f))
+            }
+            AppTab.SESSIONS -> {
+                for (i in 0..2) {
+                    val y = size.height * (0.27f + i * 0.24f)
+                    drawCircle(tint, 1.4.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.18f, y))
+                    drawLine(tint, androidx.compose.ui.geometry.Offset(size.width * 0.34f, y), androidx.compose.ui.geometry.Offset(size.width * 0.84f, y), strokeWidth = stroke, cap = StrokeCap.Round)
+                }
+            }
+            AppTab.SERVICE -> {
+                drawCircle(tint, size.width * 0.24f, center, style = Stroke(stroke))
+                drawCircle(tint, size.width * 0.08f, center)
+                for (i in 0 until 8) {
+                    val angle = Math.toRadians(i * 45.0)
+                    val inner = size.width * 0.31f
+                    val outer = size.width * 0.43f
+                    drawLine(
+                        tint,
+                        androidx.compose.ui.geometry.Offset(center.x + kotlin.math.cos(angle).toFloat() * inner, center.y + kotlin.math.sin(angle).toFloat() * inner),
+                        androidx.compose.ui.geometry.Offset(center.x + kotlin.math.cos(angle).toFloat() * outer, center.y + kotlin.math.sin(angle).toFloat() * outer),
+                        strokeWidth = stroke,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NightshiftSectionTitle(title: String, accent: Color = TorqmaxPalette.bronze) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.width(3.dp).height(25.dp).background(accent, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+        )
+        Text(title, style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
+    }
+}
+
+@Composable
+internal fun NightshiftPageHero(
+    eyebrow: String, title: String, subtitle: String, metricValue: String,
+    metricLabel: String, connected: Boolean, accent: Color, onMetricClick: () -> Unit = {}
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+        border = BorderStroke(1.dp, TorqmaxPalette.border),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface, TorqmaxPalette.backgroundElevated))).padding(horizontal = 18.dp, vertical = 17.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Text(eyebrow, color = accent, style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.0.sp, fontFamily = FontFamily.Monospace)
+                Surface(
+                    color = if (connected) Color(0xFF1C342B) else Color(0xFF352B1B),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                ) {
+                    Text(
+                        if (connected) "СВЯЗЬ УСТАНОВЛЕНА" else "НЕТ СВЯЗИ",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+            Text(title, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.titleLarge)
+            Text(subtitle, color = TorqmaxPalette.muted, style = MaterialTheme.typography.bodySmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Text(
+                    if (connected) "АДАПТЕР ГОТОВ К РАБОТЕ" else "ПОДКЛЮЧИТЕ ДИАГНОСТИЧЕСКИЙ АДАПТЕР",
+                    color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Column(
+                    modifier = Modifier.clickable(onClick = onMetricClick).padding(start = 8.dp),
+                    horizontalAlignment = androidx.compose.ui.Alignment.End
+                ) {
+                    Text(metricValue, color = TorqmaxPalette.ivory,
+                        style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
+                    Text(metricLabel, color = accent, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PremiumTelemetryPanel(
+    readings: Map<String, com.example.elmdiag.domain.ObdReading>,
+) {
+    val accent = TorqmaxPalette.champagne
+    val orderedReadings = readings.values.sortedWith(
+        compareBy<com.example.elmdiag.domain.ObdReading> {
+            when (it.pid.uppercase().padStart(2, '0')) {
+                "0C" -> 0
+                "0D" -> 1
+                "05" -> 2
+                "42" -> 3
+                "04" -> 4
+                "11" -> 5
+                else -> 10
+            }
+        }.thenBy { it.name }
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "ИЗМЕРИТЕЛЬНЫЕ КАНАЛЫ  /  LIVE DATA",
+                    color = accent,
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.2.sp
+                )
+                Text(
+                    "Текущие параметры ЭБУ",
+                    color = TorqmaxPalette.ivory,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            Text(
+                "${orderedReadings.size} PID",
+                color = TorqmaxPalette.muted,
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.small,
+            colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+            border = BorderStroke(1.dp, TorqmaxPalette.border),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .background(TorqmaxPalette.surfaceRaised)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text("ПАРАМЕТР", modifier = Modifier.weight(1f), color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                    Text("ЗНАЧЕНИЕ", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                }
+                if (orderedReadings.isEmpty()) {
+                    Text(
+                        "Ожидание данных от ЭБУ. Подключите адаптер и включите зажигание.",
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        color = TorqmaxPalette.muted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                } else {
+                    orderedReadings.forEachIndexed { index, reading ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .background(if (index % 2 == 0) TorqmaxPalette.surface else TorqmaxPalette.surface)
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(reading.name, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.bodyMedium)
+                                Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                            }
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                                Text(
+                                    "%.1f".format(reading.value),
+                                    color = TorqmaxPalette.ivory,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    " ${reading.unit}",
+                                    color = accent,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
+                                )
+                            }
+                        }
+                        if (index != orderedReadings.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = TorqmaxPalette.borderSubtle, thickness = 0.5.dp)
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            "Отображаются только значения, полученные в ответах ЭБУ. Недоступные параметры не подменяются расчётными данными.",
+            color = TorqmaxPalette.muted,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+
+@Composable
+internal fun CustomPidEditorDialog(onDismiss: () -> Unit, onSave: (CustomPidDefinition) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var request by remember { mutableStateOf("22F190") }
+    var response by remember { mutableStateOf("62F190") }
+    var formula by remember { mutableStateOf("(A*256+B)/10") }
+    var unit by remember { mutableStateOf("") }
+    var header by remember { mutableStateOf("") }
+    var make by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var engine by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Новый пользовательский PID") },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Только read-only запросы. Пример: 22F190 / 62F190 / (A*256+B)/10",
+                    style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                OutlinedTextField(name, { name = it }, label = { Text("Название") }, singleLine = true)
+                OutlinedTextField(request, { request = it }, label = { Text("HEX-запрос (без пробелов)") }, singleLine = true)
+                OutlinedTextField(response, { response = it }, label = { Text("Префикс положительного ответа") }, singleLine = true)
+                OutlinedTextField(formula, { formula = it }, label = { Text("Формула") }, singleLine = true)
+                OutlinedTextField(unit, { unit = it }, label = { Text("Единица измерения") }, singleLine = true)
+                OutlinedTextField(header, { header = it }, label = { Text("Адрес ECU (необязательно)") }, singleLine = true)
+                OutlinedTextField(make, { make = it }, label = { Text("Марка (необязательно)") }, singleLine = true)
+                OutlinedTextField(model, { model = it }, label = { Text("Модель (необязательно)") }, singleLine = true)
+                OutlinedTextField(engine, { engine = it }, label = { Text("Двигатель (необязательно)") }, singleLine = true)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val definition = CustomPidDefinition(
+                    id = "custom-" + java.util.UUID.randomUUID().toString(),
+                    name = name.trim(),
+                    request = request.filterNot(Char::isWhitespace).uppercase(),
+                    responsePrefix = response.filterNot(Char::isWhitespace).uppercase(),
+                    formula = formula.trim(),
+                    unit = unit.trim(),
+                    header = header.trim().takeIf { it.isNotEmpty() }?.uppercase(),
+                    make = make.trim().takeIf { it.isNotEmpty() },
+                    model = model.trim().takeIf { it.isNotEmpty() },
+                    engine = engine.trim().takeIf { it.isNotEmpty() }
+                )
+                error = definition.validate()
+                if (error == null) onSave(definition)
+            }) { Text("Сохранить") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+    )
+}
