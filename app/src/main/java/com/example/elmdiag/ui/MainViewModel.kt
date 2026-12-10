@@ -372,9 +372,16 @@ class MainViewModel : ViewModel() {
                                 response.contains("UNABLE TO CONNECT", ignoreCase = true) ||
                                 response.contains("BUS INIT: ERROR", ignoreCase = true)
                             if (ecuHasNoData) {
-                                // Do not keep presenting an old sample as live when the ECU
-                                // explicitly reports that this PID has no current response.
-                                _state.update { old -> old.copy(readings = old.readings - pid) }
+                                // If the engine-speed PID stops responding, clear the entire
+                                // live dashboard rather than leaving pre-shutdown values visible.
+                                if (pid == "0C") {
+                                    engineOff = true
+                                    _state.update { old -> old.copy(readings = emptyMap()) }
+                                } else {
+                                    // Do not keep presenting an old sample as live when the ECU
+                                    // explicitly reports that this PID has no current response.
+                                    _state.update { old -> old.copy(readings = old.readings - pid) }
+                                }
                             } else {
                                 val lastLogged = lastUnparsedResponseLogAt[pid] ?: 0L
                                 if (now - lastLogged >= 15_000L) {
