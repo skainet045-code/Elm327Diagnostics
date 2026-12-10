@@ -131,20 +131,28 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val marker = bytes.indexOf("45")
         if (marker < 0) return emptyList()
         val payload = bytes.substring(marker + 2)
-        // Legacy Mode 05 records are TID, O2 sensor number, test value,
-        // minimum and maximum limits (one byte each). Constant TIDs 01-04
-        // may omit limits and are deliberately not misread as full records.
-        if (payload.isEmpty() || payload.length % 10 != 0) return emptyList()
+        if (payload.isEmpty()) return emptyList()
         val results = mutableListOf<Mode05OxygenSensorTestResult>()
         var index = 0
         while (index < payload.length) {
+            if (index + 6 > payload.length) return emptyList()
             val testId = payload.substring(index, index + 2).toIntOrNull(16) ?: return emptyList()
             val sensorId = payload.substring(index + 2, index + 4).toIntOrNull(16) ?: return emptyList()
-            val measured = payload.substring(index + 4, index + 6).toIntOrNull(16) ?: return emptyList()
-            val minimum = payload.substring(index + 6, index + 8).toIntOrNull(16) ?: return emptyList()
-            val maximum = payload.substring(index + 8, index + 10).toIntOrNull(16) ?: return emptyList()
-            results += Mode05OxygenSensorTestResult(testId, sensorId, measured, minimum, maximum)
-            index += 10
+            // TIDs 01-04 are constant tests and carry only a one-byte value.
+            // Other legacy oxygen-sensor TIDs carry value, minimum and maximum.
+            if (testId == 0) return emptyList() // Supported-TID bitmap, not a test result.
+            if (testId in 1..4) {
+                val measured = payload.substring(index + 4, index + 6).toIntOrNull(16) ?: return emptyList()
+                results += Mode05OxygenSensorTestResult(testId, sensorId, measured, null, null)
+                index += 6
+            } else {
+                if (index + 10 > payload.length) return emptyList()
+                val measured = payload.substring(index + 4, index + 6).toIntOrNull(16) ?: return emptyList()
+                val minimum = payload.substring(index + 6, index + 8).toIntOrNull(16) ?: return emptyList()
+                val maximum = payload.substring(index + 8, index + 10).toIntOrNull(16) ?: return emptyList()
+                results += Mode05OxygenSensorTestResult(testId, sensorId, measured, minimum, maximum)
+                index += 10
+            }
         }
         return results
     }
