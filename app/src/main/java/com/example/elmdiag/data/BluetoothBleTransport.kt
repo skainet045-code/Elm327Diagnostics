@@ -14,6 +14,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 import java.net.SocketTimeoutException
 import java.util.UUID
 import kotlin.coroutines.resume
@@ -33,13 +35,20 @@ class BluetoothBleTransport(
     @Volatile private var gatt: BluetoothGatt? = null
     @Volatile private var writer: BluetoothGattCharacteristic? = null
     private val commandMutex = Mutex()
+
+    private companion object {
+        const val CONNECT_TIMEOUT_MILLIS = 20_000L
+    }
     private val responseLock = Object()
     private val response = StringBuilder()
     @Volatile private var promptReceived = false
 
     override suspend fun connect() = withContext(Dispatchers.IO) {
         disconnect()
-        suspendCancellableCoroutine<Unit> { continuation ->
+        try {
+            // Bound GATT connection and service discovery for adapters that never callback.
+            withTimeout(CONNECT_TIMEOUT_MILLIS) {
+                suspendCancellableCoroutine<Unit> { continuation ->
             val callback = object : BluetoothGattCallback() {
                 override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
                     if (status != BluetoothGatt.GATT_SUCCESS) {
@@ -196,12 +205,17 @@ class BluetoothBleTransport(
                 device.connectGatt(context, false, callback)
             }
             gatt = created
-            continuation.invokeOnCancellation {
-                writer = null
-                gatt = null
-                runCatching { created.disconnect() }
-                runCatching { created.close() }
+                    continuation.invokeOnCancellation {
+                        writer = null
+                        gatt = null
+                        runCatching { created.disconnect() }
+                        runCatching { created.close() }
+                    }
+                }
             }
+        } catch (timeout: TimeoutCancellationException) {
+            throw SocketTimeoutException("BLE connection timed out during GATT discovery; check adapter power and UART profile")
+                .also { it.initCause(timeout) }
         }
     }
 
