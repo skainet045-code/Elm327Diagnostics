@@ -163,6 +163,28 @@ class ObdParserTest {
         assertEquals(-99.21875, expanded.parseMode01("410601").single().value, 0.001)
     }
 
+    @Test fun parsesExpandedOxygenSensorAndCatalystPids() {
+        val expanded = ObdParser(
+            listOf(
+                PidDefinition("14", "O2 sensor voltage", "V", formula = "o2_voltage"),
+                PidDefinition("24", "Wideband O2 lambda", "λ", formula = "wideband_lambda"),
+                PidDefinition("34", "Wideband O2 current lambda", "λ", formula = "wideband_lambda"),
+                PidDefinition("3D", "Catalyst temperature B2S1", "°C", formula = "catalyst_temp"),
+                PidDefinition("55", "Secondary O2 short trim", "%", formula = "trim")
+            )
+        )
+
+        assertEquals(0.635, expanded.parseMode01("41 14 7F 80").single().value, 0.001)
+        assertEquals(1.0, expanded.parseMode01("41 24 80 00 80 00").single().value, 0.001)
+        assertEquals(1.0, expanded.parseMode01("41 34 80 00 FF FF").single().value, 0.001)
+        assertEquals(407.9, expanded.parseMode01("41 3D 11 7F").single().value, 0.001)
+        assertEquals(-1.5625, expanded.parseMode01("41 55 7E").single().value, 0.001)
+
+        // Wideband PIDs require all four bytes even though this reading uses A/B only.
+        assertTrue(expanded.parseMode01("41 24 80 00 80").isEmpty())
+        assertTrue(expanded.parseMode01("NO DATA").isEmpty())
+    }
+
     @Test fun parsesCalculatedLoad() {
         assertEquals(50.196078, parser.parseMode01("410480").single().value, 0.00001)
     }
