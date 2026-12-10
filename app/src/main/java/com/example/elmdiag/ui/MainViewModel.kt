@@ -488,7 +488,7 @@ class MainViewModel : ViewModel() {
                 val vin = if (operation.startsWith("VIN")) com.example.elmdiag.domain.UdsVinParser.parse(result.rawResponse) else null
                 val message = when {
                     result.positiveResponse -> "$operation: положительный ответ ЭБУ"
-                    result.negativeResponseCode != null -> "$operation: отрицательный ответ ЭБУ, NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
+                    result.negativeResponseCode != null -> "$operation: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}" + (com.example.elmdiag.domain.UdsNegativeResponseCatalog.describe(result.negativeResponseCode)?.let { " • $it" } ?: " • неизвестный код ответа")
                     else -> "$operation: нет распознанного положительного ответа"
                 }
                 _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse, udsVin = vin, udsDtcRecords = dtcRecords) }
