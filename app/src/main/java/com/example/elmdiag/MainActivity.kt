@@ -1,6 +1,18 @@
 package com.example.elmdiag
 
 import android.os.Bundle
+import android.app.Service
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Intent
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -33,6 +45,17 @@ class MainActivity : ComponentActivity() {
         runCatching { viewModel.setPidCatalog(PidCatalogLoader(applicationContext).load()) }
             .onFailure { android.util.Log.e("Elm327Diagnostics", "PID catalog load failed", it) }
         setContent {
+            val connectionState by viewModel.state.collectAsState()
+            LaunchedEffect(connectionState.connected) {
+                if (connectionState.connected) {
+                    ContextCompat.startForegroundService(
+                        this@MainActivity,
+                        Intent(this@MainActivity, ConnectionKeepAliveService::class.java)
+                    )
+                } else {
+                    stopService(Intent(this@MainActivity, ConnectionKeepAliveService::class.java))
+                }
+            }
             val nightshiftTypography = Typography().copy(
                 displayLarge = TextStyle(fontSize = 54.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp),
                 headlineLarge = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.55).sp),
@@ -72,5 +95,55 @@ class MainActivity : ComponentActivity() {
                 ElmScreen(viewModel)
             }
         }
+    }
+}
+
+
+/**
+ * Keeps the app process and adapter polling alive while an OBD session is active.
+ * The service deliberately does not own the transport; MainViewModel remains the
+ * single owner of the connection and command lifecycle.
+ */
+class ConnectionKeepAliveService : Service() {
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Подключение OBD", NotificationManager.IMPORTANCE_LOW)
+        )
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle("TORQMAX OBD")
+            .setContentText("Связь с диагностическим адаптером активна")
+            .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .build()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        val powerManager = getSystemService(PowerManager::class.java)
+        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:ObdSession").apply {
+            setReferenceCounted(false)
+            acquire(12 * 60 * 60 * 1000L)
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_NOT_STICKY
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "obd_connection"
+        private const val NOTIFICATION_ID = 3271
     }
 }
