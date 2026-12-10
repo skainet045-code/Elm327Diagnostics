@@ -630,7 +630,7 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null, udsDecodedPayload = null, udsVin = null, udsDtcRecords = emptyList()) }
+            _state.update { it.copy(busy = true, udsDiagnosticMessage = "Выполняется $operation…", udsRawResponse = null, udsDecodedPayload = null, udsVin = null, udsDtcRecords = emptyList(), udsSnapshotIdentification = emptyList(), udsDtcSnapshot = null) }
             try {
                 val client = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                 val result = when {
