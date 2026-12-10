@@ -1084,8 +1084,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 PremiumTelemetryPanel(
-                    readings = state.readings,
-                    adapterVoltage = state.adapterDiagnostics?.supplyVoltage
+                    readings = state.readings
                 )
             }
 
