@@ -187,10 +187,10 @@ class ObdParserTest {
         assertTrue(parser.parseMode03("7E8 10 09 43 01 33").isEmpty())
         // A missing or out-of-order consecutive frame must not yield partial DTCs.
         assertTrue(parser.parseMode03(
-            "7E8 10 09 43 01 33 02 22 03\\r\\n7E8 22 44 04 55 00 00 00"
+            "7E8 10 09 43 01 33 02 22 03\r\n7E8 22 44 04 55 00 00 00"
         ).isEmpty())
         assertTrue(parser.parseMode03(
-            "7E8 10 0F 43 01 33 02 22 03\\r\\n7E8 21 44 04 55 06 66 07\\r\\n7E8 23 08 88 09 99 00 00"
+            "7E8 10 0F 43 01 33 02 22 03\r\n7E8 21 44 04 55 06 66 07\r\n7E8 23 08 88 09 99 00 00"
         ).isEmpty())
     }
 
