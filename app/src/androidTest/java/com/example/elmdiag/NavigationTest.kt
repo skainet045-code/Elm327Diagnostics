@@ -23,12 +23,11 @@ class NavigationTest {
         composeRule.onNodeWithText("Диагностика").assertExists()
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
-        composeRule.onNodeWithText("ИНФОРМАЦИЯ ОБ АВТОМОБИЛЕ").assertExists()
+        composeRule.onNodeWithText("Приборная панель").assertExists()
     }
 
     @Test
-    fun overflowMenuOpensSessionHistory() {
-        composeRule.onNodeWithTag("navigation_menu_button").performClick()
+    fun bottomNavigationOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
         composeRule.onNodeWithText("История сеансов").assertExists()
     }
