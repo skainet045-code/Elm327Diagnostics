@@ -29,6 +29,15 @@ jobs:
         run: gradle :app:assembleDebug :app:testDebugUnitTest
       - name: Run Android Lint audit
         run: gradle :app:lintDebug
+      - name: Print Android Lint findings
+        if: always()
+        run: |
+          report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
+          if [ -f "$report" ]; then
+            cat "$report"
+          else
+            echo "Lint text report not generated."
+          fi
       - name: Upload Android Lint report
         if: always()
         uses: actions/upload-artifact@v4
