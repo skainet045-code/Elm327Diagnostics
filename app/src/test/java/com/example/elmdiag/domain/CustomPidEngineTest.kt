@@ -29,6 +29,8 @@ class CustomPidEngineTest {
         assertEquals(5.0, CustomPidEngine.decode(pid, "62F19009")!!, 0.0001)
         val float = pid.copy(formula = "FLOAT32(A,B,C,D)")
         assertEquals(1.0, CustomPidEngine.decode(float, "62F1903F800000")!!, 0.0001)
+        val double = pid.copy(formula = "FLOAT64(A,B,C,D,E,F,G,H)")
+        assertEquals(1.0, CustomPidEngine.decode(double, "62F1903FF0000000000000")!!, 0.0001)
     }
     @Test fun supportsComplementAndSingleEqualsComparison() {
         val pid = CustomPidDefinition("bits", "Bits", "22F190", "62F190", "@~A")
