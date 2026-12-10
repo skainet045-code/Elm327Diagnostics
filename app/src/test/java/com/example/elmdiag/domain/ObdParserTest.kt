@@ -229,6 +229,20 @@ class ObdParserTest {
         assertTrue(extended.parseMode01("41A6000186A").isEmpty())
     }
 
+    @Test fun rejectsTruncatedPayloadForEverySupportedFormula() {
+        ObdPidFormula.supportedFormulas.forEach { formula ->
+            val requiredBytes = requireNotNull(ObdPidFormula.requiredBytes(formula))
+            val definition = PidDefinition("01", "Fixture", "x", formula = formula)
+            val parserForFormula = ObdParser(listOf(definition))
+            val truncatedPayload = "00".repeat(requiredBytes - 1)
+
+            assertTrue(
+                "Formula $formula must reject a payload shorter than $requiredBytes bytes",
+                parserForFormula.parseMode01("4101$truncatedPayload").isEmpty()
+            )
+        }
+    }
+
     @Test fun parsesCalculatedLoad() {
         assertEquals(50.196078, parser.parseMode01("410480").single().value, 0.00001)
     }
