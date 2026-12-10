@@ -1224,7 +1224,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text(chartPid?.let { state.readings[it]?.name ?: "Параметр PID $it" } ?: "Ожидание данных от ЭБУ", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
+                                Text(chartPid?.let { state.readings[it]?.name ?: state.customPids.firstOrNull { custom -> "CPID:" + custom.id == it }?.name ?: "Параметр PID $it" } ?: "Ожидание данных от ЭБУ", color = Color(0xFFE6F1F5), style = MaterialTheme.typography.titleMedium)
                                 Text(if (chartPid != null) (if (isSessionPlayback) "ВОСПРОИЗВЕДЕНИЕ СЕАНСА • " else "") + "PID $chartPid" + (chartPid?.let { state.readings[it]?.unit }?.let { " • $it" } ?: "") else "No supported readings yet", color = Color(0xFF9BB0BC), style = MaterialTheme.typography.labelSmall)
                             }
                             Text(if (state.isRecording) "ЗАПИСЬ • ${state.liveHistory.size}/300" else "Отсчётов: ${chartHistory.size}",
@@ -1239,7 +1239,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     FilterChip(
                                         selected = chartPid == pid,
                                         onClick = { viewModel.selectChartPid(pid) },
-                                        label = { Text(state.readings[pid]?.name ?: "Параметр PID $pid") }
+                                        label = { Text(state.readings[pid]?.name ?: state.customPids.firstOrNull { custom -> "CPID:" + custom.id == pid }?.name ?: "Параметр PID $pid") }
                                     )
                                 }
                             }
@@ -1315,7 +1315,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     selected = pid in selectedGraphPids,
                                     onClick = { toggleGraphPid(pid) },
                                     enabled = pid in selectedGraphPids || selectedGraphPids.size < 3,
-                                    label = { Text(state.readings[pid]?.name ?: "PID $pid") }
+                                    label = { Text(state.readings[pid]?.name ?: state.customPids.firstOrNull { custom -> "CPID:" + custom.id == pid }?.name ?: "PID $pid") }
                                 )
                             }
                         }
@@ -1328,7 +1328,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 val values = chartHistory.mapNotNull { it.values[pid] }
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(state.readings[pid]?.name ?: "PID $pid", style = MaterialTheme.typography.labelLarge)
+                                        Text(state.readings[pid]?.name ?: state.customPids.firstOrNull { custom -> "CPID:" + custom.id == pid }?.name ?: "PID $pid", style = MaterialTheme.typography.labelLarge)
                                         Text("PID $pid • ${state.readings[pid]?.unit.orEmpty()}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF39A8E8))
                                     }
                                     if (values.size >= 2) {
