@@ -114,7 +114,7 @@ object CustomPidEngine {
             }
             val start = pos
             if (peek()?.isLetter() == true) {
-                while (peek()?.isLetter() == true) pos++
+                while (peek()?.isLetterOrDigit() == true) pos++
                 val name = source.substring(start, pos)
                 whitespace()
                 if (take("(")) {
