@@ -14,7 +14,7 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - Mode 01 support-bitmap discovery (0100/0120/0140) before live polling
 - Live dashboard for catalogued PIDs: calculated load, coolant temperature, RPM, speed, MAF and ECU voltage
 - Mode 03 stored, Mode 07 pending and Mode 0A permanent generic powertrain DTC reading
-- Editable bundled PID catalog at `app/src/main/assets/pids.json`
+- Editable bundled catalog with 80 standardized Mode 01 PID definitions, including narrowband/wideband oxygen sensors, secondary fuel trims and catalyst temperatures (`app/src/main/assets/pids.json`)
 - GitHub Actions builds a debug APK and runs unit tests for pull requests and pushes to `main`
 
 This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter.
@@ -57,7 +57,9 @@ Edit `app/src/main/assets/pids.json`. Each entry contains:
 - `description`: human-readable description
 - `formula`: parser formula key
 
-Currently supported formulas are `rpm`, `temperature`, `speed`, `maf`, `load` and `voltage`. A new formula must also be implemented and tested in `ObdParser`. The catalog is bundled with the app; it does not download remote definitions or execute downloaded code.
+The parser supports the formula keys used by the bundled catalog, including `rpm`, `temperature`, `speed`, `maf`, `load`, `voltage`, `trim`, `o2_voltage`, `wideband_lambda`, `catalyst_temp`, pressure, fuel-rate and throttle formulas. Every new formula must be implemented and covered by parser tests in `ObdParser`. The catalog is bundled with the app; it does not download remote definitions or execute downloaded code.
+
+See [ELM327 / OBD-II engineering reference](docs/OBDII_ELM327_REFERENCE.md) for the service matrix, adapter command families, PID formula coverage, compatibility limits and public reference sources.
 
 ## Safety and diagnostic limits
 
