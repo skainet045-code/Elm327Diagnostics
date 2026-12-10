@@ -4,6 +4,8 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import com.example.elmdiag.domain.ElmTransport
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -28,6 +30,7 @@ class BluetoothClassicTransport(
         val candidate = device.createRfcommSocketToServiceRecord(SPP_UUID)
         try {
             candidate.connect()
+            currentCoroutineContext().ensureActive()
             socket = candidate
             input = BufferedInputStream(candidate.inputStream)
             output = BufferedOutputStream(candidate.outputStream)
@@ -56,9 +59,12 @@ class BluetoothClassicTransport(
 
             val response = StringBuilder()
             val startedAt = System.currentTimeMillis()
+            val coroutineContext = currentCoroutineContext()
             while (System.currentTimeMillis() - startedAt < readTimeoutMs) {
+                coroutineContext.ensureActive()
                 if (reader.available() == 0) {
                     Thread.sleep(15)
+                    coroutineContext.ensureActive()
                     continue
                 }
 
