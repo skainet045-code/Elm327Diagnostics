@@ -7,7 +7,7 @@ package com.example.elmdiag.domain
  * No CAN I/O, address routing, timers, or WAIT-frame scheduling occurs here.
  */
 class IsoTpReceiveSession(
-    maxPduLength: Int = IsoTpFrameCodec.MAX_12_BIT_PDU_LENGTH,
+    private val maxPduLength: Int = IsoTpFrameCodec.MAX_12_BIT_PDU_LENGTH,
     private val receiveBlockSize: Int = 0,
     private val receiveStMinRaw: Int = 0
 ) {
