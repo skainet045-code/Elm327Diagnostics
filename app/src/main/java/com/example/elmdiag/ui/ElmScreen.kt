@@ -898,10 +898,21 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         color = Color(0xFFFFB454), letterSpacing = 0.8.sp)
                                     Text(tr("Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля.", language),
                                         style = MaterialTheme.typography.bodySmall, color = Color(0xFF9BB0BC))
-                                    systemCandidates.forEach { candidate ->
-                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(candidate.family.title + " • НЕ ПРОВЕРЕН",
-                                                style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE6F1F5))
+                                    systemCandidates.forEachIndexed { candidateIndex, candidate ->
+                                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                                Text(candidate.family.title,
+                                                    modifier = Modifier.weight(1f),
+                                                    style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE6F1F5))
+                                                Surface(color = Color(0xFF26313A), shape = MaterialTheme.shapes.small) {
+                                                    Text("КАНДИДАТ",
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                                        style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFC477))
+                                                }
+                                            }
+                                            Text(candidate.reason,
+                                                style = MaterialTheme.typography.labelSmall, color = Color(0xFF718794))
                                             Text(candidate.family.description + " Протоколы: " + candidate.family.typicalProtocols,
                                                 style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC))
                                             candidate.family.typicalOperations().forEach { operation ->
@@ -923,6 +934,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                         style = MaterialTheme.typography.labelSmall, color = Color(0xFF9BB0BC)
                                                     )
                                                 }
+                                            }
+                                            if (candidateIndex < systemCandidates.lastIndex) {
+                                                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF26343D)))
                                             }
                                         }
                                     }
