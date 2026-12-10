@@ -83,6 +83,8 @@ For PIDs `24–2B` and `34–3B`, the standardized record contains four bytes. T
 
 The ECU's supported-PID bitmap remains authoritative. A catalog entry means the app knows how to decode a standardized PID; it does not mean a particular car reports it.
 
+The decoder's 36 supported formulas and their minimum payload lengths are defined once in `ObdPidFormula`; both decoding and catalog validation consume this registry. Unit tests exercise every supported formula and reject truncated payloads for each required length. An Android instrumentation test loads the bundled asset itself and verifies all 89 entries, unique PID identifiers, required display metadata and validator acceptance. CI can verify these deterministic software contracts, but it cannot establish vehicle-specific ECU support or physical adapter compatibility.
+
 ## 5. Diagnostic and safety boundaries
 
 - Never convert `NO DATA`, timeout, malformed data or unsupported PID into a numeric zero.
@@ -110,7 +112,7 @@ Do not copy GPL-licensed source into this MIT-licensed app. Before adding any li
 
 ## 7. Next engineering priorities
 
-1. Add parser fixtures for every bundled formula and validate PID catalog metadata in CI.
+1. Completed: add fixtures for all 36 supported formulas, reject truncated payloads, and validate the bundled 89-entry PID asset in CI.
 2. Add a structured Mode 01 PID metadata model (byte count, formula provenance, minimum/maximum, optional/unsupported state) without changing known formulas.
 3. Improve per-ECU response handling and preserve CAN responder identity throughout live polling.
 4. Add adapter compatibility profiles only for measured/documented BLE UART services and USB serial chipsets.
