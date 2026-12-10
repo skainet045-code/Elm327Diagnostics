@@ -170,10 +170,10 @@ class ObdParserTest {
     }
 
     @Test fun parsesHeaderedDtcResponsesFromMultipleEcusIndependently() {
-        val response = "7E8 03 43 01 33 00 00\\r\\n7E9 03 43 02 22 00 00"
+        val response = "7E8 03 43 01 33 00 00\r\n7E9 03 43 02 22 00 00"
         assertEquals(listOf("P0133", "P0222"), parser.parseMode03(response).map { it.code })
         assertEquals(listOf("P0133", "P0222"), parser.parseMode03(
-            "18DAF110 03 43 01 33\\r\\n18DAF118 03 43 02 22"
+            "18DAF110 03 43 01 33\r\n18DAF118 03 43 02 22"
         ).map { it.code })
         assertTrue(parser.parseMode03("7E8 03 43 01").isEmpty())
     }
