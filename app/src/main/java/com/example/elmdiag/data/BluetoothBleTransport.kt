@@ -60,10 +60,6 @@ class BluetoothBleTransport(
                         runCatching { g.close() }
                         return
                     }
-                    if (!continuation.isActive) {
-                        runCatching { g.close() }
-                        return
-                    }
                     if (status != BluetoothGatt.GATT_SUCCESS) {
                         if (gatt === g) {
                             writer = null
@@ -80,7 +76,9 @@ class BluetoothBleTransport(
                     }
                     when (newState) {
                         BluetoothProfile.STATE_CONNECTED -> {
-                            if (!g.discoverServices() && continuation.isActive) {
+                            // Once setup has completed, later state callbacks must not
+                            // restart service discovery on an established connection.
+                            if (continuation.isActive && !g.discoverServices()) {
                                 continuation.resumeWithException(
                                     IllegalStateException("Could not start BLE service discovery")
                                 )
@@ -90,6 +88,7 @@ class BluetoothBleTransport(
                             writer = null
                             gatt = null
                             synchronized(responseLock) { responseLock.notifyAll() }
+                            runCatching { g.close() }
                             if (continuation.isActive) {
                                 continuation.resumeWithException(
                                     IllegalStateException("BLE adapter disconnected during setup")
