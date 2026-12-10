@@ -36,12 +36,17 @@ object J1939Dm1Parser {
             !normalized.matches(Regex("[0-9A-F]+")) || normalized.length < 2) return null
 
         val bytes = normalized.chunked(2).map { it.toInt(16) }
-        val dtcBytes = bytes.size - 2
-        if (dtcBytes % 4 != 0) return null
+        val dtcPayload = bytes.drop(2).toMutableList()
+        // A single-frame CAN DM1 is padded to eight bytes with 0xFF. Remove only
+        // the trailing pad needed to restore four-byte DTC record alignment.
+        while (dtcPayload.size % 4 != 0 && dtcPayload.lastOrNull() == 0xFF) {
+            dtcPayload.removeAt(dtcPayload.lastIndex)
+        }
+        if (dtcPayload.size % 4 != 0) return null
 
         val lamp1 = bytes[0]
         val lamp2 = bytes[1]
-        val dtcs = bytes.drop(2).chunked(4).filterNot { record -> record.all { it == 0xFF } }.map { record ->
+        val dtcs = dtcPayload.chunked(4).filterNot { record -> record.all { it == 0xFF } }.map { record ->
             val spn = record[0] or (record[1] shl 8) or ((record[2] and 0x07) shl 16)
             val fmi = (record[2] shr 3) and 0x1F
             val conversionMethod = record[3] and 0x01
