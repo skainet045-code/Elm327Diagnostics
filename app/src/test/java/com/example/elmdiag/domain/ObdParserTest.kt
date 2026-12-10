@@ -85,7 +85,7 @@ class ObdParserTest {
     }
 
     @Test fun parsesLegacyMode05OxygenSensorRecords() {
-        val results = parser.parseMode05("45 05 01 12 00 19 06 02 20 10 30")
+        val results = parser.parseMode05("45 05 01 12 00 19 06 02 20 30 40")
         assertEquals(2, results.size)
         assertEquals(5, results[0].testId)
         assertEquals(1, results[0].sensorId)
