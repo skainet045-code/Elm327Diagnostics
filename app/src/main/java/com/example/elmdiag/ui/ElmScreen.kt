@@ -988,6 +988,62 @@ fun ElmScreen(viewModel: MainViewModel) {
 
             if (selectedTab == AppTab.SERVICE) {
             item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.35f))
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(13.dp)
+                    ) {
+                        NightshiftSectionTitle("КОДИРОВАНИЕ И СЕРВИСНЫЕ ПРОЦЕДУРЫ")
+                        Text(
+                            "Функции OEM-уровня. Доступность определяется конкретным автомобилем, ЭБУ и адаптером — наличие пункта в каталоге не означает, что команда поддерживается.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TorqmaxPalette.muted
+                        )
+                        com.example.elmdiag.domain.ServiceProcedureCatalog.procedures.forEachIndexed { index, procedure ->
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        procedure.title,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = TorqmaxPalette.ivory
+                                    )
+                                    val (status, statusColor) = when (procedure.availability) {
+                                        com.example.elmdiag.domain.ProcedureAvailability.CATALOG_ONLY ->
+                                            "READ ONLY" to TorqmaxPalette.information
+                                        com.example.elmdiag.domain.ProcedureAvailability.VEHICLE_PROFILE_REQUIRED ->
+                                            "НУЖЕН ПРОФИЛЬ" to TorqmaxPalette.warning
+                                        com.example.elmdiag.domain.ProcedureAvailability.SAFETY_RESTRICTED ->
+                                            "ОГРАНИЧЕНО" to TorqmaxPalette.danger
+                                    }
+                                    Text(status, style = MaterialTheme.typography.labelSmall, color = statusColor)
+                                }
+                                Text(procedure.system, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
+                                Text(procedure.description, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                                Text("УСЛОВИЯ: ${procedure.requirements}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
+                                Text(
+                                    "БЕЗОПАСНОСТЬ: ${procedure.safetyNote}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (procedure.availability == com.example.elmdiag.domain.ProcedureAvailability.SAFETY_RESTRICTED) TorqmaxPalette.danger else TorqmaxPalette.warning
+                                )
+                            }
+                            if (index != com.example.elmdiag.domain.ServiceProcedureCatalog.procedures.lastIndex) {
+                                androidx.compose.material3.HorizontalDivider(color = TorqmaxPalette.borderSubtle, thickness = 0.5.dp)
+                            }
+                        }
+                    }
+                }
+            }
+            item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
                     border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
