@@ -278,7 +278,8 @@ class ObdParserTest {
         assertTrue(parser.parseSupportedPids("4180 00000001", "80").contains("A0"))
         assertTrue(parser.parseSupportedPids("41A0 04000000", "A0").contains("A6"))
         assertTrue(parser.parseSupportedPids("41C0 00000001", "C0").contains("E0"))
-        assertTrue(parser.parseSupportedPids("41E0 00000001", "E0").contains("100"))
+        assertTrue(parser.parseSupportedPids("41E0 00000002", "E0").contains("FF"))
+        assertTrue(!parser.parseSupportedPids("41E0 00000001", "E0").contains("100"))
         assertTrue(parser.parseSupportedPids("41A0 04000000", "A1").isEmpty())
     }
 
