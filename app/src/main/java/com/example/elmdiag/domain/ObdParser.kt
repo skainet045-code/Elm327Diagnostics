@@ -244,16 +244,33 @@ class ObdParser(private val definitions: List<PidDefinition>) {
 
     /** Positive response to Mode 04 is service 44. Negative/no-data replies are not acknowledgements. */
     fun parseClearDtcAcknowledgement(response: String): Boolean {
-        // Keep token boundaries: stripping all non-hex characters can turn
-        // arbitrary adapter text (for example "garbage44") into a false ACK.
-        val tokens = response.uppercase()
-            .split(Regex("[^0-9A-F]+"))
-            .filter { it.isNotEmpty() }
-        if (tokens.indices.any { index ->
-                tokens[index] == "7F" && tokens.getOrNull(index + 1) == "04"
+        // A positive Mode 04 response must be the service byte, not an arbitrary
+        // data byte that happens to equal 0x44.
+        val lines = response.lineSequence().map { line ->
+            line.uppercase().split(Regex("[^0-9A-F]+")).filter { it.isNotEmpty() }
+        }.filter { it.isNotEmpty() }.toList()
+        if (lines.any { tokens ->
+                tokens.indices.any { index ->
+                    tokens[index] == "7F" && tokens.getOrNull(index + 1) == "04"
+                }
             }
         ) return false
-        return tokens.any { it == "44" }
+
+        return lines.any { tokens ->
+            when {
+                tokens[0] == "44" -> true
+                tokens.size >= 2 &&
+                    tokens[0].matches(Regex("(?:[0-9A-F]{3}|[0-9A-F]{8})")) &&
+                    tokens[1] == "44" -> true
+                tokens.size >= 3 &&
+                    tokens[0].matches(Regex("(?:[0-9A-F]{3}|[0-9A-F]{8})")) &&
+                    tokens[2] == "44" -> true // CAN header, DLC, positive service
+                tokens.size >= 2 &&
+                    tokens[0].toIntOrNull(16) in 1..8 &&
+                    tokens[1] == "44" -> true // Headerless single-frame DLC
+                else -> false
+            }
+        }
     }
 
     /** Parses Mode 01 PID 01: MIL state, DTC count, and raw readiness bytes B-D. */
