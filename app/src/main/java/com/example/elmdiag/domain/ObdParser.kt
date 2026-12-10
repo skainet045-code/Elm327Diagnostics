@@ -244,8 +244,8 @@ class ObdParser(private val definitions: List<PidDefinition>) {
 
     /** Positive response to Mode 04 is service 44. Negative/no-data replies are not acknowledgements. */
     fun parseClearDtcAcknowledgement(response: String): Boolean {
-        // A positive Mode 04 response must be the service byte, not an arbitrary
-        // data byte that happens to equal 0x44.
+        // ELM H1 shows the CAN identifier and ISO-TP PCI. AT D1 may additionally
+        // expose the CAN DLC before the PCI. Mode 04's ISO-TP payload is one byte: 44.
         val lines = response.lineSequence().map { line ->
             line.uppercase().split(Regex("[^0-9A-F]+")).filter { it.isNotEmpty() }
         }.filter { it.isNotEmpty() }.toList()
@@ -257,19 +257,27 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         ) return false
 
         return lines.any { tokens ->
-            when {
-                tokens[0] == "44" -> true
-                tokens.size >= 2 &&
-                    tokens[0].matches(Regex("(?:[0-9A-F]{3}|[0-9A-F]{8})")) &&
-                    tokens[1] == "44" -> true
-                tokens.size >= 3 &&
-                    tokens[0].matches(Regex("(?:[0-9A-F]{3}|[0-9A-F]{8})")) &&
-                    tokens[1].toIntOrNull(16)?.let { it in 1..8 } == true &&
-                    tokens[2] == "44" -> true // CAN header, valid DLC, positive service
-                tokens.size >= 2 &&
-                    tokens[0].toIntOrNull(16)?.let { it in 1..8 } == true &&
-                    tokens[1] == "44" -> true // Headerless single-frame DLC
-                else -> false
+            val first = tokens.firstOrNull() ?: return@any false
+            if (first.matches(Regex("(?:[0-9A-F]{3}|[0-9A-F]{8})"))) {
+                // CAN header + single-frame PCI + positive response SID.
+                (tokens.size >= 3 && tokens[1] == "01" && tokens[2] == "44") ||
+                    // Optional CAN DLC, followed by PCI 01 and SID 44. Validate
+                    // the declared DLC against the actual bytes shown by ELM.
+                    (tokens.size >= 4 &&
+                        tokens[1].toIntOrNull(16)?.let { it in 2..8 && it == tokens.size - 2 } == true &&
+                        tokens[2] == "01" &&
+                        tokens[3] == "44")
+            } else {
+                when {
+                    first == "44" -> true // Header and PCI suppressed by the adapter.
+                    tokens.size >= 2 && first == "01" && tokens[1] == "44" -> true
+                    // Headerless CAN output with optional DLC, then PCI and SID.
+                    tokens.size >= 3 &&
+                        first.toIntOrNull(16)?.let { it in 2..8 && it == tokens.size - 1 } == true &&
+                        tokens[1] == "01" &&
+                        tokens[2] == "44" -> true
+                    else -> false
+                }
             }
         }
     }
