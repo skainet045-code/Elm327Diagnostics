@@ -524,8 +524,18 @@ class MainViewModel : ViewModel() {
             var completed = 0
             val total = 7
             _state.update {
-                it.copy(busy = true, healthScanMessage = "Подготовка диагностического сеанса…",
-                    healthScanCompletedAtMillis = null)
+                it.copy(
+                    busy = true,
+                    healthScanMessage = "Подготовка диагностического сеанса…",
+                    healthScanCompletedAtMillis = null,
+                    troubleCodes = emptyList(),
+                    readiness = null,
+                    freezeFrame = null,
+                    mode05Results = emptyList(),
+                    mode06Results = emptyList(),
+                    ecuIdentification = null,
+                    adapterDiagnostics = null
+                )
             }
             suspend fun request(command: String): String? {
                 return try {
