@@ -668,7 +668,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.OVERVIEW) {
             item {
-                PremiumTelemetryPanel(readings = state.readings)
+                PremiumTelemetryPanel(readings = state.readings, updatedAtMillis = state.readingUpdatedAtMillis)
             }
             item {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne, letterSpacing = 1.5.sp)
@@ -1169,7 +1169,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                PremiumTelemetryPanel(readings = state.readings)
+                PremiumTelemetryPanel(readings = state.readings, updatedAtMillis = state.readingUpdatedAtMillis)
             }
 
             item {
