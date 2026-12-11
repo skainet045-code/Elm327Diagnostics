@@ -53,6 +53,11 @@ import kotlinx.coroutines.withContext
 data class TerminalLine(val text: String, val isCommand: Boolean = false)
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
 
+private data class PidSupportDiscoveryResult(
+    val supportedPids: Set<String>,
+    val baseBitmapAvailable: Boolean
+)
+
 data class ElmUiState(
     val ip: String = WifiElmTransport.DEFAULT_HOST,
     val port: String = WifiElmTransport.DEFAULT_PORT.toString(),
@@ -323,41 +328,47 @@ class MainViewModel : ViewModel() {
                 log("Инициализация адаптера завершена")
 
                 val parser = ObdParser(catalog)
-                val supported = discoverSupportedPids(newProtocol, parser)
+                val discovery = discoverSupportedPids(newProtocol, parser)
+                val supported = discovery.supportedPids
                 _state.update { it.copy(supportedPids = supported) }
                 // Identify responding powertrain OBD ECUs automatically before live polling.
                 discoverPowertrainResponders(newProtocol, parser)
-                // Probe ECU voltage even when an ECU omits PID 42 from an incomplete
-                // support bitmap, while retaining the normal fallback for empty bitmaps.
-                val fallbackPids = setOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
+                val fallbackPids = setOf("0C", "0D", "05", "11", "04", "0F", "10")
                 val supportedPollable = catalog.filter {
                     it.pid.uppercase().padStart(2, '0') in supported
                 }
-                val pollable = if (supportedPollable.isEmpty()) {
-                    catalog.filter { it.pid.uppercase().padStart(2, '0') in fallbackPids }
+                // A failed 0100 probe is not a valid all-zero capability bitmap.
+                // Only in that case use a conservative one-time fallback probe set.
+                val pollable = if (discovery.baseBitmapAvailable) {
+                    supportedPollable
                 } else {
-                    (supportedPollable + catalog.filter {
-                        it.pid.uppercase().padStart(2, '0') == "42"
-                    }).distinctBy { it.pid.uppercase().padStart(2, '0') }
+                    catalog.filter { it.pid.uppercase().padStart(2, '0') in fallbackPids }
                 }
                 if (pollable.isEmpty()) {
-                    // Some adapters/ECUs fail to provide a usable 0100 bitmap even when
-                    // individual standard PIDs work. Probe a small safe set without
-                    // misrepresenting those PIDs as ECU-confirmed capabilities.
-                    val fallbackPids = setOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
-                    val probeable = catalog.filter {
-                        it.pid.uppercase().padStart(2, '0') in fallbackPids
+                    val message = if (discovery.baseBitmapAvailable) {
+                        "ЭБУ не сообщил поддерживаемые стандартные PID"
+                    } else {
+                        "Карта PID не получена; безопасные основные параметры для проверки отсутствуют"
                     }
-                    _state.update {
-                        it.copy(dashboardMessage = "Карта PID не получена; проверяем основные параметры ЭБУ")
-                    }
-                    log("Карта поддерживаемых PID не получена. Запускаем пробный опрос основных PID без отметки их как поддерживаемых")
-                    if (probeable.isNotEmpty()) startPolling(newProtocol, parser, probeable)
+                    _state.update { it.copy(dashboardMessage = message) }
+                    log(if (discovery.baseBitmapAvailable) {
+                        "Получена корректная карта PID: поддерживаемых параметров для опроса нет; автоматический опрос остановлен"
+                    } else {
+                        "Не удалось получить карту 0100 PID. Не считаем это нулевой поддержкой и не запускаем неподтверждённый опрос"
+                    })
                 } else {
                     _state.update {
-                        it.copy(dashboardMessage = "Чтение поддерживаемых параметров: ${pollable.size}")
+                        it.copy(dashboardMessage = if (discovery.baseBitmapAvailable) {
+                            "Чтение подтверждённых параметров: ${pollable.size}"
+                        } else {
+                            "Карта PID недоступна; проверяем ограниченный набор параметров: ${pollable.size}"
+                        })
                     }
-                    log("ЭБУ поддерживает стандартных PID: ${supported.size}; опрашиваем датчиков: ${pollable.size}")
+                    log(if (discovery.baseBitmapAvailable) {
+                        "Карта PID получена: ${supported.size} поддерживаемых PID; опрос: ${pollable.size}"
+                    } else {
+                        "Карта поддерживаемых PID не получена; пробный опрос ограничен безопасным набором из ${pollable.size} PID"
+                    })
                     startPolling(newProtocol, parser, pollable)
                 }
             } catch (error: CancellationException) {
@@ -397,13 +408,20 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    private suspend fun discoverSupportedPids(activeProtocol: ElmProtocol, parser: ObdParser): Set<String> {
+    private suspend fun discoverSupportedPids(
+        activeProtocol: ElmProtocol,
+        parser: ObdParser
+    ): PidSupportDiscoveryResult {
         val supported = linkedSetOf<String>()
         val first = activeProtocol.execute("0100")
         logExchange(first)
-        supported += parser.parseSupportedPids(first.response, "00")
-        // Each bitmap advertises whether the next 0x20 PID range exists.
-        // Walk the chain through the extended J1979 ranges so PIDs 78, A6, etc. are discoverable.
+        val baseBitmapAvailable = parser.hasSupportedPidBitmap(first.response, "00")
+        if (baseBitmapAvailable) {
+            supported += parser.parseSupportedPids(first.response, "00")
+        } else {
+            log("Ответ на 0100 не содержит корректную карту PID; проверка возможностей ЭБУ не подтверждена")
+        }
+        // Each valid bitmap advertises whether the next 0x20 PID range exists.
         listOf("20", "40", "60", "80", "A0", "C0", "E0").forEach { base ->
             if (base in supported) {
                 val exchange = activeProtocol.execute("01$base")
@@ -411,7 +429,7 @@ class MainViewModel : ViewModel() {
                 supported += parser.parseSupportedPids(exchange.response, base)
             }
         }
-        return supported
+        return PidSupportDiscoveryResult(supported, baseBitmapAvailable)
     }
 
     private fun startPolling(
@@ -422,7 +440,7 @@ class MainViewModel : ViewModel() {
         pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
             val definitionsByPid = definitions.associateBy { it.pid.uppercase().padStart(2, '0') }
-            val defaultFastPids = listOf("0C", "0D", "05", "11", "04", "0F", "10", "42")
+            val defaultFastPids = listOf("0C", "0D", "05", "11", "04", "0F", "10")
             var backgroundCursor = 0
             var customPidCursor = 0
             val lastCustomPidFailureLogAt = mutableMapOf<String, Long>()
@@ -432,6 +450,8 @@ class MainViewModel : ViewModel() {
             var engineOff = false
             // Keep raw ECU replies visible when the adapter is connected but parsing yields no readings.
             val lastUnparsedResponseLogAt = mutableMapOf<String, Long>()
+            // Stop repeatedly querying a PID after the ECU explicitly rejects its service/PID.
+            val rejectedPids = mutableSetOf<String>()
 
             while (transport?.isConnected() == true) {
                 val sampleValues = linkedMapOf<String, Double>()
@@ -439,14 +459,14 @@ class MainViewModel : ViewModel() {
                 // Keep the four most useful live values at the head of every cycle.
                 // User favorites and chart selection follow, so they cannot starve voltage.
                 val fastPids = (
-                    listOf("0C", "0D", "05", "42") +
+                    listOf("0C", "0D", "05") +
                         preferredPollingPids +
                         listOfNotNull(_state.value.selectedChartPid) +
                         defaultFastPids
-                    ).distinct().mapNotNull { definitionsByPid[it] }.take(5)
+                    ).distinct().filterNot { it in rejectedPids }.mapNotNull { definitionsByPid[it] }.take(5)
                 val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
-                    it.pid.uppercase().padStart(2, '0') in fastPidSet
+                    it.pid.uppercase().padStart(2, '0') in fastPidSet || it.pid.uppercase().padStart(2, '0') in rejectedPids
                 }
                 if (backgroundDefinitions.isNotEmpty()) {
                     backgroundCursor %= backgroundDefinitions.size
@@ -498,6 +518,10 @@ class MainViewModel : ViewModel() {
                                         val nrc = "%02X".format(negative.code)
                                         val meaning = parser.describeNegativeResponse(negative.code)
                                         log("PID $pid: ЭБУ отклонил запрос службы $service (NRC $nrc — $meaning): $raw")
+                                        if (negative.rejectedService == 0x01 && negative.code in setOf(0x11, 0x12, 0x31)) {
+                                            rejectedPids += pid
+                                            log("PID $pid исключён из текущего опроса после явного отказа ЭБУ")
+                                        }
                                     } else {
                                         log("PID $pid: ответ ЭБУ не распознан парсером: $raw")
                                     }
