@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Elm327Diagnostics Mode 06 parser reference",
+  "type": "object",
+  "required": [
+    "dataset",
+    "dataset_version",
+    "origin",
+    "response_service",
+    "record_layout",
+    "parser_behavior",
+    "safety_and_scope"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "dataset": {
+      "const": "elm327diagnostics.obd2.mode06"
+    },
+    "dataset_version": {
+      "type": "string"
+    },
+    "origin": {
+      "const": "project_parser_mirror"
+    },
+    "implementation_source": {
+      "type": "string"
+    },
+    "response_service": {
+      "const": "46"
+    },
+    "transport_scope": {
+      "type": "string"
+    },
+    "record_layout": {
+      "type": "object",
+      "required": [
+        "record_length_bytes",
+        "fields"
+      ],
+      "properties": {
+        "record_length_bytes": {
+          "const": 9
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "offset_bytes",
+              "length_bytes",
+              "encoding",
+              "description"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "offset_bytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "length_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              "encoding": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "parser_behavior": {
+      "type": "object"
+    },
+    "safety_and_scope": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}
