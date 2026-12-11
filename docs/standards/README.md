@@ -18,6 +18,7 @@ The public catalogue records linked below identify documents and summarize their
 
 - [Standards and regulatory source registry](REGISTRY.md)
 - [Machine-readable standards registry](standards.yaml)
+- [Acquisition and mirroring log](ACQUISITION_LOG.md)
 - [Protocol and document dependency map](PROTOCOL_MAP.md)
 - [Elm327Diagnostics implementation/compliance matrix](FEATURE_MATRIX.md)
 - [Verification and conformance test plan](VERIFICATION_PLAN.md)
