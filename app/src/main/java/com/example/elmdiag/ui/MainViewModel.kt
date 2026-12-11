@@ -447,7 +447,11 @@ class MainViewModel : ViewModel() {
     }
 
     /** Connects any supported transport through the same ELM protocol and OBD pipeline. */
-    fun connectWithTransport(selectedTransport: ElmTransport, label: String) {
+    fun connectWithTransport(
+        selectedTransport: ElmTransport,
+        label: String,
+        protocolSelectionOverride: String? = null
+    ) {
         if (_state.value.busy || _state.value.connected) return
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
@@ -458,7 +462,7 @@ class MainViewModel : ViewModel() {
                 val connectionSettings = _state.value
                 val newProtocol = ElmProtocol(
                     selectedTransport,
-                    protocolSelection = connectionSettings.elmProtocolSelection,
+                    protocolSelection = protocolSelectionOverride ?: connectionSettings.elmProtocolSelection,
                     commandDelayMs = connectionSettings.elmCommandDelayMs.toLong(),
                     resetDelayMs = connectionSettings.elmResetDelayMs.toLong()
                 )

@@ -117,7 +117,7 @@ class VirtualElmTransport(
             "6" -> "ISO 15765-4 (CAN 11/500)"
             "7" -> "ISO 15765-4 (CAN 29/500)"
             "A" -> "SAE J1939 (CAN 29/250)"
-            else -> "AUTO, \${profile.description}"
+            else -> "AUTO, " + profile.description
         }
         command == "ATRV" -> adapterVoltage()
         command == "ATMA" -> if (profile == VirtualEcuProfile.COMMERCIAL_J1939) j1939Dm1Frame() else "NO DATA"
@@ -186,7 +186,7 @@ class VirtualElmTransport(
         val responseId = if (requestHeader.startsWith("18")) "18DAF110" else "7E8"
         return frames.joinToString(separator = "\r\n") { frame ->
             val bytes = frame.joinToString("") { "%02X".format(it.toInt() and 0xFF) }
-            if (headersEnabled) "$responseId \${frame.size.toString(16).uppercase().padStart(2, '0')} $bytes"
+            if (headersEnabled) "$responseId " + frame.size.toString(16).uppercase().padStart(2, '0') + " $bytes"
             else bytes
         }
     }

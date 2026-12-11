@@ -113,6 +113,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.elmdiag.data.BluetoothBleTransport
 import com.example.elmdiag.data.BluetoothClassicTransport
+import com.example.elmdiag.data.VirtualElmTransport
+import com.example.elmdiag.data.VirtualEcuProfile
+import com.example.elmdiag.data.VirtualElmCloneVersion
+import com.example.elmdiag.data.VirtualElmFaultMode
 import com.example.elmdiag.data.UsbElmTransport
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RussianVehicleCatalog
@@ -144,7 +148,9 @@ private fun tr(ru: String, language: UiLanguage): String {
     return (if (language == UiLanguage.EN) en else de)[ru] ?: ru
 }
 
-private enum class TransportChoice(val title: String) { WIFI("Wi-Fi"), BLUETOOTH("Bluetooth"), USB("USB") }
+private enum class TransportChoice(val title: String) {
+    WIFI("Wi-Fi"), BLUETOOTH("Bluetooth"), USB("USB"), DEMO("Демо-режим")
+}
 
 private enum class BluetoothKind { CLASSIC, BLE }
 private data class BluetoothCandidate(
@@ -221,6 +227,10 @@ fun ElmScreen(viewModel: MainViewModel) {
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
     var selectedBluetooth by remember { mutableStateOf<BluetoothCandidate?>(null) }
     var selectedUsb by remember { mutableStateOf<UsbDevice?>(null) }
+    var selectedDemoProfile by remember { mutableStateOf(VirtualEcuProfile.LADA_KALINA_M74) }
+    var selectedDemoClone by remember { mutableStateOf(VirtualElmCloneVersion.V1_5) }
+    var selectedDemoFault by remember { mutableStateOf(VirtualElmFaultMode.NONE) }
+    var demoTransport by remember { mutableStateOf<VirtualElmTransport?>(null) }
     var scanActive by remember { mutableStateOf(false) }
     var deviceMessage by remember { mutableStateOf("") }
     var showClearCodesConfirmation by remember { mutableStateOf(false) }
@@ -919,7 +929,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                     TransportChoice.entries.forEach { choice ->
                         FilterChip(
                             selected = selectedTransport == choice,
@@ -939,6 +952,58 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                         Text(tr("Выберите способ соединения телефона с адаптером ELM327. Bluetooth, USB и Wi-Fi — это интерфейсы связи, а не протоколы автомобиля.", language),
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+
+                        if (selectedTransport == TransportChoice.DEMO) {
+                            Text("ВИРТУАЛЬНЫЙ ЭБУ  /  DEMO MODE",
+                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
+                            Text("Профиль автомобиля", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                VirtualEcuProfile.entries.forEach { profile ->
+                                    FilterChip(
+                                        selected = selectedDemoProfile == profile,
+                                        onClick = {
+                                            selectedDemoProfile = profile
+                                            demoTransport = null
+                                        },
+                                        enabled = !state.connected && !state.busy,
+                                        label = { Text(profile.title) },
+                                        modifier = Modifier.testTag("demo_profile_${profile.name.lowercase()}")
+                                    )
+                                }
+                            }
+                            Text(selectedDemoProfile.description,
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                            Text("Версия виртуального клона ELM327", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                VirtualElmCloneVersion.entries.forEach { version ->
+                                    FilterChip(
+                                        selected = selectedDemoClone == version,
+                                        onClick = { selectedDemoClone = version; demoTransport = null },
+                                        enabled = !state.connected && !state.busy,
+                                        label = { Text(version.title) }
+                                    )
+                                }
+                            }
+                            Text("Сценарий неисправности связи", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                VirtualElmFaultMode.entries.forEach { fault ->
+                                    FilterChip(
+                                        selected = selectedDemoFault == fault,
+                                        onClick = {
+                                            selectedDemoFault = fault
+                                            demoTransport?.setFaultMode(fault)
+                                        },
+                                        enabled = true,
+                                        label = { Text(fault.title) },
+                                        modifier = Modifier.testTag("demo_fault_${fault.name.lowercase()}")
+                                    )
+                                }
+                            }
+                            Text(
+                                "Сценарии применяются на уровне виртуального ELM-транспорта. В UDS тестовые команды 2F/30 отклоняются безопасным NRC; физические исполнительные механизмы не активируются.",
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted
+                            )
+                        }
 
                         Text("ПРОТОКОЛ ЭБУ  /  ATSP", style = MaterialTheme.typography.labelSmall,
                             color = TorqmaxPalette.champagne, letterSpacing = 1.1.sp)
@@ -1111,13 +1176,34 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         "USB-последовательный порт"
                                     )
                                 }
+                                TransportChoice.DEMO -> {
+                                    val virtual = VirtualElmTransport(
+                                        profile = selectedDemoProfile,
+                                        cloneVersion = selectedDemoClone,
+                                        initialFaultMode = selectedDemoFault
+                                    )
+                                    demoTransport = virtual
+                                    val protocolOverride = when (selectedDemoProfile) {
+                                        VirtualEcuProfile.LADA_KALINA_M74 -> "5"
+                                        VirtualEcuProfile.MODERN_CAN_UDS -> "6"
+                                        VirtualEcuProfile.COMMERCIAL_J1939 -> "0"
+                                    }
+                                    viewModel.connectWithTransport(
+                                        virtual,
+                                        "Демо • ${selectedDemoProfile.title} • ${selectedDemoClone.title}",
+                                        protocolSelectionOverride = protocolOverride
+                                    )
+                                }
                             }
                         },
                         enabled = !state.busy && !state.connected,
                         modifier = Modifier.weight(1f)
                     ) { Text(tr("Подключить", language)) }
                     Button(
-                        onClick = viewModel::disconnect,
+                        onClick = {
+                            viewModel.disconnect()
+                            demoTransport = null
+                        },
                         enabled = state.connected && !state.busy,
                         modifier = Modifier.weight(1f)
                     ) { Text(tr("Отключить", language)) }
