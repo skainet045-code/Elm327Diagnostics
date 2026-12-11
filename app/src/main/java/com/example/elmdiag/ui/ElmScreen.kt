@@ -116,6 +116,7 @@ import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RussianVehicleCatalog
 import com.example.elmdiag.data.GlobalVehicleCatalog
 import com.example.elmdiag.data.EcuSystemCatalog
+import com.example.elmdiag.data.elm327Access
 import com.example.elmdiag.data.VehicleSensorCatalog
 import com.example.elmdiag.data.SensorAccess
 import com.example.elmdiag.data.SessionReport
@@ -1192,6 +1193,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             }
                                             Text(candidate.reason,
                                                 style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
+                                            val elmAccess = candidate.family.elm327Access()
+                                            Text(elmAccess.title,
+                                                modifier = Modifier.testTag("ecu_access_${candidate.family.name.lowercase()}"),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TorqmaxPalette.champagne)
+                                            Text(elmAccess.details,
+                                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                             Text(candidate.family.description + " Протоколы: " + candidate.family.typicalProtocols,
                                                 style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                             candidate.family.typicalOperations().forEach { operation ->
