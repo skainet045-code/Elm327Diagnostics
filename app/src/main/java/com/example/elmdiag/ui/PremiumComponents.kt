@@ -138,7 +138,7 @@ internal fun NightshiftPageHero(
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
                 ) {
                     Text(
-                        if (connected) "СВЯЗЬ УСТАНОВЛЕНА" else "НЕТ СВЯЗИ",
+                        if (connected) "АДАПТЕР ONLINE" else "АДАПТЕР OFFLINE",
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
                         style = MaterialTheme.typography.labelSmall
