@@ -11,7 +11,7 @@
         "app/src/main/java/com/example/elmdiag/domain/J1939Dm1Parser.kt",
         "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt"
       ],
-      "verification": "DM1_payload_field_extraction_reviewed_against_code_and_tests",
+      "verification": "DM1_payload_field_extraction_reviewed_against_code_and_tests; paired_schema_enforces_message_payload_shapes_and_CI_validator_checks_PGN_decimal_hex_parity_and_unique_acronyms",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
