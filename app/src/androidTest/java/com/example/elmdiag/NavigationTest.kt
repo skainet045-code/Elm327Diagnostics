@@ -5,7 +5,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -107,7 +108,8 @@ class NavigationTest {
     @Test
     fun garageAlwaysOffersAnObviousAddVehicleAction() {
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
-        composeRule.onNodeWithTag("garage_add_vehicle_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("main_page_list").performScrollToNode(hasTestTag("garage_add_vehicle_button"))
+        composeRule.onNodeWithTag("garage_add_vehicle_button").assertIsDisplayed()
         composeRule.onNodeWithTag("garage_add_vehicle_button").performClick()
         composeRule.onNodeWithText("Добавить автомобиль в гараж").assertIsDisplayed()
     }
