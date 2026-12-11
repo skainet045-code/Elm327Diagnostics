@@ -20,6 +20,7 @@ internal data class BleGattProfile(
  * Characteristic roles are inferred from GATT properties, never UUID suffixes.
  */
 internal object BleGattProfileSelector {
+    const val PROPERTY_READ = 0x02
     const val PROPERTY_WRITE_NO_RESPONSE = 0x04
     const val PROPERTY_WRITE = 0x08
     const val PROPERTY_NOTIFY = 0x10

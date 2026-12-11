@@ -7,7 +7,6 @@ import org.junit.Test
 import java.util.UUID
 
 class BleGattProfileSelectorTest {
-    private val base = "00000000-0000-0000-0000-000000000000"
     private fun uuid(value: String) = UUID.fromString(value)
     private val fff0 = uuid("0000FFF0-0000-1000-8000-00805F9B34FB")
     private val fff1 = uuid("0000FFF1-0000-1000-8000-00805F9B34FB")
