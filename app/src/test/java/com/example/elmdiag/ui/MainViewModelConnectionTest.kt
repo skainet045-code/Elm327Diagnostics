@@ -213,9 +213,7 @@ class MainViewModelConnectionTest {
                 listOf(com.example.elmdiag.domain.PidDefinition("42", "Control module voltage", "V", formula = "voltage"))
             )
             val fake = FakeTransport(responses = mapOf(
-                "0100" to "410000000001",
-                "0120" to "412000000000",
-                "0142" to "7F 01 12",
+                "0100" to "7F 01 12",
                 "ATDPN" to "A5"
             ))
 
@@ -279,6 +277,7 @@ class MainViewModelConnectionTest {
             assertFalse(fake.commands.contains("0101"))
             assertFalse(fake.commands.contains("03"))
             assertTrue(viewModel.state.value.healthScanMessage.contains("ЭБУ не отвечает"))
+            assertEquals(false, viewModel.state.value.ecuResponding)
             assertEquals(null, viewModel.state.value.healthScanCompletedAtMillis)
             assertFalse(viewModel.state.value.busy)
         } finally {
