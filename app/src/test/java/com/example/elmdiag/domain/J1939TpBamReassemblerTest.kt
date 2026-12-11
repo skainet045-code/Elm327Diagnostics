@@ -85,7 +85,7 @@ class J1939TpBamReassemblerTest {
         ) as J1939TpBamEvent.Rejected
         assertEquals(J1939TpBamRejectReason.BAM_REQUIRES_GLOBAL_DESTINATION, destinationSpecific.reason)
 
-        val rts = bam(length = 9, packets = 2).also { it[0] = 0x10 }
+        val rts = bam(length = 9, packets = 2).also { it[0] = 0x10.toByte() }
         val unsupported = reassembler.accept(cm80, rts, 0) as J1939TpBamEvent.Rejected
         assertEquals(J1939TpBamRejectReason.UNSUPPORTED_CONNECTION_MANAGEMENT, unsupported.reason)
     }
