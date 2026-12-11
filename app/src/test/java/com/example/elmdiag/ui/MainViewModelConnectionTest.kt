@@ -213,6 +213,44 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun keepsZeroRpmAndOtherAvailableTelemetryVisibleWhenEngineIsOff() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(
+                    com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"),
+                    com.example.elmdiag.domain.PidDefinition("05", "Coolant", "°C", formula = "temperature")
+                )
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410008100000",
+                "ATDPN" to "5",
+                "010C" to "410C0000",
+                "0105" to "410582"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            runCurrent()
+            advanceTimeBy(1_000L)
+            runCurrent()
+
+            assertEquals(true, viewModel.state.value.ecuResponding)
+            assertEquals("RPM should remain visible as a real zero reading", 0.0,
+                viewModel.state.value.readings["0C"]?.value ?: -1.0, 0.0)
+            assertEquals("Coolant temperature should remain visible with engine stopped", 90.0,
+                viewModel.state.value.readings["05"]?.value ?: -1.0, 0.0)
+            assertTrue(viewModel.state.value.readingUpdatedAtMillis.containsKey("0C"))
+            assertTrue(viewModel.state.value.readingUpdatedAtMillis.containsKey("05"))
+
+            viewModel.disconnect()
+            advanceUntilIdle()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun explicitUnsupportedPidIsRemovedImmediatelyFromLivePolling() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
