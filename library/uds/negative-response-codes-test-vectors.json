@@ -1,0 +1,115 @@
+{
+  "library": "Elm327Diagnostics UDS reference",
+  "version": "0.1.0",
+  "kind": "uds_negative_response_catalog_test_vectors",
+  "scope": "Regression fixtures for the 19 concise descriptions currently implemented by UdsNegativeResponseCatalog.",
+  "limitations": [
+    "Expected descriptions mirror the project-owned Kotlin catalogue and are not normative quotations.",
+    "These fixtures verify lookup behavior only; they do not validate ECU support, UDS session state, security behavior or transport timing.",
+    "NRC 0x78 remains a pending response, not a final failure; the current ELM command transport does not yet expose a separate asynchronous ECU response stream."
+  ],
+  "cases": [
+    {
+      "nrc": "0x10",
+      "description": "общий отказ",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x11",
+      "description": "сервис не поддерживается",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x12",
+      "description": "подфункция не поддерживается",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x13",
+      "description": "неверная длина или формат запроса",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x21",
+      "description": "ЭБУ занят, повторите позже",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x22",
+      "description": "условия выполнения не соблюдены",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x24",
+      "description": "неверная последовательность запросов",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x31",
+      "description": "параметр вне допустимого диапазона",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x33",
+      "description": "доступ запрещён",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x35",
+      "description": "неверный ключ безопасности",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x36",
+      "description": "превышено число попыток доступа",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x37",
+      "description": "необходимо выдержать задержку",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x70",
+      "description": "загрузка не принята",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x71",
+      "description": "передача данных не принята",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x72",
+      "description": "ошибка программирования",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x73",
+      "description": "ошибка проверки блока данных",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x78",
+      "description": "ответ ожидается, ЭБУ ещё обрабатывает запрос",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x7E",
+      "description": "подфункция недоступна в текущем сеансе",
+      "expected_lookup": "description"
+    },
+    {
+      "nrc": "0x7F",
+      "description": "сервис недоступен в текущем сеансе",
+      "expected_lookup": "description"
+    }
+  ],
+  "unknown_codes": [
+    "0x00",
+    "0x14",
+    "0xFE",
+    "0xFF"
+  ],
+  "expected_unknown_behavior": "describe returns null; caller must preserve and display the raw hexadecimal NRC"
+}
