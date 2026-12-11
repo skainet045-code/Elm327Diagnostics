@@ -64,7 +64,8 @@
       "evidence": [
         "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
         "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt",
-        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt",
+        "library/obd2/formula-test-vectors.schema.json"
       ],
       "verification": "37_arithmetic_regression_vectors_cover_all_36_formula_ids; expected values mirrored from parser unit-test assertions; validator checks formula references, hexadecimal payload shape, minimum payload length, numeric expected values, and units",
       "external_normative_validation": "partial_or_not_claimed",
