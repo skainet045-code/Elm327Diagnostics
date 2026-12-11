@@ -7,7 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -134,6 +136,36 @@ class MainViewModelConnectionTest {
             assertTrue(viewModel.state.value.supportedPids.isEmpty())
             assertTrue(viewModel.state.value.logs.any { it.text.contains("корректная карта PID") })
             assertFalse(fake.commands.contains("010C"))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun explicitUnsupportedPidIsRemovedImmediatelyFromLivePolling() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("42", "Control module voltage", "V", formula = "voltage"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410000000001",
+                "0120" to "412000000001",
+                "0140" to "414040000000",
+                "0142" to "7F 01 12",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            runCurrent()
+            advanceTimeBy(2_000)
+            runCurrent()
+
+            assertEquals(1, fake.commands.count { it == "0142" })
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("PID 42 исключён") })
+            viewModel.disconnect()
+            advanceUntilIdle()
         } finally {
             Dispatchers.resetMain()
         }
