@@ -1,9 +1,9 @@
 package com.example.elmdiag.domain
 
 /**
- * Routes a decoded J1939 identifier to diagnostic payload parsers implemented
- * by this application. This is a pure boundary: no CAN I/O, TP reassembly,
- * address-claim handling, or ECU identity resolution is performed here.
+ * Routes a decoded J1939 PGN to diagnostic payload parsers implemented by this
+ * application. It accepts either a raw identifier plus payload, or a completed
+ * transport message; it performs no CAN I/O or transport reassembly itself.
  */
 data class J1939DiagnosticMessage(
     val pgn: Int,
@@ -34,24 +34,48 @@ object J1939DiagnosticMessageRouter {
     fun parse(identifier: Long, payloadHex: String): J1939DiagnosticRouteResult {
         val decoded = J1939CanIdentifier.decode(identifier)
             ?: return J1939DiagnosticRouteResult(J1939DiagnosticRouteStatus.INVALID_IDENTIFIER)
+        return route(
+            pgn = decoded.parameterGroupNumber,
+            sourceAddress = decoded.sourceAddress,
+            destinationAddress = decoded.destinationAddress,
+            payloadHex = payloadHex
+        )
+    }
 
-        val acronym = when (decoded.parameterGroupNumber) {
+    /** Route a complete payload emitted by a transport reassembler such as BAM. */
+    fun parse(message: J1939TransportedMessage): J1939DiagnosticRouteResult {
+        val payloadHex = message.payload.joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+        return route(
+            pgn = message.parameterGroupNumber,
+            sourceAddress = message.sourceAddress,
+            destinationAddress = message.destinationAddress,
+            payloadHex = payloadHex
+        )
+    }
+
+    private fun route(
+        pgn: Int,
+        sourceAddress: Int,
+        destinationAddress: Int?,
+        payloadHex: String
+    ): J1939DiagnosticRouteResult {
+        val acronym = when (pgn) {
             DM1_PGN -> "DM1"
             DM2_PGN -> "DM2"
             else -> return J1939DiagnosticRouteResult(
                 status = J1939DiagnosticRouteStatus.UNKNOWN_PGN,
-                pgn = decoded.parameterGroupNumber,
-                sourceAddress = decoded.sourceAddress,
-                destinationAddress = decoded.destinationAddress
+                pgn = pgn,
+                sourceAddress = sourceAddress,
+                destinationAddress = destinationAddress
             )
         }
 
-        if (decoded.parameterGroupNumber == DM2_PGN) {
+        if (pgn == DM2_PGN) {
             return J1939DiagnosticRouteResult(
                 status = J1939DiagnosticRouteStatus.KNOWN_BUT_UNSUPPORTED,
-                pgn = decoded.parameterGroupNumber,
-                sourceAddress = decoded.sourceAddress,
-                destinationAddress = decoded.destinationAddress,
+                pgn = pgn,
+                sourceAddress = sourceAddress,
+                destinationAddress = destinationAddress,
                 acronym = acronym
             )
         }
@@ -59,25 +83,25 @@ object J1939DiagnosticMessageRouter {
         val dm1 = J1939Dm1Parser.parse(payloadHex)
             ?: return J1939DiagnosticRouteResult(
                 status = J1939DiagnosticRouteStatus.INVALID_PAYLOAD,
-                pgn = decoded.parameterGroupNumber,
-                sourceAddress = decoded.sourceAddress,
-                destinationAddress = decoded.destinationAddress,
+                pgn = pgn,
+                sourceAddress = sourceAddress,
+                destinationAddress = destinationAddress,
                 acronym = acronym
             )
 
-        val message = J1939DiagnosticMessage(
-            pgn = decoded.parameterGroupNumber,
-            sourceAddress = decoded.sourceAddress,
-            destinationAddress = decoded.destinationAddress,
+        val decodedMessage = J1939DiagnosticMessage(
+            pgn = pgn,
+            sourceAddress = sourceAddress,
+            destinationAddress = destinationAddress,
             acronym = acronym,
             payload = dm1
         )
         return J1939DiagnosticRouteResult(
             status = J1939DiagnosticRouteStatus.DECODED,
-            message = message,
-            pgn = decoded.parameterGroupNumber,
-            sourceAddress = decoded.sourceAddress,
-            destinationAddress = decoded.destinationAddress,
+            message = decodedMessage,
+            pgn = pgn,
+            sourceAddress = sourceAddress,
+            destinationAddress = destinationAddress,
             acronym = acronym
         )
     }
