@@ -117,13 +117,23 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         return listOf(ObdReading(pid, definition.name, value, definition.unit))
     }
 
-    fun parseSupportedPids(response: String, basePid: String): Set<String> {
-        val base = basePid.toIntOrNull(16) ?: return emptySet()
-        if (base !in 0x00..0xE0 || base % 0x20 != 0) return emptySet()
+    /** True when a syntactically complete Mode 01 PID-support bitmap was received. */
+    fun hasSupportedPidBitmap(response: String, basePid: String): Boolean {
+        val base = basePid.toIntOrNull(16) ?: return false
+        if (base !in 0x00..0xE0 || base % 0x20 != 0) return false
         val bytes = normalize(response)
         val marker = "41" + basePid.uppercase().padStart(2, '0')
         val index = bytes.indexOf(marker)
-        if (index < 0 || bytes.length < index + 12) return emptySet()
+        if (index < 0 || bytes.length < index + 12) return false
+        return bytes.substring(index + 4, index + 12).toLongOrNull(16) != null
+    }
+
+    fun parseSupportedPids(response: String, basePid: String): Set<String> {
+        val base = basePid.toIntOrNull(16) ?: return emptySet()
+        if (!hasSupportedPidBitmap(response, basePid)) return emptySet()
+        val bytes = normalize(response)
+        val marker = "41" + basePid.uppercase().padStart(2, '0')
+        val index = bytes.indexOf(marker)
         val bitmap = bytes.substring(index + 4, index + 12).toLongOrNull(16) ?: return emptySet()
         return buildSet {
             for (bit in 0 until 32) {
