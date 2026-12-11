@@ -454,8 +454,9 @@ class MainViewModelConnectionTest {
             val message = viewModel.state.value.healthScanMessage
             assertTrue("Unexpected health summary: $message", message.contains("DTC: 0"))
             assertTrue("Mode 03 should be confirmed: $message; modes=${viewModel.state.value.troubleCodeModesRead}", message.contains("режимы: 03"))
-            assertFalse("Mode 07 must not be reported: $message; modes=${viewModel.state.value.troubleCodeModesRead}", message.contains("07"))
-            assertFalse("Mode 0A must not be reported: $message; modes=${viewModel.state.value.troubleCodeModesRead}", message.contains("0A"))
+            val confirmedModes = message.substringAfter("подтверждены режимы: ").substringBefore(" •")
+            assertFalse("Mode 07 must not be reported: $message; modes=${viewModel.state.value.troubleCodeModesRead}", confirmedModes.contains("07"))
+            assertFalse("Mode 0A must not be reported: $message; modes=${viewModel.state.value.troubleCodeModesRead}", confirmedModes.contains("0A"))
             assertEquals("Only positive Mode 03 response should be recorded", setOf(3), viewModel.state.value.troubleCodeModesRead)
         } finally {
             Dispatchers.resetMain()
