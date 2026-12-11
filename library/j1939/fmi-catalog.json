@@ -1,0 +1,175 @@
+{
+  "library": "Elm327Diagnostics heavy-duty diagnostics reference",
+  "version": "0.1.0",
+  "kind": "j1939_fmi_catalog",
+  "scope": "Human-readable FMI labels currently implemented in J1939FmiCatalog.kt.",
+  "limitations": [
+    "FMI describes a failure mode, not the failed component or root cause.",
+    "Interpret FMI together with SPN, source address, controller, occurrence count and vehicle/OEM service information.",
+    "Values not explicitly defined by the current application are marked reserved; verify the applicable J1939 edition before making normative claims.",
+    "This catalogue mirrors the app's current generic labels and is not a full SAE J1939-73 text."
+  ],
+  "entries": [
+    {
+      "fmi": 0,
+      "description": "Данные достоверны, значение выше нормального диапазона (наиболее высокая степень)",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 1,
+      "description": "Данные достоверны, значение ниже нормального диапазона (наиболее высокая степень)",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 2,
+      "description": "Сигнал нестабилен, прерывается или некорректен",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 3,
+      "description": "Напряжение выше нормы или короткое замыкание на источник питания",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 4,
+      "description": "Напряжение ниже нормы или короткое замыкание на массу",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 5,
+      "description": "Ток ниже нормы или обрыв цепи",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 6,
+      "description": "Ток выше нормы или замыкание цепи на массу",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 7,
+      "description": "Механическая система не реагирует или неправильно отрегулирована",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 8,
+      "description": "Ненормальная частота, ширина импульса или период",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 9,
+      "description": "Ненормальная частота обновления данных",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 10,
+      "description": "Ненормальная скорость изменения параметра",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 11,
+      "description": "Причина неисправности не определена",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 12,
+      "description": "Неисправен интеллектуальный электронный блок или компонент",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 13,
+      "description": "Нарушена калибровка",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 14,
+      "description": "Требуются специальные инструкции производителя",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 15,
+      "description": "Данные выше нормального диапазона (наименьшая степень)",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 16,
+      "description": "Данные выше нормального диапазона (средняя степень)",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 17,
+      "description": "Данные ниже нормального диапазона (наименьшая степень)",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 18,
+      "description": "Данные ниже нормального диапазона (средняя степень)",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 19,
+      "description": "Получены ошибочные сетевые данные",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 20,
+      "description": "Значение параметра смещено вверх",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 21,
+      "description": "Значение параметра смещено вниз",
+      "status": "described_in_current_catalog"
+    },
+    {
+      "fmi": 22,
+      "description": "Зарезервированный FMI (значение 22)",
+      "status": "reserved_in_current_catalog"
+    },
+    {
+      "fmi": 23,
+      "description": "Зарезервированный FMI (значение 23)",
+      "status": "reserved_in_current_catalog"
+    },
+    {
+      "fmi": 24,
+      "description": "Зарезервированный FMI (значение 24)",
+      "status": "reserved_in_current_catalog"
+    },
+    {
+      "fmi": 25,
+      "description": "Зарезервированный FMI (значение 25)",
+      "status": "reserved_in_current_catalog"
+    },
+    {
+      "fmi": 26,
+      "description": "Зарезервированный FMI (значение 26)",
+      "status": "reserved_in_current_catalog"
+    },
+    {
+      "fmi": 27,
+      "description": "Зарезервированный FMI (значение 27)",
+      "status": "reserved_in_current_catalog"
+    },
+    {
+      "fmi": 28,
+      "description": "Зарезервированный FMI (значение 28)",
+      "status": "reserved_in_current_catalog"
+    },
+    {
+      "fmi": 29,
+      "description": "Зарезервированный FMI (значение 29)",
+      "status": "reserved_in_current_catalog"
+    },
+    {
+      "fmi": 30,
+      "description": "Зарезервированный FMI (значение 30)",
+      "status": "reserved_in_current_catalog"
+    },
+    {
+      "fmi": 31,
+      "description": "Условие присутствует или статус недоступен",
+      "status": "described_in_current_catalog"
+    }
+  ],
+  "implementation_source": "app/src/main/java/com/example/elmdiag/domain/J1939FmiCatalog.kt"
+}
