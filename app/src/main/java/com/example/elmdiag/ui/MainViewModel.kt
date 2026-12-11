@@ -1415,7 +1415,7 @@ class MainViewModel : ViewModel() {
                         dashboardMessage = "Комплексная диагностика завершена"
                     )
                 }
-                log("Комплексная проверка OBD-II завершена; получено DTC: $codeCount")
+                log("Комплексная проверка OBD-II завершена; $dtcSummary")
             } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
