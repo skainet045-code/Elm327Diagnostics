@@ -81,6 +81,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -161,8 +162,12 @@ fun ElmScreen(viewModel: MainViewModel) {
         // position from the previous tab into the newly selected page.
         pageListState.scrollToItem(0)
     }
-    LaunchedEffect(state.logs.size) {
-        if (state.logs.isNotEmpty()) terminalScrollState.animateScrollTo(terminalScrollState.maxValue)
+    LaunchedEffect(state.logs.lastOrNull()) {
+        val wasFollowingOutput = terminalScrollState.maxValue - terminalScrollState.value <= 96
+        if (state.logs.isNotEmpty() && wasFollowingOutput) {
+            withFrameNanos { }
+            terminalScrollState.animateScrollTo(terminalScrollState.maxValue)
+        }
     }
     var showCustomPidEditor by remember { mutableStateOf(false) }
     val importCustomPidLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
