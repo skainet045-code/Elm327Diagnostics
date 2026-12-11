@@ -7,7 +7,7 @@ import org.junit.Test
 
 class EcuSystemCatalogTest {
     @Test fun exposesBroadGlobalSystemTaxonomy() {
-        assertTrue(EcuSystemCatalog.allFamilies().size >= 30)
+        assertEquals(36, EcuSystemCatalog.allFamilies().size)
         assertTrue(EcuSystemCatalog.allFamilies().containsAll(listOf(
             EcuSystemFamily.ENGINE, EcuSystemFamily.ABS_ESC, EcuSystemFamily.SRS,
             EcuSystemFamily.BODY, EcuSystemFamily.ADAS, EcuSystemFamily.HYBRID,
@@ -17,6 +17,15 @@ class EcuSystemCatalogTest {
             EcuSystemFamily.RADAR, EcuSystemFamily.AUDIO, EcuSystemFamily.TELEMATICS,
             EcuSystemFamily.TACHOGRAPH, EcuSystemFamily.RETARDER, EcuSystemFamily.PTO
         )))
+    }
+
+    @Test fun everySystemFamilyHasAtLeastOneSensorDefinition() {
+        EcuSystemCatalog.allFamilies().forEach { family ->
+            assertTrue(
+                "${family.name} must have at least one catalogued sensor",
+                VehicleSensorCatalog.forSystem(family).isNotEmpty()
+            )
+        }
     }
 
     @Test fun passengerCarSystemsAreCandidatesNotClaimedAsInstalled() {
