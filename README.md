@@ -67,6 +67,8 @@ Edit `app/src/main/assets/pids.json`. Each entry contains:
 
 The parser supports the formula keys used by the bundled catalog, including `rpm`, `temperature`, `speed`, `maf`, `load`, `voltage`, `trim`, `o2_voltage`, `wideband_lambda`, `catalyst_temp`, pressure, fuel-rate and throttle formulas. Every new formula must be implemented and covered by parser tests in `ObdParser`. The catalog is bundled with the app; it does not download remote definitions or execute downloaded code.
 
+See the [OBD-II / EOBD / UDS standards library](docs/standards/README.md) for the official standards registry, protocol dependency map, feature traceability matrix, glossary and verification plan. Proprietary SAE/ISO full texts are not redistributed without the applicable licence.
+
 See [ELM327 / OBD-II engineering reference](docs/OBDII_ELM327_REFERENCE.md) for the service matrix, adapter command families, PID formula coverage, compatibility limits and public reference sources. See [compatibility validation](docs/COMPATIBILITY_VALIDATION.md) for how real vehicle/adapter support is recorded and verified.
 
 ## Safety and diagnostic limits
