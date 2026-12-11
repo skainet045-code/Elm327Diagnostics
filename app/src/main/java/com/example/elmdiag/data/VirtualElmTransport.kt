@@ -80,6 +80,8 @@ class VirtualElmTransport(
             }
             VirtualElmFaultMode.NO_DATA -> return "NO DATA"
             VirtualElmFaultMode.DISCONNECT -> {
+                // One-shot fault: a later automatic reconnect can establish a healthy session.
+                faultMode = VirtualElmFaultMode.NONE
                 connected = false
                 throw IOException("Simulated ELM327 cable/contact disconnect during ECU request")
             }
