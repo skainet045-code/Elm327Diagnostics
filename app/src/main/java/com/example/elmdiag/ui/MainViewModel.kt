@@ -637,15 +637,13 @@ class MainViewModel : ViewModel() {
                                     log("Опрос остановлен: адаптер сообщил UNABLE TO CONNECT / BUS INIT ERROR")
                                     break
                                 }
-                                // If the engine-speed PID stops responding, clear the entire
-                                // live dashboard rather than leaving pre-shutdown values visible.
-                                if (pid == "0C") {
-                                    engineOff = true
-                                    _state.update { old -> old.copy(readings = emptyMap(), readingUpdatedAtMillis = emptyMap()) }
-                                } else {
-                                    // Do not keep presenting an old sample as live when the ECU
-                                    // explicitly reports that this PID has no current response.
-                                    _state.update { old -> old.copy(readings = old.readings - pid, readingUpdatedAtMillis = old.readingUpdatedAtMillis - pid) }
+                                // A missing RPM reply is not proof that every other sensor
+                                // is unavailable. Remove only the PID that failed this cycle.
+                                _state.update { old ->
+                                    old.copy(
+                                        readings = old.readings - pid,
+                                        readingUpdatedAtMillis = old.readingUpdatedAtMillis - pid
+                                    )
                                 }
                             } else {
                                 // A malformed/negative/empty reply is not a fresh measurement.
