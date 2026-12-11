@@ -55,12 +55,22 @@
             "type": "string"
           },
           "formula": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "response_data_bytes": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 255
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "decoder_status": {
             "enum": [
