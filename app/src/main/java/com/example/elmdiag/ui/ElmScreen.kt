@@ -520,7 +520,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
-                            Text(if (state.connected) "ONLINE" else "OFFLINE",
+                            Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE",
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning)
