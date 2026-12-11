@@ -434,4 +434,23 @@ class ObdParserTest {
         assertEquals(500.0, expanded.parseMode01("416301F4").single().value, 0.001)
     }
 
+
+    @Test fun parsesMaximumMafAndExtendedEvapPressurePids() {
+        val expanded = ObdParser(
+            listOf(
+                PidDefinition("50", "Maximum MAF", "g/s", formula = "max_maf"),
+                PidDefinition("53", "Absolute EVAP pressure", "kPa", formula = "absolute_evap_pressure"),
+                PidDefinition("54", "Wide-range EVAP pressure", "Pa", formula = "evap_pressure_wide")
+            )
+        )
+        assertEquals(1000.0, expanded.parseMode01("41 50 64 00 00 00").single().value, 0.001)
+        assertEquals(5.0, expanded.parseMode01("41 53 03 E8").single().value, 0.001)
+        assertEquals(1.0, expanded.parseMode01("41 54 80 00").single().value, 0.001)
+        assertEquals(-32767.0, expanded.parseMode01("41 54 00 00").single().value, 0.001)
+        assertEquals(32768.0, expanded.parseMode01("41 54 FF FF").single().value, 0.001)
+        assertTrue(expanded.parseMode01("41 50 64 00 00").isEmpty())
+        assertTrue(expanded.parseMode01("41 53 03").isEmpty())
+        assertTrue(expanded.parseMode01("41 54").isEmpty())
+    }
+
 }
