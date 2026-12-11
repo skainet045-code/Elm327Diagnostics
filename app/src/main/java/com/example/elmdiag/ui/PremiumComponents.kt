@@ -171,6 +171,7 @@ internal fun NightshiftPageHero(
 @Composable
 internal fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>,
+    updatedAtMillis: Map<String, Long> = emptyMap(),
 ) {
     val accent = TorqmaxPalette.champagne
     val orderedReadings = readings.values.sortedWith(
@@ -247,6 +248,9 @@ internal fun PremiumTelemetryPanel(
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(reading.name, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.bodyMedium)
                                 Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                                updatedAtMillis[reading.pid]?.let { timestamp ->
+                                    Text("Обновлено ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(timestamp))}", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                                }
                             }
                             Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                                 Text(
