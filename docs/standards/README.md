@@ -27,7 +27,10 @@ The public catalogue records linked below identify documents and summarize their
 - [Test evidence map](TEST_EVIDENCE_MAP.md)
 - [UDS NRC 0x78 response lifecycle design](UDS_PENDING_RESPONSE_DESIGN.md)
 - [Glossary](GLOSSARY.md)
-- [Original generic OBD-II reference library](../../library/obd2/README.md)
+- [Unified engineering reference library (OBD-II / UDS / J1939)](../../library/README.md)
+- [OBD-II reference datasets](../../library/obd2/README.md)
+- [UDS negative-response catalogue](../../library/uds/negative-response-codes.json)
+- [J1939 diagnostic messages and FMI catalogue](../../library/j1939/diagnostic-messages.json)
 
 ## Library rules
 
