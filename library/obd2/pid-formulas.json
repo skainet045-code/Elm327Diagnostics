@@ -334,6 +334,33 @@
       "notes": "Current scalar decoder computes lambda from bytes A-B only. It requires the full four-byte record for length validation, but does not decode bytes C-D: those carry voltage for PIDs 24-2B and pump current for PIDs 34-3B. This formula alone is not a complete sensor record.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "max_maf",
+      "required_bytes": 4,
+      "expression": "A × 10",
+      "unit": "g/s",
+      "notes": "Maximum calibrated MAF flow. Byte A is the scaled value; B-D are reserved in the referenced layout.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "absolute_evap_pressure",
+      "required_bytes": 2,
+      "expression": "(256 × A + B) / 200",
+      "unit": "kPa",
+      "notes": "Absolute evaporative-system vapour pressure.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "evap_pressure_wide",
+      "required_bytes": 2,
+      "expression": "(256 × A + B) − 32767",
+      "unit": "Pa",
+      "notes": "Wide-range EVAP vapour pressure with an offset binary encoding; distinct from PID 32 scaling.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     }
   ]
 }
