@@ -906,15 +906,30 @@ class MainViewModel : ViewModel() {
                     }.orEmpty()
                 } else emptyList()
                 val customDefinitions = _state.value.customPids.filter { it.header == null } +
-                    profileDefinitions.filter { it.header == null }
+                    profileDefinitions.filter { it.header == null || selectedDiagnosticProfile?.restoreHeader != null }
                 if (transport?.isConnected() == true && customDefinitions.isNotEmpty()) {
                     customPidCursor %= customDefinitions.size
                     val customDefinition = customDefinitions[customPidCursor]
                     customPidCursor = (customPidCursor + 1) % customDefinitions.size
                     try {
-                        val exchange = activeProtocol.execute(customDefinition.request.uppercase())
+                        val profileHeader = customDefinition.header?.takeIf {
+                            customDefinition.id.startsWith("PROFILE:")
+                        }
+                        val response = if (profileHeader != null) {
+                            val restoreHeader = selectedDiagnosticProfile?.restoreHeader
+                                ?: error("Для OEM-заголовка не задан restoreHeader")
+                            val sequence = activeProtocol.executeSequence(
+                                commands = listOf("ATSH$profileHeader", customDefinition.request.uppercase()),
+                                cleanupCommand = "ATSH$restoreHeader"
+                            )
+                            sequence.forEach(::logExchange)
+                            sequence.firstOrNull { it.command.equals(customDefinition.request, ignoreCase = true) }
+                                ?.response.orEmpty()
+                        } else {
+                            activeProtocol.execute(customDefinition.request.uppercase()).also(::logExchange).response
+                        }
                         val value = com.example.elmdiag.domain.CustomPidEngine.decode(
-                            customDefinition, exchange.response
+                            customDefinition, response
                         )
                         if (value != null && value.isFinite()) {
                             val sampleKey = "CPID:" + customDefinition.id

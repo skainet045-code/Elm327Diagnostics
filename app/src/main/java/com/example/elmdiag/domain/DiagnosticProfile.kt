@@ -37,5 +37,7 @@ data class DiagnosticProfile(
     /** standard, kwp2000, or uds */
     val protocol: String,
     val description: String,
-    val parameters: List<DiagnosticProfileParameter>
+    val parameters: List<DiagnosticProfileParameter>,
+    /** Explicit ELM header to restore after a parameter-specific header request. */
+    val restoreHeader: String? = null
 )

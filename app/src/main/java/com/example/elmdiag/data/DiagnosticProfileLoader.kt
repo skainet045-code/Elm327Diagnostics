@@ -23,6 +23,12 @@ class DiagnosticProfileLoader(private val context: Context) {
                     val item = array.getJSONObject(i)
                     val protocol = item.getString("protocol").lowercase()
                     require(protocol in setOf("standard", "kwp2000", "uds")) { "Unsupported profile protocol: $protocol" }
+                    val restoreHeader = item.optString("restoreHeader").takeIf { it.isNotBlank() }
+                    if (restoreHeader != null) {
+                        require(restoreHeader.matches(Regex("(?i)(?:[0-9a-f]{3}|[0-9a-f]{8})"))) {
+                            "Invalid restoreHeader in profile ${item.getString("id")}"
+                        }
+                    }
                     val parametersJson = item.optJSONArray("parameters") ?: JSONArray()
                     val parameters = buildList {
                         for (p in 0 until parametersJson.length()) {
@@ -49,12 +55,16 @@ class DiagnosticProfileLoader(private val context: Context) {
                             add(parameter)
                         }
                     }
+                    require(parameters.none { it.header != null } || restoreHeader != null) {
+                        "Profile ${item.getString("id")} has parameter headers but no restoreHeader"
+                    }
                     add(DiagnosticProfile(
                         id = item.getString("id"),
                         name = item.getString("name"),
                         protocol = protocol,
                         description = item.getString("description"),
-                        parameters = parameters
+                        parameters = parameters,
+                        restoreHeader = restoreHeader
                     ))
                 }
             }
