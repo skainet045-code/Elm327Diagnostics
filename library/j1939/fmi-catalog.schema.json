@@ -59,6 +59,9 @@
         },
         "additionalProperties": false
       }
+    },
+    "implementation_source": {
+      "type": "string"
     }
   },
   "additionalProperties": false
