@@ -70,7 +70,14 @@ For a clear-DTC request, require explicit user confirmation, validate positive a
 | F. Vehicle evidence | Documented vehicle/year/engine/ECU/market/adapter and reproducible test run | Release-level compatibility claim |
 | G. Release record | CI run IDs, test matrix, known limitations, baseline ID | Release approval |
 
-## 6. Work items derived from the current code baseline
+## 6. Observed implementation constraints (source inspection 2026-12-11)
+
+- The current `UdsDiagnosticClient` is read-only and exposes selected 0x22/0x19 requests.
+- It hardcodes `ATSP6` (11-bit CAN at 500 kbit/s), `ATCAF1` and a three-digit 11-bit request CAN ID. It is not a generic 29-bit or DoIP UDS client.
+- NRC 0x78 is parsed and exposed as `responsePending`; the command transaction does not yet wait for a final positive/negative response.
+- ISO-TP session classes are deterministic state machines; their documentation explicitly leaves CAN I/O, timer scheduling and frame routing to the owner.
+
+## 7. Work items derived from the current code baseline
 
 1. Integrate the existing ISO-TP codec/reassembler into the raw CAN receive/transmit path.
 2. Add bounded transport/session state and explicit cancellation/timeout cleanup.
@@ -80,7 +87,7 @@ For a clear-DTC request, require explicit user confirmation, validate positive a
 6. Add regression tests for Mode 04 negative acknowledgement, partial ECU acknowledgement and permanent DTC semantics.
 7. Run physical adapter/vehicle tests and attach evidence to the release.
 
-## 7. Definition of done
+## 8. Definition of done
 
 This candidate profile is complete only when all in-scope features have:
 - source and applicability traceability;
