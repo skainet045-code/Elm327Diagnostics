@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elmdiag.data.WifiElmTransport
 import com.example.elmdiag.data.AdapterProtocolClassifier
+import com.example.elmdiag.data.DetectedLinkProtocol
 import com.example.elmdiag.data.SessionStore
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RecordedSession
@@ -62,6 +63,7 @@ data class ElmUiState(
     val ip: String = WifiElmTransport.DEFAULT_HOST,
     val port: String = WifiElmTransport.DEFAULT_PORT.toString(),
     val connected: Boolean = false,
+    val detectedLinkProtocol: DetectedLinkProtocol? = null,
     val busy: Boolean = false,
     val logs: List<TerminalLine> = emptyList(),
     val readings: Map<String, ObdReading> = emptyMap(),
@@ -327,7 +329,7 @@ class MainViewModel : ViewModel() {
         if (_state.value.busy || _state.value.connected) return
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
-            _state.update { it.copy(busy = true, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, detectedLinkProtocol = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -346,6 +348,7 @@ class MainViewModel : ViewModel() {
                 val protocolNumberExchange = newProtocol.execute("ATDPN")
                 logExchange(protocolNumberExchange)
                 val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
+                _state.update { it.copy(detectedLinkProtocol = detectedProtocol) }
                 val canProtocols = setOf(
                     com.example.elmdiag.data.DetectedLinkProtocol.CAN_11BIT_500K,
                     com.example.elmdiag.data.DetectedLinkProtocol.CAN_29BIT_500K,
@@ -789,6 +792,7 @@ class MainViewModel : ViewModel() {
 
     /** Reads the ECU's 0x19/0x03 index so available snapshot records can be shown beside DTCs. */
     fun readUdsSnapshotIdentification(requestCanId: String) {
+        if (!ensureManualUdsCanLink()) return
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
             log("Для чтения стоп-кадров подключите адаптер и дождитесь завершения текущей операции")
@@ -846,6 +850,7 @@ class MainViewModel : ViewModel() {
 
     /** Reads one explicitly advertised snapshot record; its ECU-specific values remain raw. */
     fun readUdsDtcSnapshot(requestCanId: String, rawDtc: String, recordNumber: Int) {
+        if (!ensureManualUdsCanLink()) return
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
             log("Для чтения стоп-кадра подключите адаптер и дождитесь завершения текущей операции")
@@ -901,6 +906,7 @@ class MainViewModel : ViewModel() {
 
     /** Reads one explicitly selected UDS extended-data record; payload stays opaque without ECU metadata. */
     fun readUdsDtcExtendedData(requestCanId: String, rawDtc: String, recordNumber: Int) {
+        if (!ensureManualUdsCanLink()) return
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
             log("Для чтения расширенных данных подключите адаптер и дождитесь завершения текущей операции")
@@ -955,6 +961,7 @@ class MainViewModel : ViewModel() {
 
     /** Discover DTCs that advertise one extended-data record (UDS 0x19/0x1A, ISO 2020). */
     fun readUdsExtendedRecordSupport(requestCanId: String, recordNumber: Int) {
+        if (!ensureManualUdsCanLink()) return
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
             log("Для поиска поддерживаемых расширенных записей подключите адаптер и дождитесь завершения текущей операции")
@@ -1010,7 +1017,24 @@ class MainViewModel : ViewModel() {
     /** Reads a caller-supplied, documented UDS DID using read-only service 0x22. */
     fun readUdsDataIdentifier(requestCanId: String, did: String) = runUdsRead(requestCanId, "DID ${did.trim().uppercase()}", did.trim())
 
+    private fun ensureManualUdsCanLink(): Boolean {
+        val detected = _state.value.detectedLinkProtocol
+        if (detected == DetectedLinkProtocol.CAN_11BIT_500K) return true
+        val reason = when (detected) {
+            DetectedLinkProtocol.KWP2000_FAST_INIT,
+            DetectedLinkProtocol.KWP2000_5_BAUD,
+            DetectedLinkProtocol.ISO9141_2 -> "обнаружен K-Line/KWP"
+            null, DetectedLinkProtocol.UNKNOWN -> "протокол не определён"
+            else -> "текущий режим не совместим с CAN 11 бит / 500 кбит/с"
+        }
+        val message = "UDS по CAN 11/500 отключён: $reason. Нужен подтверждённый CAN-протокол и известный физический ID ЭБУ."
+        log(message)
+        _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = null) }
+        return false
+    }
+
     private fun runUdsRead(requestCanId: String, operation: String, dataIdentifier: String? = null) {
+        if (!ensureManualUdsCanLink()) return
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
             log("Для UDS-запроса подключите адаптер и дождитесь завершения текущей операции")
@@ -1484,6 +1508,7 @@ class MainViewModel : ViewModel() {
                             protocolAssessment = assessment.explanation,
                             adapterCapabilities = assessment.capabilities
                         ),
+                        detectedLinkProtocol = assessment.linkProtocol,
                         dashboardMessage = "Самопроверка адаптера завершена"
                     )
                 }
