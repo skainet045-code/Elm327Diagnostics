@@ -75,13 +75,20 @@ documents:
     access: "licensed_publisher_catalogue"
     official_url: "https://saemobilus.sae.org/"
     implementation_relevance: "Diagnostic connector"
-  - id: SAE-J1978
-    designation: "SAE J1978 / J1978-1 family"
-    family: "scan_tool"
-    status: "edition_and_scope_to_verify"
-    access: "licensed_publisher_catalogue"
-    official_url: "https://saemobilus.sae.org/standards/j1978_202205-obd-ii-scan-tool"
-    implementation_relevance: "OBD scan-tool requirements"
+  - id: SAE-J1978-1
+    designation: "SAE J1978-1_202604"
+    family: "scan_tool_first_generation"
+    status: "revised_2026-04-20"
+    access: "licensed_publisher_record"
+    official_url: "https://saemobilus.sae.org/standards/j1978-1_202604-obd-ii-scan-tool-first-generation-protocols"
+    implementation_relevance: "First-generation OBD-II scan-tool functions and automatic protocol determination"
+  - id: SAE-J1978-2
+    designation: "SAE J1978-2_202512"
+    family: "scan_tool_second_generation"
+    status: "revised_2025-12-10"
+    access: "licensed_publisher_record"
+    official_url: "https://saemobilus.sae.org/standards/j1978-2_202512-obd-ii-scan-tool-second-generation-protocols"
+    implementation_relevance: "Scan-tool functions for SAE J1979-2 OBDonUDS and SAE J1979-3 ZEVonUDS"
   - id: ISO-9141-2
     designation: "ISO 9141-2:1994"
     family: "legacy_k_line"
@@ -153,6 +160,13 @@ documents:
     access: "licensed_publisher_catalogue"
     official_url: "https://saemobilus.sae.org/"
     implementation_relevance: "J1939 diagnostic messages"
+  - id: UN-GTR-5
+    designation: "UN GTR No. 5 (ECE/TRANS/180/Add.5)"
+    family: "wwh_obd"
+    status: "published_with_corrigendum_and_amendment"
+    access: "official_public_intergovernmental_text"
+    official_url: "https://unece.org/transport/standards/transport/vehicle-regulations-wp29/global-technical-regulations-gtrs"
+    implementation_relevance: "Worldwide harmonized OBD requirements; official page provides English, French and Russian documents"
   - id: ISO-27145
     designation: "ISO 27145 series"
     family: "wwh_obd"
@@ -167,6 +181,13 @@ documents:
     access: "official_public_legal_text"
     official_url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:42026X1086"
     implementation_relevance: "UNECE light-duty vehicle emissions and OBD type approval"
+  - id: EU-2026-699
+    designation: "Commission Delegated Regulation (EU) 2026/699"
+    family: "regulation_rmi_secure_obd_access"
+    status: "published_2026-06-03"
+    access: "official_public_legal_text"
+    official_url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32026R0699"
+    implementation_relevance: "Amends Regulation (EU) 2018/858 Annex X for standardized access to OBD and repair/maintenance information, including secure access"
   - id: EU-2017-1151
     designation: "Commission Regulation (EU) 2017/1151"
     family: "regulation"
