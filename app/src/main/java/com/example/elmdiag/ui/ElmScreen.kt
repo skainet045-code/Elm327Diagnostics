@@ -149,6 +149,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
     val sensorListBringIntoViewRequester = remember { BringIntoViewRequester() }
+    val sessionHistoryBringIntoViewRequester = remember { BringIntoViewRequester() }
+    val serviceTerminalBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
     var showLanguageMenu by remember { mutableStateOf(false) }
     LaunchedEffect(selectedTab) {
@@ -607,15 +609,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         onMetricClick = {
                             when (selectedTab) {
-                                AppTab.DATA -> scope.launch { pageListState.animateScrollToItem(8) }
+                                AppTab.DATA -> scope.launch { sensorListBringIntoViewRequester.bringIntoView() }
                                 AppTab.FAULTS -> {
                                     if (state.connected && !state.busy && state.troubleCodeModesRead.isEmpty() &&
                                         !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
                                     ) viewModel.runHealthCheck()
                                     else scope.launch { pageListState.animateScrollToItem(1) }
                                 }
-                                AppTab.SESSIONS -> scope.launch { pageListState.animateScrollToItem(2) }
-                                AppTab.SERVICE -> scope.launch { pageListState.animateScrollToItem(2) }
+                                AppTab.SESSIONS -> scope.launch { sessionHistoryBringIntoViewRequester.bringIntoView() }
+                                AppTab.SERVICE -> scope.launch { serviceTerminalBringIntoViewRequester.bringIntoView() }
                                 AppTab.OVERVIEW -> Unit
                             }
                         }
@@ -1281,7 +1283,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     readings = state.readings,
                     updatedAtMillis = state.readingUpdatedAtMillis,
                     onReadingClick = { selectedSensorDetails = it },
-                    onCountClick = { scope.launch { pageListState.animateScrollToItem(8) } }
+                    onCountClick = { scope.launch { sensorListBringIntoViewRequester.bringIntoView() } }
                 )
             }
 
@@ -1638,7 +1640,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(modifier = Modifier.bringIntoViewRequester(sessionHistoryBringIntoViewRequester).testTag("session_history_section"), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     NightshiftSectionTitle(tr("ИСТОРИЯ СЕАНСОВ", language))
                     Text(tr("Локальный архив измерений ЭБУ. Каждый сеанс можно открыть, сравнить и экспортировать в CSV или PDF.", language),
                         style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
@@ -2350,7 +2352,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                Card(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(serviceTerminalBringIntoViewRequester).testTag("adapter_terminal_card"), shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
