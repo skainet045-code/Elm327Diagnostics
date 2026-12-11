@@ -40,5 +40,9 @@ data class DiagnosticProfile(
     val parameters: List<DiagnosticProfileParameter>,
     /** Explicit ELM header to restore after a parameter-specific header request. */
     val restoreHeader: String? = null,
-    val initializationCommands: List<String> = emptyList()
+    val initializationCommands: List<String> = emptyList(),
+    val verified: Boolean = false,
+    val evidence: String? = null,
+    val capabilities: Set<String> = setOf("read-only"),
+    val adcReadCommand: String? = null
 )
