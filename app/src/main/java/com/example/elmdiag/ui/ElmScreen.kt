@@ -86,7 +86,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.core.content.edit
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -210,7 +212,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var udsExtendedRecordNumber by remember { mutableStateOf("01") }
     var udsDataIdentifier by remember { mutableStateOf("") }
     var dtcSearchQuery by remember { mutableStateOf("") }
-    var dtcModeFilter by remember { mutableStateOf(0) }
+    var dtcModeFilter by remember { mutableIntStateOf(0) }
     var sensorSearchQuery by remember { mutableStateOf("") }
     var showFavoriteSensorsOnly by remember { mutableStateOf(false) }
     var selectedSensorDetails by remember { mutableStateOf<com.example.elmdiag.domain.ObdReading?>(null) }
@@ -223,7 +225,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     fun selectDashboardPreset(preset: DashboardPreset) {
         dashboardPreset = preset
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
-            .edit().putString("preset", preset.name).apply()
+            .edit { putString("preset", preset.name) }
     }
     var selectedGraphPids by remember {
         mutableStateOf(
@@ -236,7 +238,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         else if (selectedGraphPids.size < 3) selectedGraphPids + pid else selectedGraphPids
         selectedGraphPids = updated
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
-            .edit().putStringSet("graph_pids", updated).apply()
+            .edit { putStringSet("graph_pids", updated) }
     }
     var favoriteSensorPids by remember {
         mutableStateOf(
@@ -248,7 +250,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         val updated = if (pid in favoriteSensorPids) favoriteSensorPids - pid else favoriteSensorPids + pid
         favoriteSensorPids = updated
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
-            .edit().putStringSet("favorite_pids", updated).apply()
+            .edit { putStringSet("favorite_pids", updated) }
     }
 
     LaunchedEffect(favoriteSensorPids, dashboardPreset) {
@@ -757,7 +759,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             onClick = {
                                                 language = lang
                                                 context.getSharedPreferences("ui", Context.MODE_PRIVATE)
-                                                    .edit().putString("language", lang.code).apply()
+                                                    .edit { putString("language", lang.code) }
                                                 showLanguageMenu = false
                                             }
                                         )

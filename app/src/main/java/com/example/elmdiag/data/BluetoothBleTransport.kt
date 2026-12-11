@@ -255,11 +255,12 @@ class BluetoothBleTransport(
                 }
             }
 
-            val created = if (Build.VERSION.SDK_INT >= 23) {
-                device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
-            } else {
-                device.connectGatt(context, false, callback)
-            }
+            val created = device.connectGatt(
+                context,
+                false,
+                callback,
+                BluetoothDevice.TRANSPORT_LE
+            )
             val activeGatt = checkNotNull(created) {
                 "Android could not create a BLE GATT connection"
             }

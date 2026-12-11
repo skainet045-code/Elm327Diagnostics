@@ -2,6 +2,7 @@ package com.example.elmdiag.ui
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import java.text.DateFormat
 import java.util.Date
 import androidx.lifecycle.ViewModel
@@ -184,7 +185,7 @@ class MainViewModel : ViewModel() {
             try {
                 val id = withContext(Dispatchers.IO) { store.saveVehicle(profile) }
                 val vehicles = withContext(Dispatchers.IO) { store.listVehicles() }
-                garagePreferences?.edit()?.putLong("active_vehicle_id", id)?.apply()
+                garagePreferences?.edit { putLong("active_vehicle_id", id) }
                 _state.update { it.copy(savedVehicles = vehicles, activeVehicleId = id, vehicleVin = profile.vin.takeIf { it.isNotBlank() }) }
                 log("Профиль автомобиля сохранён: " + profile.displayName)
             } catch (error: CancellationException) {
@@ -196,9 +197,9 @@ class MainViewModel : ViewModel() {
     }
 
     fun selectVehicle(vehicleId: Long?) {
-        garagePreferences?.edit()?.apply {
+        garagePreferences?.edit {
             if (vehicleId == null) remove("active_vehicle_id") else putLong("active_vehicle_id", vehicleId)
-        }?.apply()
+        }
         _state.update { it.copy(activeVehicleId = vehicleId, vehicleVin = null) }
         val vehicle = _state.value.savedVehicles.firstOrNull { it.id == vehicleId }
         if (vehicle?.vin?.isNotBlank() == true) {
@@ -213,7 +214,7 @@ class MainViewModel : ViewModel() {
                 withContext(Dispatchers.IO) { store.deleteVehicle(vehicleId) }
                 val vehicles = withContext(Dispatchers.IO) { store.listVehicles() }
                 val wasActive = _state.value.activeVehicleId == vehicleId
-                if (wasActive) garagePreferences?.edit()?.remove("active_vehicle_id")?.apply()
+                if (wasActive) garagePreferences?.edit { remove("active_vehicle_id") }
                 _state.update {
                     it.copy(
                         savedVehicles = vehicles,
@@ -2100,6 +2101,5 @@ class MainViewModel : ViewModel() {
                 runCatching { adapter.disconnect() }
             }
         }
-        super.onCleared()
     }
 }

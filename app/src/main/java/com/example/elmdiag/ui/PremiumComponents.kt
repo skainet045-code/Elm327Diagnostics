@@ -252,7 +252,7 @@ internal fun PremiumTelemetryPanel(
     nowMillisOverride: Long? = null,
 ) {
     val accent = TorqmaxPalette.champagne
-    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    var nowMillis by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
     val effectiveNowMillis = nowMillisOverride ?: nowMillis
     LaunchedEffect(Unit) {
         while (true) {
