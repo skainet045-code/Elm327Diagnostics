@@ -108,9 +108,10 @@ class MainViewModelConnectionTest {
 
             viewModel.connectWithTransport(fake, "test adapter")
             runCurrent()
-            advanceTimeBy(2_000L)
+            advanceTimeBy(8_000L)
             runCurrent()
 
+            assertTrue("automatic reconnect should have been attempted", viewModel.state.value.logs.any { it.text.contains("Попытка переподключения") })
             assertTrue("adapter should be restored automatically", viewModel.state.value.connected)
             assertTrue("same adapter should be opened again", fake.connectCalls >= 2)
             assertEquals("test adapter", viewModel.state.value.connectionLabel)
