@@ -571,6 +571,15 @@ class MainViewModel : ViewModel() {
                     try {
                         val exchange = activeProtocol.execute("01$pid")
                         val parsedReadings = parser.parseMode01(exchange.response)
+                        val negative = if (parsedReadings.isEmpty()) parser.parseNegativeResponse(exchange.response) else null
+                        if (negative?.rejectedService == 0x01 && negative.code in setOf(0x11, 0x12, 0x31)) {
+                            if (rejectedPids.add(pid)) {
+                                val nrc = "%02X".format(negative.code)
+                                log("PID $pid исключён из текущего опроса после явного отказа ЭБУ (NRC $nrc)")
+                            }
+                            _state.update { old -> old.withoutLiveReading(pid) }
+                            continue
+                        }
                         if (parsedReadings.isEmpty()) {
                             val now = System.currentTimeMillis()
                             val response = exchange.response
@@ -610,10 +619,6 @@ class MainViewModel : ViewModel() {
                                         val nrc = "%02X".format(negative.code)
                                         val meaning = parser.describeNegativeResponse(negative.code)
                                         log("PID $pid: ЭБУ отклонил запрос службы $service (NRC $nrc — $meaning): $raw")
-                                        if (negative.rejectedService == 0x01 && negative.code in setOf(0x11, 0x12, 0x31)) {
-                                            rejectedPids += pid
-                                            log("PID $pid исключён из текущего опроса после явного отказа ЭБУ")
-                                        }
                                     } else {
                                         log("PID $pid: ответ ЭБУ не распознан парсером: $raw")
                                     }
