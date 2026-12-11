@@ -1,6 +1,7 @@
 package com.example.elmdiag
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,6 +31,18 @@ class TelemetryPanelTest {
         composeRule.onNodeWithTag("telemetry_pid_0C").performClick()
 
         assertEquals("0C", selectedPid)
+    }
+
+    @Test
+    fun oldReadingIsClearlyMarkedAsStale() {
+        composeRule.setContent {
+            PremiumTelemetryPanel(
+                readings = mapOf("0C" to ObdReading("0C", "Обороты двигателя", 850.0, "rpm")),
+                updatedAtMillis = mapOf("0C" to 1L)
+            )
+        }
+
+        composeRule.onNodeWithTag("telemetry_stale_0C").assertExists()
     }
 
     @Test
