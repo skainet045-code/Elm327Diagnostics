@@ -61,5 +61,7 @@ class CustomPidEngineTest {
         assertNull(valid.copy(request = "1902", responsePrefix = "5902").validate())
         assertNull(valid.copy(request = "010C", responsePrefix = "410C").validate())
         assertNotNull(valid.copy(request = "010C", responsePrefix = "620C").validate())
+        assertNotNull(valid.copy(request = "010D", responsePrefix = "410C").validate())
+        assertNull(valid.copy(request = "1906ABCDEF01", responsePrefix = "5906ABCDEF").validate())
     }
 }
