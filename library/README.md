@@ -6,7 +6,7 @@ This directory contains original project-owned diagnostic metadata, schemas and 
 
 - [OBD-II / EOBD](obd2/README.md) — generic service modes, Mode 01 PID catalogue, formula registry, adapter protocol mapping and DTC encoding/classification.
 - [UDS](uds/negative-response-codes.json) — concise negative-response descriptions and safe client behavior notes. [UDS NRC regression vectors](uds/negative-response-codes-test-vectors.json) cover all 19 catalogued descriptions and unknown-code fallback behavior.
-- [J1939](j1939/diagnostic-messages.json) — DM1/DM2 message index, DM1 payload layout and FMI catalogue. [DM1 parser regression vectors](j1939/dm1-test-vectors.json) mirror valid single/multiple DTC, lamp-only, filler, padding and malformed-payload tests.
+- [J1939](j1939/diagnostic-messages.json) — DM1/DM2 message index, DM1 payload layout and FMI catalogue. [DM1 parser regression vectors](j1939/dm1-test-vectors.json) mirror valid single/multiple DTC, lamp-only, filler, padding and malformed-payload tests. [FMI catalogue regression vectors](j1939/fmi-catalog-test-vectors.json) cover all 32 in-range FMI values and out-of-range behavior.
 
 ## Provenance and regression evidence
 
