@@ -145,7 +145,12 @@ private fun tr(ru: String, language: UiLanguage): String {
 private enum class TransportChoice(val title: String) { WIFI("Wi-Fi"), BLUETOOTH("Bluetooth"), USB("USB") }
 
 private enum class BluetoothKind { CLASSIC, BLE }
-private data class BluetoothCandidate(val device: BluetoothDevice, val kind: BluetoothKind, val displayName: String)
+private data class BluetoothCandidate(
+    val device: BluetoothDevice,
+    val kind: BluetoothKind,
+    val displayName: String,
+    val profileHint: String? = null
+)
 
 @Composable
 fun ElmScreen(viewModel: MainViewModel) {
@@ -434,7 +439,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                     if (bluetoothDevices.none { it.kind == BluetoothKind.BLE && it.device.address == device.address }) {
                         val name = runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() }
                             ?: result.scanRecord?.deviceName?.takeIf { it.isNotBlank() } ?: device.address
-                        val candidate = BluetoothCandidate(device, BluetoothKind.BLE, name)
+                        val advertisedServices = result.scanRecord?.serviceUuids.orEmpty()
+                            .map { it.uuid.toString().uppercase() }
+                        val profileHint = when {
+                            advertisedServices.any { it == "6E400001-B5A3-F393-E0A9-E50E24DCCA9E" } ->
+                                "BLE · Nordic UART Service"
+                            advertisedServices.any { it == "0000FFF0-0000-1000-8000-00805F9B34FB" } ->
+                                "BLE · ELM UART (FFF0)"
+                            advertisedServices.any { it == "0000FFE0-0000-1000-8000-00805F9B34FB" } ->
+                                "BLE · ELM UART (FFE0)"
+                            else -> "BLE · GATT-профиль будет определён автоматически"
+                        }
+                        val candidate = BluetoothCandidate(device, BluetoothKind.BLE, name, profileHint)
                         bluetoothDevices.add(candidate)
                         if (selectedBluetooth == null) selectedBluetooth = candidate
                     }
@@ -1012,6 +1028,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Column {
                             Text(candidate.displayName)
                             Text(candidate.device.address, style = MaterialTheme.typography.labelSmall)
+                            candidate.profileHint?.let {
+                                Text(it, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                            }
                         }
                     }
                 }
