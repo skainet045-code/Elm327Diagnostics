@@ -16,6 +16,14 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Python for reference validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate diagnostic reference library
+        run: |
+          python -m pip install --disable-pip-version-check jsonschema==4.23.0
+          python scripts/validate_reference_library.py
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
