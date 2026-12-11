@@ -371,7 +371,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             "catalyst_temp" -> word / 10.0 - 40.0
             "equivalence_ratio" -> word / 32768.0
             "minutes", "reference_torque" -> word.toDouble()
-            "injection_timing" -> word / 128.0 - 2100.0
+            "injection_timing" -> (word - 26880) / 128.0
             else -> null
         }
     }
