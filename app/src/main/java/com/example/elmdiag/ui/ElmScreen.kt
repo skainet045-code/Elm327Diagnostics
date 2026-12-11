@@ -161,6 +161,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
     var showElmProtocolMenu by remember { mutableStateOf(false) }
+    var showDiagnosticProfileMenu by remember { mutableStateOf(false) }
     val terminalScrollState = rememberScrollState()
     val sensorListBringIntoViewRequester = remember { BringIntoViewRequester() }
     val sessionHistoryBringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -1183,6 +1184,34 @@ fun ElmScreen(viewModel: MainViewModel) {
                             color = if (activeVehicle != null) TorqmaxPalette.success else TorqmaxPalette.muted)
                         Text("${state.savedVehicles.size} сохранённых профилей",
                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
+                        val selectedDiagnosticProfile = state.diagnosticProfiles.firstOrNull {
+                            it.id == state.selectedDiagnosticProfileId
+                        }
+                        Box {
+                            TextButton(onClick = { showDiagnosticProfileMenu = true }) {
+                                Text("ПРОФИЛЬ ДИАГНОСТИКИ • ${selectedDiagnosticProfile?.name ?: "Стандартный OBD-II"}")
+                            }
+                            DropdownMenu(
+                                expanded = showDiagnosticProfileMenu,
+                                onDismissRequest = { showDiagnosticProfileMenu = false }
+                            ) {
+                                state.diagnosticProfiles.forEach { profile ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(profile.name)
+                                                Text(profile.description, style = MaterialTheme.typography.labelSmall,
+                                                    color = TorqmaxPalette.muted)
+                                            }
+                                        },
+                                        onClick = {
+                                            viewModel.selectDiagnosticProfile(profile.id)
+                                            showDiagnosticProfileMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
                         if (state.savedVehicles.isEmpty()) {
                             Text(
                                 tr("Сохраните марку, модель и данные двигателя — приложение привяжет к профилю VIN и историю диагностики.", language),

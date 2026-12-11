@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ELM327 manufacturer diagnostic profiles",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "name", "protocol", "description", "parameters"],
+    "properties": {
+      "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+      "name": {"type": "string", "minLength": 1},
+      "protocol": {"enum": ["standard", "kwp2000", "uds"]},
+      "description": {"type": "string"},
+      "parameters": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "name", "command", "formula", "unit"],
+          "properties": {
+            "id": {"type": "string"},
+            "name": {"type": "string"},
+            "header": {"type": "string", "pattern": "^[0-9A-Fa-f]{3}([0-9A-Fa-f]{5})?$"},
+            "command": {"type": "string", "pattern": "^(21|22)([ 0-9A-Fa-f])+$"},
+            "formula": {"type": "string", "maxLength": 160},
+            "unit": {"type": "string"}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "additionalProperties": false
+  }
+}

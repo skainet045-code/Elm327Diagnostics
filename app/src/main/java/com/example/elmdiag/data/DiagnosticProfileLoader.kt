@@ -1,0 +1,66 @@
+package com.example.elmdiag.data
+
+import android.content.Context
+import com.example.elmdiag.domain.CustomPidDefinition
+import com.example.elmdiag.domain.DiagnosticProfile
+import com.example.elmdiag.domain.DiagnosticProfileParameter
+import org.json.JSONArray
+
+/** Loads declarative, read-only manufacturer profiles from assets/ecu_profiles.json. */
+class DiagnosticProfileLoader(private val context: Context) {
+    fun load(): List<DiagnosticProfile> {
+        val json = context.assets.open("ecu_profiles.json").bufferedReader().use { it.readText() }
+        return parse(json)
+    }
+
+    companion object {
+        const val DEFAULT_PROFILE_ID = "standard-obd2"
+
+        fun parse(json: String): List<DiagnosticProfile> {
+            val array = JSONArray(json)
+            val profiles = buildList {
+                for (i in 0 until array.length()) {
+                    val item = array.getJSONObject(i)
+                    val protocol = item.getString("protocol").lowercase()
+                    require(protocol in setOf("standard", "kwp2000", "uds")) { "Unsupported profile protocol: $protocol" }
+                    val parametersJson = item.optJSONArray("parameters") ?: JSONArray()
+                    val parameters = buildList {
+                        for (p in 0 until parametersJson.length()) {
+                            val entry = parametersJson.getJSONObject(p)
+                            val command = entry.getString("command").filterNot(Char::isWhitespace).uppercase()
+                            require(command.length in 4..12 && command.length % 2 == 0 && command.all { it in "0123456789ABCDEF" }) {
+                                "Invalid OEM command in profile ${item.getString("id")}"
+                            }
+                            require(command.take(2) == if (protocol == "kwp2000") "21" else "22") {
+                                "OEM command service does not match profile protocol"
+                            }
+                            val parameter = DiagnosticProfileParameter(
+                                id = entry.getString("id"),
+                                name = entry.getString("name"),
+                                command = command,
+                                formula = entry.getString("formula"),
+                                unit = entry.getString("unit"),
+                                header = entry.optString("header").takeIf { it.isNotBlank() }
+                            )
+                            val definition = parameter.toCustomPidDefinition(item.getString("id"))
+                            require(definition.validate() == null) {
+                                "Invalid parameter ${parameter.id}: ${definition.validate()}"
+                            }
+                            add(parameter)
+                        }
+                    }
+                    add(DiagnosticProfile(
+                        id = item.getString("id"),
+                        name = item.getString("name"),
+                        protocol = protocol,
+                        description = item.getString("description"),
+                        parameters = parameters
+                    ))
+                }
+            }
+            require(profiles.any { it.id == DEFAULT_PROFILE_ID }) { "Default OBD-II profile is missing" }
+            require(profiles.map { it.id }.distinct().size == profiles.size) { "Duplicate diagnostic profile ID" }
+            return profiles
+        }
+    }
+}

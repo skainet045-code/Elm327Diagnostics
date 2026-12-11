@@ -18,6 +18,8 @@ import com.example.elmdiag.data.SessionCsvExporter
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.data.SessionReportExporter
 import com.example.elmdiag.data.CustomPidStore
+import com.example.elmdiag.data.DiagnosticProfileLoader
+import com.example.elmdiag.domain.DiagnosticProfile
 import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
@@ -104,6 +106,8 @@ data class ElmUiState(
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
+    val diagnosticProfiles: List<DiagnosticProfile> = emptyList(),
+    val selectedDiagnosticProfileId: String = DiagnosticProfileLoader.DEFAULT_PROFILE_ID,
     val powertrainEcus: List<EcuPidSupport> = emptyList(),
     val powertrainEcuScanMessage: String? = null,
     val dashboardMessage: String = "Подключите адаптер OBD-II для чтения текущих параметров",
@@ -196,6 +200,7 @@ class MainViewModel : ViewModel() {
         sessionStore = store
         val customStore = CustomPidStore(appContext)
         customPidStore = customStore
+        val diagnosticProfiles = DiagnosticProfileLoader(appContext).load()
         _state.update { it.copy(customPids = customStore.load()) }
         garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
         val prefs = garagePreferences!!
@@ -203,7 +208,10 @@ class MainViewModel : ViewModel() {
             it.copy(
                 elmProtocolSelection = prefs.getString("elm_protocol_selection", "0")?.takeIf { value -> value in "0".."9" } ?: "0",
                 elmCommandDelayMs = prefs.getInt("elm_command_delay_ms", 200).coerceIn(0, 5_000),
-                elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000)
+                elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000),
+                diagnosticProfiles = diagnosticProfiles,
+                selectedDiagnosticProfileId = prefs.getString("diagnostic_profile_id", DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
+                    ?.takeIf { id -> diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
             )
         }
         viewModelScope.launch {
@@ -217,6 +225,13 @@ class MainViewModel : ViewModel() {
                 it.copy(savedVehicles = vehicles, savedSessions = sessions, activeVehicleId = savedSelection, vehicleVin = selectedVin)
             }
         }
+    }
+
+    fun selectDiagnosticProfile(profileId: String) {
+        val profile = _state.value.diagnosticProfiles.firstOrNull { it.id == profileId } ?: return
+        garagePreferences?.edit { putString("diagnostic_profile_id", profile.id) }
+        _state.update { it.copy(selectedDiagnosticProfileId = profile.id) }
+        log("Профиль диагностики: ${profile.name}. OEM-команды выполняются только при совпадении заявленного протокола.")
     }
 
     fun saveVehicle(profile: VehicleProfile) {
@@ -713,6 +728,10 @@ class MainViewModel : ViewModel() {
                             continue
                         }
                         if (parsedReadings.isEmpty()) {
+                            if (pid == "42" && isElmNoDataResponse(exchange.response)) {
+                                useAtrvVoltageFallback = true
+                                log("PID 42 не вернул напряжение; переключение на ATRV")
+                            }
                             val now = System.currentTimeMillis()
                             val response = exchange.response
                             val ecuHasNoData = isElmNoDataResponse(response)
@@ -850,7 +869,29 @@ class MainViewModel : ViewModel() {
                 // serialized ELM command channel with standard telemetry and avoids flooding
                 // slower adapters. ECU-specific headers remain excluded until safe restoration
                 // of the adapter's addressing state is implemented.
-                val customDefinitions = _state.value.customPids.filter { it.header == null }
+                val selectedDiagnosticProfile = _state.value.diagnosticProfiles.firstOrNull {
+                    it.id == _state.value.selectedDiagnosticProfileId
+                }
+                val detected = _state.value.detectedLinkProtocol
+                val profileProtocolMatches = when (selectedDiagnosticProfile?.protocol) {
+                    "kwp2000" -> detected in setOf(
+                        DetectedLinkProtocol.ISO9141_2,
+                        DetectedLinkProtocol.KWP2000_5_BAUD,
+                        DetectedLinkProtocol.KWP2000_FAST_INIT
+                    )
+                    "uds" -> detected in setOf(
+                        DetectedLinkProtocol.CAN_11BIT_500K,
+                        DetectedLinkProtocol.CAN_29BIT_500K,
+                        DetectedLinkProtocol.CAN_11BIT_250K,
+                        DetectedLinkProtocol.CAN_29BIT_250K
+                    )
+                    else -> false
+                }
+                val profileDefinitions = if (profileProtocolMatches) {
+                    selectedDiagnosticProfile?.parameters.orEmpty().map { it.toCustomPidDefinition(selectedDiagnosticProfile.id) }
+                } else emptyList()
+                val customDefinitions = _state.value.customPids.filter { it.header == null } +
+                    profileDefinitions.filter { it.header == null }
                 if (transport?.isConnected() == true && customDefinitions.isNotEmpty()) {
                     customPidCursor %= customDefinitions.size
                     val customDefinition = customDefinitions[customPidCursor]
