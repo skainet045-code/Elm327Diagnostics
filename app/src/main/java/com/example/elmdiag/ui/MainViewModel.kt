@@ -1527,8 +1527,17 @@ class MainViewModel : ViewModel() {
             log("Для проверки адаптера подключите его")
             return
         }
+        val ecuLinkFailureMessage = _state.value.dashboardMessage.takeIf {
+            it.contains("ЭБУ не отвечает", ignoreCase = true)
+        }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, adapterDiagnostics = null, dashboardMessage = "Проверка адаптера…") }
+            _state.update {
+                it.copy(
+                    busy = true,
+                    adapterDiagnostics = null,
+                    dashboardMessage = ecuLinkFailureMessage ?: "Проверка адаптера…"
+                )
+            }
             try {
                 val version = activeProtocol.execute("ATI")
                 val description = activeProtocol.execute("ATDP")
@@ -1548,11 +1557,7 @@ class MainViewModel : ViewModel() {
                             adapterCapabilities = assessment.capabilities
                         ),
                         detectedLinkProtocol = assessment.linkProtocol,
-                        dashboardMessage = if (it.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)) {
-                            it.dashboardMessage
-                        } else {
-                            "Самопроверка адаптера завершена"
-                        }
+                        dashboardMessage = ecuLinkFailureMessage ?: "Самопроверка адаптера завершена"
                     )
                 }
             } catch (error: CancellationException) {
