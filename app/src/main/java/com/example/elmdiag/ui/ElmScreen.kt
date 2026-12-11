@@ -1770,24 +1770,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(reading.name, style = MaterialTheme.typography.labelMedium, color = TorqmaxPalette.muted, maxLines = 2)
                                             Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.ivory, maxLines = 1)
-                                            if (miniValues.size >= 2) {
-                            val low = miniValues.minOrNull() ?: 0.0
-                            val high = miniValues.maxOrNull() ?: 1.0
-                            Canvas(modifier = Modifier.fillMaxWidth().height(76.dp)) {
-                                val range = (high - low).takeIf { it > 0.000001 } ?: 1.0
-                                val path = Path()
-                                miniValues.forEachIndexed { index, value ->
-                                    val px = size.width * index / (miniValues.size - 1)
-                                    val py = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
-                                    if (index == 0) path.moveTo(px, py) else path.lineTo(px, py)
-                                }
-                                drawPath(path, TorqmaxPalette.champagne, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-                            }
-                            Text("Мини-график • ${miniValues.size} реальных отсчётов", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                        } else {
-                            Text("Мини-график появится после накопления двух отсчётов.", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                        }
-                        reading.secondaryValue?.let { secondary ->
+                                            reading.secondaryValue?.let { secondary ->
                                                 Text(
                                                     "Коррекция: %.1f%%".format(secondary),
                                                     style = MaterialTheme.typography.labelSmall,
@@ -2957,6 +2940,23 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text("PID ${reading.pid}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("%.1f".format(reading.value) + if (reading.unit.isBlank()) "" else " ${reading.unit}",
                             style = MaterialTheme.typography.headlineMedium, color = TorqmaxPalette.success)
+                        if (miniValues.size >= 2) {
+                            val low = miniValues.minOrNull() ?: 0.0
+                            val high = miniValues.maxOrNull() ?: 1.0
+                            Canvas(modifier = Modifier.fillMaxWidth().height(76.dp)) {
+                                val range = (high - low).takeIf { it > 0.000001 } ?: 1.0
+                                val path = Path()
+                                miniValues.forEachIndexed { index, value ->
+                                    val px = size.width * index / (miniValues.size - 1)
+                                    val py = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
+                                    if (index == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                                }
+                                drawPath(path, TorqmaxPalette.champagne, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                            Text("Мини-график • ${miniValues.size} реальных отсчётов", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                        } else {
+                            Text("Мини-график появится после накопления двух отсчётов.", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                        }
                         reading.secondaryValue?.let { secondary ->
                             Text(
                                 "${reading.secondaryName ?: "Дополнительный канал"}: %.2f%s".format(secondary, reading.secondaryUnit?.let { " $it" } ?: ""),
