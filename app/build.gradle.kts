@@ -19,6 +19,7 @@ android {
     buildFeatures { compose = true }
     // Use the canonical reference-library vectors directly in JVM unit tests.
     sourceSets.getByName("test").resources.srcDir("../library/obd2")
+    sourceSets.getByName("test").resources.srcDir("../library/j1939")
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
 dependencies {
