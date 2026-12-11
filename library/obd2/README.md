@@ -7,6 +7,8 @@ This directory contains original, machine-readable engineering reference data fo
 - `pid-catalog.json` — the application's current 89 Mode 01 PID definitions, with decoder byte counts, implementation status and availability rules.
 - `service-modes.json` — service overview for Modes 01–0A, including access/safety classification and current app implementation status.
 - `dtc-format.json` — generic DTC structure and safe interpretation rules.
+- `pid-catalog.schema.json` — JSON Schema for the PID dataset.
+- `formula-test-vectors.json` — small arithmetic regression vectors for implemented formulas.
 
 ## Use
 
