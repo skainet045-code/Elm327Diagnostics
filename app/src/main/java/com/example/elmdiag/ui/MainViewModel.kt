@@ -342,7 +342,10 @@ class MainViewModel : ViewModel() {
                 val pollable = if (discovery.baseBitmapAvailable) {
                     supportedPollable
                 } else {
-                    catalog.filter { it.pid.uppercase().padStart(2, '0') in fallbackPids }
+                    val candidates = catalog.filter {
+                        it.pid.uppercase().padStart(2, '0') in fallbackPids
+                    }
+                    probeFallbackPids(newProtocol, parser, candidates)
                 }
                 if (pollable.isEmpty()) {
                     val message = if (discovery.baseBitmapAvailable) {
@@ -408,6 +411,49 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    private fun isElmNoDataResponse(response: String): Boolean {
+        // ElmProtocol compacts whitespace, so match compact tokens rather than display spelling.
+        val compact = response.uppercase().filterNot(Char::isWhitespace)
+        return compact.contains("NODATA") ||
+            compact.contains("UNABLETOCONNECT") ||
+            compact.contains("BUSINIT:ERROR")
+    }
+
+    /** Probe a small fallback set once; only positively decoded PIDs enter the live polling loop. */
+    private suspend fun probeFallbackPids(
+        activeProtocol: ElmProtocol,
+        parser: ObdParser,
+        candidates: List<PidDefinition>
+    ): List<PidDefinition> {
+        val responsive = mutableListOf<PidDefinition>()
+        for (definition in candidates) {
+            if (transport?.isConnected() != true) break
+            val pid = definition.pid.uppercase().padStart(2, '0')
+            val exchange = activeProtocol.execute("01$pid")
+            logExchange(exchange)
+            if (parser.parseMode01(exchange.response).isNotEmpty()) {
+                responsive += definition
+                continue
+            }
+            if (isElmNoDataResponse(exchange.response)) {
+                if (exchange.response.uppercase().contains("UNABLETOCONNECT") ||
+                    exchange.response.uppercase().contains("BUSINIT:ERROR")) {
+                    log("Пробный опрос PID $pid остановлен: адаптер не установил связь с ЭБУ")
+                    break
+                }
+                log("PID $pid не ответил на однократную проверку и исключён из текущего сеанса")
+                continue
+            }
+            val negative = parser.parseNegativeResponse(exchange.response)
+            if (negative != null && negative.rejectedService == 0x01 &&
+                negative.code in setOf(0x11, 0x12, 0x31)
+            ) {
+                log("PID $pid отклонён ЭБУ (NRC %02X); PID исключён из текущего сеанса".format(negative.code))
+            }
+        }
+        return responsive
+    }
+
     private suspend fun discoverSupportedPids(
         activeProtocol: ElmProtocol,
         parser: ObdParser
@@ -456,8 +502,8 @@ class MainViewModel : ViewModel() {
             while (transport?.isConnected() == true) {
                 val sampleValues = linkedMapOf<String, Double>()
                 val updatedReadings = linkedMapOf<String, ObdReading>()
-                // Keep the four most useful live values at the head of every cycle.
-                // User favorites and chart selection follow, so they cannot starve voltage.
+                // Keep the core engine values at the head of every cycle.
+                // User favorites and chart selection follow the core engine values.
                 val fastPids = (
                     listOf("0C", "0D", "05") +
                         preferredPollingPids +
@@ -492,9 +538,7 @@ class MainViewModel : ViewModel() {
                         if (parsedReadings.isEmpty()) {
                             val now = System.currentTimeMillis()
                             val response = exchange.response
-                            val ecuHasNoData = response.contains("NO DATA", ignoreCase = true) ||
-                                response.contains("UNABLE TO CONNECT", ignoreCase = true) ||
-                                response.contains("BUS INIT: ERROR", ignoreCase = true)
+                            val ecuHasNoData = isElmNoDataResponse(response)
                             if (ecuHasNoData) {
                                 // If the engine-speed PID stops responding, clear the entire
                                 // live dashboard rather than leaving pre-shutdown values visible.
