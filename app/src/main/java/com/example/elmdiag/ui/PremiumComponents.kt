@@ -337,6 +337,14 @@ internal fun PremiumTelemetryPanel(
                                 Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
                                 val timestamp = updatedAtMillis[reading.pid]
                                 val freshness = telemetryFreshness(timestamp, nowMillis)
+                                if (freshness == TelemetryFreshness.STALE) {
+                                    Text(
+                                        "УСТАРЕЛО",
+                                        modifier = Modifier.testTag("telemetry_stale_${reading.pid.uppercase().padStart(2, '0')}"),
+                                        color = TorqmaxPalette.warning,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(
                                         timestamp?.let { "Обновлено ${java.text.DateFormat.getTimeInstance().format(java.util.Date(it))}" }
@@ -351,14 +359,6 @@ internal fun PremiumTelemetryPanel(
                                             color = TorqmaxPalette.subdued,
                                             style = MaterialTheme.typography.labelSmall,
                                             fontFamily = FontFamily.Monospace
-                                        )
-                                    }
-                                    if (freshness == TelemetryFreshness.STALE) {
-                                        Text(
-                                            "УСТАРЕЛО",
-                                            modifier = Modifier.testTag("telemetry_stale_${reading.pid.uppercase().padStart(2, '0')}"),
-                                            color = TorqmaxPalette.warning,
-                                            style = MaterialTheme.typography.labelSmall
                                         )
                                     }
                                 }
