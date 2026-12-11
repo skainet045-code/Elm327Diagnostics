@@ -26,6 +26,10 @@ class NavigationTest {
         composeRule.onNodeWithText("Память неисправностей").assertExists()
         composeRule.onNodeWithText("Коды DTC ещё не считаны").assertExists()
 
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithText("04  /  WORKSHOP").assertExists()
+        composeRule.onNodeWithText("КОДИРОВАНИЕ И СЕРВИСНЫЕ ПРОЦЕДУРЫ").assertExists()
+
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
         composeRule.onNodeWithText("Приборная панель").assertExists()
     }
