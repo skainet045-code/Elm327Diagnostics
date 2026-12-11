@@ -30,6 +30,7 @@ enum class J1939TpBamRejectReason {
 }
 
 sealed class J1939TpBamEvent {
+    data object Ignored : J1939TpBamEvent()
     data class Started(val sourceAddress: Int, val parameterGroupNumber: Int, val totalBytes: Int, val packetCount: Int) : J1939TpBamEvent()
     data class Progress(val sourceAddress: Int, val parameterGroupNumber: Int, val receivedBytes: Int, val totalBytes: Int) : J1939TpBamEvent()
     data class Complete(val message: J1939TransportedMessage) : J1939TpBamEvent()
@@ -100,7 +101,7 @@ class J1939TpBamReassembler(
         return when (decoded.parameterGroupNumber) {
             TP_CM_PGN -> acceptConnectionManagement(decoded, data, nowMillis)
             TP_DT_PGN -> acceptDataTransfer(decoded, data, nowMillis)
-            else -> J1939TpBamEvent.Rejected(J1939TpBamRejectReason.UNSUPPORTED_CONNECTION_MANAGEMENT)
+            else -> J1939TpBamEvent.Ignored
         }
     }
 
