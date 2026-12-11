@@ -132,7 +132,7 @@ class MainViewModelConnectionTest {
 
             assertTrue(viewModel.state.value.connected)
             assertTrue(viewModel.state.value.supportedPids.isEmpty())
-            assertTrue(viewModel.state.value.logs.any { it.text.contains("корректную карту PID") })
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("корректная карта PID") })
             assertFalse(fake.commands.contains("010C"))
         } finally {
             Dispatchers.resetMain()
