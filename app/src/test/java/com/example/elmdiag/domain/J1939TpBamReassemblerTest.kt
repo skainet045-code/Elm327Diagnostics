@@ -74,6 +74,10 @@ class J1939TpBamReassemblerTest {
             J1939TpBamRejectReason.INVALID_ANNOUNCEMENT,
             (reassembler.accept(cm80, bam(length = 9, packets = 3), 0) as J1939TpBamEvent.Rejected).reason
         )
+        assertEquals(
+            J1939TpBamRejectReason.INVALID_ANNOUNCEMENT,
+            (reassembler.accept(cm80, bam(length = 9, packets = 2, targetPgn = 0x00FECA + 1), 0) as J1939TpBamEvent.Rejected).reason
+        )
     }
 
 
@@ -155,9 +159,9 @@ class J1939TpBamReassemblerTest {
         assertTrue(reassembler.activeSessionCount() == 0)
     }
 
-    private fun bam(length: Int, packets: Int): ByteArray = byteArrayOf(
+    private fun bam(length: Int, packets: Int, targetPgn: Int = 0x00FECA): ByteArray = byteArrayOf(
         0x20, length.toByte(), (length shr 8).toByte(), packets.toByte(),
-        -1, 0xCA.toByte(), 0xFE.toByte(), 0
+        -1, targetPgn.toByte(), (targetPgn shr 8).toByte(), (targetPgn shr 16).toByte()
     )
 
     private fun dataPacket(sequence: Int): ByteArray = byteArrayOf(
