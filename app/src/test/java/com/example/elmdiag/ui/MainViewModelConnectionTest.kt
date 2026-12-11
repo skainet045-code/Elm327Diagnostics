@@ -149,6 +149,8 @@ class MainViewModelConnectionTest {
         assertTrue(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
         assertTrue(isElmNoDataResponse("NO DATA"))
         assertTrue(isElmNoDataResponse("BUS INIT: ERROR"))
+        assertTrue(isElmNoDataResponse("BUS INIT: ... ERROR"))
+        assertTrue(isElmLinkFailureResponse("BUS INIT: ... ERROR"))
         assertTrue(isElmLinkFailureResponse("SEARCHING...UNABLETOCONNECT"))
         assertFalse(isElmLinkFailureResponse("NODATA"))
         assertFalse(isElmNoDataResponse("410C1AF8"))
@@ -298,6 +300,7 @@ class MainViewModelConnectionTest {
                 "0120" to "412000000001",
                 "0140" to "414040000000",
                 "0142" to "7F 01 12",
+                "ATRV" to "12.4V",
                 "ATDPN" to "A5"
             ))
 
@@ -308,6 +311,9 @@ class MainViewModelConnectionTest {
 
             assertEquals(1, fake.commands.count { it == "0142" })
             assertTrue(viewModel.state.value.logs.any { it.text.contains("PID 42 исключён") })
+            assertTrue("Unsupported PID 42 should trigger the adapter-voltage fallback", fake.commands.contains("ATRV"))
+            assertEquals("Напряжение адаптера (ATRV)", viewModel.state.value.readings["42"]?.name)
+            assertEquals(12.4, viewModel.state.value.readings["42"]?.value ?: -1.0, 0.001)
             viewModel.disconnect()
             advanceUntilIdle()
         } finally {
@@ -342,6 +348,32 @@ class MainViewModelConnectionTest {
             assertTrue(viewModel.state.value.logs.any {
                 it.text.contains("автоматический опрос PID не запускался")
             })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun busInitErrorWithEllipsisStopsEcuPollingWithoutDisconnectingAdapter() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "BUS INIT: ... ERROR",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test adapter")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertTrue(fake.connected)
+            assertEquals(false, viewModel.state.value.ecuResponding)
+            assertEquals("Адаптер подключён, но ЭБУ не отвечает", viewModel.state.value.dashboardMessage)
+            assertFalse("No follow-up PID should be sent after a bus initialization error", fake.commands.contains("010C"))
         } finally {
             Dispatchers.resetMain()
         }

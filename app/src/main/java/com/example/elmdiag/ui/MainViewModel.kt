@@ -132,7 +132,8 @@ internal fun isElmNoDataResponse(response: String): Boolean {
 
 internal fun isElmLinkFailureResponse(response: String): Boolean {
     val compact = response.uppercase().filterNot(Char::isWhitespace)
-    return compact.contains("UNABLETOCONNECT") || compact.contains("BUSINIT:ERROR")
+    return compact.contains("UNABLETOCONNECT") ||
+        (compact.contains("BUSINIT") && compact.contains("ERROR"))
 }
 
 /**
