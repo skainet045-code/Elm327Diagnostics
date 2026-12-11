@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/skainet045-code/Elm327Diagnostics/blob/main/library/uds_negative_response_catalog.schema.json",
+  "title": "UDS negative response catalogue",
+  "type": "object",
+  "required": [
+    "library",
+    "version",
+    "kind",
+    "scope",
+    "limitations",
+    "entries"
+  ],
+  "properties": {
+    "library": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "kind": {
+      "const": "uds_negative_response_catalog"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "nrc",
+          "name",
+          "description",
+          "implemented_description",
+          "behavior"
+        ],
+        "properties": {
+          "nrc": {
+            "type": "string",
+            "pattern": "^0x[0-9A-F]{2}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "implemented_description": {
+            "type": "boolean"
+          },
+          "behavior": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
