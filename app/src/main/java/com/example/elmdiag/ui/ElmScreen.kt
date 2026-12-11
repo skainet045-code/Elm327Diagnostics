@@ -158,6 +158,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val serviceTerminalBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
     var showLanguageMenu by remember { mutableStateOf(false) }
+    var showAppMenu by remember { mutableStateOf(false) }
     LaunchedEffect(selectedTab) {
         // Each tab has a different LazyColumn item set. Never carry a deep scroll
         // position from the previous tab into the newly selected page.
@@ -521,6 +522,39 @@ fun ElmScreen(viewModel: MainViewModel) {
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
+                            Box {
+                                TextButton(
+                                    onClick = { showAppMenu = true },
+                                    modifier = Modifier.testTag("app_navigation_menu"),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text("☰", color = TorqmaxPalette.champagneBright,
+                                        style = MaterialTheme.typography.titleLarge)
+                                }
+                                DropdownMenu(
+                                    expanded = showAppMenu,
+                                    onDismissRequest = { showAppMenu = false }
+                                ) {
+                                    listOf(
+                                        AppTab.OVERVIEW to "Главная",
+                                        AppTab.DATA to "Текущие параметры",
+                                        AppTab.FAULTS to "Ошибки (DTC)",
+                                        AppTab.SESSIONS to "История",
+                                        AppTab.SERVICE to "Сервисный терминал"
+                                    ).forEach { (tab, label) ->
+                                        DropdownMenuItem(
+                                            text = { Text(label) },
+                                            onClick = {
+                                                selectedTab = tab
+                                                showAppMenu = false
+                                                if (tab == AppTab.FAULTS && state.connected && !state.busy &&
+                                                    state.troubleCodeModesRead.isEmpty() && state.ecuResponding != false
+                                                ) viewModel.runHealthCheck()
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                             Surface(color = TorqmaxPalette.surfaceRaised,
                                 shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
                                 Text("T", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
