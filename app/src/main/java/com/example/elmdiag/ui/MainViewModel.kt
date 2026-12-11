@@ -57,13 +57,16 @@ data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>
 private data class PidSupportDiscoveryResult(
     val supportedPids: Set<String>,
     val baseBitmapAvailable: Boolean,
-    val ecuLinkFailure: Boolean = false
+    val ecuLinkFailure: Boolean = false,
+    val initialResponse: String = ""
 )
 
 data class ElmUiState(
     val ip: String = WifiElmTransport.DEFAULT_HOST,
     val port: String = WifiElmTransport.DEFAULT_PORT.toString(),
     val connected: Boolean = false,
+    /** ECU response is independent from adapter transport state; null means not yet verified. */
+    val ecuResponding: Boolean? = null,
     val detectedLinkProtocol: DetectedLinkProtocol? = null,
     val busy: Boolean = false,
     val logs: List<TerminalLine> = emptyList(),
@@ -331,7 +334,7 @@ class MainViewModel : ViewModel() {
         if (_state.value.busy || _state.value.connected) return
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
-            _state.update { it.copy(busy = true, detectedLinkProtocol = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, ecuResponding = null, detectedLinkProtocol = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -345,7 +348,15 @@ class MainViewModel : ViewModel() {
                 val parser = ObdParser(catalog)
                 val discovery = discoverSupportedPids(newProtocol, parser)
                 val supported = discovery.supportedPids
-                _state.update { it.copy(supportedPids = supported) }
+                _state.update {
+                    val ecuResponse = when {
+                        discovery.baseBitmapAvailable -> true
+                        discovery.ecuLinkFailure -> false
+                        parser.parseNegativeResponse(discovery.initialResponse) != null -> true
+                        else -> null
+                    }
+                    it.copy(supportedPids = supported, ecuResponding = ecuResponse)
+                }
                 // ATDPN reports the protocol actually selected after the first OBD request.
                 val protocolNumberExchange = newProtocol.execute("ATDPN")
                 logExchange(protocolNumberExchange)
@@ -354,6 +365,7 @@ class MainViewModel : ViewModel() {
                 if (discovery.ecuLinkFailure) {
                     _state.update {
                         it.copy(
+                            ecuResponding = false,
                             readings = emptyMap(),
                             readingUpdatedAtMillis = emptyMap(),
                             dashboardMessage = "Адаптер подключён, но ЭБУ не отвечает"
@@ -514,7 +526,7 @@ class MainViewModel : ViewModel() {
         // and do not continue with speculative PID requests in that state.
         if (isElmNoDataResponse(first.response)) {
             log("Связь с ЭБУ не подтверждена ответом 0100: ${first.response.trim()}")
-            return PidSupportDiscoveryResult(emptySet(), false, ecuLinkFailure = true)
+            return PidSupportDiscoveryResult(emptySet(), false, ecuLinkFailure = true, initialResponse = first.response)
         }
         val baseBitmapAvailable = parser.hasSupportedPidBitmap(first.response, "00")
         if (baseBitmapAvailable) {
@@ -530,7 +542,7 @@ class MainViewModel : ViewModel() {
                 supported += parser.parseSupportedPids(exchange.response, base)
             }
         }
-        return PidSupportDiscoveryResult(supported, baseBitmapAvailable)
+        return PidSupportDiscoveryResult(supported, baseBitmapAvailable, initialResponse = first.response)
     }
 
     private fun startPolling(
@@ -592,6 +604,9 @@ class MainViewModel : ViewModel() {
                         val exchange = activeProtocol.execute("01$pid")
                         val parsedReadings = parser.parseMode01(exchange.response)
                         val negative = if (parsedReadings.isEmpty()) parser.parseNegativeResponse(exchange.response) else null
+                        if (negative != null) {
+                            _state.update { it.copy(ecuResponding = true) }
+                        }
                         if (negative?.rejectedService == 0x01 && negative.code in setOf(0x11, 0x12, 0x31)) {
                             if (rejectedPids.add(pid)) {
                                 val nrc = "%02X".format(negative.code)
@@ -609,6 +624,7 @@ class MainViewModel : ViewModel() {
                                     ecuLinkUnavailable = true
                                     _state.update {
                                         it.copy(
+                                            ecuResponding = false,
                                             readings = emptyMap(),
                                             readingUpdatedAtMillis = emptyMap(),
                                             dashboardMessage = "Адаптер подключён, но ЭБУ не отвечает"
@@ -646,6 +662,7 @@ class MainViewModel : ViewModel() {
                                 }
                             }
                         }
+                        if (parsedReadings.isNotEmpty()) _state.update { it.copy(ecuResponding = true) }
                         parsedReadings.forEach { reading ->
                             if (reading.pid.uppercase().padStart(2, '0') == "0C") {
                                 engineOff = reading.value <= 0.0
@@ -1255,6 +1272,14 @@ class MainViewModel : ViewModel() {
                     ?.uppercase()
                     ?.filterNot(Char::isWhitespace)
                     ?.contains("4100") == true
+                val negativeProbe = linkProbe?.let(parser::parseNegativeResponse)
+                _state.update { current ->
+                    current.copy(ecuResponding = when {
+                        hasPositivePidBitmapResponse || negativeProbe != null -> true
+                        linkProbe == null || isElmNoDataResponse(linkProbe) -> false
+                        else -> null
+                    })
+                }
                 if (!hasPositivePidBitmapResponse) {
                     val message = if (linkProbe == null || isElmNoDataResponse(linkProbe)) {
                         "Адаптер подключён, но ЭБУ не отвечает"
@@ -1786,6 +1811,7 @@ class MainViewModel : ViewModel() {
                     it.copy(
                         busy = false,
                         connected = false,
+                        ecuResponding = null,
                         detectedLinkProtocol = null,
                         readings = emptyMap(),
                         readingUpdatedAtMillis = emptyMap(),
