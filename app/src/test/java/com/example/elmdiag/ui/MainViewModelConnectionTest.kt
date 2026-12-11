@@ -220,6 +220,7 @@ class MainViewModelConnectionTest {
             advanceUntilIdle()
 
             assertEquals(2, fake.commands.count { it == "0100" })
+            assertFalse(fake.commands.contains("010C"))
             assertFalse(fake.commands.contains("0101"))
             assertFalse(fake.commands.contains("03"))
             assertFalse(fake.commands.contains("0202"))
