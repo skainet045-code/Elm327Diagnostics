@@ -64,24 +64,21 @@ object CustomPidEngine {
                 else -> left == right
             }) 1.0 else 0.0
         }
+        private fun bitOr(): Double {
+            var value = bitXor()
+            while (true) { whitespace(); if (take("|")) value = (integer(value) or integer(bitXor())).toDouble() else return value }
+        }
         private fun bitXor(): Double {
             var value = bitAnd()
-            while (true) { whitespace(); if (take("@^")) value = (integer(value) xor integer(bitAnd())).toDouble() else return value }
+            while (true) { whitespace(); if (take("@^") || take("^")) value = (integer(value) xor integer(bitAnd())).toDouble() else return value }
         }
         private fun bitAnd(): Double {
             var value = shift()
-            while (true) { whitespace(); if (take("@&")) value = (integer(value) and integer(shift())).toDouble() else return value }
+            while (true) { whitespace(); if (take("@&") || take("&")) value = (integer(value) and integer(shift())).toDouble() else return value }
         }
         private fun shift(): Double {
             var value = expression()
-            while (true) {
-                whitespace()
-                value = when {
-                    take("@<<") -> (integer(value) shl shiftAmount(expression())).toDouble()
-                    take("@>>") -> (integer(value) ushr shiftAmount(expression())).toDouble()
-                    else -> return value
-                }
-            }
+            while (true) { whitespace(); value = when { take("@<<") || take("<<") -> (integer(value) shl shiftAmount(expression())).toDouble(); take("@>>") || take(">>") -> (integer(value) ushr shiftAmount(expression())).toDouble(); else -> return value } }
         }
         private fun expression(): Double {
             var value = term()
@@ -109,7 +106,7 @@ object CustomPidEngine {
             whitespace()
             if (take("+")) return factor()
             if (take("-")) return -factor()
-            if (take("@~")) return integer(factor()).inv().toDouble()
+            if (take("@~") || take("~")) return integer(factor()).inv().toDouble()
             if (take("(")) {
                 val value = comparison()
                 whitespace()
