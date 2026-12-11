@@ -907,6 +907,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                         Text(tr("Выберите способ соединения телефона с адаптером ELM327. Bluetooth, USB и Wi-Fi — это интерфейсы связи, а не протоколы автомобиля.", language),
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        state.connectionLabel?.let { activeLabel ->
+                            Text(
+                                if (state.connected) "АКТИВНЫЙ КАНАЛ  •  $activeLabel" else "ПОДКЛЮЧЕНИЕ  •  $activeLabel",
+                                modifier = Modifier.testTag("active_transport_label"),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TorqmaxPalette.champagneBright
+                            )
+                        }
                 }
             }
             }
