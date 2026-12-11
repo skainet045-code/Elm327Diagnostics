@@ -21,27 +21,27 @@ class NavigationTest {
     @Test
     fun primaryTabsSwitchToTheirOwnPages() {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
-        composeRule.onNodeWithText("Данные автомобиля").assertExists()
+        composeRule.onNodeWithText("Данные автомобиля").assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_faults").performClick()
-        composeRule.onNodeWithText("Диагностика").assertExists()
-        composeRule.onNodeWithText("Память неисправностей").assertExists()
-        composeRule.onNodeWithText("Коды DTC ещё не считаны").assertExists()
+        composeRule.onNodeWithText("Диагностика").assertIsDisplayed()
+        composeRule.onNodeWithText("Память неисправностей").assertIsDisplayed()
+        composeRule.onNodeWithText("Коды DTC ещё не считаны").assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("04  /  WORKSHOP").assertExists()
-        composeRule.onNodeWithText("КОДИРОВАНИЕ И СЕРВИСНЫЕ ПРОЦЕДУРЫ").assertExists()
+        composeRule.onNodeWithText("04  /  WORKSHOP").assertIsDisplayed()
+        composeRule.onNodeWithText("КОДИРОВАНИЕ И СЕРВИСНЫЕ ПРОЦЕДУРЫ").assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
-        composeRule.onNodeWithText("Приборная панель").assertExists()
+        composeRule.onNodeWithText("Приборная панель").assertIsDisplayed()
     }
 
     @Test
     fun dataTabShowsTelemetryContentInsteadOfOnlyItsHeader() {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
-        composeRule.onNodeWithText("LIVE TELEMETRY").assertExists()
-        composeRule.onNodeWithText("Текущие параметры ЭБУ").assertExists()
-        composeRule.onNodeWithText("Ожидание данных от ЭБУ. Подключите адаптер и включите зажигание.").assertExists()
+        composeRule.onNodeWithText("LIVE TELEMETRY").assertIsDisplayed()
+        composeRule.onNodeWithText("Текущие параметры ЭБУ").assertIsDisplayed()
+        composeRule.onNodeWithText("Ожидание данных от ЭБУ. Подключите адаптер и включите зажигание.").assertIsDisplayed()
     }
 
     @Test
@@ -52,8 +52,8 @@ class NavigationTest {
         }
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithTag("main_page_list").assertExists()
-        composeRule.onNodeWithText("04  /  WORKSHOP").assertExists()
+        composeRule.onNodeWithTag("main_page_list").assertIsDisplayed()
+        composeRule.onNodeWithText("04  /  WORKSHOP").assertIsDisplayed()
     }
 
 
@@ -61,17 +61,17 @@ class NavigationTest {
     fun languageSelectorChangesAndRestoresLanguage() {
         composeRule.onNodeWithTag("language_selector").performClick()
         composeRule.onNodeWithText("DE").performClick()
-        composeRule.onNodeWithText("DE ▾").assertExists()
+        composeRule.onNodeWithText("DE ▾").assertIsDisplayed()
 
         composeRule.onNodeWithTag("language_selector").performClick()
         composeRule.onNodeWithText("RU").performClick()
-        composeRule.onNodeWithText("RU ▾").assertExists()
+        composeRule.onNodeWithText("RU ▾").assertIsDisplayed()
     }
 
     @Test
     fun overviewTelemetryCountOpensLiveDataPage() {
         composeRule.onNodeWithTag("telemetry_count").performClick()
-        composeRule.onNodeWithText("LIVE TELEMETRY").assertExists()
+        composeRule.onNodeWithText("LIVE TELEMETRY").assertIsDisplayed()
     }
 
     @Test
@@ -85,7 +85,7 @@ class NavigationTest {
     fun tappingFaultMetricDoesNotRedirectToLiveData() {
         composeRule.onNodeWithTag("navigation_tab_faults").performClick()
         composeRule.onNodeWithTag("page_hero_metric").performClick()
-        composeRule.onNodeWithText("Память неисправностей").assertExists()
+        composeRule.onNodeWithText("Память неисправностей").assertIsDisplayed()
     }
 
     @Test
@@ -93,7 +93,7 @@ class NavigationTest {
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
         composeRule.onNodeWithTag("page_hero_metric").performClick()
         composeRule.onNodeWithTag("session_history_section").assertIsDisplayed()
-        composeRule.onNodeWithText("История пока пуста").assertExists()
+        composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
     }
 
     @Test
@@ -101,20 +101,20 @@ class NavigationTest {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithTag("page_hero_metric").performClick()
         composeRule.onNodeWithTag("adapter_terminal_card").assertIsDisplayed()
-        composeRule.onNodeWithText("Терминал адаптера").assertExists()
+        composeRule.onNodeWithText("Терминал адаптера").assertIsDisplayed()
     }
 
     @Test
     fun emptyGarageOffersAnObviousAddVehicleAction() {
         composeRule.onNodeWithTag("garage_add_vehicle_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("garage_add_vehicle_button").performClick()
-        composeRule.onNodeWithText("Добавить автомобиль в гараж").assertExists()
+        composeRule.onNodeWithText("Добавить автомобиль в гараж").assertIsDisplayed()
     }
 
     @Test
     fun bottomNavigationOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
-        composeRule.onNodeWithText("История сеансов").assertExists()
-        composeRule.onNodeWithText("История пока пуста").assertExists()
+        composeRule.onNodeWithText("История сеансов").assertIsDisplayed()
+        composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
     }
 }
