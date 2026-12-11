@@ -242,6 +242,8 @@ class MainViewModelConnectionTest {
                 viewModel.state.value.readings["05"]?.value ?: -1.0, 0.0)
             assertTrue(viewModel.state.value.readingUpdatedAtMillis.containsKey("0C"))
             assertTrue(viewModel.state.value.readingUpdatedAtMillis.containsKey("05"))
+            assertTrue("each live PID should expose measured request latency", viewModel.state.value.readingLatencyMillis["05"] != null)
+            assertTrue(viewModel.state.value.readingLatencyMillis.getValue("05") >= 0L)
 
             viewModel.disconnect()
             advanceUntilIdle()
