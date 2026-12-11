@@ -492,13 +492,6 @@ fun ElmScreen(viewModel: MainViewModel) {
         onDispose { stopBleScan() }
     }
 
-    // Keep tab changes independent from LazyColumn item indices. The previous
-    // hard-coded scroll target could jump to unrelated content and make the tab
-    // appear unresponsive on layouts with a different item count.
-    LaunchedEffect(selectedTab) {
-        pageListState.scrollToItem(0)
-    }
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -509,8 +502,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
                             Surface(color = TorqmaxPalette.surfaceRaised,
                                 shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
                                 Text("T", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -527,8 +523,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
                             Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE",
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
                                 color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning)
                         }
                     }
