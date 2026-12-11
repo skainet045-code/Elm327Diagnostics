@@ -2255,7 +2255,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             item {
                 Spacer(Modifier.height(8.dp))
-                Text(tr("Открытый код • Универсальный OBD-II • v0.2.0", language), style = MaterialTheme.typography.labelSmall)
+                Text(tr("Elm327Diagnostics • Универсальный OBD-II • v0.3.0", language), style = MaterialTheme.typography.labelSmall)
             }
         }
         selectedSensorDetails?.let { reading ->
