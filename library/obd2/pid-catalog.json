@@ -206,7 +206,7 @@
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "PID 22 is fuel-rail pressure relative to intake-manifold vacuum; decoder scale is word × 0.079 kPa. Do not confuse with PID 23 gauge pressure or PID 59 absolute pressure."
+      "notes": "Relative fuel-rail pressure referenced to manifold vacuum; unsigned word × 0.079 kPa. Distinct from PID 23 gauge pressure and PID 59 absolute pressure."
     },
     {
       "service": "01",
@@ -218,7 +218,7 @@
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "PID 23 is fuel-rail gauge pressure referenced to atmosphere; decoder scale is word × 10 kPa. Distinct from PID 22 (manifold-vacuum reference) and PID 59 (absolute pressure)."
+      "notes": "Fuel-rail gauge pressure referenced to atmosphere; unsigned word × 10 kPa. Distinct from PID 22 manifold-vacuum-relative pressure and PID 59 absolute pressure."
     },
     {
       "service": "01",
@@ -597,96 +597,96 @@
       "pid": "14",
       "name": "Напряжение кислородного датчика №1",
       "unit": "V",
-      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200).",
+      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200). Приложение пока выводит только напряжение из байта A; коррекция из байта B не отображается.",
       "formula": "o2_voltage",
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "The app currently exposes voltage from byte A using A/200 V. Byte B carries the associated short-term fuel-trim value but is not decoded or displayed by this scalar reading."
     },
     {
       "service": "01",
       "pid": "15",
       "name": "Напряжение кислородного датчика №2",
       "unit": "V",
-      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200).",
+      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200). Приложение пока выводит только напряжение из байта A; коррекция из байта B не отображается.",
       "formula": "o2_voltage",
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "The app currently exposes voltage from byte A using A/200 V. Byte B carries the associated short-term fuel-trim value but is not decoded or displayed by this scalar reading."
     },
     {
       "service": "01",
       "pid": "16",
       "name": "Напряжение кислородного датчика №3",
       "unit": "V",
-      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200).",
+      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200). Приложение пока выводит только напряжение из байта A; коррекция из байта B не отображается.",
       "formula": "o2_voltage",
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "The app currently exposes voltage from byte A using A/200 V. Byte B carries the associated short-term fuel-trim value but is not decoded or displayed by this scalar reading."
     },
     {
       "service": "01",
       "pid": "17",
       "name": "Напряжение кислородного датчика №4",
       "unit": "V",
-      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200).",
+      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200). Приложение пока выводит только напряжение из байта A; коррекция из байта B не отображается.",
       "formula": "o2_voltage",
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "The app currently exposes voltage from byte A using A/200 V. Byte B carries the associated short-term fuel-trim value but is not decoded or displayed by this scalar reading."
     },
     {
       "service": "01",
       "pid": "18",
       "name": "Напряжение кислородного датчика №5",
       "unit": "V",
-      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200).",
+      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200). Приложение пока выводит только напряжение из байта A; коррекция из байта B не отображается.",
       "formula": "o2_voltage",
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "The app currently exposes voltage from byte A using A/200 V. Byte B carries the associated short-term fuel-trim value but is not decoded or displayed by this scalar reading."
     },
     {
       "service": "01",
       "pid": "19",
       "name": "Напряжение кислородного датчика №6",
       "unit": "V",
-      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200).",
+      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200). Приложение пока выводит только напряжение из байта A; коррекция из байта B не отображается.",
       "formula": "o2_voltage",
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "The app currently exposes voltage from byte A using A/200 V. Byte B carries the associated short-term fuel-trim value but is not decoded or displayed by this scalar reading."
     },
     {
       "service": "01",
       "pid": "1A",
       "name": "Напряжение кислородного датчика №7",
       "unit": "V",
-      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200).",
+      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200). Приложение пока выводит только напряжение из байта A; коррекция из байта B не отображается.",
       "formula": "o2_voltage",
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "The app currently exposes voltage from byte A using A/200 V. Byte B carries the associated short-term fuel-trim value but is not decoded or displayed by this scalar reading."
     },
     {
       "service": "01",
       "pid": "1B",
       "name": "Напряжение кислородного датчика №8",
       "unit": "V",
-      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200).",
+      "description": "Узкополосный кислородный датчик: напряжение сигнала (байт A / 200). Приложение пока выводит только напряжение из байта A; коррекция из байта B не отображается.",
       "formula": "o2_voltage",
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "The app currently exposes voltage from byte A using A/200 V. Byte B carries the associated short-term fuel-trim value but is not decoded or displayed by this scalar reading."
     },
     {
       "service": "01",
@@ -974,7 +974,7 @@
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "PID 59 is absolute fuel-rail pressure; decoder scale is word × 10 kPa. Do not label it as gauge pressure (PID 23) or manifold-vacuum-relative pressure (PID 22)."
+      "notes": "Absolute fuel-rail pressure referenced to vacuum; unsigned word × 10 kPa. Distinct from PID 22 relative pressure and PID 23 gauge pressure."
     },
     {
       "service": "01",
