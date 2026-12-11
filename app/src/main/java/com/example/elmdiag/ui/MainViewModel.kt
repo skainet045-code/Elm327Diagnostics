@@ -60,6 +60,7 @@ data class ElmUiState(
     val busy: Boolean = false,
     val logs: List<TerminalLine> = emptyList(),
     val readings: Map<String, ObdReading> = emptyMap(),
+    val readingUpdatedAtMillis: Map<String, Long> = emptyMap(),
     val troubleCodes: List<TroubleCode> = emptyList(),
     val vehicleVin: String? = null,
     val ecuIdentification: EcuIdentification? = null,
@@ -103,6 +104,7 @@ internal fun ElmUiState.withoutLiveReading(pid: String): ElmUiState {
     val customId = key.takeIf { it.startsWith("CPID:", ignoreCase = true) }?.substringAfter(':')
     return copy(
         readings = readings - key,
+        readingUpdatedAtMillis = readingUpdatedAtMillis - key,
         customPidValues = if (customId == null) customPidValues else customPidValues - customId
     )
 }
@@ -478,11 +480,11 @@ class MainViewModel : ViewModel() {
                                 // live dashboard rather than leaving pre-shutdown values visible.
                                 if (pid == "0C") {
                                     engineOff = true
-                                    _state.update { old -> old.copy(readings = emptyMap()) }
+                                    _state.update { old -> old.copy(readings = emptyMap(), readingUpdatedAtMillis = emptyMap()) }
                                 } else {
                                     // Do not keep presenting an old sample as live when the ECU
                                     // explicitly reports that this PID has no current response.
-                                    _state.update { old -> old.copy(readings = old.readings - pid) }
+                                    _state.update { old -> old.copy(readings = old.readings - pid, readingUpdatedAtMillis = old.readingUpdatedAtMillis - pid) }
                                 }
                             } else {
                                 // A malformed/negative/empty reply is not a fresh measurement.
@@ -508,7 +510,7 @@ class MainViewModel : ViewModel() {
                                 engineOff = reading.value <= 0.0
                                 if (engineOff) {
                                     // Do not display zeros or values left over from before shutdown.
-                                    _state.update { old -> old.copy(readings = emptyMap()) }
+                                    _state.update { old -> old.copy(readings = emptyMap(), readingUpdatedAtMillis = emptyMap()) }
                                 }
                             }
                             if (!engineOff) {
@@ -519,7 +521,7 @@ class MainViewModel : ViewModel() {
                         // Publish each completed ECU response immediately instead of waiting
                         // for the entire multi-PID polling batch to finish.
                         if (engineOff) {
-                            _state.update { old -> old.copy(readings = emptyMap()) }
+                            _state.update { old -> old.copy(readings = emptyMap(), readingUpdatedAtMillis = emptyMap()) }
                         } else if (parsedReadings.isNotEmpty()) {
                             _state.update { old ->
                                 val liveReadings = parsedReadings.filter { reading ->
@@ -529,6 +531,7 @@ class MainViewModel : ViewModel() {
                                     ?: liveReadings.firstOrNull()?.pid
                                 old.copy(
                                     readings = old.readings + liveReadings.associateBy { it.pid },
+                                    readingUpdatedAtMillis = old.readingUpdatedAtMillis + liveReadings.associate { it.pid to System.currentTimeMillis() },
                                     selectedChartPid = selectedPid
                                 )
                             }
@@ -574,7 +577,8 @@ class MainViewModel : ViewModel() {
                             _state.update { old ->
                                 old.copy(
                                     customPidValues = old.customPidValues + (customDefinition.id to value),
-                                    readings = old.readings + (sampleKey to reading)
+                                    readings = old.readings + (sampleKey to reading),
+                                    readingUpdatedAtMillis = old.readingUpdatedAtMillis + (sampleKey to System.currentTimeMillis())
                                 )
                             }
                         } else {
@@ -610,6 +614,7 @@ class MainViewModel : ViewModel() {
                         shouldPersist = old.isRecording && sampleValues.isNotEmpty()
                         old.copy(
                             readings = old.readings + updatedReadings,
+                            readingUpdatedAtMillis = old.readingUpdatedAtMillis + updatedReadings.keys.associateWith { sample.timestampMillis },
                             selectedChartPid = selectedPid,
                             liveHistory = if (shouldPersist) {
                                 (old.liveHistory + sample).takeLast(300)
