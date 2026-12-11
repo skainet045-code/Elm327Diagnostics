@@ -255,10 +255,12 @@ class MainViewModelConnectionTest {
             ))
 
             viewModel.connectWithTransport(fake, "test")
-            // ELM initialization waits 1,000 ms after ATZ and 200 ms after each
-            // remaining setup command. Finish that virtual delay, then run the first
-            // polling cycle without advancing into subsequent recurring cycles.
+            // ELM initialization waits 1,800 ms in total. KWP polling then
+            // inserts an adaptive 30–50 ms pause between PID requests; advance
+            // through the first fast PID and its pacing delay so coolant is sampled.
             advanceTimeBy(1_800L)
+            runCurrent()
+            advanceTimeBy(50L)
             runCurrent()
 
             assertEquals(true, viewModel.state.value.ecuResponding)
