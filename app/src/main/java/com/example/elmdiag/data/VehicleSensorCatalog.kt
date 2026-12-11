@@ -114,7 +114,20 @@ object VehicleSensorCatalog {
         VehicleSensorDefinition("infotainment.module_state", EcuSystemFamily.INFOTAINMENT, "Состояние мультимедиа и телематики", "", SensorValueKind.STATE, SensorAccess.OEM_DIAGNOSTIC, "Статус головного устройства, GPS/телематики и сетевых соединений."),
         VehicleSensorDefinition("trailer.connection", EcuSystemFamily.TRAILER, "Подключение прицепа", "", SensorValueKind.STATE, SensorAccess.OEM_DIAGNOSTIC, "Статус разъёма, освещения и модуля прицепа."),
         VehicleSensorDefinition("heavy_duty.engine_load", EcuSystemFamily.HEAVY_DUTY, "Параметры двигателя по J1939", "%", SensorValueKind.RATIO, SensorAccess.SPECIALIZED_ADAPTER, "SPN/PGN двигателя, EBS и трансмиссии через совместимый тяжёлый VCI."),
-        VehicleSensorDefinition("motorcycle.engine_temp", EcuSystemFamily.MOTORCYCLE, "Температура двигателя мотоцикла", "°C", SensorValueKind.TEMPERATURE, SensorAccess.OEM_DIAGNOSTIC, "Параметры мотоциклетного ECU; протокол и адаптер зависят от марки.")
+        VehicleSensorDefinition("motorcycle.engine_temp", EcuSystemFamily.MOTORCYCLE, "Температура двигателя мотоцикла", "°C", SensorValueKind.TEMPERATURE, SensorAccess.OEM_DIAGNOSTIC, "Параметры мотоциклетного ECU; протокол и адаптер зависят от марки."),
+        VehicleSensorDefinition("door.lock_state", EcuSystemFamily.DOOR, "Состояние дверных замков", "", SensorValueKind.STATE, SensorAccess.OEM_DIAGNOSTIC, "Статус защёлок и центрального замка по каждой двери."),
+        VehicleSensorDefinition("seat.position", EcuSystemFamily.SEAT, "Положение электросиденья", "%", SensorValueKind.POSITION, SensorAccess.OEM_DIAGNOSTIC, "Положения продольной регулировки, высоты и наклона."),
+        VehicleSensorDefinition("seat.heating", EcuSystemFamily.SEAT, "Статус подогрева сидений", "", SensorValueKind.STATE, SensorAccess.OEM_DIAGNOSTIC, "Состояние нагревательных элементов и вентиляции."),
+        VehicleSensorDefinition("lighting.headlamp_level", EcuSystemFamily.LIGHTING, "Положение корректора фар", "%", SensorValueKind.POSITION, SensorAccess.OEM_DIAGNOSTIC, "Уровень и адаптивное положение головного света."),
+        VehicleSensorDefinition("wiper.rain_sensor", EcuSystemFamily.WIPER, "Состояние датчика дождя", "", SensorValueKind.STATE, SensorAccess.OEM_DIAGNOSTIC, "Сигнал датчика дождя и автоматического режима дворников."),
+        VehicleSensorDefinition("park_assist.distance", EcuSystemFamily.PARK_ASSIST, "Дистанция парковочного датчика", "cm", SensorValueKind.DISTANCE, SensorAccess.OEM_DIAGNOSTIC, "Расстояние от ультразвуковых датчиков до препятствий."),
+        VehicleSensorDefinition("camera.calibration", EcuSystemFamily.CAMERA, "Состояние калибровки камер", "", SensorValueKind.STATE, SensorAccess.OEM_DIAGNOSTIC, "Статус камер и калибровки кругового обзора."),
+        VehicleSensorDefinition("radar.target_distance", EcuSystemFamily.RADAR, "Дистанция до радарной цели", "m", SensorValueKind.DISTANCE, SensorAccess.OEM_DIAGNOSTIC, "Цели переднего/заднего радара и слепых зон."),
+        VehicleSensorDefinition("audio.amplifier_temp", EcuSystemFamily.AUDIO, "Температура аудиоусилителя", "°C", SensorValueKind.TEMPERATURE, SensorAccess.OEM_DIAGNOSTIC, "Температура и состояние штатного усилителя."),
+        VehicleSensorDefinition("telematics.gps_fix", EcuSystemFamily.TELEMATICS, "Статус GPS-приёма", "", SensorValueKind.STATE, SensorAccess.OEM_DIAGNOSTIC, "Состояние GPS/GNSS, модема и eCall."),
+        VehicleSensorDefinition("tachograph.vehicle_speed", EcuSystemFamily.TACHOGRAPH, "Скорость по тахографу", "km/h", SensorValueKind.SPEED, SensorAccess.SPECIALIZED_ADAPTER, "Данные тахографа через разрешённый специализированный интерфейс."),
+        VehicleSensorDefinition("retarder.torque", EcuSystemFamily.RETARDER, "Тормозной момент ретардера", "Nm", SensorValueKind.TORQUE, SensorAccess.SPECIALIZED_ADAPTER, "Запрошенный и фактический момент замедлителя по J1939."),
+        VehicleSensorDefinition("pto.state", EcuSystemFamily.PTO, "Состояние отбора мощности", "", SensorValueKind.STATE, SensorAccess.SPECIALIZED_ADAPTER, "Состояние PTO и параметров спецнадстройки по J1939.")
     )
 
     fun forSystem(system: EcuSystemFamily): List<VehicleSensorDefinition> =
