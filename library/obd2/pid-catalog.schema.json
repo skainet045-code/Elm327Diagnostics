@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/skainet045-code/Elm327Diagnostics/blob/main/library/obd2/pid-catalog.schema.json",
+  "title": "Elm327Diagnostics generic OBD-II PID catalog",
+  "type": "object",
+  "required": [
+    "library",
+    "version",
+    "generated_from",
+    "disclaimer",
+    "entries"
+  ],
+  "properties": {
+    "library": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "generated_from": {
+      "type": "string"
+    },
+    "disclaimer": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "service",
+          "pid",
+          "name",
+          "unit",
+          "description",
+          "formula",
+          "response_data_bytes",
+          "decoder_status",
+          "availability"
+        ],
+        "properties": {
+          "service": {
+            "const": "01"
+          },
+          "pid": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{2}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "response_data_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255
+          },
+          "decoder_status": {
+            "enum": [
+              "implemented_in_app",
+              "planned",
+              "not_implemented"
+            ]
+          },
+          "availability": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
