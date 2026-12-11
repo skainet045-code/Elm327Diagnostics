@@ -38,7 +38,8 @@ class TelemetryPanelTest {
         composeRule.setContent {
             PremiumTelemetryPanel(
                 readings = mapOf("0C" to ObdReading("0C", "Обороты двигателя", 850.0, "rpm")),
-                updatedAtMillis = mapOf("0C" to 1L)
+                updatedAtMillis = mapOf("0C" to 1L),
+                nowMillisOverride = 10_000L
             )
         }
 
