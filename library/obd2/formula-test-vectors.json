@@ -38,6 +38,18 @@
       "data": "80",
       "expected": 50.19607843137255,
       "unit": "%"
+    },
+    {
+      "formula": "injection_timing",
+      "data": "6900",
+      "expected": 0,
+      "unit": "deg"
+    },
+    {
+      "formula": "injection_timing",
+      "data": "6980",
+      "expected": 1,
+      "unit": "deg"
     }
   ]
 }
