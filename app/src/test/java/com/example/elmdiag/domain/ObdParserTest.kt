@@ -74,6 +74,15 @@ class ObdParserTest {
         assertEquals(null, parser.parseMode02Reading("NO DATA", PidDefinition("0C", "RPM", "rpm", formula = "rpm")))
     }
 
+    @Test fun distinguishesMissingPidSupportBitmapFromValidEmptyBitmap() {
+        assertTrue(parser.hasSupportedPidBitmap("410000000000", "00"))
+        assertTrue(parser.parseSupportedPids("410000000000", "00").isEmpty())
+        assertTrue(!parser.hasSupportedPidBitmap("SEARCHING...UNABLE TO CONNECT", "00"))
+        assertTrue(!parser.hasSupportedPidBitmap("7F0112", "00"))
+        assertTrue(!parser.hasSupportedPidBitmap("41000000", "00"))
+        assertTrue(!parser.hasSupportedPidBitmap("410000000000", "01"))
+    }
+
     @Test fun parsesMultipleElevenAndTwentyNineBitEcuResponders() {
         val responders = parser.parseEcuPidSupport(
             "7E8 06 41 00 BE 1F A8 13 7E9 06 41 00 80 00 00 01 18DAF110 06 41 00 80 00 00 00"
