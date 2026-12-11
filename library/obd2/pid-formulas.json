@@ -266,9 +266,9 @@
     {
       "id": "injection_timing",
       "required_bytes": 2,
-      "expression": "(256*A + B) / 128 - 2100",
+      "expression": "((256*A + B) - 26880) / 128",
       "unit": "deg",
-      "notes": "Текущая формула приложения; требует независимой нормативной проверки перед заявлением соответствия.",
+      "notes": "PID 5D start of main fuel injection relative to TDC; positive is before TDC and negative is after TDC. Offset 26880 is applied before division by 128.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     },
