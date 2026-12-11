@@ -7,11 +7,15 @@ import org.junit.Test
 
 class EcuSystemCatalogTest {
     @Test fun exposesBroadGlobalSystemTaxonomy() {
-        assertTrue(EcuSystemCatalog.allFamilies().size >= 20)
+        assertTrue(EcuSystemCatalog.allFamilies().size >= 30)
         assertTrue(EcuSystemCatalog.allFamilies().containsAll(listOf(
             EcuSystemFamily.ENGINE, EcuSystemFamily.ABS_ESC, EcuSystemFamily.SRS,
             EcuSystemFamily.BODY, EcuSystemFamily.ADAS, EcuSystemFamily.HYBRID,
-            EcuSystemFamily.HIGH_VOLTAGE_BATTERY, EcuSystemFamily.HEAVY_DUTY
+            EcuSystemFamily.HIGH_VOLTAGE_BATTERY, EcuSystemFamily.HEAVY_DUTY,
+            EcuSystemFamily.DOOR, EcuSystemFamily.SEAT, EcuSystemFamily.LIGHTING,
+            EcuSystemFamily.WIPER, EcuSystemFamily.PARK_ASSIST, EcuSystemFamily.CAMERA,
+            EcuSystemFamily.RADAR, EcuSystemFamily.AUDIO, EcuSystemFamily.TELEMATICS,
+            EcuSystemFamily.TACHOGRAPH, EcuSystemFamily.RETARDER, EcuSystemFamily.PTO
         )))
     }
 
