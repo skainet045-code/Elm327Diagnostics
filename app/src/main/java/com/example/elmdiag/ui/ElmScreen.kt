@@ -1752,6 +1752,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val storedCount = state.troubleCodes.count { it.mode != 7 && it.mode != 10 }
                 val pendingCount = state.troubleCodes.count { it.mode == 7 }
                 val permanentCount = state.troubleCodes.count { it.mode == 10 }
+                val anyDtcRead = state.troubleCodeModesRead.isNotEmpty()
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                     border = BorderStroke(1.dp, TorqmaxPalette.border),
@@ -1772,21 +1773,32 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                        Text(state.troubleCodes.size.toString(), style = MaterialTheme.typography.headlineLarge,
+                        Text(if (anyDtcRead) state.troubleCodes.size.toString() else "—",
+                            style = MaterialTheme.typography.headlineLarge,
                             color = if (state.troubleCodes.isEmpty()) TorqmaxPalette.muted else TorqmaxPalette.warning)
-                        Text(if (state.troubleCodes.isEmpty()) "Коды DTC в текущем списке отсутствуют"
-                            else "Кодов получено от ЭБУ", style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.muted)
+                        Text(
+                            when {
+                                !anyDtcRead -> "Коды DTC ещё не считаны"
+                                state.troubleCodes.isEmpty() -> "В считанных режимах OBD-II коды не получены"
+                                else -> "Коды получены от ЭБУ"
+                            },
+                            style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.muted
+                        )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("СОХРАНЁННЫЕ" to storedCount, "ОЖИДАЮЩИЕ" to pendingCount, "ПОСТОЯННЫЕ" to permanentCount)
-                                .forEach { (label, count) ->
-                                    Surface(modifier = Modifier.weight(1f), color = TorqmaxPalette.background,
-                                        shape = MaterialTheme.shapes.medium) {
-                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
-                                            Text(label, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                                        }
+                            listOf(
+                                Triple("СОХРАНЁННЫЕ", storedCount, 3),
+                                Triple("ОЖИДАЮЩИЕ", pendingCount, 7),
+                                Triple("ПОСТОЯННЫЕ", permanentCount, 10)
+                            ).forEach { (label, count, mode) ->
+                                Surface(modifier = Modifier.weight(1f), color = TorqmaxPalette.background,
+                                    shape = MaterialTheme.shapes.medium) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(if (mode in state.troubleCodeModesRead) count.toString() else "—",
+                                            style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
+                                        Text(label, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                     }
                                 }
+                            }
                         }
                         Button(
                             onClick = viewModel::runHealthCheck,
