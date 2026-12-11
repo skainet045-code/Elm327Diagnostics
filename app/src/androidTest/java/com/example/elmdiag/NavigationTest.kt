@@ -29,6 +29,13 @@ class NavigationTest {
     }
 
     @Test
+    fun dataTabShowsTelemetryContentInsteadOfOnlyItsHeader() {
+        composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
+        composeRule.onNodeWithText("LIVE TELEMETRY").assertExists()
+        composeRule.onNodeWithText("ТЕКУЩИЕ ПАРАМЕТРЫ").assertExists()
+    }
+
+    @Test
     fun switchingTabsResetsScrollPosition() {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
         repeat(8) {
