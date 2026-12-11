@@ -14,7 +14,7 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - Mode 01 support-bitmap discovery (0100/0120/0140) before live polling
 - Live dashboard with supported-PID discovery, prioritized polling, history charts and timestamp boundaries
 - Generic OBD-II services: Mode 01 live data, Mode 02 freeze frame, Mode 03 stored DTCs, Mode 04 clear request/response handling, Mode 05 oxygen-sensor tests, Mode 06 monitor tests, Mode 07 pending DTCs, Mode 09 vehicle information and Mode 0A permanent DTCs
-- Bundled Mode 01 index of 172 records: 92 parser-backed runtime PIDs and 80 planned structured/extended entries (`library/obd2/pid-catalog.json` generates the runtime asset)
+- Bundled Mode 01 index of 174 records: 92 parser-backed runtime PIDs and 82 planned structured/extended entries (`library/obd2/pid-catalog.json` generates the runtime asset)
 - Limited UDS support for VIN/DID identification, DTC snapshots and supported extended-record discovery; unsupported services are not guessed or forced
 - Initial SAE J1939 DM1 payload decoder with SPN/FMI/occurrence parsing, generic FMI descriptions and tests; live J1939 transport, ECU discovery and physical VCI validation are not yet implemented
 - ISO 15765-2 Classical CAN frame codec for SF/FF/CF/FC, STmin decoding and payload segmentation with unit tests; this is a frame-level building block only, not yet wired to raw CAN hardware or a stateful ISO-TP transport
