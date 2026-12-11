@@ -1,14 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#00000000" android:strokeColor="#FFD6B477" android:strokeWidth="2.2"
-        android:pathData="M54,12 L88,31.5 L88,70.5 L54,90 L20,70.5 L20,31.5 Z" />
-    <path android:fillColor="#FF171715" android:strokeColor="#FF494235" android:strokeWidth="1"
-        android:pathData="M54,19 L82,35 L82,73 L54,89 L26,73 L26,35 Z" />
-    <path android:fillColor="#FF28251F" android:pathData="M54,25 L76,38 L76,70 L54,83 L32,70 L32,38 Z" />
-    <path android:fillColor="#FFD6B477" android:pathData="M32,38 L54,25 L76,38 L70,42 L54,33 L38,42 Z" />
-    <path android:fillColor="#FFF2EEE5" android:pathData="M42,43 L49,43 L49,61 L64,61 L64,68 L42,68 Z" />
-    <path android:fillColor="#FFD6B477" android:pathData="M53,43 L60,43 L60,61 L53,61 Z" />
-    <path android:fillColor="#FFE8CD98" android:pathData="M35,74 L73,74 L68,78 L40,78 Z" />
-    <path android:fillColor="#FFE8CD98" android:pathData="M70,29 L74,25 L78,29 L74,33 Z" />
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Compact, high-contrast OBD-II Bluetooth diagnostic adapter. -->
+    <path
+        android:fillColor="#FF152235"
+        android:strokeColor="#FF25B9F4"
+        android:strokeWidth="2.2"
+        android:strokeLineJoin="round"
+        android:pathData="M28,19 C28,15.7 30.7,13 34,13 H74 C77.3,13 80,15.7 80,19 V49 L75,58 H33 L28,49 Z" />
+    <path
+        android:fillColor="#FF263B53"
+        android:strokeColor="#FF5CCBFF"
+        android:strokeWidth="1.2"
+        android:pathData="M34,20 H74 V46 H34 Z" />
+    <path
+        android:fillColor="#FF0B1727"
+        android:pathData="M39,25 H69 V41 H39 Z" />
+    <path
+        android:fillColor="#FF27C4FF"
+        android:pathData="M44,29 H48 V37 H44 Z M51,29 H55 V37 H51 Z M58,29 H62 V37 H58 Z" />
+    <path
+        android:fillColor="#FFB8EFFF"
+        android:pathData="M65,29 H68 V32 H65 Z" />
+    <path
+        android:fillColor="#FF1B2A3D"
+        android:strokeColor="#FF4ABFF7"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M30,49 H78 L73,82 C72.5,86 69.5,89 65.5,89 H42.5 C38.5,89 35.5,86 35,82 Z" />
+    <path
+        android:fillColor="#FF050B13"
+        android:strokeColor="#FF7297B5"
+        android:strokeWidth="1.3"
+        android:pathData="M36,55 H72 L68.5,79 H39.5 Z" />
+    <path
+        android:fillColor="#FFB9C9D8"
+        android:pathData="M40,59 H43 V65 H40 Z M47,59 H50 V65 H47 Z M54,59 H57 V65 H54 Z M61,59 H64 V65 H61 Z M67,59 H69 V65 H67 Z M41,69 H44 V75 H41 Z M48,69 H51 V75 H48 Z M55,69 H58 V75 H55 Z M62,69 H65 V75 H62 Z M68,69 H70 V75 H68 Z" />
+    <path
+        android:fillColor="#FF26D7FF"
+        android:pathData="M73,17 A3,3 0,1 0,73.1 17 Z" />
+    <path
+        android:fillColor="#FF7DDCFF"
+        android:pathData="M72,16 A1.5,1.5 0,1 0,72.1 16 Z" />
+    <path
+        android:fillColor="#FF0C1726"
+        android:pathData="M42,82 H66 L64,85 H44 Z" />
 </vector>
