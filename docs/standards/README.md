@@ -27,6 +27,7 @@ The public catalogue records linked below identify documents and summarize their
 - [Test evidence map](TEST_EVIDENCE_MAP.md)
 - [UDS NRC 0x78 response lifecycle design](UDS_PENDING_RESPONSE_DESIGN.md)
 - [Glossary](GLOSSARY.md)
+- [Original generic OBD-II reference library](../../library/obd2/README.md)
 
 ## Library rules
 
