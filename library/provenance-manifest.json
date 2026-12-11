@@ -120,8 +120,8 @@
         "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt",
         "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
       ],
-      "verification": "formula_names_and_payload_lengths_compared_to_code",
-      "external_normative_validation": "not_complete",
+      "verification": "formula_names_and_payload_lengths_compared_to_code; PID_5D_injection_timing_offset_corrected_and_regression_tested_against_public_J1979_reference",
+      "external_normative_validation": "partial_or_not_claimed",
       "vehicle_validation": "not_claimed"
     },
     {
