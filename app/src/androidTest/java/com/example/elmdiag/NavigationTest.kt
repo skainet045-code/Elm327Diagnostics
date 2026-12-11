@@ -23,6 +23,8 @@ class NavigationTest {
 
         composeRule.onNodeWithTag("navigation_tab_faults").performClick()
         composeRule.onNodeWithText("Диагностика").assertExists()
+        composeRule.onNodeWithText("Память неисправностей").assertExists()
+        composeRule.onNodeWithText("Коды DTC ещё не считаны").assertExists()
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
         composeRule.onNodeWithText("Приборная панель").assertExists()
@@ -64,5 +66,6 @@ class NavigationTest {
     fun bottomNavigationOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
         composeRule.onNodeWithText("История сеансов").assertExists()
+        composeRule.onNodeWithText("История пока пуста").assertExists()
     }
 }
