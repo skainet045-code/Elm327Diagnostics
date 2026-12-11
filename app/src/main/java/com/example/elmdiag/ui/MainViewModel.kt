@@ -674,12 +674,13 @@ class MainViewModel : ViewModel() {
                 for (definition in fastPids + backgroundBatch) {
                     if (transport?.isConnected() != true) break
                     val pid = definition.pid.uppercase().padStart(2, '0')
-                    var responseLatencyMillis: Long? = null
+                    var measuredResponseLatencyMillis: Long? = null
                     var receivedNoData = false
                     try {
                         val requestStartedAtNanos = System.nanoTime()
                         val exchange = activeProtocol.execute("01$pid")
-                        responseLatencyMillis = ((System.nanoTime() - requestStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
+                        val responseLatencyMillis = ((System.nanoTime() - requestStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
+                        measuredResponseLatencyMillis = responseLatencyMillis
                         val parsedReadings = parser.parseMode01(exchange.response)
                         val negative = if (parsedReadings.isEmpty()) parser.parseNegativeResponse(exchange.response) else null
                         if (negative != null) {
@@ -781,7 +782,7 @@ class MainViewModel : ViewModel() {
                         if (usesSlowKLine) {
                             kLineInterCommandDelayMs = nextKLinePollingDelayMs(
                                 kLineInterCommandDelayMs,
-                                responseLatencyMillis,
+                                measuredResponseLatencyMillis,
                                 receivedNoData
                             )
                             delay(kLineInterCommandDelayMs)
