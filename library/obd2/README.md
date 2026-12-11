@@ -27,7 +27,9 @@ The Kotlin app currently loads its runtime PID list from `app/src/main/assets/pi
 
 A targeted review now distinguishes PID 22 (rail pressure relative to manifold vacuum), PID 23 (gauge pressure referenced to atmosphere) and PID 59 (absolute rail pressure). It also records that the current wideband O₂ decoder returns only the lambda field: it does not expose the voltage channel in PIDs 24–2B or pump-current channel in PIDs 34–3B. PID 5B is labelled as hybrid battery pack remaining life; do not silently relabel it as SOC or SOH without an ECU/OEM definition.
 
-Cross-check references: [OBDLink PID reference](https://github.com/lazniak/OBDLink_MX-documentation/blob/main/en/pid-reference.md), [public J1979 PID listing](https://github.com/evrenonur/obd2-elm327-pid-reference/blob/master/OBD2_Complete_PID_Reference_EN.md), and [SAE J1979 excerpt for PID 23](https://www.pgmfi.org/files/sae_obdii_j1979_200204.pdf#page=110). These are cross-check aids, not a substitute for the applicable licensed edition of the standard. This review is partial and does not establish normative compliance or vehicle validation.
+PID 5D was also corrected: the start-of-injection angle is `((A × 256 + B) − 26880) / 128`, with zero at raw value 26880; the previous application offset was wrong by a factor of ten. Regression vectors now cover 0° and +1°.
+
+Cross-check references: [OBDLink PID reference](https://github.com/lazniak/OBDLink_MX-documentation/blob/main/en/pid-reference.md), [public J1979 PID listing](https://github.com/evrenonur/obd2-elm327-pid-reference/blob/master/OBD2_Complete_PID_Reference_EN.md), [SAE J1979 excerpt for PID 23](https://www.pgmfi.org/files/sae_obdii_j1979_200204.pdf#page=110), and [SAE J1979 excerpt defining PID 5D](https://www.autonerdz.com/yabbfiles/Attachments/1979v3.pdf#page=149). These are cross-check aids, not a substitute for the applicable licensed edition of the standard. This review is partial and does not establish normative compliance or vehicle validation.
 
 ## Data quality and licensing
 
