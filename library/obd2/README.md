@@ -12,6 +12,7 @@ This directory contains original, machine-readable engineering reference data fo
 - `pid-formulas.json` — decoder formula registry and minimum payload lengths, aligned with the Kotlin implementation.
 - `transport-protocols.json` — ELM-style ATDPN protocol mapping used by the app's conservative classifier.
 - `dtc-encoding.json` — original DTC byte-to-character decoding reference and interpretation safeguards.
+- `dtc-range-classification.json` — the application's generic/manufacturer-specific DTC range classifier rules.
 
 ## Use
 
