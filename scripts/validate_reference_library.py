@@ -8,6 +8,7 @@ correctness or independent conformance to licensed standards.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -175,8 +176,18 @@ def main() -> int:
                 if isinstance(expected, bool) or not isinstance(expected, (int, float)):
                     fail(f"{label} expected value must be numeric")
                     errors += 1
-                if not isinstance(vector.get("unit"), str) or not vector["unit"].strip():
+                elif not math.isfinite(expected):
+                    fail(f"{label} expected value must be finite")
+                    errors += 1
+                vector_unit = vector.get("unit")
+                if not isinstance(vector_unit, str) or not vector_unit.strip():
                     fail(f"{label} unit must be a non-empty string")
+                    errors += 1
+                elif vector_unit != formula.get("unit"):
+                    fail(
+                        f"{label} unit {vector_unit!r} does not match "
+                        f"formula {formula_id} unit {formula.get('unit')!r}"
+                    )
                     errors += 1
                 validated_vectors += 1
             covered_formulas = {vector.get("formula") for vector in vectors if isinstance(vector, dict)}
