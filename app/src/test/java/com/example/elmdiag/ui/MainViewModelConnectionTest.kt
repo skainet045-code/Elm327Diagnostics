@@ -224,7 +224,8 @@ class MainViewModelConnectionTest {
                 )
             )
             val fake = FakeTransport(responses = mapOf(
-                "0100" to "4100081000",
+                // Mode 01 PID 00 requires a complete four-byte support bitmap (08 10 00 00).
+                "0100" to "410008100000",
                 "ATDPN" to "5",
                 "010C" to "410C0000",
                 "0105" to "410582"
