@@ -124,6 +124,16 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun kLinePollingDelayAdaptsWithinThirtyToFiftyMilliseconds() {
+        assertEquals(40L, nextKLinePollingDelayMs(40L, 180L, noData = false))
+        assertEquals(45L, nextKLinePollingDelayMs(40L, 300L, noData = false))
+        assertEquals(45L, nextKLinePollingDelayMs(40L, 80L, noData = true))
+        assertEquals(50L, nextKLinePollingDelayMs(48L, null, noData = false))
+        assertEquals(30L, nextKLinePollingDelayMs(31L, 50L, noData = false))
+        assertEquals(30L, nextKLinePollingDelayMs(5L, 50L, noData = false))
+    }
+
+    @Test
     fun recognizesWhitespaceCompactedElmConnectionErrors() {
         assertTrue(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
         assertTrue(isElmNoDataResponse("NO DATA"))
