@@ -54,17 +54,17 @@ class J1939Dm1ReferenceVectorTest {
     }
 
     private fun stringFieldOrNull(json: String, name: String): String? =
-        Regex(""""$name"\\s*:\\s*"([^"]*)"""").find(json)?.groupValues?.get(1)
+        Regex(""""$name"\s*:\s*"([^"]*)"""").find(json)?.groupValues?.get(1)
 
     private fun stringField(json: String, name: String): String =
         stringFieldOrNull(json, name) ?: error("Missing string field $name")
 
     private fun intField(json: String, name: String): Int =
-        Regex(""""$name"\\s*:\\s*(\\d+)""").find(json)?.groupValues?.get(1)?.toInt()
+        Regex(""""$name"\s*:\s*(\d+)""").find(json)?.groupValues?.get(1)?.toInt()
             ?: error("Missing integer field $name")
 
     private fun objectField(json: String, name: String): String {
-        val start = Regex(""""$name"\\s*:\\s*\\{""").find(json)?.range?.last
+        val start = Regex(""""$name"\s*:\s*\{""").find(json)?.range?.last
             ?: error("Missing object field $name")
         var depth = 1
         var inString = false
@@ -73,7 +73,7 @@ class J1939Dm1ReferenceVectorTest {
             val char = json[index]
             if (inString) {
                 if (escaped) escaped = false
-                else if (char == '\\\\') escaped = true
+                else if (char == '\\') escaped = true
                 else if (char == '"') inString = false
             } else when (char) {
                 '"' -> inString = true
@@ -88,7 +88,7 @@ class J1939Dm1ReferenceVectorTest {
     }
 
     private fun arrayFieldStrings(json: String, name: String): List<String> {
-        val start = Regex(""""$name"\\s*:\\s*\\[""").find(json)?.range?.last
+        val start = Regex(""""$name"\s*:\s*\[""").find(json)?.range?.last
             ?: error("Missing array field $name")
         val end = json.indexOf(']', start + 1)
         if (end < 0) error("Unterminated array field $name")
@@ -97,7 +97,7 @@ class J1939Dm1ReferenceVectorTest {
     }
 
     private fun extractObjectsFromArray(json: String, name: String): List<String> {
-        val arrayStart = Regex(""""$name"\\s*:\\s*\\[""").find(json)?.range?.last
+        val arrayStart = Regex(""""$name"\s*:\s*\[""").find(json)?.range?.last
             ?: error("Missing array field $name")
         val result = mutableListOf<String>()
         var objectStart = -1
@@ -108,7 +108,7 @@ class J1939Dm1ReferenceVectorTest {
             val char = json[index]
             if (inString) {
                 if (escaped) escaped = false
-                else if (char == '\\\\') escaped = true
+                else if (char == '\\') escaped = true
                 else if (char == '"') inString = false
             } else when (char) {
                 '"' -> inString = true
