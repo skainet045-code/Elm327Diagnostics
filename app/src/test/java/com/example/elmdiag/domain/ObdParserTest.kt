@@ -243,6 +243,8 @@ class ObdParserTest {
         )
 
         assertEquals(0.635, expanded.parseMode01("41 14 7F 80").single().value, 0.001)
+        // Exact compact response observed in the field recording: A=0x14 -> 0.10 V.
+        assertEquals(0.10, expanded.parseMode01("41141478").single().value, 0.001)
         assertEquals(1.0, expanded.parseMode01("41 24 80 00 80 00").single().value, 0.001)
         assertEquals(1.0, expanded.parseMode01("41 34 80 00 FF FF").single().value, 0.001)
         assertEquals(407.9, expanded.parseMode01("41 3D 11 7F").single().value, 0.001)
