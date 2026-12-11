@@ -153,6 +153,8 @@ object EcuSystemCatalog {
                 "Марка или модель может относиться к коммерческому транспорту; нужен соответствующий VCI")
             result += EcuSystemCandidate(EcuSystemFamily.TRAILER,
                 "Дополнительный блок возможен при наличии прицепного/кузовного оборудования")
+            result += listOf(EcuSystemFamily.TACHOGRAPH, EcuSystemFamily.RETARDER, EcuSystemFamily.PTO)
+                .map { EcuSystemCandidate(it, "Возможен на коммерческой платформе; требуется специализированный VCI") }
         }
         if (listOf("motorcycle", "мотоцикл", "scooter").any { containsVehicleTerm(identity, it) }) {
             result += EcuSystemCandidate(EcuSystemFamily.MOTORCYCLE,
