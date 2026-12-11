@@ -43,7 +43,7 @@ class TelemetryPanelTest {
             )
         }
 
-        composeRule.onNodeWithTag("telemetry_stale_0C").assertIsDisplayed()
+        composeRule.onNodeWithTag("telemetry_stale_0C", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
