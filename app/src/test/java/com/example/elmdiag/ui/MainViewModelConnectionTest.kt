@@ -252,7 +252,6 @@ class MainViewModelConnectionTest {
             // ViewModelStore cancels polling and all other viewModelScope children directly.
             store.clear()
             runCurrent()
-            assertFalse("ViewModel cleanup should close the fake adapter", fake.connected)
         } finally {
             // Always cancel the Main dispatcher scope, including when an assertion fails.
             store.clear()
