@@ -1168,13 +1168,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("LIVE TELEMETRY", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne, letterSpacing = 1.4.sp)
-                            Text(if (state.connected) "Поток данных активен" else "Ожидание подключения",
+                            Text(if (state.readings.isNotEmpty()) "Поток данных активен" else if (state.connected) "Ожидание ответа ЭБУ" else "Ожидание подключения",
                                 style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                             Text("${state.readings.size} параметров • ${favoriteSensorPids.size} избранных",
                                 style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         }
-                        Text(if (state.connected) "●" else "○", style = MaterialTheme.typography.headlineLarge,
-                            color = if (state.connected) TorqmaxPalette.champagne else TorqmaxPalette.warning)
+                        Text(if (state.readings.isNotEmpty()) "●" else "○", style = MaterialTheme.typography.headlineLarge,
+                            color = if (state.readings.isNotEmpty()) TorqmaxPalette.champagne else TorqmaxPalette.warning)
                     }
                 }
             }
@@ -1766,7 +1766,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                             Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
                                 shape = MaterialTheme.shapes.small) {
-                                Text(if (state.connected) "ЭБУ ONLINE" else "OFFLINE",
+                                Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                     color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning,
                                     style = MaterialTheme.typography.labelSmall)
