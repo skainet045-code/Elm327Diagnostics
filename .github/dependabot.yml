@@ -8,9 +8,6 @@ updates:
       time: "04:00"
       timezone: Europe/Warsaw
     open-pull-requests-limit: 10
-    labels:
-      - dependencies
-      - android
     groups:
       android-gradle-minor-patch:
         update-types:
@@ -25,9 +22,6 @@ updates:
       time: "04:10"
       timezone: Europe/Warsaw
     open-pull-requests-limit: 10
-    labels:
-      - dependencies
-      - android
     groups:
       android-dependency-minor-patch:
         update-types:
@@ -42,9 +36,6 @@ updates:
       time: "04:20"
       timezone: Europe/Warsaw
     open-pull-requests-limit: 5
-    labels:
-      - dependencies
-      - tooling
 
   - package-ecosystem: github-actions
     directory: /
@@ -54,9 +45,6 @@ updates:
       time: "04:30"
       timezone: Europe/Warsaw
     open-pull-requests-limit: 10
-    labels:
-      - dependencies
-      - ci
     groups:
       github-actions-minor-patch:
         update-types:
