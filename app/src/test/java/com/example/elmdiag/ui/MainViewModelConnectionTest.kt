@@ -23,15 +23,20 @@ class MainViewModelConnectionTest {
     private class FakeTransport(
         private val failOnCommand: String? = null,
         private val suspendConnect: Boolean = false,
-        private val responses: Map<String, String> = emptyMap()
+        private val responses: Map<String, String> = emptyMap(),
+        private val failOnceOnCommand: String? = null
     ) : ElmTransport {
         var connected = false
             private set
         var disconnectCalls = 0
             private set
+        var connectCalls = 0
+            private set
+        private var failedOnce = false
         val commands = mutableListOf<String>()
 
         override suspend fun connect() {
+            connectCalls++
             if (suspendConnect) awaitCancellation()
             connected = true
         }
@@ -46,6 +51,11 @@ class MainViewModelConnectionTest {
         override suspend fun sendCommand(cmd: String): String {
             commands += cmd
             if (cmd == failOnCommand) error("simulated $cmd failure")
+            if (cmd == failOnceOnCommand && !failedOnce) {
+                failedOnce = true
+                connected = false
+                error("simulated one-time transport loss on $cmd")
+            }
             return when (cmd) {
                 "ATZ" -> "ELM327 v1.5"
                 else -> responses[cmd] ?: "OK"
@@ -74,6 +84,39 @@ class MainViewModelConnectionTest {
 
             assertFalse(viewModel.state.value.connected)
             assertEquals(null, viewModel.state.value.connectionLabel)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun reconnectsTransportAfterUnexpectedAdapterDisconnect() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(
+                responses = mapOf(
+                    "0100" to "410000100000",
+                    "ATDPN" to "5",
+                    "010C" to "410C1AF8"
+                ),
+                failOnceOnCommand = "010C"
+            )
+
+            viewModel.connectWithTransport(fake, "test adapter")
+            runCurrent()
+            advanceTimeBy(2_000L)
+            runCurrent()
+
+            assertTrue("adapter should be restored automatically", viewModel.state.value.connected)
+            assertTrue("same adapter should be opened again", fake.connectCalls >= 2)
+            assertEquals("test adapter", viewModel.state.value.connectionLabel)
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("переподключ") || it.text.contains("Подключено через") })
+            viewModel.disconnect()
+            advanceUntilIdle()
         } finally {
             Dispatchers.resetMain()
         }
