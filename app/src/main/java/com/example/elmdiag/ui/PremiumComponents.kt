@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.*
@@ -244,6 +246,7 @@ internal fun NightshiftPageHero(
 internal fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>,
     updatedAtMillis: Map<String, Long> = emptyMap(),
+    latencyMillis: Map<String, Long> = emptyMap(),
     onReadingClick: (com.example.elmdiag.domain.ObdReading) -> Unit = {},
     onCountClick: () -> Unit = {},
 ) {
@@ -344,6 +347,15 @@ internal fun PremiumTelemetryPanel(
                                         color = TorqmaxPalette.muted,
                                         style = MaterialTheme.typography.labelSmall
                                     )
+                                    latencyMillis[reading.pid]?.let { latency ->
+                                        Text(
+                                            "Отклик ${latency} мс",
+                                            modifier = Modifier.testTag("telemetry_latency_${reading.pid.uppercase().padStart(2, '0')}"),
+                                            color = TorqmaxPalette.subdued,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
                                     if (freshness == TelemetryFreshness.STALE) {
                                         Text(
                                             "УСТАРЕЛО",
@@ -355,8 +367,14 @@ internal fun PremiumTelemetryPanel(
                                 }
                             }
                             Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                                val animatedValue by animateFloatAsState(
+                                    targetValue = reading.value.toFloat(),
+                                    animationSpec = spring(stiffness = 1_200f, dampingRatio = 1f),
+                                    label = "telemetry-${reading.pid}"
+                                )
                                 Text(
-                                    "%.1f".format(reading.value),
+                                    "%.1f".format(animatedValue),
+                                    modifier = Modifier.testTag("telemetry_value_${reading.pid.uppercase().padStart(2, '0')}"),
                                     color = TorqmaxPalette.champagneBright,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontFamily = FontFamily.Monospace
