@@ -38,7 +38,7 @@ Reject or abort a transfer when any of the following occurs:
 - malformed or unsupported connection-management announcement;
 - announced length/packet-count inconsistency or length above the configured safety cap;
 - data packet without a matching active session;
-- wrong source/destination/target-PGN session key;
+- TP.DT arriving from a source without a matching BAM session, or addressed somewhere other than the global address;
 - duplicate, skipped or out-of-order sequence number;
 - packet payload shorter than the required data portion;
 - transfer timeout, explicit abort or session replacement conflict;
