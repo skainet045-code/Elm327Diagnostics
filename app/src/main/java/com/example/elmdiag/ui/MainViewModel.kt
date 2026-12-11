@@ -69,6 +69,7 @@ data class ElmUiState(
     val readings: Map<String, ObdReading> = emptyMap(),
     val readingUpdatedAtMillis: Map<String, Long> = emptyMap(),
     val troubleCodes: List<TroubleCode> = emptyList(),
+    val troubleCodeModesRead: Set<Int> = emptySet(),
     val vehicleVin: String? = null,
     val ecuIdentification: EcuIdentification? = null,
     val readiness: ReadinessStatus? = null,
@@ -1203,6 +1204,7 @@ class MainViewModel : ViewModel() {
                     healthScanMessage = "Подготовка диагностического сеанса…",
                     healthScanCompletedAtMillis = null,
                     troubleCodes = emptyList(),
+                    troubleCodeModesRead = emptySet(),
                     readiness = null,
                     freezeFrame = null,
                     mode05Results = emptyList(),
@@ -1243,13 +1245,19 @@ class MainViewModel : ViewModel() {
                             7 -> parser.parseMode07(response)
                             else -> parser.parseMode0A(response)
                         }.map(DtcCatalog::enrich)
-                        modeCodes[mode] = codes
+                        val compact = response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                        val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; else -> "4A" }
+                        if (codes.isNotEmpty() || compact.contains(positiveService + "0000")) {
+                            modeCodes[mode] = codes
+                        }
                     }
                 }
                 if (modeCodes.isNotEmpty()) {
                     _state.update { current ->
-                        current.copy(troubleCodes = current.troubleCodes.filterNot { it.mode in modeCodes.keys } +
-                            modeCodes.values.flatten())
+                        current.copy(
+                            troubleCodes = current.troubleCodes.filterNot { it.mode in modeCodes.keys } + modeCodes.values.flatten(),
+                            troubleCodeModesRead = current.troubleCodeModesRead + modeCodes.keys
+                        )
                     }
                 }
 
@@ -1552,6 +1560,7 @@ class MainViewModel : ViewModel() {
                     _state.update { current ->
                         current.copy(
                             troubleCodes = current.troubleCodes.filterNot { it.mode == 3 || it.mode == 7 },
+                            troubleCodeModesRead = current.troubleCodeModesRead - setOf(3, 7),
                             // These Mode 01 counters are reset by Mode 04; avoid showing pre-clear values.
                             readings = current.readings - setOf("21", "30", "31", "4D", "4E"),
                             freezeFrame = null,
@@ -1643,10 +1652,14 @@ class MainViewModel : ViewModel() {
                     10 -> parser.parseMode0A(exchange.response)
                     else -> emptyList()
                 }.map(DtcCatalog::enrich)
+                val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; 10 -> "4A"; else -> "" }
+                val confirmedResponse = codes.isNotEmpty() || compact.contains(positiveService + "0000")
                 _state.update { current ->
                     val retained = current.troubleCodes.filterNot { it.mode == mode }
                     current.copy(
                         troubleCodes = retained + codes,
+                        troubleCodeModesRead = if (confirmedResponse) current.troubleCodeModesRead + mode else current.troubleCodeModesRead,
                         dashboardMessage = if (codes.isEmpty()) {
                             "ЭБУ не вернул общие коды ошибок Mode $mode; это не исключает другие неисправности"
                         } else {
@@ -1726,6 +1739,7 @@ class MainViewModel : ViewModel() {
                         powertrainEcus = emptyList(),
                         powertrainEcuScanMessage = null,
                         troubleCodes = emptyList(),
+                        troubleCodeModesRead = emptySet(),
                         vehicleVin = null,
                         ecuIdentification = null,
                         readiness = null,
