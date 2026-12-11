@@ -609,7 +609,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         onMetricClick = {
                             when (selectedTab) {
-                                AppTab.DATA -> scope.launch { sensorListBringIntoViewRequester.bringIntoView() }
+                                AppTab.DATA -> scope.launch { pageListState.animateScrollToItem(8); sensorListBringIntoViewRequester.bringIntoView() }
                                 AppTab.FAULTS -> {
                                     if (state.connected && !state.busy && state.troubleCodeModesRead.isEmpty() &&
                                         !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
@@ -617,7 +617,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     else scope.launch { pageListState.animateScrollToItem(1) }
                                 }
                                 AppTab.SESSIONS -> scope.launch { sessionHistoryBringIntoViewRequester.bringIntoView() }
-                                AppTab.SERVICE -> scope.launch { serviceTerminalBringIntoViewRequester.bringIntoView() }
+                                AppTab.SERVICE -> scope.launch { pageListState.animateScrollToItem(2); serviceTerminalBringIntoViewRequester.bringIntoView() }
                                 AppTab.OVERVIEW -> Unit
                             }
                         }
@@ -1283,7 +1283,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     readings = state.readings,
                     updatedAtMillis = state.readingUpdatedAtMillis,
                     onReadingClick = { selectedSensorDetails = it },
-                    onCountClick = { scope.launch { sensorListBringIntoViewRequester.bringIntoView() } }
+                    onCountClick = { scope.launch { pageListState.animateScrollToItem(8); sensorListBringIntoViewRequester.bringIntoView() } }
                 )
             }
 
