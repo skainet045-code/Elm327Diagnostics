@@ -34,7 +34,7 @@ class J1939CanIdentifierTest {
     @Test
     fun retainsReservedAndDataPageBitsInPgn() {
         // Reserved=1, data page=1, PF=0xEF (PDU1), PS=0x23.
-        val decoded = J1939CanIdentifier.decode(0x03EFE123L)
+        val decoded = J1939CanIdentifier.decode(0x03EF2323L)
         assertEquals(1, decoded?.reservedBit)
         assertEquals(1, decoded?.dataPage)
         assertEquals(0x23, decoded?.destinationAddress)
