@@ -754,7 +754,8 @@ class MainViewModel : ViewModel() {
                         if (parsedReadings.isEmpty()) {
                             if (pid == "42" && isElmNoDataResponse(exchange.response)) {
                                 useAtrvVoltageFallback = true
-                                log("PID 42 не вернул напряжение; переключение на ATRV")
+                                rejectedPids.add(pid)
+                                log("PID 42 не вернул напряжение; PID исключён из опроса, переключение на ATRV")
                             }
                             val now = System.currentTimeMillis()
                             val response = exchange.response
@@ -899,7 +900,6 @@ class MainViewModel : ViewModel() {
                 val detected = _state.value.detectedLinkProtocol
                 val profileProtocolMatches = when (selectedDiagnosticProfile?.protocol) {
                     "kwp2000" -> detected in setOf(
-                        DetectedLinkProtocol.ISO9141_2,
                         DetectedLinkProtocol.KWP2000_5_BAUD,
                         DetectedLinkProtocol.KWP2000_FAST_INIT
                     )
