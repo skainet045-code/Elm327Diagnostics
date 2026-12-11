@@ -139,7 +139,7 @@ def main() -> int:
     formula_source = formula_source_path.read_text(encoding="utf-8") if formula_source_path.is_file() else ""
     implementation_contract = {
         formula_id: int(byte_count)
-        for formula_id, byte_count in re.findall(r'"([a-z][a-z0-9_]*)"\\s+to\\s+(\\d+)', formula_source)
+        for formula_id, byte_count in re.findall(r'"([a-z][a-z0-9_]*)"\s+to\s+(\d+)', formula_source)
     }
     if not implementation_contract:
         fail(f"could not read formula payload contracts from {formula_source_path.relative_to(ROOT)}")
