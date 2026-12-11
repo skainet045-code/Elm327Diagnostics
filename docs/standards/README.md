@@ -25,6 +25,7 @@ The public catalogue records linked below identify documents and summarize their
 - [Standards-to-engineering implementation roadmap](IMPLEMENTATION_ROADMAP.md)
 - [Candidate legacy OBD over CAN profile](PROFILE_LEGACY_OBD_CAN.md)
 - [Test evidence map](TEST_EVIDENCE_MAP.md)
+- [UDS NRC 0x78 response lifecycle design](UDS_PENDING_RESPONSE_DESIGN.md)
 - [Glossary](GLOSSARY.md)
 
 ## Library rules
