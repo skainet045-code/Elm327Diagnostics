@@ -1,6 +1,6 @@
 {
   "library": "Elm327Diagnostics generic OBD-II reference library",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "canonical_source": "library/obd2/pid-catalog.json",
   "generated_runtime_asset": "app/src/main/assets/pids.json",
   "disclaimer": "Original engineering metadata and decoder mapping. Not a reproduction of ISO/SAE normative text. PID availability is vehicle/ECU dependent; query support bitmaps before requesting a PID. Validate each formula against licensed normative sources and vehicle evidence before claiming conformance.",
@@ -1967,6 +1967,30 @@
       "name": "Концентрация NOx, датчики 3 и 4",
       "unit": "ppm",
       "description": "Концентрация оксидов азота для датчиков 3 и 4.",
+      "formula": null,
+      "response_data_bytes": null,
+      "decoder_status": "planned",
+      "availability": "must_be_confirmed_from_ecu_support_bitmap",
+      "notes": "Later/extended J1979 data group. Payload layout and byte count are intentionally unasserted pending edition-specific J1979-DA review."
+    },
+    {
+      "service": "01",
+      "pid": "A8",
+      "name": "Скорректированная концентрация NOx, датчики 3/4",
+      "unit": "ppm",
+      "description": "Скорректированная концентрация оксидов азота для датчиков 3 и 4.",
+      "formula": null,
+      "response_data_bytes": null,
+      "decoder_status": "planned",
+      "availability": "must_be_confirmed_from_ecu_support_bitmap",
+      "notes": "Later/extended J1979 data group. Payload layout and byte count are intentionally unasserted pending edition-specific J1979-DA review."
+    },
+    {
+      "service": "01",
+      "pid": "A9",
+      "name": "Состояние выключателя отключения ABS",
+      "unit": "—",
+      "description": "Наличие и состояние выключателя отключения ABS.",
       "formula": null,
       "response_data_bytes": null,
       "decoder_status": "planned",
