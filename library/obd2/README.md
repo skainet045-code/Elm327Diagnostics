@@ -4,7 +4,7 @@ This directory contains original, machine-readable engineering reference data fo
 
 ## Contents
 
-- `pid-catalog.json` — the expanded 172-entry Mode 01 PID index. It separates 89 implemented runtime definitions from 83 catalogue-only entries for structured, enumerated and later J1979 data groups; unknown extended payload lengths remain explicitly unasserted.
+- `pid-catalog.json` — the expanded 172-entry Mode 01 PID index. It separates 92 implemented runtime definitions from 80 catalogue-only entries for structured, enumerated and later J1979 data groups; unknown extended payload lengths remain explicitly unasserted.
 - `service-modes.json` — service overview for Modes 01–0A, including access/safety classification and current app implementation status.
 - `dtc-format.json` — generic DTC structure and safe interpretation rules.
 - `pid-catalog.schema.json` — JSON Schema for the PID dataset.
