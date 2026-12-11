@@ -13,6 +13,7 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Build
 import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.domain.ElmCommandEncoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -323,7 +324,7 @@ class BluetoothBleTransport(
                     BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 else -> error("BLE command characteristic is not writable")
             }
-            val bytes = (cmd.trim() + "\r").toByteArray(Charsets.US_ASCII)
+            val bytes = ElmCommandEncoder.encode(cmd)
             val queued = if (Build.VERSION.SDK_INT >= 33) {
                 activeGatt.writeCharacteristic(characteristic, bytes, writeType) == BluetoothStatusCodes.SUCCESS
             } else {
