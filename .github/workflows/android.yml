@@ -45,6 +45,15 @@ jobs:
           gradle-version: "9.9.4"
       - name: Build debug APK and run unit tests
         run: gradle :app:assembleDebug :app:testDebugUnitTest
+      - name: Upload JVM unit test reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-unit-test-reports
+          path: |
+            app/build/test-results/testDebugUnitTest/**
+            app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: ignore
       - name: Run Android Lint audit
         run: gradle :app:lintDebug
       - name: Print Android Lint findings
