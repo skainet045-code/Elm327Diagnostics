@@ -76,7 +76,7 @@ class J1939TpBamReassemblerTest {
         )
         assertEquals(
             J1939TpBamRejectReason.INVALID_ANNOUNCEMENT,
-            (reassembler.accept(cm80, bam(length = 9, packets = 2, targetPgn = 0x00FECA + 1), 0) as J1939TpBamEvent.Rejected).reason
+            (reassembler.accept(cm80, bam(length = 9, packets = 2, targetPgn = 0x00EE01), 0) as J1939TpBamEvent.Rejected).reason
         )
     }
 
