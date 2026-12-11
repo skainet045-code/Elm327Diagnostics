@@ -8,6 +8,11 @@ This directory contains original project-owned diagnostic metadata, schemas and 
 - [UDS](uds/negative-response-codes.json) — concise negative-response descriptions and safe client behavior notes.
 - [J1939](j1939/diagnostic-messages.json) — DM1/DM2 message index, DM1 payload layout and FMI catalogue.
 
+## Provenance and regression evidence
+
+- [Machine-readable provenance manifest](provenance-manifest.json) — identifies whether each dataset mirrors application code, has unit-test evidence, has independent normative verification, or has vehicle validation.
+- [Provenance manifest schema](provenance-manifest.schema.json) — structural validation for provenance entries.
+
 ## Engineering policy
 
 1. Separate protocol facts, application implementation status and vehicle-specific support.
