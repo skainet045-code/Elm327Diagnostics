@@ -151,9 +151,10 @@
       "origin": "application_catalog_mirror",
       "evidence": [
         "app/src/main/java/com/example/elmdiag/domain/UdsNegativeResponseCatalog.kt",
-        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#describeNegativeResponse"
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#describeNegativeResponse",
+        "app/src/test/java/com/example/elmdiag/domain/UdsNegativeResponseCatalogTest.kt"
       ],
-      "verification": "catalogued_codes_reviewed_against_implementation",
+      "verification": "all_19_descriptions_and_four_unknown_code_fallbacks_reviewed_against_catalog_and_exhaustive_unit_test",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
@@ -165,6 +166,17 @@
         "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt"
       ],
       "verification": "six_parser_scenarios_mirrored_from_assertions_including_valid_filler_padding_and_malformed_payload_cases",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/uds/negative-response-codes-test-vectors.json",
+      "origin": "project_unit_test_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/UdsNegativeResponseCatalog.kt",
+        "app/src/test/java/com/example/elmdiag/domain/UdsNegativeResponseCatalogTest.kt"
+      ],
+      "verification": "19_known_NRC_lookup_results_and_four_unknown_code_cases_mirrored_from_exhaustive_unit_test",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     }
