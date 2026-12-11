@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -111,7 +112,8 @@ internal fun NightshiftSectionTitle(title: String, accent: Color = TorqmaxPalett
 @Composable
 internal fun NightshiftPageHero(
     eyebrow: String, title: String, subtitle: String, metricValue: String,
-    metricLabel: String, connected: Boolean, accent: Color, onMetricClick: () -> Unit = {}
+    metricLabel: String, connected: Boolean, accent: Color,
+    connectionDetail: String? = null, onMetricClick: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -151,18 +153,21 @@ internal fun NightshiftPageHero(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
                 Text(
-                    if (connected) "АДАПТЕР ГОТОВ К РАБОТЕ" else "ПОДКЛЮЧИТЕ ДИАГНОСТИЧЕСКИЙ АДАПТЕР",
+                    if (connected) "АДАПТЕР ПОДКЛЮЧЁН" else "ПОДКЛЮЧИТЕ ДИАГНОСТИЧЕСКИЙ АДАПТЕР",
                     color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
                     style = MaterialTheme.typography.labelSmall
                 )
                 Column(
-                    modifier = Modifier.clickable(onClick = onMetricClick).padding(start = 8.dp),
+                    modifier = Modifier.clickable(onClick = onMetricClick).testTag("page_hero_metric").padding(start = 8.dp),
                     horizontalAlignment = androidx.compose.ui.Alignment.End
                 ) {
                     Text(metricValue, color = TorqmaxPalette.ivory,
                         style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
                     Text(metricLabel, color = accent, style = MaterialTheme.typography.labelSmall)
                 }
+            }
+            connectionDetail?.let { detail ->
+                Text(detail, color = TorqmaxPalette.warning, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
