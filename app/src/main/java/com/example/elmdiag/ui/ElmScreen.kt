@@ -511,11 +511,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.titleMedium,
                                     fontFamily = FontFamily.Monospace)
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text("TORQMAX DIAGNOSTICS", style = MaterialTheme.typography.titleSmall,
-                                    color = TorqmaxPalette.ivory, letterSpacing = 0.8.sp)
+                                    color = TorqmaxPalette.ivory, letterSpacing = 0.8.sp, maxLines = 1)
                                 Text("OBD-II  /  " + (if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"),
-                                    style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                                    style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted, maxLines = 1)
                             }
                         }
                         Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
@@ -616,9 +616,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                     border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface, TorqmaxPalette.backgroundElevated))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(tr("TORQMAX  /  OBD-II DIAGNOSTIC SYSTEM", language), color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text(tr("TORQMAX  /  OBD-II DIAGNOSTIC SYSTEM", language),
+                                modifier = Modifier.weight(1f), color = TorqmaxPalette.champagne,
+                                style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                            Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                                 UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
                             }
                         }
@@ -851,19 +854,59 @@ fun ElmScreen(viewModel: MainViewModel) {
                         modifier = Modifier.weight(1f)
                     ) { Text(tr("Отключить", language)) }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text(tr("Проверить ATZ", language)) }
-                    TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text(tr("Считать VIN (09)", language)) }
-                    TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text(tr("Готовность систем (01)", language)) }
-                    TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text(tr("Стоп-кадр (02)", language)) }
-                    TextButton(onClick = viewModel::readMode05, enabled = state.connected && !state.busy) { Text(tr("Тесты O₂ (05)", language)) }
-                    TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text(tr("Тесты мониторов (06)", language)) }
-                    TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Сохранённые ошибки", language)) }
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = viewModel::readPendingTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Ожидающие ошибки (07)", language)) }
-                    TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = state.connected && !state.busy) { Text(tr("Проверка адаптера", language)) }
-                    TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Постоянные ошибки (0A)", language)) }
+                val actionEnabled = state.connected && !state.busy
+                val actionTextStyle = MaterialTheme.typography.labelMedium
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::testAtz, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Проверить ATZ", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readVehicleInfo, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Считать VIN (09)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::readReadiness, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Готовность систем (01)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readFreezeFrame, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Стоп-кадр (02)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::readMode05, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Тесты O₂ (05)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readMode06, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Тесты мониторов (06)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::readTroubleCodes, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Сохранённые ошибки", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readPendingTroubleCodes, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Ожидающие ошибки (07)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Проверка адаптера", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Постоянные ошибки (0A)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
                 }
                 if (state.busy) CircularProgressIndicator()
             }
