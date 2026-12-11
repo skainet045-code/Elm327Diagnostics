@@ -13,10 +13,10 @@ Legend:
 | Designation | Scope / engineering role | Edition/status verified | Official source / access |
 |---|---|---|---|
 | ISO 15031-1 | General information and use-case definition for emissions-related diagnostics | Series part; exact current edition not confirmed in this pass | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2015031-1) — publisher page |
-| ISO 15031-2 | Terms, definitions, abbreviations and acronyms | Exact current edition not confirmed | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2015031-2) — publisher page |
+| ISO 15031-2 | Terms, definitions, abbreviations and acronyms | ISO 15031-2:2010 was reconfirmed in ISO Update 2026-11 | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2015031-2) — publisher page |
 | ISO 15031-3 | Diagnostic connector and associated electrical circuits/pin use | 2023, edition 3, published | [ISO 15031-3:2023](https://www.iso.org/standard/84210.html) — publisher page |
 | ISO 15031-4 | External test equipment requirements; based on SAE J1978 | ISO OBP record identifies edition 2; verify current lifecycle before release | [ISO OBP record](https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso%3A15031%3A-4%3Aed-2%3Av1%3Aen) — licensed text/preview |
-| ISO 15031-5 | Emissions-related diagnostic services, message formats, request/response behavior and timing | 2015, edition 3; catalogue says confirmed/current in 2026 | [ISO 15031-5:2015](https://www.iso.org/standard/66368.html) — publisher page |
+| ISO 15031-5 | Emissions-related diagnostic services, message formats, request/response behavior and timing | 2015, edition 3; ISO review closed 2026-09-03 and confirmed 2026-10-20 | [ISO 15031-5:2015](https://www.iso.org/standard/66368.html) — publisher page |
 | ISO 15031-6 | Standardized DTC format/rules; references SAE J2012-DA for code content | 2015, edition 3; catalogue says confirmed/current in 2026 | [ISO 15031-6:2015](https://www.iso.org/standard/66369.html) — publisher page |
 | ISO 15031-7 | Data-link security for emissions-related diagnostics | Exact current edition not confirmed in this pass | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2015031-7) — publisher page |
 | SAE J1979 | E/E diagnostic test modes (legacy/first-generation OBD services) | Edition must be selected by applicable regulation/model year; do not infer one universal current edition | [SAE Mobilus OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) — publisher catalogue |
@@ -47,7 +47,7 @@ ISO 15031-5 states that its services cover regulated emissions-related diagnosti
 | ISO 14230-4 | KWP2000 requirements for emissions-related systems | 2000 edition 1; catalogue says reviewed/confirmed in 2026 | [ISO 14230-4:2000](https://www.iso.org/standard/28826.html) — licensed |
 | SAE J1850 | Class B vehicle data communications; VPW/PWM physical implementations | SAE J1850_200606 record is reaffirmed; publisher history shows J1850_202212 stabilization | [SAE J1850 record](https://saemobilus.sae.org/standards/j1850_200606-class-b-data-communications-network-interface) — licensed |
 | ISO 15765-2 | DoCAN transport protocol and network layer services; ISO-TP segmentation/reassembly | 2024 edition 4 published; ISO/CD 15765-2 edition 5 is under development | [ISO 15765-2:2024](https://www.iso.org/standard/84211.html), [next draft project](https://www.iso.org/standard/94385.html) — licensed |
-| ISO 15765-4 | DoCAN requirements for emissions-related systems (OBD over CAN) | 2021 edition 4 published; catalogue review lifecycle reached close of review 2026-12-03, status should be rechecked | [ISO 15765-4:2021](https://www.iso.org/standard/78384.html) — licensed |
+| ISO 15765-4 | DoCAN requirements for emissions-related systems (OBD over CAN) | 2021 edition 4 remains published but ISO lifecycle records review outcome “to be revised” on 2026-12-03; Amendment 1 is under development. Do not treat 2021 as a fresh confirmation | [ISO 15765-4:2021](https://www.iso.org/standard/78384.html) — licensed |
 | ISO 11898-1/-2 | CAN data-link and physical-layer foundations | Exact editions applicable to each vehicle/protocol profile must be checked | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2011898) — licensed |
 
 ## 4. UDS and adjacent diagnostic families
@@ -57,6 +57,8 @@ ISO 15031-5 states that its services cover regulated emissions-related diagnosti
 | ISO 14229-1 | UDS application-layer services | 2026 edition 4 published (2026-06) | [ISO 14229-1:2026](https://www.iso.org/standard/87962.html) — licensed |
 | ISO 14229-2 | UDS session-layer services and transport-independent service primitives | 2021 edition 2 published | [ISO 14229-2:2021](https://www.iso.org/standard/77322.html) — licensed |
 | ISO 14229 family | Additional UDS parts cover data link, network and implementation topics | Enumerate only parts actually used; verify each edition individually | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2014229) |
+| SAE J1699/3 | Vehicle-side test cases for first-generation SAE J1979/ISO 15031-5 communication | J1699/3_202608 listed Current, 2026-08-15 | [SAE OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) — licensed |
+| SAE J1699/5 | Vehicle-side test cases for OBDonUDS/ZEVonUDS | J1699/5_202607 listed Current, 2026-07-23; scope notes that a successful test is not proof of full standard compliance | [SAE OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) — licensed |
 | SAE J1939-21 | Data link layer for J1939 networks | Exact current edition not confirmed in this pass | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
 | SAE J1939-73 | Application-layer diagnostics (including DM messages) | Exact current edition not confirmed in this pass | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
 | SAE J1939-81 | Network management | US CFR references an incorporated edition; not sufficient to establish latest SAE edition | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
@@ -103,4 +105,14 @@ At this snapshot:
 - **SAE J1978-2_202512:** revised 2025-12-10; covers scan-tool functions for second-generation protocols defined by SAE J1979-2 and J1979-3. These are licensed publisher documents, not repository downloads.
 - **UN GTR No. 5 (WWH-OBD):** UNECE provides the base text plus corrigendum and amendment, with English, French and Russian versions. The landing page is a document index; track each amendment separately and check the applicable legal status for the target jurisdiction.
 - **Commission Delegated Regulation (EU) 2026/699:** published in the Official Journal on 2026-06-03 and in force since 2026-06-23; amends Annex X to Regulation (EU) 2018/858 on standardized access to vehicle OBD and repair/maintenance information, including secure access requirements. This is a regulatory access/RMI source, not a replacement for the OBD service specifications.
+
+
+
+## 9. Lifecycle corrections and conformance test references
+
+- **ISO 15031-5:2015:** the ISO catalogue lifecycle shows systematic review closed 2026-09-03 and the edition confirmed 2026-10-20. The 2015 edition remains the published edition in the catalogue snapshot.
+- **ISO 15765-4:2021:** the review closed 2026-12-03 with the outcome “to be revised”; Amendment 1 is under development. The 2021 text remains published, but must not be described as newly confirmed/current without qualification. Monitor the amendment project and perform an impact review when it publishes.
+- **ISO 15031-2:2010:** included in ISO Update 2026-11 as reconfirmed.
+- **SAE J1699/3_202608:** SAE catalogue lists it as Current (2026-08-15) for vehicle-side test cases associated with first-generation J1979/ISO 15031-5 communications.
+- **SAE J1699/5_202607:** SAE catalogue lists it as Current (2026-07-23) for J1979-2/J1979-3 UDS-based vehicle tests. SAE explicitly cautions that passing the suite does not assure complete compliance with every aspect of J1979-2/J1979-3. Use it as a vehicle-side reference, not as a substitute for scan-tool conformance evidence.
 
