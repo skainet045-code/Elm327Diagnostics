@@ -104,6 +104,17 @@ data class ElmUiState(
 )
 
 /** Removes a failed live sample so stale values cannot masquerade as current telemetry. */
+/** ELM adapters compact whitespace in responses, e.g. UNABLETOCONNECT and NODATA. */
+internal fun isElmNoDataResponse(response: String): Boolean {
+    val compact = response.uppercase().filterNot(Char::isWhitespace)
+    return compact.contains("NODATA") || isElmLinkFailureResponse(compact)
+}
+
+internal fun isElmLinkFailureResponse(response: String): Boolean {
+    val compact = response.uppercase().filterNot(Char::isWhitespace)
+    return compact.contains("UNABLETOCONNECT") || compact.contains("BUSINIT:ERROR")
+}
+
 internal fun ElmUiState.withoutLiveReading(pid: String): ElmUiState {
     val key = if (pid.startsWith("CPID:", ignoreCase = true)) pid else pid.uppercase().padStart(2, '0')
     val customId = key.takeIf { it.startsWith("CPID:", ignoreCase = true) }?.substringAfter(':')
@@ -434,14 +445,6 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    private fun isElmNoDataResponse(response: String): Boolean {
-        // ElmProtocol compacts whitespace, so match compact tokens rather than display spelling.
-        val compact = response.uppercase().filterNot(Char::isWhitespace)
-        return compact.contains("NODATA") ||
-            compact.contains("UNABLETOCONNECT") ||
-            compact.contains("BUSINIT:ERROR")
-    }
-
     /** Probe a small fallback set once; only positively decoded PIDs enter the live polling loop. */
     private suspend fun probeFallbackPids(
         activeProtocol: ElmProtocol,
@@ -459,8 +462,7 @@ class MainViewModel : ViewModel() {
                 continue
             }
             if (isElmNoDataResponse(exchange.response)) {
-                if (exchange.response.uppercase().contains("UNABLETOCONNECT") ||
-                    exchange.response.uppercase().contains("BUSINIT:ERROR")) {
+                if (isElmLinkFailureResponse(exchange.response)) {
                     log("Пробный опрос PID $pid остановлен: адаптер не установил связь с ЭБУ")
                     break
                 }
@@ -517,12 +519,13 @@ class MainViewModel : ViewModel() {
             // RPM is polled first; a confirmed zero means the engine is stopped.
             // Suppress every live PID until a positive RPM value is received again.
             var engineOff = false
+            var ecuLinkUnavailable = false
             // Keep raw ECU replies visible when the adapter is connected but parsing yields no readings.
             val lastUnparsedResponseLogAt = mutableMapOf<String, Long>()
             // Stop repeatedly querying a PID after the ECU explicitly rejects its service/PID.
             val rejectedPids = mutableSetOf<String>()
 
-            while (transport?.isConnected() == true) {
+            while (transport?.isConnected() == true && !ecuLinkUnavailable) {
                 val sampleValues = linkedMapOf<String, Double>()
                 val updatedReadings = linkedMapOf<String, ObdReading>()
                 // Keep the core engine values at the head of every cycle.
@@ -563,6 +566,18 @@ class MainViewModel : ViewModel() {
                             val response = exchange.response
                             val ecuHasNoData = isElmNoDataResponse(response)
                             if (ecuHasNoData) {
+                                if (isElmLinkFailureResponse(response)) {
+                                    ecuLinkUnavailable = true
+                                    _state.update {
+                                        it.copy(
+                                            readings = emptyMap(),
+                                            readingUpdatedAtMillis = emptyMap(),
+                                            dashboardMessage = "Адаптер подключён, но ЭБУ не отвечает"
+                                        )
+                                    }
+                                    log("Опрос остановлен: адаптер сообщил UNABLE TO CONNECT / BUS INIT ERROR")
+                                    break
+                                }
                                 // If the engine-speed PID stops responding, clear the entire
                                 // live dashboard rather than leaving pre-shutdown values visible.
                                 if (pid == "0C") {
@@ -640,6 +655,8 @@ class MainViewModel : ViewModel() {
                         }
                     }
                 }
+
+                if (ecuLinkUnavailable) break
 
                 // Poll at most one user-defined read-only PID per cycle. This shares the
                 // serialized ELM command channel with standard telemetry and avoids flooding
