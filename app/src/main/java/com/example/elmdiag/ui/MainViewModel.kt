@@ -1430,7 +1430,10 @@ class MainViewModel : ViewModel() {
                 val dtcSummary = if (completedState.troubleCodeModesRead.isEmpty()) {
                     "DTC не подтверждены: Mode 03/07/0A не вернули положительный ответ"
                 } else {
-                    "DTC: ${completedState.troubleCodes.size}"
+                    val confirmedModes = completedState.troubleCodeModesRead
+                        .sorted()
+                        .joinToString("/") { "%02X".format(it) }
+                    "DTC: ${completedState.troubleCodes.size} • подтверждены режимы: $confirmedModes"
                 }
                 val resultMessage = "Проверка завершена • $dtcSummary • ${DateFormat.getDateTimeInstance().format(Date(timestamp))}"
                 _state.update {
