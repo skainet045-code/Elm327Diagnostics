@@ -64,12 +64,13 @@ These are candidate families only. Vehicle class is not proof of installed hardw
 | LIN | Body sub-networks | Usually accessed through a gateway ECU | Treat as indirect OEM-gateway diagnostics unless dedicated hardware exists |
 | J2534 / RP1210 | Professional pass-through and commercial VCI | Vendor driver/API and platform-compatible integration | Windows DLLs are not Android libraries; use supported SDK/bridge |
 
-## Current app implementation status (2026-12-09)
+## Current app implementation status (2026-12-11)
 
 Implemented in the Android app:
-- `EcuSystemFamily` taxonomy with 24 system families.
+- `EcuSystemFamily` taxonomy with 37 system families.
 - `EcuSystemCatalog.candidatesFor(VehicleProfile)` creates a checklist for every garage vehicle.
-- The checklist adds hybrid, EV and commercial-vehicle families only when make/model/engine text contains matching terms.
+- The checklist includes passenger-vehicle candidates and adds hybrid, EV and commercial-vehicle families only when make/model/engine text contains matching terms.
+- Every family has a representative sensor dictionary; candidate sensors are not evidence of live ECU access or available data.
 - Garage vehicle cards show candidate system names, purpose and typical protocols.
 - Candidate entries remain explicitly unverified; they are not treated as installed or supported ECUs.
 - Existing generic OBD-II responder scan remains separately labelled as a powertrain/emissions scan and does not claim ABS/SRS/body coverage.
