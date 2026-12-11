@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset": "elm327diagnostics.obd2.mode09",
+  "dataset_version": "1.0.0",
+  "origin": "project_parser_mirror",
+  "implementation_source": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt",
+  "positive_response_service": "49",
+  "data_item_count": {
+    "length_bytes": 1,
+    "position": "immediately_after_service_and_pid",
+    "range_accepted_by_parser": [
+      1,
+      255
+    ],
+    "semantics": "The parser treats this byte as the authoritative number of fixed-length records."
+  },
+  "supported_items": [
+    {
+      "pid": "02",
+      "name": "vehicle_identification_number",
+      "record_length_bytes": 17,
+      "encoding": "printable_ascii_vin",
+      "parser_methods": [
+        "parseMode09Vins",
+        "parseVinMode09"
+      ],
+      "validation": "Each record must contain exactly 17 valid VIN characters; VIN check digit is not independently verified.",
+      "multiple_records": "All complete valid records are returned; the single-value helper returns a value only when exactly one distinct VIN remains."
+    },
+    {
+      "pid": "04",
+      "name": "calibration_identification",
+      "record_length_bytes": 16,
+      "encoding": "printable_ascii_with_nul_padding",
+      "parser_methods": [
+        "parseMode09CalibrationIds"
+      ],
+      "multiple_records": "Returns all complete decoded records; partial sets are rejected."
+    },
+    {
+      "pid": "06",
+      "name": "calibration_verification_number",
+      "record_length_bytes": 4,
+      "encoding": "raw_hex",
+      "parser_methods": [
+        "parseMode09Cvns"
+      ],
+      "multiple_records": "Returns all complete records as eight-character hexadecimal strings."
+    },
+    {
+      "pid": "0A",
+      "name": "ecu_name",
+      "record_length_bytes": 20,
+      "encoding": "printable_ascii_with_nul_padding",
+      "parser_methods": [
+        "parseMode09EcuName"
+      ],
+      "multiple_records": "Returns the first decoded record only."
+    }
+  ],
+  "parser_behavior": {
+    "record_integrity": "A response shorter than count multiplied by the fixed record length is rejected; partial record sets are never reported as complete.",
+    "ascii_policy": "ASCII fields allow printable bytes and NUL padding only; non-printable bytes invalidate the record set.",
+    "vin_policy": "VIN syntax is checked against the 17-character VIN alphabet; multiple distinct VINs are not collapsed to an arbitrary single ECU identity.",
+    "normalization": "Input is normalized as hexadecimal response text before marker search.",
+    "scope": "Only the four PIDs listed here are documented as parsed by the current ObdParser implementation."
+  },
+  "not_claimed": [
+    "No claim that every ECU supports every listed PID.",
+    "No claim that a functional request identifies which ECU supplied each record.",
+    "No decoding of calibration identifiers into OEM software part numbers.",
+    "No CVN authenticity judgement or comparison against an OEM reference database.",
+    "No full Mode 09 supported-PID discovery catalogue."
+  ]
+}

@@ -1,0 +1,39 @@
+package com.example.elmdiag
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.elmdiag.data.PidCatalogLoader
+import com.example.elmdiag.data.PidCatalogValidator
+import com.example.elmdiag.domain.ObdParser
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class PidCatalogLoaderTest {
+    @Test
+    fun bundledCatalogLoadsWithUniqueCompleteDefinitions() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val definitions = PidCatalogLoader(context).load()
+
+        assertEquals(92, definitions.size)
+        assertEquals(definitions.size, definitions.map { it.pid }.distinct().size)
+        assertTrue(definitions.all { it.name.isNotBlank() })
+        assertTrue(definitions.all { it.unit.isNotBlank() })
+        assertTrue(definitions.all { it.description.isNotBlank() })
+        assertTrue(PidCatalogValidator.validate(definitions).isEmpty())
+    }
+
+    @Test
+    fun fieldRecordedPid14ResponseDecodesThroughBundledRuntimeCatalog() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val definitions = PidCatalogLoader(context).load()
+        val reading = ObdParser(definitions).parseMode01("41141478").single()
+
+        assertEquals("14", reading.pid)
+        assertEquals("Напряжение кислородного датчика №1", reading.name)
+        assertEquals(0.10, reading.value, 0.0001)
+        assertEquals("V", reading.unit)
+    }
+}

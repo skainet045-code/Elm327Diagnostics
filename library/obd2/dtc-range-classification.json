@@ -1,0 +1,69 @@
+{
+  "library": "Elm327Diagnostics OBD-II reference",
+  "version": "0.1.0",
+  "kind": "dtc_range_classification",
+  "scope": "Range classification rules copied from the repository's DtcCodeClassifier.kt.",
+  "limitations": [
+    "Classifies code syntax and broad generic/manufacturer-specific allocation only; it does not decode the fault cause.",
+    "A generic allocation does not imply that a vehicle implements the code.",
+    "Manufacturer-specific codes need make, model year, ECU identity and OEM service data.",
+    "Reserved or unclear values must not receive invented descriptions."
+  ],
+  "format": "[PCBU][0-3][0-9A-F]{3}",
+  "rules": [
+    {
+      "system": "P",
+      "family_digit": 0,
+      "origin": "standardized_generic"
+    },
+    {
+      "system": "P",
+      "family_digit": 1,
+      "origin": "manufacturer_specific"
+    },
+    {
+      "system": "P",
+      "family_digit": 2,
+      "origin": "standardized_generic"
+    },
+    {
+      "system": "P",
+      "family_digit": 3,
+      "subrange": {
+        "from": 0,
+        "to": 3
+      },
+      "origin": "manufacturer_specific"
+    },
+    {
+      "system": "P",
+      "family_digit": 3,
+      "subrange": {
+        "from": 4,
+        "to": 9
+      },
+      "origin": "standardized_generic"
+    },
+    {
+      "system": "C/B/U",
+      "family_digit": 0,
+      "origin": "standardized_generic"
+    },
+    {
+      "system": "C/B/U",
+      "family_digit": 1,
+      "origin": "manufacturer_specific"
+    },
+    {
+      "system": "C/B/U",
+      "family_digit": 2,
+      "origin": "manufacturer_specific"
+    },
+    {
+      "system": "C/B/U",
+      "family_digit": 3,
+      "origin": "standardized_generic"
+    }
+  ],
+  "implementation_source": "app/src/main/java/com/example/elmdiag/domain/DtcCodeClassifier.kt"
+}

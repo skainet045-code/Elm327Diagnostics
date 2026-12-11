@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset": "elm327diagnostics.obd2.mode06",
+  "dataset_version": "1.0.0",
+  "origin": "project_parser_mirror",
+  "implementation_source": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#parseMode06",
+  "response_service": "46",
+  "transport_scope": "CAN_mode06_record_layout_as_currently_parsed",
+  "record_layout": {
+    "record_length_bytes": 9,
+    "fields": [
+      {
+        "name": "monitor_id",
+        "offset_bytes": 0,
+        "length_bytes": 1,
+        "encoding": "uint8",
+        "description": "OBDMID / monitor identifier; retained as raw numeric identifier."
+      },
+      {
+        "name": "test_id",
+        "offset_bytes": 1,
+        "length_bytes": 1,
+        "encoding": "uint8",
+        "description": "TID; retained as raw numeric identifier."
+      },
+      {
+        "name": "unit_and_scaling_id",
+        "offset_bytes": 2,
+        "length_bytes": 1,
+        "encoding": "uint8",
+        "description": "UASID; exposed but not generically applied by current parser."
+      },
+      {
+        "name": "measured_value",
+        "offset_bytes": 3,
+        "length_bytes": 2,
+        "encoding": "uint16_be",
+        "description": "Raw unsigned 16-bit measurement."
+      },
+      {
+        "name": "minimum_limit",
+        "offset_bytes": 5,
+        "length_bytes": 2,
+        "encoding": "uint16_be",
+        "description": "Raw unsigned 16-bit minimum limit."
+      },
+      {
+        "name": "maximum_limit",
+        "offset_bytes": 7,
+        "length_bytes": 2,
+        "encoding": "uint16_be",
+        "description": "Raw unsigned 16-bit maximum limit."
+      }
+    ]
+  },
+  "parser_behavior": {
+    "record_alignment": "The response payload after the first 46 marker must contain a non-empty whole number of 9-byte records.",
+    "malformed_payload": "Any incomplete or non-hex record causes the parser to return an empty list.",
+    "scaling": "No generic engineering-unit conversion is performed; retain raw values and UASID.",
+    "identifier_semantics": "This dataset does not define universal OBDMID/TID assignments or infer component meaning.",
+    "transport_limitation": "The parser operates on normalized response text and does not implement a general multi-frame CAN transport layer."
+  },
+  "safety_and_scope": [
+    "A parsed test value is not by itself a pass/fail judgement.",
+    "Do not compare raw measured/minimum/maximum values across different UASIDs without the applicable scaling definition.",
+    "Monitor and test identifiers can vary by regulatory regime, vehicle and ECU.",
+    "This file documents current project parser behavior; it is not a reproduction of normative SAE/ISO tables."
+  ]
+}

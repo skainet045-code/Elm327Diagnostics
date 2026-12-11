@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Elm327Diagnostics OBD-II formula regression vectors",
+  "type": "object",
+  "required": [
+    "library",
+    "version",
+    "disclaimer",
+    "vectors"
+  ],
+  "properties": {
+    "library": {
+      "const": "Elm327Diagnostics generic OBD-II formula vectors"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "disclaimer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "formula",
+          "data",
+          "expected",
+          "unit"
+        ],
+        "properties": {
+          "formula": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data": {
+            "type": "string",
+            "pattern": "^(?:[0-9A-Fa-f]{2})+$"
+          },
+          "expected": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

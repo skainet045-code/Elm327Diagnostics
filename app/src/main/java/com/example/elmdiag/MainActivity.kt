@@ -1,12 +1,22 @@
 package com.example.elmdiag
 
 import android.os.Bundle
+import android.app.Service
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Intent
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.ui.graphics.Color
+import com.example.elmdiag.ui.TorqmaxTheme
 import com.example.elmdiag.ui.ElmScreen
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.data.PidCatalogLoader
@@ -16,25 +26,80 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(17, 17, 15)
+        window.navigationBarColor = android.graphics.Color.rgb(12, 12, 10)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
         viewModel.initializeSessionStore(applicationContext)
         runCatching { viewModel.setPidCatalog(PidCatalogLoader(applicationContext).load()) }
             .onFailure { android.util.Log.e("Elm327Diagnostics", "PID catalog load failed", it) }
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFF62D6FF),
-                onPrimary = Color(0xFF00212B),
-                secondary = Color(0xFFFFB454),
-                onSecondary = Color(0xFF2A1700),
-                background = Color(0xFF090D12),
-                onBackground = Color(0xFFE6F1F5),
-                surface = Color(0xFF111A22),
-                onSurface = Color(0xFFE6F1F5),
-                surfaceVariant = Color(0xFF1B2933),
-                onSurfaceVariant = Color(0xFF9BB0BC),
-                error = Color(0xFFFF6B6B)
-            )) {
+            val connectionState by viewModel.state.collectAsState()
+            LaunchedEffect(connectionState.connected) {
+                if (connectionState.connected) {
+                    ContextCompat.startForegroundService(
+                        this@MainActivity,
+                        Intent(this@MainActivity, ConnectionKeepAliveService::class.java)
+                    )
+                } else {
+                    stopService(Intent(this@MainActivity, ConnectionKeepAliveService::class.java))
+                }
+            }
+            TorqmaxTheme {
                 ElmScreen(viewModel)
             }
         }
+    }
+}
+
+
+/**
+ * Keeps the app process and adapter polling alive while an OBD session is active.
+ * The service deliberately does not own the transport; MainViewModel remains the
+ * single owner of the connection and command lifecycle.
+ */
+class ConnectionKeepAliveService : Service() {
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Подключение OBD", NotificationManager.IMPORTANCE_LOW)
+        )
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle("TORQMAX OBD")
+            .setContentText("Связь с диагностическим адаптером активна")
+            .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .build()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        val powerManager = getSystemService(PowerManager::class.java)
+        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:ObdSession").apply {
+            setReferenceCounted(false)
+            acquire(12 * 60 * 60 * 1000L)
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_NOT_STICKY
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "obd_connection"
+        private const val NOTIFICATION_ID = 3271
     }
 }

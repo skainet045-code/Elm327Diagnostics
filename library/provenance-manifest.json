@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest": "elm327diagnostics.library.provenance",
+  "version": "1.0.0",
+  "policy": "Each entry separates code-derived behavior, unit-test evidence, external normative sources and vehicle validation. A code mirror is not an independent standards verification.",
+  "entries": [
+    {
+      "path": "library/j1939/diagnostic-messages.json",
+      "origin": "application_parser_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/J1939Dm1Parser.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt"
+      ],
+      "verification": "DM1_payload_field_extraction_reviewed_against_code_and_tests; paired_schema_enforces_message_payload_shapes_and_CI_validator_checks_PGN_decimal_hex_parity_and_unique_acronyms",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/j1939/fmi-catalog.json",
+      "origin": "application_catalog_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/J1939FmiCatalog.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939FmiCatalogTest.kt"
+      ],
+      "verification": "all_23_defined_descriptions_and_reserved_fallback_for_unlisted_in_range_values_reviewed_against_catalog_and_exhaustive_unit_test",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/dtc-encoding.json",
+      "origin": "project_engineering_reference",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeDtc",
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
+      ],
+      "verification": "byte_to_character_logic_reviewed_against_parser_and_tests",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/dtc-format.json",
+      "origin": "project_engineering_reference",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeDtc"
+      ],
+      "verification": "generic_two_byte_DTC_encoding_reviewed_against_implementation",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/dtc-range-classification.json",
+      "origin": "application_classifier_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/DtcCodeClassifier.kt",
+        "app/src/test/java/com/example/elmdiag/domain/DtcCodeClassifierTest.kt"
+      ],
+      "verification": "classification_rules_reviewed_against_implementation",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/formula-test-vectors.json",
+      "origin": "project_arithmetic_regression_fixtures",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+        "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt",
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt",
+        "library/obd2/formula-test-vectors.schema.json",
+        "app/src/test/java/com/example/elmdiag/domain/ObdFormulaReferenceVectorTest.kt"
+      ],
+      "verification": "40_arithmetic_regression_vectors cover all 39 formula IDs and execute against production ObdParser; validator checks formula references, payload lengths, numeric values and units",
+      "external_normative_validation": "partial_or_not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/mode06-mode09-test-vectors.json",
+      "origin": "project_unit_test_mirror",
+      "evidence": [
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
+      ],
+      "verification": "expected_values_copied_from_unit_test_assertions",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/mode06-record-layout.json",
+      "origin": "parser_implementation_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#parseMode06",
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt#parsesCanMode06RecordsIncludingUnitScalingId"
+      ],
+      "verification": "field_offsets_and_lengths_reviewed_against_parser_and_test",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/mode09-information-types.json",
+      "origin": "parser_implementation_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#parseMode09Vins",
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#parseMode09Records",
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
+      ],
+      "verification": "implemented_PID_set_and_fixed_record_lengths_reviewed_against_code_and_tests",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/pid-catalog.json",
+      "origin": "project_catalog",
+      "evidence": [
+        "app/src/main/assets/pids.json",
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
+      ],
+      "verification": "174_Mode01_catalogue_entries; 92 implemented runtime mappings remain parity-checked; 82 catalog-only structured/enum/later PID records are excluded from polling; selected high-risk mappings are regression-tested; extended payload sizes are left null where not independently verified",
+      "external_normative_validation": "partial_public_cross_checks_only; applicable licensed J1979/J1979-DA edition review not claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/pid-formulas.json",
+      "origin": "parser_implementation_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt",
+        "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt",
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
+      ],
+      "verification": "39_formula_contracts aligned with Kotlin payload sizes; PID_5D injection timing corrected; PID_50 maximum MAF and PIDs_53_54 EVAP pressure formulas added with canonical regression vectors",
+      "external_normative_validation": "partial_or_not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/service-modes.json",
+      "origin": "project_service_inventory",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt",
+        "app/src/main/java/com/example/elmdiag/domain/UdsDiagnosticClient.kt"
+      ],
+      "verification": "service_inventory_compared_with_project_feature_baseline",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/transport-protocols.json",
+      "origin": "adapter_protocol_classifier_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt",
+        "app/src/main/java/com/example/elmdiag/domain/ElmProtocol.kt",
+        "app/src/test/java/com/example/elmdiag/data/AdapterProtocolClassifierTest.kt"
+      ],
+      "verification": "mapping_reviewed_against_classifier_and_unit_tests; adapter_clone_variations_remain_unverified",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/uds/negative-response-codes.json",
+      "origin": "application_catalog_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/UdsNegativeResponseCatalog.kt",
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#describeNegativeResponse",
+        "app/src/test/java/com/example/elmdiag/domain/UdsNegativeResponseCatalogTest.kt"
+      ],
+      "verification": "all_19_descriptions_and_four_unknown_code_fallbacks_reviewed_against_catalog_and_exhaustive_unit_test",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/j1939/dm1-test-vectors.json",
+      "origin": "project_unit_test_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/J1939Dm1Parser.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ReferenceVectorTest.kt",
+        "library/j1939/dm1-test-vectors.schema.json"
+      ],
+      "verification": "six canonical DM1 scenarios are schema-validated and executed against production J1939Dm1Parser by J1939Dm1ReferenceVectorTest; fixtures cover valid lamp/DTC payloads, filler/padding and malformed inputs",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/uds/negative-response-codes-test-vectors.json",
+      "origin": "project_unit_test_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/UdsNegativeResponseCatalog.kt",
+        "app/src/test/java/com/example/elmdiag/domain/UdsNegativeResponseCatalogTest.kt"
+      ],
+      "verification": "19_known_NRC_lookup_results_and_four_unknown_code_cases_mirrored_from_exhaustive_unit_test",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/j1939/fmi-catalog-test-vectors.json",
+      "origin": "project_unit_test_mirror",
+      "evidence": [
+        "library/j1939/fmi-catalog.json",
+        "app/src/main/java/com/example/elmdiag/domain/J1939FmiCatalog.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939FmiCatalogTest.kt"
+      ],
+      "verification": "all_32_in_range_FMI_lookup_results_and_out_of_range_behavior_mirrored_from_exhaustive_unit_test",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    }
+  ],
+  "external_sources": {
+    "licensed_normative_text": "not_mirrored_without_redistribution_rights",
+    "official_regulatory_sources": "linked_in_docs/standards/ACQUISITION_LOG.md",
+    "downloaded_binary_documents": "none_claimed"
+  },
+  "validation_levels": [
+    "code_reviewed",
+    "unit_test_backed",
+    "independently_normative_verified",
+    "vehicle_adapter_validated"
+  ],
+  "warning": "A lower evidence level must not be presented as a higher one. Schema validity does not establish protocol correctness."
+}

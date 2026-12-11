@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest an improvement to diagnostics or the app
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What user problem or workflow is missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Live OBD-II telemetry
+        - DTC / freeze frame
+        - OEM / UDS diagnostics
+        - J1939 / commercial vehicles
+        - Adapter connectivity
+        - UI / accessibility
+        - Reports / sessions
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Compatibility evidence or references
+      description: "For vehicle-specific features, include public protocol references or redacted traces. Do not include VINs or private customer data."
+    validations:
+      required: false

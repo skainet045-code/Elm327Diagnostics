@@ -66,9 +66,11 @@ Initial distribution priority: Russian Android app stores, starting with RuStore
 
 Prepare a store-neutral signed release pipeline, then validate each storefront separately. RuStore currently documents APK and AAB uploads, digital signing requirements, package/version continuity and store-console moderation; AAB upload also requires separate signature setup. Keep signing keys secure and plan certificate continuity before the first release. Other Russian stores may have different package, signing, billing, SDK and moderation requirements—do not assume one binary or payment integration is accepted everywhere. The owner must create publisher accounts, complete required legal/tax/payment details, supply store metadata/assets, privacy policy and support contacts. Google Play-specific setup is deferred until that channel is approved.
 
-## Licensing decision required before launch
+## Licensing
 
-The repository currently has an MIT license. MIT permits third parties to use, modify and redistribute the code, including commercially, subject to its terms. A paid official app can coexist with public MIT source, but it cannot be exclusive. If exclusivity is required, the owner must approve a future licensing change and understand that it only governs future contributions/versions; already distributed MIT code remains under the grant recipients received. Obtain qualified legal advice before changing licensing or using third-party vehicle data.
+The original project code is now marked proprietary under the repository's `LICENSE`: no general permission is granted to copy, modify, redistribute, sublicense or commercially exploit it without prior written permission from the applicable rights holder. Public repository visibility is not a grant of reuse rights.
+
+This change is prospective. It does not revoke permissions already granted for versions distributed with the earlier MIT license; recipients of those versions may continue to rely on the MIT terms that accompanied them. Third-party dependencies and materials remain governed by their own licenses and notices. Keep the dependency/license inventory current and obtain qualified legal advice before commercial distribution.
 
 ## Definition of done for a paid release
 

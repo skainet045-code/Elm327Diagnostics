@@ -5,7 +5,7 @@ object SessionCsvExporter {
     fun toCsv(samples: List<SessionSample>): String {
         val pids = samples.flatMap { it.values.keys }.distinct().sorted()
         return buildString {
-            append((listOf("timestamp_epoch_ms") + pids.map { "PID_" + it }).joinToString(","))
+            append((listOf("timestamp_epoch_ms") + pids.map { "PID_" + it }).joinToString(",") { escape(it) })
             append('\n')
             samples.forEach { sample ->
                 val fields = listOf(sample.timestampMillis.toString()) + pids.map { sample.values[it]?.toString().orEmpty() }
@@ -16,5 +16,5 @@ object SessionCsvExporter {
     }
 
     private fun escape(value: String): String =
-        if (value.any { it == ',' || it == '"' || it == '\n' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
+        if (value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
 }

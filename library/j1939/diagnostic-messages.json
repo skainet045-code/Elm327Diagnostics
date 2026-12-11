@@ -1,0 +1,82 @@
+{
+  "library": "Elm327Diagnostics heavy-duty diagnostics reference",
+  "version": "0.1.0",
+  "kind": "j1939_diagnostic_messages",
+  "scope": "Engineering metadata for diagnostic message groups and the parser behavior implemented in this repository.",
+  "limitations": [
+    "PGN metadata is a compact engineering index, not the complete SAE J1939-73 document.",
+    "DM1 parser accepts an already-reassembled payload; CAN transport-protocol connection management and reassembly are separate layers.",
+    "DM2 is documented as a related message but is not claimed as implemented by the current parser.",
+    "SPN definitions are not enumerated here; SPN meanings and conversion methods require verified source data and often OEM context."
+  ],
+  "messages": [
+    {
+      "pgn": 65226,
+      "hex": "0xFECA",
+      "acronym": "DM1",
+      "name": "Active Diagnostic Trouble Codes",
+      "app_status": "parser_implemented_payload_only",
+      "transport": "J1939 transport protocol reassembly required when payload exceeds one CAN frame",
+      "payload": {
+        "prefix_bytes": 2,
+        "prefix_description": "Lamp status bytes",
+        "dtc_record_bytes": 4,
+        "dtc_fields": [
+          {
+            "field": "SPN",
+            "bits": 19,
+            "encoding": "record byte 1 + byte 2 + low 3 bits of byte 3"
+          },
+          {
+            "field": "FMI",
+            "bits": 5,
+            "encoding": "bits 3..7 of byte 3"
+          },
+          {
+            "field": "conversion_method",
+            "bits": 1,
+            "encoding": "bit 0 of byte 4"
+          },
+          {
+            "field": "occurrence_count",
+            "bits": 7,
+            "encoding": "bits 1..7 of byte 4"
+          }
+        ]
+      },
+      "lamp_status": {
+        "byte_1": [
+          {
+            "lamp": "MIL",
+            "bits": "0..1"
+          },
+          {
+            "lamp": "red_stop",
+            "bits": "2..3"
+          },
+          {
+            "lamp": "amber_warning",
+            "bits": "4..5"
+          },
+          {
+            "lamp": "protect",
+            "bits": "6..7"
+          }
+        ],
+        "byte_2": "Retained raw as lamp flash status by current parser."
+      },
+      "implementation_source": "app/src/main/java/com/example/elmdiag/domain/J1939Dm1Parser.kt"
+    },
+    {
+      "pgn": 65227,
+      "hex": "0xFECB",
+      "acronym": "DM2",
+      "name": "Previously Active Diagnostic Trouble Codes",
+      "app_status": "not_implemented_in_current_parser",
+      "transport": "J1939 transport protocol reassembly required when payload exceeds one CAN frame",
+      "payload": {
+        "relationship": "Related diagnostic message; no decoder is claimed here."
+      }
+    }
+  ]
+}

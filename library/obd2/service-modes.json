@@ -1,0 +1,107 @@
+{
+  "library": "Elm327Diagnostics generic OBD-II reference library",
+  "version": "0.1.0",
+  "disclaimer": "Service overview for software design. Applicability, exact payload layouts and jurisdictional requirements must be verified against current licensed standards and vehicle regulations.",
+  "modes": [
+    {
+      "mode": "01",
+      "name": "Current powertrain data",
+      "service_request": "01",
+      "service_positive": "41",
+      "access": "read",
+      "purpose": "Current emissions-related powertrain data and supported PID bitmaps",
+      "app_status": "implemented_subset",
+      "safety": "Read-only. Query support bitmaps before requesting data."
+    },
+    {
+      "mode": "02",
+      "name": "Freeze-frame data",
+      "service_request": "02",
+      "service_positive": "42",
+      "access": "read",
+      "purpose": "Snapshot data associated with a stored emissions DTC",
+      "app_status": "implemented_subset",
+      "safety": "Read-only. Frame and PID availability depend on ECU."
+    },
+    {
+      "mode": "03",
+      "name": "Stored diagnostic trouble codes",
+      "service_request": "03",
+      "service_positive": "43",
+      "access": "read",
+      "purpose": "Retrieve confirmed/stored emissions-related DTCs",
+      "app_status": "implemented",
+      "safety": "Read-only. A generic scan may not expose manufacturer-specific modules."
+    },
+    {
+      "mode": "04",
+      "name": "Clear/reset emissions diagnostic information",
+      "service_request": "04",
+      "service_positive": "44",
+      "access": "write_destructive",
+      "purpose": "Request clearing/reset of emissions-related diagnostic information",
+      "app_status": "implemented_with_explicit_confirmation",
+      "safety": "Destructive. Requires explicit user confirmation; may clear readiness and freeze-frame data. Positive response acknowledgement must be checked."
+    },
+    {
+      "mode": "05",
+      "name": "Oxygen sensor monitoring test results",
+      "service_request": "05",
+      "service_positive": "45",
+      "access": "read",
+      "purpose": "Legacy oxygen-sensor monitor test results",
+      "app_status": "legacy_parser_subset",
+      "safety": "Legacy service; applicability differs by protocol/vehicle generation. Raw values must not be scaled without test-ID metadata."
+    },
+    {
+      "mode": "06",
+      "name": "On-board monitoring test results",
+      "service_request": "06",
+      "service_positive": "46",
+      "access": "read",
+      "purpose": "Results from on-board monitor tests",
+      "app_status": "parser_subset",
+      "safety": "Read-only. Preserve test/unit scaling identifiers; do not assume all monitor IDs are implemented."
+    },
+    {
+      "mode": "07",
+      "name": "Pending diagnostic trouble codes",
+      "service_request": "07",
+      "service_positive": "47",
+      "access": "read",
+      "purpose": "Retrieve pending DTCs detected during current/previous monitoring",
+      "app_status": "implemented",
+      "safety": "Read-only."
+    },
+    {
+      "mode": "08",
+      "name": "Control of on-board system, test or component",
+      "service_request": "08",
+      "service_positive": "48",
+      "access": "control",
+      "purpose": "Command supported on-board tests or components",
+      "app_status": "not_implemented",
+      "safety": "Can actuate vehicle components. Do not expose generic arbitrary control without explicit per-test safety policy and vehicle-specific validation."
+    },
+    {
+      "mode": "09",
+      "name": "Vehicle information",
+      "service_request": "09",
+      "service_positive": "49",
+      "access": "read",
+      "purpose": "Retrieve supported vehicle information such as VIN and calibration identification",
+      "app_status": "implemented_subset",
+      "safety": "Read-only. Some identifiers may be sensitive; redact in logs by default."
+    },
+    {
+      "mode": "0A",
+      "name": "Permanent diagnostic trouble codes",
+      "service_request": "0A",
+      "service_positive": "4A",
+      "access": "read",
+      "purpose": "Retrieve permanent emissions-related DTCs",
+      "app_status": "implemented",
+      "safety": "Read-only. Permanent DTCs are not cleared by Mode 04; they are cleared by ECU monitoring rules after the relevant repair/verification cycle."
+    }
+  ]
+}

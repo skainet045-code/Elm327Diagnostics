@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/skainet045-code/Elm327Diagnostics/blob/main/library/j1939/diagnostic-messages.schema.json",
+  "title": "J1939 diagnostic message index",
+  "type": "object",
+  "required": [
+    "library",
+    "version",
+    "kind",
+    "scope",
+    "limitations",
+    "messages"
+  ],
+  "properties": {
+    "library": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "kind": {
+      "const": "j1939_diagnostic_messages"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "pgn",
+          "hex",
+          "acronym",
+          "name",
+          "app_status",
+          "transport",
+          "payload"
+        ],
+        "properties": {
+          "pgn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 262143
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^0x[0-9A-F]{4,6}$"
+          },
+          "acronym": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{1,7}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "app_status": {
+            "enum": [
+              "parser_implemented_payload_only",
+              "not_implemented_in_current_parser"
+            ]
+          },
+          "transport": {
+            "type": "string",
+            "minLength": 1
+          },
+          "payload": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "prefix_bytes",
+                  "prefix_description",
+                  "dtc_record_bytes",
+                  "dtc_fields"
+                ],
+                "properties": {
+                  "prefix_bytes": {
+                    "const": 2
+                  },
+                  "prefix_description": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "dtc_record_bytes": {
+                    "const": 4
+                  },
+                  "dtc_fields": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "field",
+                        "bits",
+                        "encoding"
+                      ],
+                      "properties": {
+                        "field": {
+                          "enum": [
+                            "SPN",
+                            "FMI",
+                            "conversion_method",
+                            "occurrence_count"
+                          ]
+                        },
+                        "bits": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 19
+                        },
+                        "encoding": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "relationship": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "relationship"
+                ],
+                "properties": {
+                  "relationship": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "lamp_status": {
+            "type": "object",
+            "required": [
+              "byte_1",
+              "byte_2"
+            ],
+            "properties": {
+              "byte_1": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "lamp",
+                    "bits"
+                  ],
+                  "properties": {
+                    "lamp": {
+                      "enum": [
+                        "MIL",
+                        "red_stop",
+                        "amber_warning",
+                        "protect"
+                      ]
+                    },
+                    "bits": {
+                      "enum": [
+                        "0..1",
+                        "2..3",
+                        "4..5",
+                        "6..7"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "byte_2": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "implementation_source": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "acronym": {
+                  "const": "DM1"
+                }
+              },
+              "required": [
+                "acronym"
+              ]
+            },
+            "then": {
+              "required": [
+                "lamp_status",
+                "implementation_source"
+              ],
+              "properties": {
+                "app_status": {
+                  "const": "parser_implemented_payload_only"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "acronym": {
+                  "const": "DM2"
+                }
+              },
+              "required": [
+                "acronym"
+              ]
+            },
+            "then": {
+              "properties": {
+                "app_status": {
+                  "const": "not_implemented_in_current_parser"
+                }
+              }
+            }
+          }
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

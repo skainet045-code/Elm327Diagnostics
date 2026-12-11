@@ -1,0 +1,92 @@
+name: Vehicle / adapter compatibility report
+description: Report a reproducible diagnostic result for a specific vehicle and adapter. Do not include VIN or personal data.
+title: "[Compatibility] "
+labels: ["compatibility", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not include a VIN, registration number, owner name, precise location, Bluetooth MAC address, Wi-Fi credentials, or other personal identifiers. This issue may be public.
+  - type: input
+    id: vehicle
+    attributes:
+      label: Vehicle make and model
+      placeholder: "e.g. Lada Kalina"
+    validations:
+      required: true
+  - type: input
+    id: year_engine_market
+    attributes:
+      label: Model year, engine code, fuel type, market
+      placeholder: "e.g. 2012, 1.6 8V, petrol, EU"
+    validations:
+      required: true
+  - type: input
+    id: ecu
+    attributes:
+      label: ECU / module (if known)
+      placeholder: "Unknown is acceptable"
+    validations:
+      required: false
+  - type: input
+    id: adapter
+    attributes:
+      label: Adapter make, model, chipset / firmware
+      placeholder: "Include exact model if known"
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Connection type
+      options:
+        - Bluetooth Classic SPP
+        - Bluetooth LE
+        - USB
+        - Wi-Fi TCP
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: protocol
+    attributes:
+      label: Detected OBD protocol
+      placeholder: "e.g. ISO 15765-4 CAN (11-bit, 500 kbit/s), or unknown"
+    validations:
+      required: false
+  - type: textarea
+    id: tested_functions
+    attributes:
+      label: Exact functions tested and result
+      description: Separate observed ECU responses from features that were only visible in the catalog.
+      placeholder: |
+        - Service/PID:
+        - Result:
+        - Repeated successfully?:
+        - Exact error/negative response:
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: TORQMAX app version or commit
+      placeholder: "e.g. version / Git commit"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs (optional)
+      description: Remove VINs, MAC addresses, IPs, Wi-Fi details, serial numbers and personal paths.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Confirmation
+      options:
+        - label: I tested while the vehicle was safely parked and did not perform coding, programming, actuator tests, or service routines.
+          required: true
+        - label: I removed VIN and personal/device identifiers from this report.
+          required: true

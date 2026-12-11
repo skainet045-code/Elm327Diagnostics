@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a reproducible app, adapter, or diagnostic issue
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include VINs, license plates, personal data, credentials, or unredacted customer logs."
+  - type: input
+    id: app-version
+    attributes:
+      label: App version or commit
+      placeholder: "Version / commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version and device
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Adapter connection
+      options:
+        - Bluetooth Classic
+        - BLE
+        - USB
+        - Wi-Fi
+        - No adapter / not applicable
+    validations:
+      required: true
+  - type: textarea
+    id: vehicle
+    attributes:
+      label: Vehicle context (redacted)
+      description: "Make, model, model year, engine, and market only. Do not provide VIN."
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "List exact steps and commands where safe."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and redacted logs
+    validations:
+      required: true

@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "library": "Elm327Diagnostics J1939 regression fixtures",
+  "version": "1.0.0",
+  "kind": "j1939_dm1_parser_test_vectors",
+  "source_test": "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt",
+  "scope": "Exact parser inputs and expected outputs mirrored from the repository's J1939Dm1ParserTest assertions.",
+  "limitations": [
+    "These fixtures verify the current payload parser only; they do not validate CAN identifiers, PGN extraction, J1939 transport-protocol reassembly or live vehicle behavior.",
+    "Lamp values are raw two-bit states as exposed by the current parser; this fixture does not assign operational meaning beyond the tested bit extraction.",
+    "The parser's tolerance for trailing 0xFF bytes is represented as implemented and is not an independent normative interpretation."
+  ],
+  "cases": [
+    {
+      "id": "dm1-one-dtc-and-lamps",
+      "input_hex": "1B 00 39 30 28 0F",
+      "expected": {
+        "malfunction_indicator_lamp": 3,
+        "red_stop_lamp": 2,
+        "amber_warning_lamp": 1,
+        "protect_lamp": 0,
+        "lamp_flash_status": 0,
+        "dtcs": [
+          {
+            "spn": 12345,
+            "fmi": 5,
+            "conversion_method": 1,
+            "occurrence_count": 7
+          }
+        ]
+      },
+      "source_test_method": "parsesLampStatesAndOneDtc"
+    },
+    {
+      "id": "dm1-multiple-dtcs",
+      "input_hex": "00 00 01 00 08 06 08 06 00 02",
+      "expected": {
+        "malfunction_indicator_lamp": 0,
+        "red_stop_lamp": 0,
+        "amber_warning_lamp": 0,
+        "protect_lamp": 0,
+        "lamp_flash_status": 0,
+        "dtcs": [
+          {
+            "spn": 1,
+            "fmi": 1,
+            "conversion_method": 0,
+            "occurrence_count": 3
+          },
+          {
+            "spn": 1544,
+            "fmi": 0,
+            "conversion_method": 0,
+            "occurrence_count": 1
+          }
+        ]
+      },
+      "source_test_method": "parsesMultipleDtcRecords"
+    },
+    {
+      "id": "dm1-lamp-only",
+      "input_hex": "00 00",
+      "expected": {
+        "malfunction_indicator_lamp": 0,
+        "red_stop_lamp": 0,
+        "amber_warning_lamp": 0,
+        "protect_lamp": 0,
+        "lamp_flash_status": 0,
+        "dtcs": []
+      },
+      "source_test_method": "acceptsTwoByteLampOnlyMessage"
+    },
+    {
+      "id": "dm1-filler-records",
+      "input_hex": "00 00 FF FF FF FF FF FF",
+      "expected": {
+        "malfunction_indicator_lamp": 0,
+        "red_stop_lamp": 0,
+        "amber_warning_lamp": 0,
+        "protect_lamp": 0,
+        "lamp_flash_status": 0,
+        "dtcs": []
+      },
+      "source_test_method": "ignoresJ1939FillerRecordsAfterLampBytes"
+    },
+    {
+      "id": "dm1-trailing-can-padding",
+      "input_hex": "00 00 39 30 28 0F FF FF",
+      "expected": {
+        "malfunction_indicator_lamp": 0,
+        "red_stop_lamp": 0,
+        "amber_warning_lamp": 0,
+        "protect_lamp": 0,
+        "lamp_flash_status": 0,
+        "dtcs": [
+          {
+            "spn": 12345,
+            "fmi": 5,
+            "conversion_method": 1,
+            "occurrence_count": 7
+          }
+        ]
+      },
+      "source_test_method": "acceptsDtcRecordWithTrailingCanPadding"
+    },
+    {
+      "id": "dm1-malformed-payloads",
+      "input_hex_cases": [
+        "",
+        "0",
+        "GG",
+        "00",
+        "00 00 01",
+        "00 00 01 02 03"
+      ],
+      "expected_parse_result": null,
+      "source_test_method": "rejectsMalformedOrIncompletePayloads"
+    }
+  ]
+}

@@ -1,6 +1,10 @@
 package com.example.elmdiag.data
 
+import android.annotation.SuppressLint
+import android.Manifest
+import android.content.pm.PackageManager
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
@@ -9,20 +13,29 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Build
 import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.domain.ElmCommandEncoder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 import java.net.SocketTimeoutException
+import java.io.IOException
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * BLE UART transport for adapters exposing the Nordic UART Service.
- * Generic BLE adapters need a matching service/characteristic profile.
+ * BLE UART transport supporting Nordic UART, common ELM327 FFF0/FFE0 profiles,
+ * and property-based discovery for adapters with undocumented UUIDs.
  */
+@SuppressLint("MissingPermission")
 class BluetoothBleTransport(
     private val context: Context,
     private val device: BluetoothDevice,
@@ -32,17 +45,48 @@ class BluetoothBleTransport(
 ) : ElmTransport {
     @Volatile private var gatt: BluetoothGatt? = null
     @Volatile private var writer: BluetoothGattCharacteristic? = null
+    @Volatile private var notifier: BluetoothGattCharacteristic? = null
     private val commandMutex = Mutex()
+
+    private companion object {
+        const val CONNECT_TIMEOUT_MILLIS = 20_000L
+    }
     private val responseLock = Object()
     private val response = StringBuilder()
     @Volatile private var promptReceived = false
+    private var writeFailure: String? = null
+
+    private fun requireConnectPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) {
+            throw SecurityException("Bluetooth connect permission is required")
+        }
+    }
 
     override suspend fun connect() = withContext(Dispatchers.IO) {
+        requireConnectPermission()
         disconnect()
-        suspendCancellableCoroutine<Unit> { continuation ->
+        try {
+            // Bound GATT connection and service discovery for adapters that never callback.
+            withTimeout(CONNECT_TIMEOUT_MILLIS) {
+                suspendCancellableCoroutine<Unit> { continuation ->
             val callback = object : BluetoothGattCallback() {
                 override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+                    // A delayed callback from a previous connection must not mutate
+                    // the state of a newer GATT session owned by this transport.
+                    if (gatt !== g) {
+                        runCatching { g.close() }
+                        return
+                    }
                     if (status != BluetoothGatt.GATT_SUCCESS) {
+                        if (gatt === g) {
+                            writer = null
+                            notifier = null
+                            gatt = null
+                        }
+                        synchronized(responseLock) { responseLock.notifyAll() }
+                        runCatching { g.close() }
                         if (continuation.isActive) {
                             continuation.resumeWithException(
                                 IllegalStateException("BLE connection failed with GATT status $status")
@@ -52,7 +96,9 @@ class BluetoothBleTransport(
                     }
                     when (newState) {
                         BluetoothProfile.STATE_CONNECTED -> {
-                            if (!g.discoverServices() && continuation.isActive) {
+                            // Once setup has completed, later state callbacks must not
+                            // restart service discovery on an established connection.
+                            if (continuation.isActive && !g.discoverServices()) {
                                 continuation.resumeWithException(
                                     IllegalStateException("Could not start BLE service discovery")
                                 )
@@ -60,8 +106,10 @@ class BluetoothBleTransport(
                         }
                         BluetoothProfile.STATE_DISCONNECTED -> {
                             writer = null
+                            notifier = null
                             gatt = null
                             synchronized(responseLock) { responseLock.notifyAll() }
+                            runCatching { g.close() }
                             if (continuation.isActive) {
                                 continuation.resumeWithException(
                                     IllegalStateException("BLE adapter disconnected during setup")
@@ -72,6 +120,11 @@ class BluetoothBleTransport(
                 }
 
                 override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+                    if (gatt !== g) {
+                        runCatching { g.close() }
+                        return
+                    }
+                    if (!continuation.isActive) return
                     if (status != BluetoothGatt.GATT_SUCCESS) {
                         if (continuation.isActive) {
                             continuation.resumeWithException(
@@ -80,13 +133,36 @@ class BluetoothBleTransport(
                         }
                         return
                     }
-                    val service = g.getService(serviceUuid)
-                    val tx = service?.getCharacteristic(writeUuid)
-                    val rx = service?.getCharacteristic(notifyUuid)
+                    val discovered = g.services.orEmpty().flatMap { service ->
+                        service.characteristics.orEmpty().map { characteristic ->
+                            BleGattCharacteristicDescriptor(
+                                serviceUuid = service.uuid,
+                                characteristicUuid = characteristic.uuid,
+                                properties = characteristic.properties
+                            )
+                        }
+                    }
+                    val profile = BleGattProfileSelector.select(
+                        discovered,
+                        preferredServiceUuid = serviceUuid,
+                        preferredWriteUuid = writeUuid,
+                        preferredNotifyUuid = notifyUuid
+                    )
+                    if (profile == null) {
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(
+                                IllegalStateException("No BLE UART profile found: need a Notify/Indicate characteristic and a Write/WriteWithoutResponse characteristic")
+                            )
+                        }
+                        return
+                    }
+                    val service = g.getService(profile.serviceUuid)
+                    val tx = service?.getCharacteristic(profile.writeUuid)
+                    val rx = service?.getCharacteristic(profile.notifyUuid)
                     if (tx == null || rx == null) {
                         if (continuation.isActive) {
                             continuation.resumeWithException(
-                                IllegalStateException("Configured BLE UART service/characteristics not found")
+                                IllegalStateException("Selected BLE UART characteristics disappeared during discovery")
                             )
                         }
                         return
@@ -103,6 +179,7 @@ class BluetoothBleTransport(
                         return
                     }
                     writer = tx
+                    notifier = rx
                     val notificationsSupported =
                         rx.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
                     val indicationsSupported =
@@ -128,7 +205,7 @@ class BluetoothBleTransport(
                         return
                     }
                     val queued = if (Build.VERSION.SDK_INT >= 33) {
-                        g.writeDescriptor(cccd, enableValue) == BluetoothGatt.GATT_SUCCESS
+                        g.writeDescriptor(cccd, enableValue) == BluetoothStatusCodes.SUCCESS
                     } else {
                         @Suppress("DEPRECATION")
                         cccd.value = enableValue
@@ -147,6 +224,10 @@ class BluetoothBleTransport(
                     descriptor: BluetoothGattDescriptor,
                     status: Int
                 ) {
+                    if (gatt !== g) {
+                        runCatching { g.close() }
+                        return
+                    }
                     if (descriptor.uuid != UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")) return
                     if (!continuation.isActive) return
                     if (status == BluetoothGatt.GATT_SUCCESS) {
@@ -158,8 +239,24 @@ class BluetoothBleTransport(
                     }
                 }
 
-                private fun appendNotification(bytes: ByteArray) {
+                override fun onCharacteristicWrite(
+                    g: BluetoothGatt,
+                    characteristic: BluetoothGattCharacteristic,
+                    status: Int
+                ) {
+                    if (gatt !== g) return
+                    if (characteristic.uuid != writer?.uuid || status == BluetoothGatt.GATT_SUCCESS) return
                     synchronized(responseLock) {
+                        writeFailure = "BLE command write failed: GATT status $status"
+                        responseLock.notifyAll()
+                    }
+                }
+
+                private fun appendNotification(source: BluetoothGatt, bytes: ByteArray) {
+                    synchronized(responseLock) {
+                        // A callback from a GATT instance that has already been replaced
+                        // must never contribute bytes to the active command response.
+                        if (gatt !== source) return
                         bytes.toString(Charsets.US_ASCII).forEach { char ->
                             if (char == '>') promptReceived = true else response.append(char)
                         }
@@ -172,7 +269,8 @@ class BluetoothBleTransport(
                     g: BluetoothGatt,
                     characteristic: BluetoothGattCharacteristic
                 ) {
-                    characteristic.value?.let(::appendNotification)
+                    if (characteristic.uuid != notifier?.uuid) return
+                    characteristic.value?.let { appendNotification(g, it) }
                 }
 
                 override fun onCharacteristicChanged(
@@ -180,22 +278,41 @@ class BluetoothBleTransport(
                     characteristic: BluetoothGattCharacteristic,
                     value: ByteArray
                 ) {
-                    appendNotification(value)
+                    if (characteristic.uuid != notifier?.uuid) return
+                    appendNotification(g, value)
                 }
             }
 
-            val created = if (Build.VERSION.SDK_INT >= 23) {
-                device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
-            } else {
-                device.connectGatt(context, false, callback)
+            val created = device.connectGatt(
+                context,
+                false,
+                callback,
+                BluetoothDevice.TRANSPORT_LE
+            )
+            val activeGatt = checkNotNull(created) {
+                "Android could not create a BLE GATT connection"
             }
-            gatt = created
+            gatt = activeGatt
             continuation.invokeOnCancellation {
-                writer = null
-                gatt = null
-                runCatching { created.disconnect() }
-                runCatching { created.close() }
+                if (gatt === activeGatt) {
+                    writer = null
+                    notifier = null
+                    gatt = null
+                }
+                runCatching { activeGatt.disconnect() }
+                runCatching { activeGatt.close() }
             }
+                }
+            }
+        } catch (timeout: TimeoutCancellationException) {
+            withContext(NonCancellable) { disconnect() }
+            throw SocketTimeoutException("BLE connection timed out during GATT discovery; check adapter power and UART profile")
+                .also { it.initCause(timeout) }
+        } catch (error: Exception) {
+            // Service lookup, notification setup, and platform GATT calls can fail
+            // after connectGatt has already allocated a native connection.
+            withContext(NonCancellable) { disconnect() }
+            throw error
         }
     }
 
@@ -203,8 +320,10 @@ class BluetoothBleTransport(
         val old = gatt
         gatt = null
         writer = null
+        notifier = null
         synchronized(responseLock) {
             promptReceived = false
+            writeFailure = null
             response.setLength(0)
             responseLock.notifyAll()
         }
@@ -217,12 +336,14 @@ class BluetoothBleTransport(
 
     override suspend fun sendCommand(cmd: String): String = commandMutex.withLock {
         withContext(Dispatchers.IO) {
+            requireConnectPermission()
             require(cmd.isNotBlank()) { "Command must not be blank" }
             val activeGatt = gatt ?: error("BLE adapter is not connected")
             val characteristic = writer ?: error("BLE write characteristic unavailable")
             synchronized(responseLock) {
                 response.setLength(0)
                 promptReceived = false
+                writeFailure = null
             }
 
             val writeType = when {
@@ -232,9 +353,9 @@ class BluetoothBleTransport(
                     BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 else -> error("BLE command characteristic is not writable")
             }
-            val bytes = (cmd.trim() + "\r").toByteArray(Charsets.US_ASCII)
+            val bytes = ElmCommandEncoder.encode(cmd)
             val queued = if (Build.VERSION.SDK_INT >= 33) {
-                activeGatt.writeCharacteristic(characteristic, bytes, writeType) == BluetoothGatt.GATT_SUCCESS
+                activeGatt.writeCharacteristic(characteristic, bytes, writeType) == BluetoothStatusCodes.SUCCESS
             } else {
                 @Suppress("DEPRECATION")
                 characteristic.writeType = writeType
@@ -245,14 +366,62 @@ class BluetoothBleTransport(
             }
             check(queued) { "BLE command write could not be queued" }
 
-            val deadline = System.currentTimeMillis() + 8_000
-            synchronized(responseLock) {
-                while (!promptReceived && gatt != null && System.currentTimeMillis() < deadline) {
-                    responseLock.wait(100)
+            val deadline = System.nanoTime() + 8_000_000_000L
+            var failure: String? = null
+            var result: String? = null
+            var disconnected = false
+            val coroutineContext = currentCoroutineContext()
+            try {
+                synchronized(responseLock) {
+                    while (!promptReceived && writeFailure == null &&
+                        gatt === activeGatt && System.nanoTime() < deadline
+                    ) {
+                        responseLock.wait(100)
+                        // Object.wait is blocking; explicitly observe coroutine cancellation
+                        // after each short wait rather than waiting for the full command timeout.
+                        coroutineContext.ensureActive()
+                    }
+                    failure = writeFailure
+                    if (promptReceived && failure == null) {
+                        result = response.toString()
+                    } else {
+                        disconnected = gatt !== activeGatt
+                        // A late notification after a failed/expired command could otherwise
+                        // be mistaken for the next command's response. Retire this GATT.
+                        if (gatt === activeGatt) {
+                            gatt = null
+                            writer = null
+                            notifier = null
+                        }
+                        response.setLength(0)
+                        promptReceived = false
+                        writeFailure = null
+                    }
                 }
-                if (!promptReceived) throw SocketTimeoutException("BLE ELM327 response timed out")
-                response.toString()
+            } catch (cancelled: CancellationException) {
+                synchronized(responseLock) {
+                    if (gatt === activeGatt) {
+                        gatt = null
+                        writer = null
+                        notifier = null
+                    }
+                    response.setLength(0)
+                    promptReceived = false
+                    writeFailure = null
+                    responseLock.notifyAll()
+                }
+                runCatching { activeGatt.disconnect() }
+                runCatching { activeGatt.close() }
+                throw cancelled
             }
+            if (failure != null || result == null) {
+                runCatching { activeGatt.disconnect() }
+                runCatching { activeGatt.close() }
+                if (failure != null) throw IOException(failure)
+                if (disconnected) throw IOException("BLE adapter disconnected during command")
+                throw SocketTimeoutException("BLE ELM327 response timed out; connection closed")
+            }
+            result!!
         }
     }
 }

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/skainet045-code/Elm327Diagnostics/blob/main/library/obd2/pid-catalog.schema.json",
+  "title": "Elm327Diagnostics generic OBD-II PID catalog",
+  "type": "object",
+  "required": [
+    "library",
+    "version",
+    "canonical_source",
+    "generated_runtime_asset",
+    "disclaimer",
+    "entries"
+  ],
+  "properties": {
+    "library": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "disclaimer": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "service",
+          "pid",
+          "name",
+          "unit",
+          "description",
+          "formula",
+          "response_data_bytes",
+          "decoder_status",
+          "availability"
+        ],
+        "properties": {
+          "service": {
+            "const": "01"
+          },
+          "pid": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{2}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "formula": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "response_data_bytes": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decoder_status": {
+            "enum": [
+              "implemented_in_app",
+              "planned",
+              "not_implemented"
+            ]
+          },
+          "availability": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "canonical_source": {
+      "type": "string",
+      "const": "library/obd2/pid-catalog.json"
+    },
+    "generated_runtime_asset": {
+      "type": "string",
+      "const": "app/src/main/assets/pids.json"
+    }
+  },
+  "additionalProperties": false
+}

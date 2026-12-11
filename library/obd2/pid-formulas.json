@@ -1,0 +1,366 @@
+{
+  "library": "Elm327Diagnostics generic OBD-II reference library",
+  "version": "0.1.0",
+  "kind": "decoder_formula_registry",
+  "scope": "Formula and minimum payload-length contracts implemented by this repository's generic Mode 01/02 parser.",
+  "important_limitations": [
+    "This file documents current application behavior; it is not a substitute for a licensed normative standard.",
+    "required_bytes is the decoder's minimum data payload size, excluding service and PID bytes, and is copied from ObdPidFormula.kt.",
+    "Some formulas intentionally require more bytes than the particular scalar currently decoded because the PID record contains additional fields.",
+    "A matching formula name does not prove that the PID semantic mapping or unit is correct for every vehicle. Review the PID-specific entry and validate against independent evidence.",
+    "Do not infer support from the catalog: query the ECU support bitmap and handle per-ECU capability."
+  ],
+  "entries": [
+    {
+      "id": "temperature",
+      "required_bytes": 1,
+      "expression": "A - 40",
+      "unit": "°C",
+      "notes": "Температурный байт; значение A=0 соответствует -40 °C.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "speed",
+      "required_bytes": 1,
+      "expression": "A",
+      "unit": "km/h",
+      "notes": "Целочисленная скорость.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "load",
+      "required_bytes": 1,
+      "expression": "A * 100 / 255",
+      "unit": "%",
+      "notes": "Нормированное значение одного байта.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "trim",
+      "required_bytes": 1,
+      "expression": "(A - 128) * 100 / 128",
+      "unit": "%",
+      "notes": "Знаковая топливная коррекция.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "pressure",
+      "required_bytes": 1,
+      "expression": "A",
+      "unit": "kPa",
+      "notes": "Абсолютное давление в кПа.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "pressure3",
+      "required_bytes": 1,
+      "expression": "A * 3",
+      "unit": "kPa",
+      "notes": "Давление с шагом 3 кПа.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "timing",
+      "required_bytes": 1,
+      "expression": "A / 2 - 64",
+      "unit": "deg",
+      "notes": "Угол опережения зажигания.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "fuel_level",
+      "required_bytes": 1,
+      "expression": "A * 100 / 255",
+      "unit": "%",
+      "notes": "Общий однобайтовый процентный декодер; имя историческое, применяется также к другим процентным параметрам.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "throttle",
+      "required_bytes": 1,
+      "expression": "A * 100 / 255",
+      "unit": "%",
+      "notes": "Однобайтовое процентное значение.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "egr",
+      "required_bytes": 1,
+      "expression": "A * 100 / 255",
+      "unit": "%",
+      "notes": "Командное значение EGR.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "egr_error",
+      "required_bytes": 1,
+      "expression": "(A - 128) * 100 / 128",
+      "unit": "%",
+      "notes": "Знаковое отклонение EGR.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "purge",
+      "required_bytes": 1,
+      "expression": "A * 100 / 255",
+      "unit": "%",
+      "notes": "Командное значение продувки.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "warmups",
+      "required_bytes": 1,
+      "expression": "A",
+      "unit": "count",
+      "notes": "Счётчик циклов прогрева.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "torque",
+      "required_bytes": 1,
+      "expression": "A - 125",
+      "unit": "%",
+      "notes": "Смещение относительно базового значения.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "rpm",
+      "required_bytes": 2,
+      "expression": "(256*A + B) / 4",
+      "unit": "rpm",
+      "notes": "Двухбайтовое значение.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "maf",
+      "required_bytes": 2,
+      "expression": "(256*A + B) / 100",
+      "unit": "g/s",
+      "notes": "Двухбайтовый массовый расход воздуха.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "voltage",
+      "required_bytes": 2,
+      "expression": "(256*A + B) / 1000",
+      "unit": "V",
+      "notes": "Двухбайтовое напряжение.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "runtime",
+      "required_bytes": 2,
+      "expression": "256*A + B",
+      "unit": "s",
+      "notes": "Двухбайтовое время.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "distance",
+      "required_bytes": 2,
+      "expression": "256*A + B",
+      "unit": "km",
+      "notes": "Двухбайтовое расстояние.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "fuel_pressure",
+      "required_bytes": 2,
+      "expression": "(256*A + B) * 10",
+      "unit": "kPa",
+      "notes": "Unsigned 16-bit value × 10 kPa; used by PIDs 23 (gauge pressure) and 59 (absolute pressure), whose reference conventions differ.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "absolute_load",
+      "required_bytes": 2,
+      "expression": "(256*A + B) * 100 / 255",
+      "unit": "%",
+      "notes": "Двухбайтовая абсолютная нагрузка.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "fuel_rate",
+      "required_bytes": 2,
+      "expression": "(256*A + B) * 0.05",
+      "unit": "L/h",
+      "notes": "Двухбайтовый расход топлива.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "rail_pressure",
+      "required_bytes": 2,
+      "expression": "(256*A + B) * 0.079",
+      "unit": "kPa",
+      "notes": "Unsigned 16-bit value × 0.079 kPa; used by PID 22, referenced to manifold vacuum.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "evap_pressure",
+      "required_bytes": 2,
+      "expression": "((256*A + B) - 32767) / 4",
+      "unit": "Pa",
+      "notes": "Знаковое смещение давления EVAP.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "catalyst_temp",
+      "required_bytes": 2,
+      "expression": "(256*A + B) / 10 - 40",
+      "unit": "°C",
+      "notes": "Двухбайтовая температура катализатора.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "equivalence_ratio",
+      "required_bytes": 2,
+      "expression": "(256*A + B) / 32768",
+      "unit": "lambda",
+      "notes": "Коэффициент эквивалентности.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "minutes",
+      "required_bytes": 2,
+      "expression": "256*A + B",
+      "unit": "min",
+      "notes": "Двухбайтовое время в минутах.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "reference_torque",
+      "required_bytes": 2,
+      "expression": "256*A + B",
+      "unit": "N*m",
+      "notes": "Двухбайтовый опорный момент.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "injection_timing",
+      "required_bytes": 2,
+      "expression": "((256*A + B) - 26880) / 128",
+      "unit": "deg",
+      "notes": "PID 5D start of main fuel injection relative to TDC; positive is before TDC and negative is after TDC. Offset 26880 is applied before division by 128.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "o2_voltage",
+      "required_bytes": 2,
+      "expression": "A / 200",
+      "unit": "V",
+      "notes": "The scalar formula decodes voltage from byte A / 200. The runtime reading decoder also exposes byte B as associated short-term fuel trim ((B * 100 / 128) - 100) when the full two-byte payload is present.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "temperature_sensor_1",
+      "required_bytes": 3,
+      "expression": "B - 40",
+      "unit": "°C",
+      "notes": "A содержит маску поддержки; измерение первого датчика читается из байта B.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "maf_sensor_1",
+      "required_bytes": 5,
+      "expression": "(256*B + C) / 32",
+      "unit": "g/s",
+      "notes": "A содержит маску поддержки; измерение первого датчика читается из байтов B-C.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "extended_temperature_sensor_1",
+      "required_bytes": 9,
+      "expression": "(256*B + C) / 10 - 40",
+      "unit": "°C",
+      "notes": "A содержит маску поддержки; измерение первого датчика читается из байтов B-C.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "dpf_temp_sensor_1",
+      "required_bytes": 9,
+      "expression": "(256*B + C) / 10 - 40",
+      "unit": "°C",
+      "notes": "A содержит маску поддержки; приложение использует байты B-C для температуры; размер ответа — 9 байт.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "odometer",
+      "required_bytes": 4,
+      "expression": "unsigned_hex(A,B,C,D) / 10",
+      "unit": "km",
+      "notes": "Четырёхбайтовый счётчик.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "wideband_lambda",
+      "required_bytes": 4,
+      "expression": "(256*A + B) / 32768",
+      "unit": "lambda",
+      "notes": "Current scalar decoder computes lambda from bytes A-B only. It requires the full four-byte record for length validation, but does not decode bytes C-D: those carry voltage for PIDs 24-2B and pump current for PIDs 34-3B. This formula alone is not a complete sensor record.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "max_maf",
+      "required_bytes": 4,
+      "expression": "A × 10",
+      "unit": "g/s",
+      "notes": "Maximum calibrated MAF flow. Byte A is the scaled value; B-D are reserved in the referenced layout.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "absolute_evap_pressure",
+      "required_bytes": 2,
+      "expression": "(256 × A + B) / 200",
+      "unit": "kPa",
+      "notes": "Absolute evaporative-system vapour pressure.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    },
+    {
+      "id": "evap_pressure_wide",
+      "required_bytes": 2,
+      "expression": "(256 × A + B) − 32767",
+      "unit": "Pa",
+      "notes": "Wide-range EVAP vapour pressure with an offset binary encoding; distinct from PID 32 scaling.",
+      "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
+      "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    }
+  ]
+}

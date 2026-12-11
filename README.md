@@ -1,8 +1,10 @@
 # Elm327Diagnostics
 
+[![Android CI](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml) [![CodeQL](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml)
+
 Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
 
-## Current engineering baseline — 0.2.0
+## Current engineering baseline — 0.3.0
 
 - Kotlin, Jetpack Compose, Material 3; Android API 26+
 - Unified connection picker for Wi-Fi TCP, Bluetooth Classic SPP, Bluetooth LE and USB serial
@@ -12,18 +14,25 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - USB: attached-device picker and permission request through `usb-serial-for-android`
 - OBD-II initialization and serialized command execution
 - Mode 01 support-bitmap discovery (0100/0120/0140) before live polling
-- Live dashboard for catalogued PIDs: calculated load, coolant temperature, RPM, speed, MAF and ECU voltage
-- Mode 03 stored, Mode 07 pending and Mode 0A permanent generic powertrain DTC reading
-- Editable bundled PID catalog at `app/src/main/assets/pids.json`
+- Live dashboard with supported-PID discovery, prioritized polling, history charts and timestamp boundaries
+- Generic OBD-II services: Mode 01 live data, Mode 02 freeze frame, Mode 03 stored DTCs, Mode 04 clear request/response handling, Mode 05 oxygen-sensor tests, Mode 06 monitor tests, Mode 07 pending DTCs, Mode 09 vehicle information and Mode 0A permanent DTCs
+- Bundled Mode 01 index of 174 records: 92 parser-backed runtime PIDs and 82 planned structured/extended entries (`library/obd2/pid-catalog.json` generates the runtime asset)
+- Limited UDS support for VIN/DID identification, DTC snapshots and supported extended-record discovery; unsupported services are not guessed or forced
+- Initial SAE J1939 DM1 payload decoder with SPN/FMI/occurrence parsing, generic FMI descriptions and tests; live J1939 transport, ECU discovery and physical VCI validation are not yet implemented
+- ISO 15765-2 Classical CAN frame codec for SF/FF/CF/FC, STmin decoding and payload segmentation with unit tests; this is a frame-level building block only, not yet wired to raw CAN hardware or a stateful ISO-TP transport
+- ISO-TP Classical CAN receive-side PDU reassembler/Flow Control policy wrapper and deterministic sender state machine with sequence validation, FC WAIT/OVERFLOW/CTS, block-size handling, STmin pacing deadlines and caller-driven FC timeouts; still protocol building blocks only, not wired to CAN hardware or live ECU scans
+- Vehicle profiles, saved diagnostic sessions, CSV/PDF exports and session comparison
+- Curated generic DTC explanations plus a broad vehicle-make catalog and candidate ECU/sensor catalogs; catalog entries do not imply that a specific vehicle exposes those signals
+- Premium industrial TORQMAX interface, branded launcher icon and splash screen
 - GitHub Actions builds a debug APK and runs unit tests for pull requests and pushes to `main`
 
-This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter.
+This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter. No physical vehicle/adapter validation is implied by the build.
 
 ## Paid-product policy
 
 The intended public product is one paid edition. There will be no free tier, ad-supported edition, or intentionally crippled free version. Initial distribution priority is Russian Android app stores, starting with RuStore and followed by other suitable local storefronts. Google Play is a later expansion channel. Validate each store's current build formats, payment rules, moderation requirements and update process separately.
 
-A paid Google Play listing charges for the app download. This repository currently has an MIT license, which permits third parties to build and redistribute their own versions under its terms. Selling the official app while keeping source code public is possible, but does not prevent independent builds. If exclusive control of the software is required, the owner must decide on a proprietary/commercial licensing strategy before the first public commercial release; changing licensing cannot retroactively revoke rights already granted under MIT.
+The repository is publicly viewable but is now marked proprietary: no open-source permission is granted to copy, modify, redistribute, or commercially exploit the original project code without written permission from the applicable rights holder. This change applies prospectively and does not revoke rights already granted under earlier MIT-licensed versions; recipients of those versions may continue to rely on the MIT license that accompanied them. Third-party dependencies and materials remain governed by their own licenses.
 
 See [commercial product strategy](docs/PRODUCT_STRATEGY.md) and [paid release checklist](docs/PAID_RELEASE_CHECKLIST.md).
 
@@ -34,22 +43,23 @@ See [commercial product strategy](docs/PRODUCT_STRATEGY.md) and [paid release ch
 - **Bluetooth LE:** currently supports BLE adapters exposing Nordic UART Service UUIDs. Proprietary GATT profiles require a profile definition and are not assumed compatible.
 - **USB:** supported serial chipsets depend on the USB serial library's driver/prober and device firmware; CH340, FTDI and CP210x families are intended targets.
 - Generic OBD-II availability depends on the ECU, vehicle year/market and adapter quality. Manufacturer-specific modules and enhanced PIDs are not yet implemented.
+- Reported compatibility must include the exact vehicle year/engine/market, adapter model/chipset, transport, detected protocol and observed ECU response. A make/model catalog entry alone is not a compatibility claim.
 
 No physical adapter or vehicle has been validated by this repository's CI.
 
 ## Build
 
-Requires Android Studio/JDK 17 and Android SDK Platform 36.
+Requires Android Studio, JDK 17 and Android SDK Platform 37.2 (compile API minor level 2). The checked CI toolchain uses Android Gradle Plugin 9.4.1, Gradle 9.9.4, Kotlin 2.5.0 and the stable Jetpack Compose BOM 2026.12.00.
 
 ```bash
 gradle :app:assembleDebug :app:testDebugUnitTest
 ```
 
-The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution.
+The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution. CI tooling dependencies are pinned in `requirements-dev.txt`; Dependabot checks Gradle plugins, app dependencies, Python tooling and GitHub Actions weekly.
 
 ## Extending the PID catalog
 
-Edit `app/src/main/assets/pids.json`. Each entry contains:
+Edit `library/obd2/pid-catalog.json`, then run `python scripts/generate_pid_asset.py` to regenerate the app asset. Only entries marked `implemented_in_app` are included in runtime polling; `planned` records are reference-only. Each runtime entry contains:
 
 - `pid`: hexadecimal Mode 01 PID without the `01` service prefix
 - `name`: display name
@@ -57,12 +67,16 @@ Edit `app/src/main/assets/pids.json`. Each entry contains:
 - `description`: human-readable description
 - `formula`: parser formula key
 
-Currently supported formulas are `rpm`, `temperature`, `speed`, `maf`, `load` and `voltage`. A new formula must also be implemented and tested in `ObdParser`. The catalog is bundled with the app; it does not download remote definitions or execute downloaded code.
+The parser supports the formula keys used by the bundled runtime subset, including `rpm`, `temperature`, `speed`, `maf`, `load`, `voltage`, `trim`, `o2_voltage`, `wideband_lambda`, `catalyst_temp`, pressure, fuel-rate, maximum MAF and EVAP-pressure formulas. Every new formula must be implemented and covered by parser tests and canonical regression vectors. The catalog is bundled with the app; it does not download remote definitions or execute downloaded code.
+
+See the [standards and regulatory registry](docs/standards/README.md) and the [unified engineering reference library](library/README.md) for original OBD-II, UDS and J1939 metadata, schemas, protocol maps and implementation notes. The reference library is a growing engineering resource, not a complete standards reproduction or compliance certificate. Proprietary SAE/ISO full texts are not redistributed without the applicable licence.
+
+See [ELM327 / OBD-II engineering reference](docs/OBDII_ELM327_REFERENCE.md) for the service matrix, adapter command families, PID formula coverage, compatibility limits and public reference sources. See [compatibility validation](docs/COMPATIBILITY_VALIDATION.md) for how real vehicle/adapter support is recorded and verified.
 
 ## Safety and diagnostic limits
 
 - Use the app only while the vehicle is safely parked.
-- Modes 03, 07 and 0A read stored, pending and permanent generic powertrain DTCs respectively; code clearing is not implemented.
+- Modes 03, 07 and 0A read stored, pending and permanent generic powertrain DTCs respectively. Mode 04 is an explicit, user-confirmed clear request; it is never automatic and may be rejected by the ECU. Clearing codes can erase diagnostic evidence and reset emissions readiness.
 - An empty generic DTC response does not prove that the vehicle has no faults.
 - Generic OBD-II is not a replacement for manufacturer-specific workshop diagnostics.
 - Never rely on a phone dashboard while driving.
@@ -70,8 +84,14 @@ Currently supported formulas are `rpm`, `temperature`, `speed`, `maf`, `load` an
 
 ## License
 
-The current repository is MIT-licensed. See [LICENSE](LICENSE). See the licensing note above before any commercial launch.
+The original project code is proprietary and all rights are reserved unless written permission is granted. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). Previously distributed MIT-licensed versions remain subject to the MIT terms that accompanied those versions.
 
 
 ### Russian-first interface
 The Android dashboard labels, generic sensor catalog, and common fault-code explanations are presented in Russian for the initial Russia-first release.
+
+## Project governance and security
+
+- [Security policy](SECURITY.md)
+- [Contribution and verification guide](CONTRIBUTING.md)
+- [GitHub automation and administrator setup](docs/GITHUB_PROJECT_SETUP.md)

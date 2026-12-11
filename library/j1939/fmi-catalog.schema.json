@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/skainet045-code/Elm327Diagnostics/blob/main/library/j1939_fmi_catalog.schema.json",
+  "title": "J1939 FMI catalogue",
+  "type": "object",
+  "required": [
+    "library",
+    "version",
+    "kind",
+    "scope",
+    "limitations",
+    "entries"
+  ],
+  "properties": {
+    "library": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "kind": {
+      "const": "j1939_fmi_catalog"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "fmi",
+          "description",
+          "status"
+        ],
+        "properties": {
+          "fmi": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "reserved_in_current_catalog",
+              "described_in_current_catalog"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "implementation_source": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

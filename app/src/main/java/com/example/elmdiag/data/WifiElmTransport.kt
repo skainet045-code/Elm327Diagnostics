@@ -1,7 +1,10 @@
 package com.example.elmdiag.data
 
 import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.domain.ElmCommandEncoder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -34,7 +37,9 @@ class WifiElmTransport(
         val candidate = Socket()
         try {
             candidate.connect(InetSocketAddress(host, port), connectTimeoutMs)
-            candidate.soTimeout = readTimeoutMs
+            currentCoroutineContext().ensureActive()
+            // Short socket reads let coroutine cancellation be observed promptly.
+            candidate.soTimeout = minOf(readTimeoutMs, 100)
             candidate.tcpNoDelay = true
             input = BufferedInputStream(candidate.getInputStream())
             output = BufferedOutputStream(candidate.getOutputStream())
@@ -62,12 +67,23 @@ class WifiElmTransport(
         val reader = input ?: error("Input stream is unavailable")
 
         try {
-            writer.write((cmd.trim() + "\r").toByteArray(Charsets.US_ASCII))
+            writer.write(ElmCommandEncoder.encode(cmd))
             writer.flush()
 
             val response = StringBuilder()
+            val coroutineContext = currentCoroutineContext()
+            val deadline = System.nanoTime() + readTimeoutMs * 1_000_000L
             while (true) {
-                val next = reader.read()
+                coroutineContext.ensureActive()
+                val next = try {
+                    reader.read()
+                } catch (timeout: SocketTimeoutException) {
+                    coroutineContext.ensureActive()
+                    if (System.nanoTime() >= deadline) {
+                        throw SocketTimeoutException("Timed out waiting for ELM327 prompt (>). Check adapter IP, port and Wi-Fi connection.")
+                    }
+                    continue
+                }
                 if (next == -1) error("ELM327 closed the connection")
                 val char = next.toChar()
                 if (char == PROMPT) break

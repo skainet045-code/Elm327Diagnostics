@@ -1,0 +1,607 @@
+package com.example.elmdiag.ui
+
+import androidx.lifecycle.ViewModelStore
+import com.example.elmdiag.domain.ElmTransport
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainViewModelConnectionTest {
+    private class FakeTransport(
+        private val failOnCommand: String? = null,
+        private val suspendConnect: Boolean = false,
+        private val responses: Map<String, String> = emptyMap(),
+        private val failOnceOnCommand: String? = null
+    ) : ElmTransport {
+        var connected = false
+            private set
+        var disconnectCalls = 0
+            private set
+        var connectCalls = 0
+            private set
+        private var failedOnce = false
+        val commands = mutableListOf<String>()
+
+        override suspend fun connect() {
+            connectCalls++
+            if (suspendConnect) awaitCancellation()
+            connected = true
+        }
+
+        override suspend fun disconnect() {
+            disconnectCalls++
+            connected = false
+        }
+
+        override fun isConnected(): Boolean = connected
+
+        override suspend fun sendCommand(cmd: String): String {
+            commands += cmd
+            if (cmd == failOnCommand) error("simulated $cmd failure")
+            if (cmd == failOnceOnCommand && !failedOnce) {
+                failedOnce = true
+                connected = false
+                error("simulated one-time transport loss on $cmd")
+            }
+            return when (cmd) {
+                "ATZ" -> "ELM327 v1.5"
+                else -> responses[cmd] ?: "OK"
+            }
+        }
+    }
+
+    @Test
+    fun unifiedConnectionStateExposesAndClearsTransportLabel() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "Bluetooth test adapter")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertEquals("Bluetooth test adapter", viewModel.state.value.connectionLabel)
+
+            viewModel.disconnect()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.connected)
+            assertEquals(null, viewModel.state.value.connectionLabel)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun reconnectsTransportAfterUnexpectedAdapterDisconnect() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(
+                responses = mapOf(
+                    "0100" to "410000100000",
+                    "ATDPN" to "5",
+                    "010C" to "410C1AF8"
+                ),
+                failOnceOnCommand = "010C"
+            )
+
+            viewModel.connectWithTransport(fake, "test adapter")
+            runCurrent()
+            advanceTimeBy(8_000L)
+            runCurrent()
+
+            assertTrue("automatic reconnect should have been attempted", viewModel.state.value.logs.any { it.text.contains("Попытка переподключения") })
+            assertTrue("adapter should be restored automatically", viewModel.state.value.connected)
+            assertTrue("same adapter should be opened again", fake.connectCalls >= 2)
+            assertEquals("test adapter", viewModel.state.value.connectionLabel)
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("переподключ") || it.text.contains("Подключено через") })
+            viewModel.disconnect()
+            advanceUntilIdle()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun recognizesWhitespaceCompactedElmConnectionErrors() {
+        assertTrue(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
+        assertTrue(isElmNoDataResponse("NO DATA"))
+        assertTrue(isElmNoDataResponse("BUS INIT: ERROR"))
+        assertTrue(isElmLinkFailureResponse("SEARCHING...UNABLETOCONNECT"))
+        assertFalse(isElmLinkFailureResponse("NODATA"))
+        assertFalse(isElmNoDataResponse("410C1AF8"))
+    }
+
+    @Test
+    fun failedLiveReadingRemovesOnlyThatPidAndKeepsOtherFreshValues() {
+        val state = ElmUiState(readings = mapOf(
+            "0C" to com.example.elmdiag.domain.ObdReading("0C", "RPM", 1200.0, "rpm"),
+            "0D" to com.example.elmdiag.domain.ObdReading("0D", "Speed", 40.0, "km/h")
+        ), readingUpdatedAtMillis = mapOf("0C" to 100L, "0D" to 200L))
+        val updated = state.withoutLiveReading("0C")
+        assertFalse("0C" in updated.readings)
+        assertTrue("0D" in updated.readings)
+        assertFalse("0C" in updated.readingUpdatedAtMillis)
+        assertEquals(200L, updated.readingUpdatedAtMillis["0D"])
+    }
+
+    @Test
+    fun failedCustomPidRemovesItsValueAndReading() {
+        val state = ElmUiState(
+            readings = mapOf("CPID:boost" to com.example.elmdiag.domain.ObdReading("CPID:boost", "Boost", 1.2, "bar")),
+            customPidValues = mapOf("boost" to 1.2, "temp" to 80.0),
+            readingUpdatedAtMillis = mapOf("CPID:boost" to 100L)
+        )
+        val updated = state.withoutLiveReading("CPID:boost")
+        assertFalse("CPID:boost" in updated.readings)
+        assertFalse("CPID:boost" in updated.readingUpdatedAtMillis)
+        assertFalse("boost" in updated.customPidValues)
+        assertEquals(80.0, updated.customPidValues["temp"]!!, 0.0)
+    }
+
+    @Test
+    fun mode04AcknowledgementClearsCachedMode05Results() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "05" to "45 05 01 64 32 C8",
+                "04" to "44"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.readMode05()
+            advanceUntilIdle()
+            assertEquals(1, viewModel.state.value.mode05Results.size)
+
+            viewModel.clearStoredAndPendingCodes()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.mode05Results.isEmpty())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun validEmptyPidBitmapDoesNotTriggerBlindFallbackPolling() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410000000000",
+                "ATDPN" to "5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertTrue(viewModel.state.value.supportedPids.isEmpty())
+            assertEquals(true, viewModel.state.value.ecuResponding)
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("корректная карта PID") })
+            assertFalse(fake.commands.contains("010C"))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun keepsZeroRpmAndOtherAvailableTelemetryVisibleWhenEngineIsOff() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            val viewModel = MainViewModel()
+            store.put("main", viewModel)
+            viewModel.setPidCatalog(
+                listOf(
+                    com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"),
+                    com.example.elmdiag.domain.PidDefinition("05", "Coolant", "°C", formula = "temperature")
+                )
+            )
+            val fake = FakeTransport(responses = mapOf(
+                // PID 05 and PID 0C are advertised by bytes 08 10 00 00.
+                "0100" to "410008100000",
+                "ATDPN" to "5",
+                "010C" to "410C0000",
+                "0105" to "410582"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            // ELM initialization waits 1,000 ms after ATZ and 200 ms after each
+            // remaining setup command. Finish that virtual delay, then run the first
+            // polling cycle without advancing into subsequent recurring cycles.
+            advanceTimeBy(1_800L)
+            runCurrent()
+
+            assertEquals(true, viewModel.state.value.ecuResponding)
+            assertEquals("RPM should remain visible as a real zero reading", 0.0,
+                viewModel.state.value.readings["0C"]?.value ?: -1.0, 0.0)
+            assertEquals("Coolant temperature should remain visible with engine stopped", 90.0,
+                viewModel.state.value.readings["05"]?.value ?: -1.0, 0.0)
+            assertTrue(viewModel.state.value.readingUpdatedAtMillis.containsKey("0C"))
+            assertTrue(viewModel.state.value.readingUpdatedAtMillis.containsKey("05"))
+            assertTrue("each live PID should expose measured request latency", viewModel.state.value.readingLatencyMillis["05"] != null)
+            assertTrue(viewModel.state.value.readingLatencyMillis.getValue("05") >= 0L)
+
+            // This test is about telemetry, not the disconnect UI flow. Clearing the
+            // ViewModelStore cancels polling and all other viewModelScope children directly.
+            store.clear()
+            runCurrent()
+        } finally {
+            // Always cancel the Main dispatcher scope, including when an assertion fails.
+            store.clear()
+            runCurrent()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun explicitUnsupportedPidIsRemovedImmediatelyFromLivePolling() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("42", "Control module voltage", "V", formula = "voltage"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410000000001",
+                "0120" to "412000000001",
+                "0140" to "414040000000",
+                "0142" to "7F 01 12",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            runCurrent()
+            advanceTimeBy(2_000)
+            runCurrent()
+
+            assertEquals(1, fake.commands.count { it == "0142" })
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("PID 42 исключён") })
+            viewModel.disconnect()
+            advanceUntilIdle()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun initialEcuLinkFailureSkipsFallbackPidProbesAndKeepsAdapterConnected() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "SEARCHING...UNABLETOCONNECT",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertTrue(fake.connected)
+            assertEquals(
+                "Адаптер подключён, но ЭБУ не отвечает",
+                viewModel.state.value.dashboardMessage
+            )
+            assertEquals(false, viewModel.state.value.ecuResponding)
+            assertEquals(listOf("0100"), fake.commands.filter { it.startsWith("01") })
+            assertTrue(viewModel.state.value.logs.any {
+                it.text.contains("автоматический опрос PID не запускался")
+            })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun ecuNegativeResponseConfirmsEcuIsRespondingEvenWhenPidIsUnsupported() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("42", "Control module voltage", "V", formula = "voltage"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "7F 01 12",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertEquals(true, viewModel.state.value.ecuResponding)
+            assertTrue(viewModel.state.value.readings.isEmpty())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun healthCheckStopsAfterEcuLinkFailureWithoutSendingFurtherDiagnosticCommands() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "SEARCHING...UNABLETOCONNECT",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.runHealthCheck()
+            advanceUntilIdle()
+
+            assertEquals(2, fake.commands.count { it == "0100" })
+            assertFalse(fake.commands.contains("010C"))
+            assertFalse(fake.commands.contains("0101"))
+            assertFalse(fake.commands.contains("03"))
+            assertFalse(fake.commands.contains("0202"))
+            assertTrue(viewModel.state.value.healthScanMessage.contains("ЭБУ не отвечает"))
+            assertFalse(viewModel.state.value.busy)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun healthCheckStopsWhenBasePidProbeReturnsNoData() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.runHealthCheck()
+            advanceUntilIdle()
+
+            assertEquals(2, fake.commands.count { it == "0100" })
+            assertFalse(fake.commands.contains("0101"))
+            assertFalse(fake.commands.contains("03"))
+            assertTrue(viewModel.state.value.healthScanMessage.contains("ЭБУ не отвечает"))
+            assertEquals(false, viewModel.state.value.ecuResponding)
+            assertEquals(null, viewModel.state.value.healthScanCompletedAtMillis)
+            assertFalse(viewModel.state.value.busy)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun healthCheckDoesNotReportZeroDtcWhenNoDtcModeIsConfirmed() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410000000000",
+                "03" to "NO DATA",
+                "07" to "NO DATA",
+                "0A" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.runHealthCheck()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.troubleCodeModesRead.isEmpty())
+            assertTrue(viewModel.state.value.healthScanMessage.contains("DTC не подтверждены"))
+            assertFalse(viewModel.state.value.healthScanMessage.contains("DTC: 0"))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun healthCheckReportsOnlyDtcModesWithPositiveEcuResponses() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410000000000",
+                "03" to "43 00 00",
+                "07" to "NO DATA",
+                "0A" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            viewModel.runHealthCheck()
+            advanceUntilIdle()
+
+            val message = viewModel.state.value.healthScanMessage
+            assertTrue("Unexpected health summary: $message", message.contains("DTC: 0"))
+            assertTrue("Mode 03 should be confirmed: $message; modes=${viewModel.state.value.troubleCodeModesRead}", message.contains("режимы: 03"))
+            val confirmedModes = message.substringAfter("подтверждены режимы: ").substringBefore(" •")
+            assertFalse("Mode 07 must not be reported: $message; modes=${viewModel.state.value.troubleCodeModesRead}", confirmedModes.contains("07"))
+            assertFalse("Mode 0A must not be reported: $message; modes=${viewModel.state.value.troubleCodeModesRead}", confirmedModes.contains("0A"))
+            assertEquals("Only positive Mode 03 response should be recorded", setOf(3), viewModel.state.value.troubleCodeModesRead)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun manualUdsCanRequestIsBlockedWhenAdapterNegotiatesKwpFast() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "SEARCHING...UNABLETOCONNECT",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertEquals(
+                com.example.elmdiag.data.DetectedLinkProtocol.KWP2000_FAST_INIT,
+                viewModel.state.value.detectedLinkProtocol
+            )
+
+            viewModel.readUdsDataIdentifier("7E0", "F190")
+            advanceUntilIdle()
+
+            assertFalse(fake.commands.contains("ATSP6"))
+            assertFalse(fake.commands.contains("ATSH7E0"))
+            assertTrue(viewModel.state.value.udsDiagnosticMessage.orEmpty().contains("UDS по CAN 11/500 отключён"))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun successfulInitializationLeavesTransportConnected() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport()
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertFalse(viewModel.state.value.busy)
+            assertTrue(fake.connected)
+            assertEquals(0, fake.disconnectCalls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun initializationFailureDisconnectsTransportAndResetsUi() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(failOnCommand = "ATE0")
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.connected)
+            assertFalse(viewModel.state.value.busy)
+            assertFalse(fake.connected)
+            assertEquals(1, fake.disconnectCalls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun reconnectAfterDisconnectUsesNewTransport() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val first = FakeTransport()
+            val second = FakeTransport()
+
+            viewModel.connectWithTransport(first, "first")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.disconnect()
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.connected)
+            assertEquals(null, viewModel.state.value.ecuResponding)
+            assertFalse(first.connected)
+            assertEquals(1, first.disconnectCalls)
+
+            viewModel.connectWithTransport(second, "second")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+            assertTrue(second.connected)
+            assertEquals(0, second.disconnectCalls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun clearingViewModelDuringConnectDisconnectsSelectedTransport() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val store = ViewModelStore()
+            val fake = FakeTransport(suspendConnect = true)
+            store.put("main", viewModel)
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.busy)
+
+            store.clear()
+            advanceUntilIdle()
+
+            assertFalse(fake.connected)
+            assertEquals(1, fake.disconnectCalls)
+            assertFalse(viewModel.state.value.connected)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+    @Test
+    fun disconnectCancelsAnInFlightConnectionEvenWhileBusy() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(suspendConnect = true)
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.busy)
+
+            viewModel.disconnect()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.busy)
+            assertFalse(viewModel.state.value.connected)
+            assertFalse(fake.connected)
+            assertEquals(1, fake.disconnectCalls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+}

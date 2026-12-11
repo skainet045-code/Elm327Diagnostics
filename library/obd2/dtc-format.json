@@ -1,0 +1,28 @@
+{
+  "library": "Elm327Diagnostics generic OBD-II reference library",
+  "version": "0.1.0",
+  "disclaimer": "This describes the generic five-character DTC encoding family, not a complete DTC definition database. Manufacturer-specific code meanings require authoritative OEM information.",
+  "format": {
+    "length_characters": 5,
+    "first_character": {
+      "P": "Powertrain",
+      "C": "Chassis",
+      "B": "Body",
+      "U": "Network/communications"
+    },
+    "second_character": {
+      "0": "Generic/standardized range (subject to family-specific allocation rules)",
+      "1": "Manufacturer-specific range",
+      "2": "Generic/standardized range for powertrain family",
+      "3": "Mixed allocation; interpretation depends on family and subsequent digit"
+    },
+    "remaining_characters": "Hexadecimal digits; decode only after validating the complete syntax and the applicable allocation table."
+  },
+  "rules": [
+    "A DTC is evidence reported by an ECU, not a root-cause diagnosis.",
+    "Keep the reporting ECU/address and service/mode with each code where available.",
+    "Do not infer severity solely from the DTC number.",
+    "Do not apply generic descriptions to manufacturer-specific codes without an OEM source.",
+    "Preserve leading zeroes and normalize alphabetic characters to uppercase."
+  ]
+}
