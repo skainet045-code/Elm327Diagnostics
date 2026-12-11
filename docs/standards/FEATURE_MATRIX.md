@@ -23,7 +23,7 @@ Legend: **Implemented** = code path exists; **Partial** = parser/model exists bu
 | DTC structure and subtype decoding | ISO 15031-6 / SAE J2012 / J2012-DA | Basic format decoding exists; complete current DTC text/failure-type data requires licensed annex or lawful independent data. |
 | CAN framing | ISO 11898; ISO 15765-4 | Partial; verify standard and extended identifiers, DLC handling and ECU response addressing. |
 | ISO-TP frame codec/reassembly | ISO 15765-2 | Codec/reassembly components exist; integration into raw CAN transport and session lifecycle remains incomplete. |
-| UDS services and NRC parsing | ISO 14229-1/-2 | Partial; NRC parsing exists; asynchronous 0x78 ResponsePending continuation and end-to-end session handling require work. |
+| UDS services and NRC parsing | ISO 14229-1/-2; SAE J1979-2 | Partial; read-only 0x22/0x19 client and NRC parsing exist. NRC 0x78 is surfaced as a pending flag, but the client does not yet wait for the final response. Current client hardcodes ATSP6 (11-bit/500 kbit/s), a 3-hex-digit request CAN ID and ELM-managed ISO-TP (ATCAF1); configurable 29-bit/DoIP transport is not established. |
 | UDS DID decoding | ISO 14229-1 plus OEM-specific data | Partial; DID definitions are often vehicle/OEM-specific and must not be guessed. |
 | J1939 DM1 | SAE J1939-73 and related J1939 parts | Parser exists for reassembled payload; live J1939 transport/address-claim/transport protocol integration is not established. |
 | Per-PID update time | Reliability/UX requirement; not itself a normative OBD service | Implemented for live values; timestamp is display metadata, not proof of ECU freshness or guaranteed polling interval. |
@@ -40,3 +40,15 @@ Do not claim:
 - complete standardized DTC coverage without a verified, licensed/current source.
 
 Every feature claim should specify protocol, vehicle/market/model-year assumptions, supported services, tested adapters and known limitations.
+
+
+## Code-level profile inspection (2026-12-11)
+
+The current UDS client source and tests were inspected directly:
+- `UdsDiagnosticClient` exposes read-only services 0x22 and selected 0x19 subfunctions.
+- It selects `ATSP6`, enables ELM formatting/flow control with `ATCAF1`, and accepts only three-hex-digit 11-bit CAN identifiers.
+- It reports NRC 0x78 through `responsePending`; it does not yet continue waiting for the ECU's final response.
+- Existing unit tests cover positive DID response, NRC parsing, pending response classification, malformed/no response and several DTC read selectors.
+- ISO-TP codec/reassembly/transmit/receive state machines have unit-test files, but the receive/transmit session wrappers explicitly do not perform CAN I/O or schedule timers. Live transport integration remains separate work.
+
+These are code observations, not proof of vehicle compatibility or standards conformance.
