@@ -206,7 +206,7 @@
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "PID 22 is fuel-rail pressure relative to intake-manifold vacuum; decoder scale is word × 0.079 kPa. Do not confuse with PID 23 gauge pressure or PID 59 absolute pressure."
     },
     {
       "service": "01",
@@ -218,7 +218,7 @@
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "PID 23 is fuel-rail gauge pressure referenced to atmosphere; decoder scale is word × 10 kPa. Distinct from PID 22 (manifold-vacuum reference) and PID 59 (absolute pressure)."
     },
     {
       "service": "01",
@@ -518,7 +518,7 @@
       "response_data_bytes": 1,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Standard PID label is hybrid battery pack remaining life (%). Do not reinterpret it as state of charge (SOC) or state of health (SOH) without an ECU/OEM-specific definition."
     },
     {
       "service": "01",
@@ -698,7 +698,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the voltage channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -710,7 +710,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the voltage channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -722,7 +722,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the voltage channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -734,7 +734,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the voltage channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -746,7 +746,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the voltage channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -758,7 +758,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the voltage channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -770,7 +770,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the voltage channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -782,7 +782,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the voltage channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -794,7 +794,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the pump-current channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -806,7 +806,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the pump-current channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -818,7 +818,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the pump-current channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -830,7 +830,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the pump-current channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -842,7 +842,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the pump-current channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -854,7 +854,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the pump-current channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -866,7 +866,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the pump-current channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -878,7 +878,7 @@
       "response_data_bytes": 4,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "Decoder currently returns lambda from bytes A-B only. Bytes C-D carry the pump-current channel in the PID definition but are not decoded or displayed by this app."
     },
     {
       "service": "01",
@@ -974,7 +974,7 @@
       "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
+      "notes": "PID 59 is absolute fuel-rail pressure; decoder scale is word × 10 kPa. Do not label it as gauge pressure (PID 23) or manifold-vacuum-relative pressure (PID 22)."
     },
     {
       "service": "01",
