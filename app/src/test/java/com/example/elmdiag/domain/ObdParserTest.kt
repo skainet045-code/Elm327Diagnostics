@@ -208,6 +208,20 @@ class ObdParserTest {
         assertEquals(-99.21875, expanded.parseMode01("410601").single().value, 0.001)
     }
 
+    @Test fun distinguishesFuelRailPressurePidScalesAndReferences() {
+        val pressureParser = ObdParser(
+            listOf(
+                PidDefinition("22", "Rail pressure relative to manifold vacuum", "kPa", formula = "rail_pressure"),
+                PidDefinition("23", "Rail gauge pressure", "kPa", formula = "fuel_pressure"),
+                PidDefinition("59", "Rail absolute pressure", "kPa", formula = "fuel_pressure")
+            )
+        )
+
+        assertEquals(79.0, pressureParser.parseMode01("41 22 03 E8").single().value, 0.001)
+        assertEquals(1000.0, pressureParser.parseMode01("41 23 00 64").single().value, 0.001)
+        assertEquals(1000.0, pressureParser.parseMode01("41 59 00 64").single().value, 0.001)
+    }
+
     @Test fun parsesExpandedOxygenSensorAndCatalystPids() {
         val expanded = ObdParser(
             listOf(
