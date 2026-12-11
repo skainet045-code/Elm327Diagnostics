@@ -1053,20 +1053,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Button(
                         onClick = {
                             scope.launch {
-                                val devices = withContext(Dispatchers.IO) {
+                                val result = withContext(Dispatchers.IO) {
                                     runCatching { usbManager.deviceList.values.toList() }
-                                        .getOrElse { error ->
-                                            deviceMessage = "Не удалось получить список USB-устройств: ${error.message}"
-                                            emptyList()
-                                        }
+                                }
+                                val devices = result.getOrElse { error ->
+                                    deviceMessage = "Не удалось получить список USB-устройств: ${error.message}"
+                                    emptyList()
                                 }
                                 usbDevices.clear()
                                 usbDevices.addAll(devices)
                                 selectedUsb = devices.firstOrNull()
-                                if (devices.isNotEmpty()) {
-                                    deviceMessage = "Выберите USB-последовательный адаптер."
-                                } else if (deviceMessage.isBlank()) {
-                                    deviceMessage = "USB-устройства не подключены."
+                                if (result.isSuccess) {
+                                    deviceMessage = if (devices.isEmpty()) {
+                                        "USB-устройства не подключены."
+                                    } else {
+                                        "Выберите USB-последовательный адаптер."
+                                    }
                                 }
                             }
                         },
