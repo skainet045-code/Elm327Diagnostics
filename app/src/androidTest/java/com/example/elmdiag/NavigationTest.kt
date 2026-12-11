@@ -4,6 +4,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +26,18 @@ class NavigationTest {
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
         composeRule.onNodeWithText("Приборная панель").assertExists()
+    }
+
+    @Test
+    fun switchingTabsResetsScrollPosition() {
+        composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
+        repeat(8) {
+            composeRule.onNodeWithTag("main_page_list").performTouchInput { swipeUp() }
+        }
+
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithTag("main_page_list").assertExists()
+        composeRule.onNodeWithText("04  /  WORKSHOP").assertExists()
     }
 
     @Test
