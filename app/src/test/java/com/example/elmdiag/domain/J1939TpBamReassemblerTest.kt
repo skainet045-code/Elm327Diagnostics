@@ -38,12 +38,12 @@ class J1939TpBamReassemblerTest {
         reassembler.accept(cm80, bam(length = 10, packets = 2), 0)
         reassembler.accept(
             dt80,
-            byteArrayOf(1, 0, 0, 1, 0, 0, 0, 0),
+            byteArrayOf(1, 0, 0, 1, 0, 0, 2, 0),
             10
         )
         val complete = reassembler.accept(
             dt80,
-            byteArrayOf(2, 2, 0, 0, -1, -1, -1, -1),
+            byteArrayOf(2, 0, 0, 0, -1, -1, -1, -1),
             20
         ) as J1939TpBamEvent.Complete
 
