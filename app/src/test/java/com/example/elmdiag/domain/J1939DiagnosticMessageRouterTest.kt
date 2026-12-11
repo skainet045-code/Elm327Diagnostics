@@ -75,10 +75,13 @@ class J1939DiagnosticMessageRouterTest {
         val json = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         val messages = extractMessageObjects(json)
         val indexed = messages.associate { message ->
-            val acronym = Regex(""" "acronym"\s*:\s*"([^"]+)" """.trim())
-                .find(message)?.groupValues?.get(1) ?: error("Missing J1939 acronym")
-            val pgn = Regex(""" "pgn"\s*:\s*(\d+) """.trim())
-                .find(message)?.groupValues?.get(1)?.toInt() ?: error("Missing J1939 PGN")
+            val acronymValue = message.substringAfter("\"acronym\"", "")
+                .substringAfter(':', "").trim()
+            val acronym = acronymValue.takeIf { it.startsWith('"') }
+                ?.drop(1)?.substringBefore('"') ?: error("Missing J1939 acronym")
+            val pgnValue = message.substringAfter("\"pgn\"", "")
+                .substringAfter(':', "").trim().takeWhile { it.isDigit() }
+            val pgn = pgnValue.toIntOrNull() ?: error("Missing J1939 PGN")
             acronym to pgn
         }
 
@@ -88,8 +91,10 @@ class J1939DiagnosticMessageRouterTest {
     }
 
     private fun extractMessageObjects(json: String): List<String> {
-        val arrayStart = Regex(""" "messages"\s*:\s*\[ """.trim())
-            .find(json)?.range?.last ?: error("Missing messages array")
+        val messagesKey = json.indexOf("\"messages\"")
+        if (messagesKey < 0) error("Missing messages array")
+        val arrayStart = json.indexOf('[', messagesKey)
+        if (arrayStart < 0) error("Missing messages array")
         val result = mutableListOf<String>()
         var depth = 0
         var objectStart = -1
