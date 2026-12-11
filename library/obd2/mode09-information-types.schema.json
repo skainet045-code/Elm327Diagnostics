@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Elm327Diagnostics Mode 09 parser reference",
+  "type": "object",
+  "required": [
+    "dataset",
+    "dataset_version",
+    "origin",
+    "positive_response_service",
+    "data_item_count",
+    "supported_items",
+    "parser_behavior",
+    "not_claimed"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "dataset": {
+      "const": "elm327diagnostics.obd2.mode09"
+    },
+    "dataset_version": {
+      "type": "string"
+    },
+    "origin": {
+      "const": "project_parser_mirror"
+    },
+    "implementation_source": {
+      "type": "string"
+    },
+    "positive_response_service": {
+      "const": "49"
+    },
+    "data_item_count": {
+      "type": "object",
+      "required": [
+        "length_bytes",
+        "position",
+        "range_accepted_by_parser",
+        "semantics"
+      ]
+    },
+    "supported_items": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "pid",
+          "name",
+          "record_length_bytes",
+          "encoding",
+          "parser_methods"
+        ],
+        "properties": {
+          "pid": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{2}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "record_length_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "encoding": {
+            "type": "string"
+          },
+          "parser_methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "parser_behavior": {
+      "type": "object"
+    },
+    "not_claimed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}
