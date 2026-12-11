@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Elm327Diagnostics provenance manifest",
+  "type": "object",
+  "required": [
+    "manifest",
+    "version",
+    "policy",
+    "entries",
+    "external_sources",
+    "validation_levels",
+    "warning"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "manifest": {
+      "const": "elm327diagnostics.library.provenance"
+    },
+    "version": {
+      "type": "string"
+    },
+    "policy": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "origin",
+          "evidence",
+          "verification",
+          "external_normative_validation",
+          "vehicle_validation"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verification": {
+            "type": "string"
+          },
+          "external_normative_validation": {
+            "type": "string"
+          },
+          "vehicle_validation": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "external_sources": {
+      "type": "object"
+    },
+    "validation_levels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warning": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": true
+}
