@@ -32,7 +32,8 @@ fun EcuSystemFamily.elm327Access(): EcuElm327Access = when (this) {
         "Стандартный OBD-II через ELM327",
         "Доступны только стандартизованные экологические данные и тесты, реально поддерживаемые ЭБУ. DPF/SCR/NOx и расширенные параметры часто требуют OEM-диагностики."
     )
-    EcuSystemFamily.HEAVY_DUTY, EcuSystemFamily.TRAILER -> EcuElm327Access(
+    EcuSystemFamily.HEAVY_DUTY, EcuSystemFamily.TRAILER, EcuSystemFamily.TACHOGRAPH,
+    EcuSystemFamily.RETARDER, EcuSystemFamily.PTO -> EcuElm327Access(
         EcuElm327AccessLevel.SPECIALIZED_INTERFACE,
         "Нужен специализированный интерфейс",
         "J1939/J1708 и модули коммерческого транспорта требуют совместимого VCI, корректной разводки и реализации транспортного протокола; обычный ELM327 этого не гарантирует."
