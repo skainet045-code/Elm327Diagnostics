@@ -1,5 +1,7 @@
 # Elm327Diagnostics
 
+[![Android CI](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml) [![CodeQL](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml)
+
 Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
 
 ## Current engineering baseline — 0.3.0
@@ -87,3 +89,9 @@ The original project code is proprietary and all rights are reserved unless writ
 
 ### Russian-first interface
 The Android dashboard labels, generic sensor catalog, and common fault-code explanations are presented in Russian for the initial Russia-first release.
+
+## Project governance and security
+
+- [Security policy](SECURITY.md)
+- [Contribution and verification guide](CONTRIBUTING.md)
+- [GitHub automation and administrator setup](docs/GITHUB_PROJECT_SETUP.md)
