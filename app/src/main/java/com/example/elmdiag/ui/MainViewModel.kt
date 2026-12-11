@@ -56,7 +56,8 @@ data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>
 
 private data class PidSupportDiscoveryResult(
     val supportedPids: Set<String>,
-    val baseBitmapAvailable: Boolean
+    val baseBitmapAvailable: Boolean,
+    val ecuLinkFailure: Boolean = false
 )
 
 data class ElmUiState(
@@ -350,6 +351,16 @@ class MainViewModel : ViewModel() {
                 logExchange(protocolNumberExchange)
                 val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
                 _state.update { it.copy(detectedLinkProtocol = detectedProtocol) }
+                if (discovery.ecuLinkFailure) {
+                    _state.update {
+                        it.copy(
+                            readings = emptyMap(),
+                            readingUpdatedAtMillis = emptyMap(),
+                            dashboardMessage = "Адаптер подключён, но ЭБУ не отвечает"
+                        )
+                    }
+                    log("ELM327 доступен, но ЭБУ не отвечает на запрос 0100; автоматический опрос PID не запускался")
+                } else {
                 val canProtocols = setOf(
                     com.example.elmdiag.data.DetectedLinkProtocol.CAN_11BIT_500K,
                     com.example.elmdiag.data.DetectedLinkProtocol.CAN_29BIT_500K,
@@ -411,6 +422,7 @@ class MainViewModel : ViewModel() {
                         "Карта поддерживаемых PID не получена; пробный опрос ограничен безопасным набором из ${pollable.size} PID"
                     })
                     startPolling(newProtocol, parser, pollable)
+                }
                 }
             } catch (error: CancellationException) {
                 // Do not swallow coroutine cancellation: ViewModel shutdown and future
@@ -497,6 +509,13 @@ class MainViewModel : ViewModel() {
         val supported = linkedSetOf<String>()
         val first = activeProtocol.execute("0100")
         logExchange(first)
+        // A transport can stay connected to the ELM adapter while the adapter has no
+        // physical link to the ECU. Do not treat UNABLE TO CONNECT as an empty PID map
+        // and do not continue with speculative PID requests in that state.
+        if (isElmLinkFailureResponse(first.response)) {
+            log("Связь с ЭБУ не установлена: ${first.response.trim()}")
+            return PidSupportDiscoveryResult(emptySet(), false, ecuLinkFailure = true)
+        }
         val baseBitmapAvailable = parser.hasSupportedPidBitmap(first.response, "00")
         if (baseBitmapAvailable) {
             supported += parser.parseSupportedPids(first.response, "00")
