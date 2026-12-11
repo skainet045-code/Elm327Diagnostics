@@ -33,7 +33,7 @@ class ElmAdapterSimulationTest {
                 connected = false
                 throw IOException("simulated adapter disconnect in the middle of a response")
             }
-            return scripted[cmd]?.removeFirstOrNull()
+            return scripted[cmd]?.pollFirst()
                 ?: error("No mock response scripted for $cmd")
         }
     }
