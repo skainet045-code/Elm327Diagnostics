@@ -435,7 +435,13 @@ class MainViewModel : ViewModel() {
                     transport = null
                     protocol = null
                 }
-                _state.update { it.copy(connected = transport?.isConnected() == true, dashboardMessage = "Не удалось подключиться") }
+                _state.update {
+                    it.copy(
+                        connected = transport?.isConnected() == true,
+                        detectedLinkProtocol = null,
+                        dashboardMessage = "Не удалось подключиться"
+                    )
+                }
                 log("Ошибка подключения/инициализации: ${error.message ?: error::class.simpleName}")
             } finally {
                 if (connectingTransport === selectedTransport) connectingTransport = null
