@@ -314,6 +314,35 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun healthCheckReportsOnlyDtcModesWithPositiveEcuResponses() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410000000000",
+                "03" to "43 00 00",
+                "07" to "NO DATA",
+                "0A" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            viewModel.runHealthCheck()
+            advanceUntilIdle()
+
+            val message = viewModel.state.value.healthScanMessage
+            assertTrue(message.contains("DTC: 0"))
+            assertTrue(message.contains("режимы: 03"))
+            assertFalse(message.contains("07"))
+            assertFalse(message.contains("0A"))
+            assertEquals(setOf(3), viewModel.state.value.troubleCodeModesRead)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun manualUdsCanRequestIsBlockedWhenAdapterNegotiatesKwpFast() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
