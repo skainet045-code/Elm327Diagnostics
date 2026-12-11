@@ -3,7 +3,7 @@
     "id": "standard-obd2",
     "name": "Стандартный OBD-II (Все марки)",
     "protocol": "standard",
-    "description": "Универсальные стандартизованные SAE/ISO PID.",
+    "description": "Универсальные стандартизованные SAE/ISO PID. Только чтение.",
     "parameters": [],
     "initialization": [
       "ATZ",
@@ -11,54 +11,140 @@
       "ATL0",
       "ATS0",
       "ATSP0"
-    ]
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false
   },
   {
     "id": "lada-m74-kwp2000",
-    "name": "ВАЗ / Lada (М74 KWP2000)",
+    "name": "ВАЗ / Lada — М74 KWP2000",
     "protocol": "kwp2000",
-    "description": "Пустой OEM-шаблон: идентификаторы и адреса добавляются только после проверки.",
+    "description": "Шаблон. Запрос 21 03 доступен как сырой ADC read-template; декодирование каналов и управление отключены до проверки конкретной аппаратной версии.",
     "parameters": [],
     "initialization": [
       "ATE0",
       "ATL0",
       "ATS0"
-    ]
+    ],
+    "adcReadCommand": "2103",
+    "capabilities": [
+      "read-only",
+      "adc-read"
+    ],
+    "verified": false
+  },
+  {
+    "id": "lada-bosch-m797",
+    "name": "ВАЗ / Lada — Bosch M7.9.7",
+    "protocol": "kwp2000",
+    "description": "Непроверенный профиль-шаблон. Нет подтверждённых каналов, масштабов, адресов и исполнительных команд.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false
+  },
+  {
+    "id": "lada-janvar72",
+    "name": "ВАЗ / Lada — Январь 7.2",
+    "protocol": "kwp2000",
+    "description": "Непроверенный профиль-шаблон. Нет подтверждённых каналов, масштабов, адресов и исполнительных команд.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false
   },
   {
     "id": "vag-uds",
     "name": "VAG (UDS)",
     "protocol": "uds",
-    "description": "Шаблон UDS; DID и адреса зависят от блока и платформы.",
+    "description": "Шаблон UDS; DID, адреса и масштабирование зависят от блока и платформы.",
     "parameters": [],
     "initialization": [
       "ATE0",
       "ATL0",
       "ATS0"
-    ]
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false
   },
   {
-    "id": "toyota-enhanced",
-    "name": "Toyota (расширенный)",
+    "id": "toyota-lexus-can",
+    "name": "Toyota / Lexus CAN",
     "protocol": "uds",
-    "description": "Шаблон OEM-профиля; без неподтверждённых DID и адресов.",
+    "description": "Шаблон профиля; ECU-specific данные не добавлены без проверки.",
     "parameters": [],
     "initialization": [
       "ATE0",
       "ATL0",
       "ATS0"
-    ]
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false
   },
   {
-    "id": "hyundai-kia-enhanced",
-    "name": "Hyundai / Kia (расширенный)",
+    "id": "hyundai-kia-can",
+    "name": "Hyundai / Kia CAN",
     "protocol": "uds",
-    "description": "Шаблон OEM-профиля; без неподтверждённых DID и адресов.",
+    "description": "Шаблон профиля; ECU-specific данные не добавлены без проверки.",
     "parameters": [],
     "initialization": [
       "ATE0",
       "ATL0",
       "ATS0"
-    ]
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false
+  },
+  {
+    "id": "renault-can",
+    "name": "Renault CAN",
+    "protocol": "uds",
+    "description": "Шаблон профиля; ECU-specific данные не добавлены без проверки.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false
+  },
+  {
+    "id": "chery-geely-haval-uds",
+    "name": "Chery / Geely / Haval UDS",
+    "protocol": "uds",
+    "description": "Шаблон профиля; ECU-specific данные не добавлены без проверки.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false
   }
 ]
