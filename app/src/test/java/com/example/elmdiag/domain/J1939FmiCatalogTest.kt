@@ -5,15 +5,45 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class J1939FmiCatalogTest {
-    @Test fun describesCommonFailureModes() {
-        assertEquals("Сигнал нестабилен, прерывается или некорректен", J1939FmiCatalog.describe(2))
-        assertEquals("Ток ниже нормы или обрыв цепи", J1939FmiCatalog.describe(5))
-        assertEquals("Получены ошибочные сетевые данные", J1939FmiCatalog.describe(19))
-        assertEquals("Условие присутствует или статус недоступен", J1939FmiCatalog.describe(31))
+    @Test fun describesEveryDefinedFailureMode() {
+        val expected = mapOf(
+            0 to "Данные достоверны, значение выше нормального диапазона (наиболее высокая степень)",
+            1 to "Данные достоверны, значение ниже нормального диапазона (наиболее высокая степень)",
+            2 to "Сигнал нестабилен, прерывается или некорректен",
+            3 to "Напряжение выше нормы или короткое замыкание на источник питания",
+            4 to "Напряжение ниже нормы или короткое замыкание на массу",
+            5 to "Ток ниже нормы или обрыв цепи",
+            6 to "Ток выше нормы или замыкание цепи на массу",
+            7 to "Механическая система не реагирует или неправильно отрегулирована",
+            8 to "Ненормальная частота, ширина импульса или период",
+            9 to "Ненормальная частота обновления данных",
+            10 to "Ненормальная скорость изменения параметра",
+            11 to "Причина неисправности не определена",
+            12 to "Неисправен интеллектуальный электронный блок или компонент",
+            13 to "Нарушена калибровка",
+            14 to "Требуются специальные инструкции производителя",
+            15 to "Данные выше нормального диапазона (наименьшая степень)",
+            16 to "Данные выше нормального диапазона (средняя степень)",
+            17 to "Данные ниже нормального диапазона (наименьшая степень)",
+            18 to "Данные ниже нормального диапазона (средняя степень)",
+            19 to "Получены ошибочные сетевые данные",
+            20 to "Значение параметра смещено вверх",
+            21 to "Значение параметра смещено вниз",
+            31 to "Условие присутствует или статус недоступен"
+        )
+        expected.forEach { (fmi, description) ->
+            assertEquals("FMI $fmi", description, J1939FmiCatalog.describe(fmi))
+        }
     }
 
-    @Test fun reservedAndOutOfRangeValuesAreExplicit() {
-        assertEquals("Зарезервированный FMI (значение 22)", J1939FmiCatalog.describe(22))
+    @Test fun everyUnlistedInRangeValueUsesReservedFallback() {
+        (0..31).filterNot { it in setOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 31) }
+            .forEach { fmi ->
+                assertEquals("Зарезервированный FMI (значение $fmi)", J1939FmiCatalog.describe(fmi))
+            }
+    }
+
+    @Test fun outOfRangeValuesReturnNull() {
         assertNull(J1939FmiCatalog.describe(-1))
         assertNull(J1939FmiCatalog.describe(32))
     }
