@@ -156,6 +156,17 @@
       "verification": "catalogued_codes_reviewed_against_implementation",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/j1939/dm1-test-vectors.json",
+      "origin": "project_unit_test_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/J1939Dm1Parser.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt"
+      ],
+      "verification": "six_parser_scenarios_mirrored_from_assertions_including_valid_filler_padding_and_malformed_payload_cases",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
     }
   ],
   "external_sources": {
