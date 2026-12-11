@@ -9,6 +9,9 @@ This directory contains original, machine-readable engineering reference data fo
 - `dtc-format.json` — generic DTC structure and safe interpretation rules.
 - `pid-catalog.schema.json` — JSON Schema for the PID dataset.
 - `formula-test-vectors.json` — small arithmetic regression vectors for implemented formulas.
+- `pid-formulas.json` — decoder formula registry and minimum payload lengths, aligned with the Kotlin implementation.
+- `transport-protocols.json` — ELM-style ATDPN protocol mapping used by the app's conservative classifier.
+- `dtc-encoding.json` — original DTC byte-to-character decoding reference and interpretation safeguards.
 
 ## Use
 
