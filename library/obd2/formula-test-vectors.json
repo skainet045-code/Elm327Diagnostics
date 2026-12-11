@@ -1,0 +1,43 @@
+{
+  "library": "Elm327Diagnostics generic OBD-II formula vectors",
+  "version": "0.1.0",
+  "disclaimer": "Illustrative vectors for arithmetic decoder regression only. They do not prove vehicle support or normative conformance.",
+  "vectors": [
+    {
+      "formula": "rpm",
+      "data": "1AF8",
+      "expected": 1726,
+      "unit": "rpm"
+    },
+    {
+      "formula": "speed",
+      "data": "64",
+      "expected": 100,
+      "unit": "km/h"
+    },
+    {
+      "formula": "temperature",
+      "data": "7B",
+      "expected": 83,
+      "unit": "°C"
+    },
+    {
+      "formula": "trim",
+      "data": "80",
+      "expected": 0,
+      "unit": "%"
+    },
+    {
+      "formula": "voltage",
+      "data": "2EE0",
+      "expected": 12,
+      "unit": "V"
+    },
+    {
+      "formula": "throttle",
+      "data": "80",
+      "expected": 50.19607843137255,
+      "unit": "%"
+    }
+  ]
+}
