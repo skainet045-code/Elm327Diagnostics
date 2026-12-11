@@ -65,6 +65,9 @@ private data class PidSupportDiscoveryResult(
 data class ElmUiState(
     val ip: String = WifiElmTransport.DEFAULT_HOST,
     val port: String = WifiElmTransport.DEFAULT_PORT.toString(),
+    val elmProtocolSelection: String = "0",
+    val elmCommandDelayMs: Int = 200,
+    val elmResetDelayMs: Int = 1_000,
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
     val connectionLabel: String? = null,
@@ -166,6 +169,14 @@ class MainViewModel : ViewModel() {
         customPidStore = customStore
         _state.update { it.copy(customPids = customStore.load()) }
         garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
+        val prefs = garagePreferences!!
+        _state.update {
+            it.copy(
+                elmProtocolSelection = prefs.getString("elm_protocol_selection", "0")?.takeIf { value -> value in "0".."9" } ?: "0",
+                elmCommandDelayMs = prefs.getInt("elm_command_delay_ms", 200).coerceIn(0, 5_000),
+                elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000)
+            )
+        }
         viewModelScope.launch {
             val (vehicles, sessions) = withContext(Dispatchers.IO) {
                 store.closeInterruptedSessions(System.currentTimeMillis())
@@ -324,6 +335,24 @@ class MainViewModel : ViewModel() {
     fun updateIp(value: String) = _state.update { it.copy(ip = value) }
     fun updatePort(value: String) = _state.update { it.copy(port = value) }
 
+    fun updateElmProtocolSelection(value: String) {
+        if (value !in "0".."9" || _state.value.connected || _state.value.busy) return
+        garagePreferences?.edit { putString("elm_protocol_selection", value) }
+        _state.update { it.copy(elmProtocolSelection = value) }
+    }
+
+    fun updateElmCommandDelay(value: String) {
+        val parsed = value.toIntOrNull()?.takeIf { it in 0..5_000 } ?: return
+        garagePreferences?.edit { putInt("elm_command_delay_ms", parsed) }
+        _state.update { it.copy(elmCommandDelayMs = parsed) }
+    }
+
+    fun updateElmResetDelay(value: String) {
+        val parsed = value.toIntOrNull()?.takeIf { it in 0..10_000 } ?: return
+        garagePreferences?.edit { putInt("elm_reset_delay_ms", parsed) }
+        _state.update { it.copy(elmResetDelayMs = parsed) }
+    }
+
     fun connect() {
         val current = _state.value
         if (current.busy || current.connected) return
@@ -347,12 +376,23 @@ class MainViewModel : ViewModel() {
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
-                val newProtocol = ElmProtocol(selectedTransport)
+                val connectionSettings = _state.value
+                val newProtocol = ElmProtocol(
+                    selectedTransport,
+                    protocolSelection = connectionSettings.elmProtocolSelection,
+                    commandDelayMs = connectionSettings.elmCommandDelayMs.toLong(),
+                    resetDelayMs = connectionSettings.elmResetDelayMs.toLong()
+                )
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
                 log("Подключено через $label")
-                newProtocol.initialize().forEach(::logExchange)
-                log("Инициализация адаптера завершена")
+                newProtocol.initialize().forEach { exchange ->
+                    logExchange(exchange)
+                    if (com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
+                        log("Мягкий ответ адаптера на ${exchange.command}: «${exchange.response}». Сессия сохранена, инициализация продолжается.")
+                    }
+                }
+                log("Инициализация адаптера завершена (ATSP${connectionSettings.elmProtocolSelection})")
 
                 val parser = ObdParser(catalog)
                 val discovery = discoverSupportedPids(newProtocol, parser)

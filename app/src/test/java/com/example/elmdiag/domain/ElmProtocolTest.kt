@@ -13,13 +13,14 @@ class ElmProtocolTest {
     private class FakeTransport : ElmTransport {
         private var connected = false
         val commands = mutableListOf<String>()
+        var responseFor: (String) -> String = { "\r\nELM327 v1.5\r\n>" }
 
         override suspend fun connect() { connected = true }
         override suspend fun disconnect() { connected = false }
         override fun isConnected() = connected
         override suspend fun sendCommand(cmd: String): String {
             commands += cmd
-            return "\r\nELM327 v1.5\r\n>"
+            return responseFor(cmd)
         }
     }
 
@@ -33,6 +34,48 @@ class ElmProtocolTest {
         assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP0"), fake.commands)
         assertEquals(5, exchanges.size)
         assertEquals("ELM327v1.5", exchanges.first().response)
+    }
+
+    @Test
+    fun initializeUsesExplicitProtocolAndContinuesAfterCloneSoftErrors() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command ->
+            when (command) {
+                "ATZ" -> "ELM327 v2.1>"
+                "ATE0" -> "?>"
+                "ATL0" -> "OK>"
+                "ATS0" -> "NO DATA>"
+                "ATSP3" -> "OK>"
+                else -> "?"
+            }
+        }
+        val exchanges = ElmProtocol(fake, protocolSelection = "3", commandDelayMs = 0, resetDelayMs = 0).initialize()
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP3"), fake.commands)
+        assertEquals(5, exchanges.size)
+        assertEquals("?", exchanges[1].response)
+        assertEquals("NODATA", exchanges[3].response)
+        assertTrue(isElmSoftResponse(exchanges[1].response))
+        assertTrue(isElmSoftResponse(exchanges[3].response))
+        assertTrue(fake.isConnected())
+    }
+
+    @Test
+    fun rejectsProtocolOutsideAtspZeroThroughNine() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ElmProtocol(FakeTransport(), protocolSelection = "A")
+        }
+    }
+
+    @Test
+    fun noDataCommandResponseDoesNotCloseSession() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { "NO DATA>" }
+        val exchange = ElmProtocol(fake).execute("0100")
+        assertEquals("NODATA", exchange.response)
+        assertTrue(fake.isConnected())
+        assertTrue(isElmSoftResponse(exchange.response))
     }
 
     @Test

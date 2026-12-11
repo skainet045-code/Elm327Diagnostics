@@ -155,6 +155,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
+    var showElmProtocolMenu by remember { mutableStateOf(false) }
     val terminalScrollState = rememberScrollState()
     val sensorListBringIntoViewRequester = remember { BringIntoViewRequester() }
     val sessionHistoryBringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -910,6 +911,52 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                     }
                         Text(tr("Выберите способ соединения телефона с адаптером ELM327. Bluetooth, USB и Wi-Fi — это интерфейсы связи, а не протоколы автомобиля.", language),
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+
+                        Text("ПРОТОКОЛ ЭБУ  /  ATSP", style = MaterialTheme.typography.labelSmall,
+                            color = TorqmaxPalette.champagne, letterSpacing = 1.1.sp)
+                        Box {
+                            OutlinedButton(onClick = { showElmProtocolMenu = true },
+                                enabled = !state.connected && !state.busy, modifier = Modifier.fillMaxWidth()) {
+                                Text(when (state.elmProtocolSelection) {
+                                    "0" -> "ATSP0 — Автоопределение"
+                                    "1" -> "ATSP1 — SAE J1850 PWM"
+                                    "2" -> "ATSP2 — SAE J1850 VPW"
+                                    "3" -> "ATSP3 — ISO 9141-2"
+                                    "4" -> "ATSP4 — ISO 14230 KWP (5 baud)"
+                                    "5" -> "ATSP5 — ISO 14230 KWP (Fast Init)"
+                                    "6" -> "ATSP6 — CAN 11 bit / 500 kbit/s"
+                                    "7" -> "ATSP7 — CAN 29 bit / 500 kbit/s"
+                                    "8" -> "ATSP8 — CAN 11 bit / 250 kbit/s"
+                                    else -> "ATSP9 — CAN 29 bit / 250 kbit/s"
+                                })
+                            }
+                            DropdownMenu(expanded = showElmProtocolMenu, onDismissRequest = { showElmProtocolMenu = false }) {
+                                listOf(
+                                    "0" to "Автоопределение", "1" to "SAE J1850 PWM", "2" to "SAE J1850 VPW",
+                                    "3" to "ISO 9141-2", "4" to "ISO 14230 KWP · 5 baud init",
+                                    "5" to "ISO 14230 KWP · Fast Init", "6" to "CAN 11 bit · 500 kbit/s",
+                                    "7" to "CAN 29 bit · 500 kbit/s", "8" to "CAN 11 bit · 250 kbit/s",
+                                    "9" to "CAN 29 bit · 250 kbit/s"
+                                ).forEach { (number, name) ->
+                                    DropdownMenuItem(text = { Text("ATSP$number — $name") },
+                                        onClick = { viewModel.updateElmProtocolSelection(number); showElmProtocolMenu = false })
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = state.elmResetDelayMs.toString(),
+                                onValueChange = viewModel::updateElmResetDelay, modifier = Modifier.weight(1f),
+                                label = { Text("Пауза после ATZ, мс") }, singleLine = true,
+                                enabled = !state.connected && !state.busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                            OutlinedTextField(value = state.elmCommandDelayMs.toString(),
+                                onValueChange = viewModel::updateElmCommandDelay, modifier = Modifier.weight(1f),
+                                label = { Text("Между командами, мс") }, singleLine = true,
+                                enabled = !state.connected && !state.busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        }
+                        Text("Для старых ЭБУ K-Line: ATSP3 (ISO 9141-2), ATSP4 или ATSP5 (KWP2000). ATSP0 включает автоопределение. Значения сохраняются на устройстве.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         state.connectionLabel?.let { activeLabel ->
                             Text(
