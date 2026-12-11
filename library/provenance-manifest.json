@@ -68,7 +68,7 @@
         "library/obd2/formula-test-vectors.schema.json",
         "app/src/test/java/com/example/elmdiag/domain/ObdFormulaReferenceVectorTest.kt"
       ],
-      "verification": "37_arithmetic_regression_vectors_cover_all_36_formula_ids; executed against production ObdParser by ObdFormulaReferenceVectorTest; validator checks formula references, hexadecimal payload shape, minimum payload length, numeric expected values, and units",
+      "verification": "40_arithmetic_regression_vectors cover all 39 formula IDs and execute against production ObdParser; validator checks formula references, payload lengths, numeric values and units",
       "external_normative_validation": "partial_or_not_claimed",
       "vehicle_validation": "not_claimed"
     },
@@ -112,7 +112,7 @@
         "app/src/main/assets/pids.json",
         "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
       ],
-      "verification": "172_Mode01_catalogue_entries; 89 implemented runtime mappings remain parity-checked; 83 catalog-only structured/enum/later PID records are excluded from polling; selected high-risk mappings are regression-tested; extended payload sizes are left null where not independently verified",
+      "verification": "172_Mode01_catalogue_entries; 92 implemented runtime mappings remain parity-checked; 80 catalog-only structured/enum/later PID records are excluded from polling; selected high-risk mappings are regression-tested; extended payload sizes are left null where not independently verified",
       "external_normative_validation": "partial_public_cross_checks_only; applicable licensed J1979/J1979-DA edition review not claimed",
       "vehicle_validation": "not_claimed"
     },
@@ -124,7 +124,7 @@
         "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt",
         "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
       ],
-      "verification": "formula_names_and_payload_lengths_compared_to_code; PID_5D_injection_timing_offset_corrected_and_regression_tested_against_public_J1979_reference; fuel_rail_pressure_scales_0.079_and_10_kPa_per_count_regression_tested",
+      "verification": "39_formula_contracts aligned with Kotlin payload sizes; PID_5D injection timing corrected; PID_50 maximum MAF and PIDs_53_54 EVAP pressure formulas added with canonical regression vectors",
       "external_normative_validation": "partial_or_not_claimed",
       "vehicle_validation": "not_claimed"
     },
