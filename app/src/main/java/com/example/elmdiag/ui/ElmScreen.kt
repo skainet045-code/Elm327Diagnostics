@@ -1267,6 +1267,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(reading.name, style = MaterialTheme.typography.labelMedium, color = TorqmaxPalette.muted, maxLines = 2)
                                             Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.ivory, maxLines = 1)
+                                            reading.secondaryValue?.let { secondary ->
+                                                Text(
+                                                    "Коррекция: %.1f%%".format(secondary),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = TorqmaxPalette.champagne,
+                                                    maxLines = 1
+                                                )
+                                            }
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                                 Text(reading.unit, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
                                                 Text("PID ${reading.pid}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
@@ -2286,7 +2294,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text("PID ${reading.pid}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("%.1f".format(reading.value) + if (reading.unit.isBlank()) "" else " ${reading.unit}",
                             style = MaterialTheme.typography.headlineMedium, color = TorqmaxPalette.success)
-                        Text("Значение получено от ЭБУ. Показатель обновляется вместе с потоком текущих данных.",
+                        reading.secondaryValue?.let { secondary ->
+                            Text(
+                                "${reading.secondaryName ?: "Дополнительный канал"}: %.2f%s".format(secondary, reading.secondaryUnit?.let { " $it" } ?: ""),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TorqmaxPalette.champagne
+                            )
+                        }
+                        Text("Значения получены из ответа ЭБУ. Дополнительный канал отображается только когда он присутствует в полном ответе.",
                             style = MaterialTheme.typography.bodySmall)
                     }
                 },
