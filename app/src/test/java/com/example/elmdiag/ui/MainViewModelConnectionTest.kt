@@ -27,6 +27,7 @@ class MainViewModelConnectionTest {
             private set
         var disconnectCalls = 0
             private set
+        val commands = mutableListOf<String>()
 
         override suspend fun connect() {
             if (suspendConnect) awaitCancellation()
@@ -41,6 +42,7 @@ class MainViewModelConnectionTest {
         override fun isConnected(): Boolean = connected
 
         override suspend fun sendCommand(cmd: String): String {
+            commands += cmd
             if (cmd == failOnCommand) error("simulated $cmd failure")
             return when (cmd) {
                 "ATZ" -> "ELM327 v1.5"
@@ -107,6 +109,31 @@ class MainViewModelConnectionTest {
             viewModel.clearStoredAndPendingCodes()
             advanceUntilIdle()
             assertTrue(viewModel.state.value.mode05Results.isEmpty())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun validEmptyPidBitmapDoesNotTriggerBlindFallbackPolling() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410000000000",
+                "ATDPN" to "5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertTrue(viewModel.state.value.supportedPids.isEmpty())
+            assertTrue(viewModel.state.value.dashboardMessage.contains("не сообщил"))
+            assertFalse(fake.commands.contains("010C"))
         } finally {
             Dispatchers.resetMain()
         }
