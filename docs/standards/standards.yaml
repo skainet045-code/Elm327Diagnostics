@@ -184,9 +184,9 @@ documents:
   - id: EU-2026-699
     designation: "Commission Delegated Regulation (EU) 2026/699"
     family: "regulation_rmi_secure_obd_access"
-    status: "published_2026-06-03"
+    status: "in_force_since_2026-06-23"
     access: "official_public_legal_text"
-    official_url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32026R0699"
+    official_url: "https://eur-lex.europa.eu/eli/reg_del/2026/699/oj/eng"
     implementation_relevance: "Amends Regulation (EU) 2018/858 Annex X for standardized access to OBD and repair/maintenance information, including secure access"
   - id: EU-2017-1151
     designation: "Commission Regulation (EU) 2017/1151"
