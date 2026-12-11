@@ -32,6 +32,37 @@ class J1939TpBamReassemblerTest {
         assertEquals(0, reassembler.activeSessionCount())
     }
 
+
+    @Test
+    fun completedDm1BamPayloadFeedsProductionParserUnchanged() {
+        reassembler.accept(cm80, bam(length = 10, packets = 2), 0)
+        reassembler.accept(
+            dt80,
+            byteArrayOf(1, 0, 0, 1, 0, 0, 0, 2),
+            10
+        )
+        val complete = reassembler.accept(
+            dt80,
+            byteArrayOf(2, 0, 0, 0, -1, -1, -1, -1),
+            20
+        ) as J1939TpBamEvent.Complete
+
+        val parsed = J1939Dm1Parser.parse(
+            complete.message.payload.joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+        )
+        assertEquals(2, parsed?.dtcs?.size)
+        assertEquals(1, parsed?.dtcs?.get(0)?.spn)
+        assertEquals(2, parsed?.dtcs?.get(1)?.spn)
+    }
+
+    @Test
+    fun ignoresFramesOutsideTransportProtocol() {
+        assertEquals(
+            J1939TpBamEvent.Ignored,
+            reassembler.accept(0x0CF00480L, ByteArray(8), 0)
+        )
+    }
+
     @Test
     fun rejectsInvalidBamLengthAndPacketCount() {
         assertEquals(
