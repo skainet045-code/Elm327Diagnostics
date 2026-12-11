@@ -54,12 +54,9 @@ internal object BleGattProfileSelector {
             val pair = writers.firstNotNullOfOrNull { tx ->
                 notifiers.firstOrNull { rx -> rx.characteristicUuid != tx.characteristicUuid }
                     ?.let { rx -> tx to rx }
-            } ?: run {
-                val shared = writers.firstOrNull { tx ->
-                    notifiers.any { it.characteristicUuid == tx.characteristicUuid }
-                } ?: continue
-                shared to shared
-            }
+            } ?: writers.firstOrNull { tx ->
+                notifiers.any { it.characteristicUuid == tx.characteristicUuid }
+            }?.let { it to it } ?: continue
             return BleGattProfile(service, pair.first.characteristicUuid, pair.second.characteristicUuid)
         }
         return null
