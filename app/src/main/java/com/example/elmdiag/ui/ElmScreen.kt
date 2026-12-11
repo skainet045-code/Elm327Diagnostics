@@ -725,7 +725,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                             }
                             Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B), shape = MaterialTheme.shapes.small) {
-                                Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
+                                Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2261,7 +2261,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B), shape = MaterialTheme.shapes.small) {
-                                Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
                             }
                             Text("${state.logs.size} событий", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
