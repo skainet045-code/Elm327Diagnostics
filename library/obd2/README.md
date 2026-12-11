@@ -13,6 +13,8 @@ This directory contains original, machine-readable engineering reference data fo
 - `transport-protocols.json` — ELM-style ATDPN protocol mapping used by the app's conservative classifier.
 - `dtc-encoding.json` — original DTC byte-to-character decoding reference and interpretation safeguards.
 - `dtc-range-classification.json` — the application's generic/manufacturer-specific DTC range classifier rules.
+- `mode06-record-layout.json` — current CAN Mode 06 nine-byte record layout; values remain raw until the UASID scaling is interpreted.
+- `mode09-information-types.json` — implemented Mode 09 PIDs 02/04/06/0A for VIN, CALID, CVN and ECU name, including fixed record lengths and validation behavior.
 
 ## Use
 
