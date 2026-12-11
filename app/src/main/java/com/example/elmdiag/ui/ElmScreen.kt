@@ -526,13 +526,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     fontFamily = FontFamily.Monospace)
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("TORQMAX DIAGNOSTICS", style = MaterialTheme.typography.titleSmall,
+                                Text("ELM327 DIAGNOSTICS", style = MaterialTheme.typography.titleSmall,
                                     color = TorqmaxPalette.ivory, letterSpacing = 0.8.sp, maxLines = 1)
                                 Text("OBD-II  /  " + (if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"),
                                     style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted, maxLines = 1)
                             }
                         }
-                        Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
+                        Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
                             Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE",
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 6.dp),
@@ -546,10 +546,10 @@ fun ElmScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             val tabItems = listOf(
-                AppTab.OVERVIEW to "Авто",
-                AppTab.DATA to "Данные",
+                AppTab.OVERVIEW to "Главная",
+                AppTab.DATA to "Параметры",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SESSIONS to "Сеансы",
+                AppTab.SESSIONS to "История",
                 AppTab.SERVICE to "Сервис"
             )
             Surface(
@@ -682,7 +682,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface, TorqmaxPalette.backgroundElevated))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text(tr("TORQMAX  /  OBD-II DIAGNOSTIC SYSTEM", language),
+                            Text(tr("ELM327  /  OBD-II DIAGNOSTIC SYSTEM", language),
                                 modifier = Modifier.weight(1f), color = TorqmaxPalette.champagne,
                                 style = MaterialTheme.typography.labelSmall, maxLines = 2)
                             Box {
@@ -823,7 +823,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text("CONNECTION SETUP", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.bronze, letterSpacing = 1.4.sp)
                                 Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                             }
-                            Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B), shape = MaterialTheme.shapes.small) {
+                            Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C), shape = MaterialTheme.shapes.small) {
                                 Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -1061,7 +1061,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(vehicle.displayName, style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                             }
                             if (isActiveVehicle) {
-                                Surface(color = Color(0xFF1C342B), shape = MaterialTheme.shapes.small) {
+                                Surface(color = Color(0xFF082B3A), shape = MaterialTheme.shapes.small) {
                                     Text("АКТИВЕН", modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                         color = TorqmaxPalette.success, style = MaterialTheme.typography.labelSmall)
                                 }
@@ -1734,7 +1734,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("СЕАНС №${session.id}", style = MaterialTheme.typography.labelSmall,
                                 color = TorqmaxPalette.champagne, letterSpacing = 1.2.sp)
-                            Surface(color = if (sessionFinished) TorqmaxPalette.surfaceRaised else Color(0xFF352B1B),
+                            Surface(color = if (sessionFinished) TorqmaxPalette.surfaceRaised else Color(0xFF30230C),
                                 shape = MaterialTheme.shapes.small) {
                                 Text(if (sessionFinished) "ЗАВЕРШЁН" else "ВЫПОЛНЯЕТСЯ",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -1934,7 +1934,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     color = TorqmaxPalette.champagne, letterSpacing = 1.2.sp)
                                 Text("Память неисправностей", style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                             }
-                            Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
+                            Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C),
                                 shape = MaterialTheme.shapes.small) {
                                 Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
@@ -2441,7 +2441,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B), shape = MaterialTheme.shapes.small) {
+                            Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C), shape = MaterialTheme.shapes.small) {
                                 Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
                             }
