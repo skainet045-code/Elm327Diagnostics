@@ -10,9 +10,20 @@ import kotlinx.coroutines.flow.Flow
  * No concrete hardware implementation is implied by this interface.
  */
 interface RawCanTransport {
-    /** Incoming frames in adapter receive order; collection is cancelled by the owner. */
+    /** True only after the adapter has completed its own connection/setup sequence. */
+    fun isConnected(): Boolean
+
+    suspend fun connect()
+
+    /**
+     * Disconnects the adapter and completes [incomingFrames] collection.
+     * Implementations must release their underlying hardware resources.
+     */
+    suspend fun disconnect()
+
+    /** Incoming frames in adapter receive order; collect only while connected. */
     val incomingFrames: Flow<CanFrame>
 
-    /** Transmits exactly the supplied CAN identifier and payload. */
+    /** Transmits exactly the supplied CAN identifier and payload while connected. */
     suspend fun sendFrame(frame: CanFrame)
 }
