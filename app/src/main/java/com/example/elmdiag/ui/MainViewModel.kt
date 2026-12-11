@@ -131,6 +131,24 @@ internal fun isElmLinkFailureResponse(response: String): Boolean {
     return compact.contains("UNABLETOCONNECT") || compact.contains("BUSINIT:ERROR")
 }
 
+/**
+ * Adaptive inter-request pacing for slow ISO 9141-2 / ISO 14230-4 links.
+ * Timeouts/NO DATA increase the gap; quick valid replies gradually reduce it.
+ */
+internal fun nextKLinePollingDelayMs(
+    currentDelayMs: Long,
+    responseLatencyMillis: Long?,
+    noData: Boolean
+): Long {
+    val bounded = currentDelayMs.coerceIn(30L, 50L)
+    return when {
+        noData || responseLatencyMillis == null -> (bounded + 5L).coerceAtMost(50L)
+        responseLatencyMillis >= 250L -> (bounded + 5L).coerceAtMost(50L)
+        responseLatencyMillis <= 120L -> (bounded - 2L).coerceAtLeast(30L)
+        else -> bounded
+    }
+}
+
 /** Removes a failed live sample so stale values cannot masquerade as current telemetry. */
 internal fun ElmUiState.withoutLiveReading(pid: String): ElmUiState {
     val key = if (pid.startsWith("CPID:", ignoreCase = true)) pid else pid.uppercase().padStart(2, '0')
@@ -611,6 +629,13 @@ class MainViewModel : ViewModel() {
             val lastCustomPidFailureLogAt = mutableMapOf<String, Long>()
             val lastFailureLogAt = mutableMapOf<String, Long>()
             var ecuLinkUnavailable = false
+            val usesSlowKLine = _state.value.detectedLinkProtocol in setOf(
+                DetectedLinkProtocol.ISO9141_2,
+                DetectedLinkProtocol.KWP2000_5_BAUD,
+                DetectedLinkProtocol.KWP2000_FAST_INIT
+            )
+            // Start in the requested 30–50 ms K-Line pacing window and adapt per ECU response.
+            var kLineInterCommandDelayMs = 40L
             // Keep raw ECU replies visible when the adapter is connected but parsing yields no readings.
             val lastUnparsedResponseLogAt = mutableMapOf<String, Long>()
             // Stop repeatedly querying a PID after the ECU explicitly rejects its service/PID.
@@ -649,10 +674,12 @@ class MainViewModel : ViewModel() {
                 for (definition in fastPids + backgroundBatch) {
                     if (transport?.isConnected() != true) break
                     val pid = definition.pid.uppercase().padStart(2, '0')
+                    var responseLatencyMillis: Long? = null
+                    var receivedNoData = false
                     try {
                         val requestStartedAtNanos = System.nanoTime()
                         val exchange = activeProtocol.execute("01$pid")
-                        val responseLatencyMillis = ((System.nanoTime() - requestStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
+                        responseLatencyMillis = ((System.nanoTime() - requestStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
                         val parsedReadings = parser.parseMode01(exchange.response)
                         val negative = if (parsedReadings.isEmpty()) parser.parseNegativeResponse(exchange.response) else null
                         if (negative != null) {
@@ -670,6 +697,7 @@ class MainViewModel : ViewModel() {
                             val now = System.currentTimeMillis()
                             val response = exchange.response
                             val ecuHasNoData = isElmNoDataResponse(response)
+                            receivedNoData = ecuHasNoData
                             if (ecuHasNoData) {
                                 if (isElmLinkFailureResponse(response)) {
                                     ecuLinkUnavailable = true
@@ -748,6 +776,15 @@ class MainViewModel : ViewModel() {
                         if (now - lastLogged >= 15_000L) {
                             log("PID $pid временно недоступен: ${error.message ?: error::class.simpleName}")
                             lastFailureLogAt[pid] = now
+                        }
+                    } finally {
+                        if (usesSlowKLine) {
+                            kLineInterCommandDelayMs = nextKLinePollingDelayMs(
+                                kLineInterCommandDelayMs,
+                                responseLatencyMillis,
+                                receivedNoData
+                            )
+                            delay(kLineInterCommandDelayMs)
                         }
                     }
                 }
