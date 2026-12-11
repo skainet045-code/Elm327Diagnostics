@@ -135,6 +135,51 @@ def main() -> int:
                 )
                 errors += 1
 
+    vector_path = LIBRARY / "obd2/formula-test-vectors.json"
+    vector_document = documents.get(vector_path)
+    validated_vectors = 0
+    if isinstance(pid_formulas, dict) and isinstance(vector_document, dict):
+        formula_contracts = {
+            item.get("id"): item
+            for item in pid_formulas.get("entries", [])
+            if isinstance(item, dict)
+        }
+        vectors = vector_document.get("vectors", [])
+        if not isinstance(vectors, list):
+            fail("formula-test-vectors.json field 'vectors' must be an array")
+            errors += 1
+        else:
+            for index, vector in enumerate(vectors):
+                label = f"formula-test-vectors.json vector[{index}]"
+                if not isinstance(vector, dict):
+                    fail(f"{label} must be an object")
+                    errors += 1
+                    continue
+                formula_id = vector.get("formula")
+                formula = formula_contracts.get(formula_id)
+                if formula is None:
+                    fail(f"{label} references unknown formula: {formula_id}")
+                    errors += 1
+                    continue
+                data = vector.get("data")
+                if not isinstance(data, str) or re.fullmatch(r"[0-9A-Fa-f]+", data) is None or len(data) % 2:
+                    fail(f"{label} data must be an even-length hexadecimal byte string")
+                    errors += 1
+                elif len(data) < 2 * formula.get("required_bytes", 0):
+                    fail(
+                        f"{label} provides {len(data) // 2} payload bytes, "
+                        f"but formula {formula_id} requires at least {formula.get('required_bytes')}"
+                    )
+                    errors += 1
+                expected = vector.get("expected")
+                if isinstance(expected, bool) or not isinstance(expected, (int, float)):
+                    fail(f"{label} expected value must be numeric")
+                    errors += 1
+                if not isinstance(vector.get("unit"), str) or not vector["unit"].strip():
+                    fail(f"{label} unit must be a non-empty string")
+                    errors += 1
+                validated_vectors += 1
+
     runtime_asset_path = ROOT / "app/src/main/assets/pids.json"
     runtime_asset = load_json(runtime_asset_path)
     if runtime_asset is None:
@@ -214,7 +259,8 @@ def main() -> int:
     print(
         f"Reference library validation passed: {len(json_files)} JSON files parsed, "
         f"{paired_schemas} dataset/schema pairs validated, provenance references exist, "
-        "catalogue uniqueness, runtime PID parity, formula links, and Kotlin payload-contract checks passed."
+        "catalogue uniqueness, runtime PID parity, formula links, Kotlin payload-contract checks, and "
+        f"{validated_vectors} formula test-vector structure checks passed."
     )
     print("Note: structural validation does not establish protocol correctness or vehicle compatibility.")
     return 0
