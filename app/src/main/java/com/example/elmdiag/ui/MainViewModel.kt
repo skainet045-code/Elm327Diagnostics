@@ -376,6 +376,7 @@ class MainViewModel : ViewModel() {
                             ecuResponding = false,
                             readings = emptyMap(),
                             readingUpdatedAtMillis = emptyMap(),
+                            readingLatencyMillis = emptyMap(),
                             dashboardMessage = "Адаптер подключён, но ЭБУ не отвечает"
                         )
                     }
@@ -636,6 +637,7 @@ class MainViewModel : ViewModel() {
                                             ecuResponding = false,
                                             readings = emptyMap(),
                                             readingUpdatedAtMillis = emptyMap(),
+                            readingLatencyMillis = emptyMap(),
                                             dashboardMessage = "Адаптер подключён, но ЭБУ не отвечает"
                                         )
                                     }
@@ -824,6 +826,7 @@ class MainViewModel : ViewModel() {
                         ecuResponding = null,
                         readings = emptyMap(),
                         readingUpdatedAtMillis = emptyMap(),
+                            readingLatencyMillis = emptyMap(),
                         isRecording = false,
                         reconnecting = true,
                         reconnectAttempt = 0,
@@ -1881,6 +1884,7 @@ class MainViewModel : ViewModel() {
                         detectedLinkProtocol = null,
                         readings = emptyMap(),
                         readingUpdatedAtMillis = emptyMap(),
+                            readingLatencyMillis = emptyMap(),
                         supportedPids = emptySet(),
                         powertrainEcus = emptyList(),
                         powertrainEcuScanMessage = null,
