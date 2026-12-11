@@ -240,6 +240,127 @@ internal fun NightshiftPageHero(
 }
 
 @Composable
+internal fun PremiumTelemetryPanel(
+    readings: Map<String, com.example.elmdiag.domain.ObdReading>,
+    updatedAtMillis: Map<String, Long> = emptyMap(),
+    onReadingClick: (com.example.elmdiag.domain.ObdReading) -> Unit = {},
+    onCountClick: () -> Unit = {},
+) {
+    val accent = TorqmaxPalette.champagne
+    val orderedReadings = readings.values.sortedWith(
+        compareBy<com.example.elmdiag.domain.ObdReading> {
+            when (it.pid.uppercase().padStart(2, '0')) {
+                "0C" -> 0
+                "0D" -> 1
+                "05" -> 2
+                "42" -> 3
+                "04" -> 4
+                "11" -> 5
+                else -> 10
+            }
+        }.thenBy { it.name }
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "ИЗМЕРИТЕЛЬНЫЕ КАНАЛЫ  /  LIVE DATA",
+                    color = accent,
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.2.sp
+                )
+                Text(
+                    "Текущие параметры ЭБУ",
+                    color = TorqmaxPalette.ivory,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            Text(
+                "${orderedReadings.size} PID",
+                modifier = Modifier.clickable(onClick = onCountClick).testTag("telemetry_count"),
+                color = TorqmaxPalette.muted,
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.small,
+            colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+            border = BorderStroke(1.dp, TorqmaxPalette.border),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .background(TorqmaxPalette.surfaceRaised)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text("ПАРАМЕТР", modifier = Modifier.weight(1f), color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                    Text("ЗНАЧЕНИЕ", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                }
+                if (orderedReadings.isEmpty()) {
+                    Text(
+                        "Ожидание данных от ЭБУ. Подключите адаптер и включите зажигание.",
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        color = TorqmaxPalette.muted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                } else {
+                    orderedReadings.forEachIndexed { index, reading ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .clickable { onReadingClick(reading) }
+                                .testTag("telemetry_pid_${reading.pid.uppercase().padStart(2, '0')}")
+                                .background(if (index % 2 == 0) TorqmaxPalette.surface else TorqmaxPalette.surfaceRaised.copy(alpha = 0.52f))
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(reading.name, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.bodyMedium)
+                                Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                                updatedAtMillis[reading.pid]?.let { timestamp ->
+                                    Text("Обновлено ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(timestamp))}", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                                Text(
+                                    "%.1f".format(reading.value),
+                                    color = TorqmaxPalette.champagneBright,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    " ${reading.unit}",
+                                    color = accent,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
+                                )
+                            }
+                        }
+                        if (index != orderedReadings.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = TorqmaxPalette.borderSubtle, thickness = 0.5.dp)
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            "Отображаются только значения, полученные в ответах ЭБУ. Недоступные параметры не подменяются расчётными данными.",
+            color = TorqmaxPalette.muted,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+
+
+@Composable
 internal fun CustomPidEditorDialog(onDismiss: () -> Unit, onSave: (CustomPidDefinition) -> Unit) {
     var name by remember { mutableStateOf("") }
     var request by remember { mutableStateOf("22F190") }
