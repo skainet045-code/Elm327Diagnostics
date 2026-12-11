@@ -15,7 +15,7 @@ documents:
   - id: ISO-15031-5
     designation: "ISO 15031-5:2015"
     family: "emissions_obd_services"
-    status: "publisher_confirmed_current_2026"
+    status: "confirmed_2026-10-20_after_systematic_review"
     access: "licensed_publisher_record"
     official_url: "https://www.iso.org/standard/66368.html"
     implementation_relevance: "OBD service requests, responses, message formats and timing"
@@ -125,10 +125,17 @@ documents:
     official_url: "https://www.iso.org/standard/84211.html"
     related_draft_url: "https://www.iso.org/standard/94385.html"
     implementation_relevance: "DoCAN transport/network layer and ISO-TP"
+  - id: ISO-15031-2
+    designation: "ISO 15031-2:2010"
+    family: "obd_terminology"
+    status: "reconfirmed_in_2026_iso_update"
+    access: "licensed_publisher_record"
+    official_url: "https://www.iso.org/search.html?q=ISO%2015031-2"
+    implementation_relevance: "OBD terminology and definitions"
   - id: ISO-15765-4
     designation: "ISO 15765-4:2021"
     family: "can_emissions_obd"
-    status: "published_edition_4; lifecycle_review_due_after_2026-12-03"
+    status: "2021_edition_under_systematic_review; decision_2026-12-03_is_to_be_revised; Amendment_1_under_development"
     access: "licensed_publisher_record"
     official_url: "https://www.iso.org/standard/78384.html"
     implementation_relevance: "Emissions-related OBD over CAN profile"
@@ -146,6 +153,20 @@ documents:
     access: "licensed_publisher_record"
     official_url: "https://www.iso.org/standard/77322.html"
     implementation_relevance: "UDS session-layer services"
+  - id: SAE-J1699-3
+    designation: "SAE J1699/3_202608"
+    family: "obd_vehicle_conformance_tests"
+    status: "current_2026-08-15"
+    access: "licensed_publisher_catalogue"
+    official_url: "https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd"
+    implementation_relevance: "Vehicle-side test cases for first-generation SAE J1979/ISO 15031-5 communications"
+  - id: SAE-J1699-5
+    designation: "SAE J1699/5_202607"
+    family: "obd_on_uds_vehicle_conformance_tests"
+    status: "current_2026-07-23"
+    access: "licensed_publisher_catalogue"
+    official_url: "https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd"
+    implementation_relevance: "Vehicle-side conformance test cases for SAE J1979-2/J1979-3 OBD over UDS"
   - id: SAE-J1939-21
     designation: "SAE J1939-21"
     family: "j1939_data_link"
