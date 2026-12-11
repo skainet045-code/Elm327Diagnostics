@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Verify generated PID runtime asset
+        run: python scripts/generate_pid_asset.py --check
       - name: Set up Python for reference validation
         uses: actions/setup-python@v5
         with:
