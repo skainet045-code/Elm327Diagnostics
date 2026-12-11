@@ -36,6 +36,13 @@ class AdapterProtocolClassifierTest {
         ))
     }
 
+    @Test fun normalizesAutomaticProtocolPrefixReturnedByAtdpn() {
+        val result = AdapterProtocolClassifier.assess("A5")
+        assertEquals(DetectedLinkProtocol.KWP2000_FAST_INIT, result.linkProtocol)
+        assertTrue(AdapterCapability.KLINE in result.capabilities)
+        assertFalse(AdapterCapability.CAN_ISOTP in result.capabilities)
+    }
+
     @Test fun recognizesKLineAndJ1850Separately() {
         val kline = AdapterProtocolClassifier.assess("ATDPN3")
         assertEquals(DetectedLinkProtocol.ISO9141_2, kline.linkProtocol)
