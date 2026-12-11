@@ -34,7 +34,19 @@ enum class EcuSystemFamily(
     INFOTAINMENT("Мультимедиа / телематика", "Головное устройство, навигация и телематический модуль.", "CAN / UDS, DoIP"),
     TRAILER("Прицеп / дополнительное оборудование", "Модуль фаркопа, прицепа и кузовного оборудования.", "CAN / UDS, J1939"),
     HEAVY_DUTY("Коммерческие системы", "EBS, ретардер, кузовной контроллер и вспомогательные модули.", "J1939 / J1708, RP1210"),
-    MOTORCYCLE("Мотоциклетные системы", "Двигатель, ABS, приборы и электронные ассистенты мотоцикла.", "OEM CAN / K-Line");
+    MOTORCYCLE("Мотоциклетные системы", "Двигатель, ABS, приборы и электронные ассистенты мотоцикла.", "OEM CAN / K-Line"),
+    DOOR("Дверные модули", "Отдельные блоки дверей, замков, стёкол и зеркал.", "CAN / LIN через gateway"),
+    SEAT("Сиденья / память", "Электроприводы, память положений, подогрев и вентиляция сидений.", "CAN / LIN"),
+    LIGHTING("Освещение / адаптивный свет", "Модули фар, LED/Matrix, корректор и адаптивное освещение.", "CAN / LIN, OEM"),
+    WIPER("Стеклоочистители / датчики дождя", "Дворники, датчики дождя и света, обогрев стекла.", "LIN / CAN через BCM"),
+    PARK_ASSIST("Парковочный ассистент", "Ультразвуковые датчики, автоматическая парковка и блок помощи при манёврах.", "CAN / UDS"),
+    CAMERA("Камеры кругового обзора", "Передняя, задняя и боковые камеры, блок кругового обзора.", "CAN / UDS, DoIP"),
+    RADAR("Радарные модули", "Передние и задние радары, слепые зоны и адаптивный круиз.", "CAN / UDS, DoIP"),
+    AUDIO("Аудиосистема / усилитель", "Аудиоусилитель, динамики, микрофоны и акустические зоны.", "CAN / MOST, OEM"),
+    TELEMATICS("Телематический блок / eCall", "Модем, GPS, SOS/eCall и связь с облачными сервисами.", "CAN / UDS, DoIP"),
+    TACHOGRAPH("Тахограф / регистратор", "Цифровой тахограф и сопряжённые системы коммерческого транспорта.", "Специализированный интерфейс"),
+    RETARDER("Ретардер / торможение двигателя", "Гидродинамический или электромагнитный замедлитель коммерческого транспорта.", "J1939 / J1708, VCI"),
+    PTO("Коробка отбора мощности / надстройка", "PTO, кузовная надстройка, гидравлика и спецоборудование.", "J1939 / OEM VCI");
     
     /** Typical diagnostic functions; availability must be confirmed for the exact ECU and adapter. */
     fun typicalOperations(): List<String> = when (this) {
@@ -78,7 +90,16 @@ object EcuSystemCatalog {
         EcuSystemFamily.IMMOBILIZER,
         EcuSystemFamily.BATTERY_12V,
         EcuSystemFamily.EMISSIONS,
-        EcuSystemFamily.INFOTAINMENT
+        EcuSystemFamily.INFOTAINMENT,
+        EcuSystemFamily.DOOR,
+        EcuSystemFamily.SEAT,
+        EcuSystemFamily.LIGHTING,
+        EcuSystemFamily.WIPER,
+        EcuSystemFamily.PARK_ASSIST,
+        EcuSystemFamily.CAMERA,
+        EcuSystemFamily.RADAR,
+        EcuSystemFamily.AUDIO,
+        EcuSystemFamily.TELEMATICS
     )
 
     private val commercialMakeTokens = listOf(
