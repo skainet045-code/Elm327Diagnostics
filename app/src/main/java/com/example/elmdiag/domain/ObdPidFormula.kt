@@ -14,11 +14,12 @@ object ObdPidFormula {
         "distance" to 2, "fuel_pressure" to 2, "absolute_load" to 2,
         "fuel_rate" to 2, "rail_pressure" to 2, "evap_pressure" to 2,
         "catalyst_temp" to 2, "equivalence_ratio" to 2, "minutes" to 2,
-        "reference_torque" to 2, "injection_timing" to 2, "o2_voltage" to 2,
+        "reference_torque" to 2, "injection_timing" to 2, "o2_voltage" to 2, "absolute_evap_pressure" to 2,
+        "evap_pressure_wide" to 2,
         "temperature_sensor_1" to 3,
         "maf_sensor_1" to 5,
         "extended_temperature_sensor_1" to 9, "dpf_temp_sensor_1" to 9,
-        "odometer" to 4, "wideband_lambda" to 4
+        "odometer" to 4, "wideband_lambda" to 4, "max_maf" to 4
     )
 
     val supportedFormulas: Set<String> = requiredBytesByFormula.keys
