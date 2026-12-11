@@ -1875,7 +1875,7 @@ class MainViewModel : ViewModel() {
                 }
                 if (_state.value.detectedLinkProtocol in setOf(DetectedLinkProtocol.CAN_11BIT_500K, DetectedLinkProtocol.CAN_29BIT_500K, DetectedLinkProtocol.CAN_11BIT_250K, DetectedLinkProtocol.CAN_29BIT_250K)) {
                     read("22F190")?.let { response ->
-                        val udsVin = UdsVinParser.parse(response)
+                        val udsVin = InspectionObdParser.udsVin(response)
                         if (udsVin != null) { vin = udsVin; checks += "VIN UDS" }
                     }
                 }
