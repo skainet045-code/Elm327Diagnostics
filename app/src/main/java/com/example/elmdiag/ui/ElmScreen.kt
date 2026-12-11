@@ -1685,7 +1685,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 NightshiftSectionTitle(tr("ДАННЫЕ АВТОМОБИЛЯ", language))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан однозначно — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
-                if (state.connected && state.detectedLinkProtocol in setOf(DetectedLinkProtocol.KWP2000_FAST_INIT, DetectedLinkProtocol.KWP2000_5_BAUD)) {
+                if (state.connected && (state.detectedLinkProtocol == DetectedLinkProtocol.KWP2000_FAST_INIT || state.detectedLinkProtocol == DetectedLinkProtocol.KWP2000_5_BAUD)) {
                     Button(onClick = viewModel::readKwpEcuPassport, enabled = !state.busy) { Text("Паспорт ЭБУ ВАЗ • KWP 21 80") }
                     state.kwpEcuIdentificationRaw?.let { raw ->
                         Text("Ответ KWP 21 80 (HEX, без неподтверждённой расшифровки)", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
@@ -1770,7 +1770,24 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(reading.name, style = MaterialTheme.typography.labelMedium, color = TorqmaxPalette.muted, maxLines = 2)
                                             Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.ivory, maxLines = 1)
-                                            reading.secondaryValue?.let { secondary ->
+                                            if (miniValues.size >= 2) {
+                            val low = miniValues.minOrNull() ?: 0.0
+                            val high = miniValues.maxOrNull() ?: 1.0
+                            Canvas(modifier = Modifier.fillMaxWidth().height(76.dp)) {
+                                val range = (high - low).takeIf { it > 0.000001 } ?: 1.0
+                                val path = Path()
+                                miniValues.forEachIndexed { index, value ->
+                                    val px = size.width * index / (miniValues.size - 1)
+                                    val py = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
+                                    if (index == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                                }
+                                drawPath(path, TorqmaxPalette.champagne, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                            Text("Мини-график • ${miniValues.size} реальных отсчётов", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                        } else {
+                            Text("Мини-график появится после накопления двух отсчётов.", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                        }
+                        reading.secondaryValue?.let { secondary ->
                                                 Text(
                                                     "Коррекция: %.1f%%".format(secondary),
                                                     style = MaterialTheme.typography.labelSmall,
@@ -2936,6 +2953,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 title = { Text(reading.name) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val miniValues = state.liveHistory.mapNotNull { it.values[reading.pid] }
                         Text("PID ${reading.pid}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("%.1f".format(reading.value) + if (reading.unit.isBlank()) "" else " ${reading.unit}",
                             style = MaterialTheme.typography.headlineMedium, color = TorqmaxPalette.success)
