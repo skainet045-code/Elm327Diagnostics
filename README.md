@@ -47,7 +47,7 @@ No physical adapter or vehicle has been validated by this repository's CI.
 
 ## Build
 
-Requires Android Studio, JDK 17 and Android SDK Platform 37. The checked CI toolchain uses Android Gradle Plugin 9.4.1, Gradle 9.9.4, Kotlin 2.5.0 and the stable Jetpack Compose BOM 2026.12.00.
+Requires Android Studio, JDK 17 and Android SDK Platform 37.2 (compile API minor level 2). The checked CI toolchain uses Android Gradle Plugin 9.4.1, Gradle 9.9.4, Kotlin 2.5.0 and the stable Jetpack Compose BOM 2026.12.00.
 
 ```bash
 gradle :app:assembleDebug :app:testDebugUnitTest
