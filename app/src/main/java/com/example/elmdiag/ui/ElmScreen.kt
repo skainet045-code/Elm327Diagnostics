@@ -194,6 +194,13 @@ fun ElmScreen(viewModel: MainViewModel) {
             if (raw.isNotBlank()) viewModel.importCustomPidsJson(raw)
         }
     }
+    val importTorqueCsvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val raw = runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: "" }
+                .getOrElse { error -> Toast.makeText(context, "Ошибка чтения CSV: ${error.message}", Toast.LENGTH_LONG).show(); "" }
+            if (raw.isNotBlank()) viewModel.importCustomPidsTorqueCsv(raw)
+        }
+    }
     val exportCustomPidLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             runCatching {
@@ -1461,6 +1468,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { importCustomPidLauncher.launch(arrayOf("application/json", "text/*")) },
                                 modifier = Modifier.weight(1f)) { Text("ИМПОРТ JSON") }
+                            OutlinedButton(onClick = { importTorqueCsvLauncher.launch(arrayOf("text/*", "application/*")) }, modifier = Modifier.weight(1f)) { Text("TORQUE CSV") }
                             OutlinedButton(onClick = { exportCustomPidLauncher.launch("torqmax-custom-pids.json") },
                                 modifier = Modifier.weight(1f), enabled = state.customPids.isNotEmpty()) { Text("ЭКСПОРТ JSON") }
                         }
