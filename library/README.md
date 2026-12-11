@@ -12,6 +12,7 @@ This directory contains original project-owned diagnostic metadata, schemas and 
 
 - [Machine-readable provenance manifest](provenance-manifest.json) — identifies whether each dataset mirrors application code, has unit-test evidence, has independent normative verification, or has vehicle validation.
 - [Provenance manifest schema](provenance-manifest.schema.json) — structural validation for provenance entries.
+- [Automated validator](../scripts/validate_reference_library.py) — parses library JSON, validates paired schemas, checks manifest file references and selected catalogue uniqueness rules. It runs in Android CI.
 
 ## Engineering policy
 
