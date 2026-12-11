@@ -15,6 +15,7 @@ This directory contains original, machine-readable engineering reference data fo
 - `dtc-range-classification.json` — the application's generic/manufacturer-specific DTC range classifier rules.
 - `mode06-record-layout.json` — current CAN Mode 06 nine-byte record layout; values remain raw until the UASID scaling is interpreted.
 - `mode09-information-types.json` — implemented Mode 09 PIDs 02/04/06/0A for VIN, CALID, CVN and ECU name, including fixed record lengths and validation behavior.
+- `mode06-mode09-test-vectors.json` — parser regression examples mirrored from the app's current unit-test assertions.
 
 ## Use
 
