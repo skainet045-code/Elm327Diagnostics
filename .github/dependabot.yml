@@ -4,25 +4,61 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+      day: monday
+      time: "04:00"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 10
     labels:
       - dependencies
       - android
+    groups:
+      android-gradle-minor-patch:
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: gradle
     directory: /app
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+      day: monday
+      time: "04:10"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 10
     labels:
       - dependencies
       - android
+    groups:
+      android-dependency-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:20"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - tooling
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+      day: monday
+      time: "04:30"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 10
     labels:
       - dependencies
       - ci
+    groups:
+      github-actions-minor-patch:
+        update-types:
+          - minor
+          - patch
