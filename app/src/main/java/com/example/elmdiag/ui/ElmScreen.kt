@@ -150,6 +150,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val pageListState = rememberLazyListState()
     val sensorListBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
+    var showLanguageMenu by remember { mutableStateOf(false) }
     LaunchedEffect(selectedTab) {
         // Each tab has a different LazyColumn item set. Never carry a deep scroll
         // position from the previous tab into the newly selected page.
@@ -626,8 +627,30 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(tr("TORQMAX  /  OBD-II DIAGNOSTIC SYSTEM", language),
                                 modifier = Modifier.weight(1f), color = TorqmaxPalette.champagne,
                                 style = MaterialTheme.typography.labelSmall, maxLines = 2)
-                            Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                                UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
+                            Box {
+                                TextButton(
+                                    onClick = { showLanguageMenu = true },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(language.code + " ▾", style = MaterialTheme.typography.labelSmall,
+                                        color = TorqmaxPalette.champagneBright)
+                                }
+                                DropdownMenu(
+                                    expanded = showLanguageMenu,
+                                    onDismissRequest = { showLanguageMenu = false }
+                                ) {
+                                    UiLanguage.values().forEach { lang ->
+                                        DropdownMenuItem(
+                                            text = { Text(lang.code) },
+                                            onClick = {
+                                                language = lang
+                                                context.getSharedPreferences("ui", Context.MODE_PRIVATE)
+                                                    .edit().putString("language", lang.code).apply()
+                                                showLanguageMenu = false
+                                            }
+                                        )
+                                    }
+                                }
                             }
                         }
                         val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
