@@ -1,0 +1,134 @@
+{
+  "library": "Elm327Diagnostics generic OBD-II reference library",
+  "version": "0.1.0",
+  "kind": "elm_adapter_protocol_registry",
+  "scope": "Protocol-number interpretation used by the app's ATDPN classifier.",
+  "important_limitations": [
+    "ATDPN identifies the adapter's selected/detected link protocol; it does not prove that a particular ECU supports a service, address, session or data identifier.",
+    "Numbers B and C are adapter-defined CAN configurations. The application intentionally makes no speed or diagnostic capability assumptions.",
+    "The app's classification is conservative and must not be interpreted as certification of an adapter or vehicle.",
+    "Protocol numbers are documented here as the application's ELM-style ATDPN mapping; adapter clones may differ."
+  ],
+  "entries": [
+    {
+      "elm_atdpn": "1",
+      "id": "J1850_PWM",
+      "name": "SAE J1850 PWM",
+      "link_parameters": "41.6 kbit/s PWM",
+      "profile": "legacy_obd_link",
+      "app_assessment": "OBD-II capability classified by app",
+      "notes": "No OEM diagnostic capability implied.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "2",
+      "id": "J1850_VPW",
+      "name": "SAE J1850 VPW",
+      "link_parameters": "10.4 kbit/s VPW",
+      "profile": "legacy_obd_link",
+      "app_assessment": "OBD-II capability classified by app",
+      "notes": "No OEM diagnostic capability implied.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "3",
+      "id": "ISO9141_2",
+      "name": "ISO 9141-2",
+      "link_parameters": "K-Line",
+      "profile": "legacy_obd_link",
+      "app_assessment": "OBD-II capability classified by app",
+      "notes": "Vehicle-specific initialization and addressing may vary.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "4",
+      "id": "KWP2000_5_BAUD",
+      "name": "ISO 14230-4 KWP2000 (5-baud init)",
+      "link_parameters": "K-Line",
+      "profile": "legacy_obd_link",
+      "app_assessment": "OBD-II capability classified by app",
+      "notes": "Does not imply full OEM KWP service coverage.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "5",
+      "id": "KWP2000_FAST_INIT",
+      "name": "ISO 14230-4 KWP2000 (fast init)",
+      "link_parameters": "K-Line",
+      "profile": "legacy_obd_link",
+      "app_assessment": "OBD-II capability classified by app",
+      "notes": "Does not imply full OEM KWP service coverage.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "6",
+      "id": "CAN_11BIT_500K",
+      "name": "ISO 15765-4 CAN 11-bit / 500 kbit/s",
+      "link_parameters": "11-bit CAN, 500 kbit/s",
+      "profile": "can_obd",
+      "app_assessment": "OBD-II capability classified by app",
+      "notes": "Does not imply UDS or OEM addressing support.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "7",
+      "id": "CAN_29BIT_500K",
+      "name": "ISO 15765-4 CAN 29-bit / 500 kbit/s",
+      "link_parameters": "29-bit CAN, 500 kbit/s",
+      "profile": "can_obd",
+      "app_assessment": "OBD-II capability classified by app",
+      "notes": "Does not imply UDS or OEM addressing support.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "8",
+      "id": "CAN_11BIT_250K",
+      "name": "ISO 15765-4 CAN 11-bit / 250 kbit/s",
+      "link_parameters": "11-bit CAN, 250 kbit/s",
+      "profile": "can_obd",
+      "app_assessment": "OBD-II capability classified by app",
+      "notes": "Does not imply UDS or OEM addressing support.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "9",
+      "id": "CAN_29BIT_250K",
+      "name": "ISO 15765-4 CAN 29-bit / 250 kbit/s",
+      "link_parameters": "29-bit CAN, 250 kbit/s",
+      "profile": "can_obd",
+      "app_assessment": "OBD-II capability classified by app",
+      "notes": "Does not imply UDS or OEM addressing support.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "A",
+      "id": "J1939_29BIT_250K",
+      "name": "SAE J1939 29-bit / 250 kbit/s",
+      "link_parameters": "29-bit CAN, 250 kbit/s",
+      "profile": "heavy_duty_j1939",
+      "app_assessment": "Heavy-duty J1939 capability classified by app",
+      "notes": "Do not treat as light-duty OBD-II; J1939 services and PGNs require their own decoder.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "B",
+      "id": "USER_CAN_1",
+      "name": "User-defined CAN protocol 1",
+      "link_parameters": "Adapter-defined",
+      "profile": "user_defined",
+      "app_assessment": "No capability inferred",
+      "notes": "Actual bit rate, addressing and framing must be configured and verified.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    },
+    {
+      "elm_atdpn": "C",
+      "id": "USER_CAN_2",
+      "name": "User-defined CAN protocol 2",
+      "link_parameters": "Adapter-defined",
+      "profile": "user_defined",
+      "app_assessment": "No capability inferred",
+      "notes": "Actual bit rate, addressing and framing must be configured and verified.",
+      "implementation_source": "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt"
+    }
+  ]
+}
