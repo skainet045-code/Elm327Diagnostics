@@ -67,6 +67,12 @@ class NavigationTest {
     }
 
     @Test
+    fun overviewTelemetryCountOpensLiveDataPage() {
+        composeRule.onNodeWithTag("telemetry_count").performClick()
+        composeRule.onNodeWithText("LIVE TELEMETRY").assertExists()
+    }
+
+    @Test
     fun tappingDataMetricScrollsToSensorSearch() {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
         composeRule.onNodeWithTag("page_hero_metric").performClick()
