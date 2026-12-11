@@ -1553,7 +1553,27 @@ fun ElmScreen(viewModel: MainViewModel) {
                         val readiness = state.readiness
                         Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ",
                             color = TorqmaxPalette.ivory)
-                        readiness?.let { Text(tr("Байты состояния мониторов (B–D): ${it.statusBytes}", language), style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted) }
+                        readiness?.let { status ->
+                            Text("Двигатель: ${if (status.compressionIgnition) "воспламенение от сжатия" else "искровое зажигание"}",
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                            if (status.monitors.isEmpty()) {
+                                Text("ЭБУ не сообщил поддерживаемые мониторы.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                            } else {
+                                Text("Поддерживаемые мониторы: ${status.monitors.count { it.complete }} из ${status.monitors.size} готовы",
+                                    style = MaterialTheme.typography.labelMedium, color = TorqmaxPalette.ivory)
+                                status.monitors.forEach { monitor ->
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(monitor.name, style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.weight(1f), color = TorqmaxPalette.ivory)
+                                        Text(if (monitor.complete) "ГОТОВ" else "НЕ ГОТОВ",
+                                            color = if (monitor.complete) TorqmaxPalette.success else TorqmaxPalette.warning,
+                                            style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                            Text("Мониторы, которые ЭБУ не поддерживает, не учитываются. Байты B–D: ${status.statusBytes}",
+                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                        }
                     }
                 }
             }
