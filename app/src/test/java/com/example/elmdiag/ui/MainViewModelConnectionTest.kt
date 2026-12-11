@@ -134,6 +134,7 @@ class MainViewModelConnectionTest {
 
             assertTrue(viewModel.state.value.connected)
             assertTrue(viewModel.state.value.supportedPids.isEmpty())
+            assertEquals(true, viewModel.state.value.ecuResponding)
             assertTrue(viewModel.state.value.logs.any { it.text.contains("корректная карта PID") })
             assertFalse(fake.commands.contains("010C"))
         } finally {
@@ -193,10 +194,36 @@ class MainViewModelConnectionTest {
                 "Адаптер подключён, но ЭБУ не отвечает",
                 viewModel.state.value.dashboardMessage
             )
+            assertEquals(false, viewModel.state.value.ecuResponding)
             assertEquals(listOf("0100"), fake.commands.filter { it.startsWith("01") })
             assertTrue(viewModel.state.value.logs.any {
                 it.text.contains("автоматический опрос PID не запускался")
             })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun ecuNegativeResponseConfirmsEcuIsRespondingEvenWhenPidIsUnsupported() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("42", "Control module voltage", "V", formula = "voltage"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410000000001",
+                "0120" to "412000000000",
+                "0142" to "7F 01 12",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertEquals(true, viewModel.state.value.ecuResponding)
+            assertTrue(viewModel.state.value.readings.isEmpty())
         } finally {
             Dispatchers.resetMain()
         }
@@ -368,6 +395,7 @@ class MainViewModelConnectionTest {
             viewModel.disconnect()
             advanceUntilIdle()
             assertFalse(viewModel.state.value.connected)
+            assertEquals(null, viewModel.state.value.ecuResponding)
             assertFalse(first.connected)
             assertEquals(1, first.disconnectCalls)
 
