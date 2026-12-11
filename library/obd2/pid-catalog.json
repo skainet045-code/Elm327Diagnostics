@@ -107,7 +107,7 @@
       "unit": "rpm",
       "description": "Частота вращения коленчатого вала",
       "formula": "rpm",
-      "response_data_bytes": null,
+      "response_data_bytes": 2,
       "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
       "notes": "Generic decoder output is valid only when ECU reports this PID as supported."
