@@ -79,6 +79,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: gradle :app:connectedDebugAndroidTest
+      - name: Upload Android UI test reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-ui-test-reports
+          path: |
+            app/build/reports/androidTests/connected/debug/**
+            app/build/outputs/androidTest-results/connected/debug/**
+          if-no-files-found: ignore
       - name: Upload debug APK
         if: always()
         uses: actions/upload-artifact@v7.0.2
