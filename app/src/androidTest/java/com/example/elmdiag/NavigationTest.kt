@@ -104,6 +104,13 @@ class NavigationTest {
     }
 
     @Test
+    fun emptyGarageOffersAnObviousAddVehicleAction() {
+        composeRule.onNodeWithTag("garage_add_vehicle_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("garage_add_vehicle_button").performClick()
+        composeRule.onNodeWithText("Добавить автомобиль в гараж").assertExists()
+    }
+
+    @Test
     fun bottomNavigationOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
         composeRule.onNodeWithText("История сеансов").assertExists()
