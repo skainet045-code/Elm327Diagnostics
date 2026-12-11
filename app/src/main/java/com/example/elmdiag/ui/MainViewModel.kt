@@ -135,6 +135,17 @@ internal fun isElmLinkFailureResponse(response: String): Boolean {
  * Adaptive inter-request pacing for slow ISO 9141-2 / ISO 14230-4 links.
  * Timeouts/NO DATA increase the gap; quick valid replies gradually reduce it.
  */
+/**
+ * Parses the ELM ATRV adapter-supply response (for example "12.6V").
+ * This is adapter/battery voltage, not ECU-reported Mode 01 PID 42.
+ */
+internal fun parseAtrvVoltage(response: String): Double? {
+    val compact = response.trim().uppercase().replace(',', '.')
+    if (compact.isBlank() || compact.contains("NODATA") || compact.contains("ERROR") || compact == "?") return null
+    val match = Regex("""(?:^|\\s)(\\d{1,2}(?:\\.\\d{1,3})?)\\s*V?\\s*$""").find(compact) ?: return null
+    return match.groupValues[1].toDoubleOrNull()?.takeIf { it in 0.0..30.0 }
+}
+
 internal fun nextKLinePollingDelayMs(
     currentDelayMs: Long,
     responseLatencyMillis: Long?,
@@ -629,6 +640,9 @@ class MainViewModel : ViewModel() {
             val lastCustomPidFailureLogAt = mutableMapOf<String, Long>()
             val lastFailureLogAt = mutableMapOf<String, Long>()
             var ecuLinkUnavailable = false
+            // PID 42 is ECU voltage; ATRV is only a clearly labelled adapter/battery fallback.
+            var useAtrvVoltageFallback = "42" !in definitionsByPid
+            var lastAtrvVoltageReadAtMillis = 0L
             val usesSlowKLine = _state.value.detectedLinkProtocol in setOf(
                 DetectedLinkProtocol.ISO9141_2,
                 DetectedLinkProtocol.KWP2000_5_BAUD,
@@ -687,6 +701,10 @@ class MainViewModel : ViewModel() {
                             _state.update { it.copy(ecuResponding = true) }
                         }
                         if (negative?.rejectedService == 0x01 && negative.code in setOf(0x11, 0x12, 0x31)) {
+                            if (pid == "42") {
+                                useAtrvVoltageFallback = true
+                                log("PID 42 не поддерживается ЭБУ; для карточки напряжения будет использован ATRV (напряжение адаптера/бортсети)")
+                            }
                             if (rejectedPids.add(pid)) {
                                 val nrc = "%02X".format(negative.code)
                                 log("PID $pid исключён из текущего опроса после явного отказа ЭБУ (NRC $nrc)")
@@ -791,6 +809,42 @@ class MainViewModel : ViewModel() {
                 }
 
                 if (ecuLinkUnavailable) break
+
+                // ATRV fallback is refreshed at a bounded interval and never presented as ECU PID 42.
+                val atrvNow = System.currentTimeMillis()
+                if (useAtrvVoltageFallback && transport?.isConnected() == true &&
+                    atrvNow - lastAtrvVoltageReadAtMillis >= 2_000L
+                ) {
+                    lastAtrvVoltageReadAtMillis = atrvNow
+                    try {
+                        val exchange = activeProtocol.execute("ATRV")
+                        logExchange(exchange)
+                        val voltage = parseAtrvVoltage(exchange.response)
+                        if (voltage != null) {
+                            val reading = ObdReading(
+                                pid = "42",
+                                name = "Напряжение адаптера (ATRV)",
+                                value = voltage,
+                                unit = "V"
+                            )
+                            sampleValues["42"] = voltage
+                            updatedReadings["42"] = reading
+                            _state.update { old ->
+                                old.copy(
+                                    readings = old.readings + ("42" to reading),
+                                    readingUpdatedAtMillis = old.readingUpdatedAtMillis + ("42" to atrvNow),
+                                    readingLatencyMillis = old.readingLatencyMillis - "42"
+                                )
+                            }
+                        } else {
+                            log("ATRV не вернул корректное напряжение; значение PID 42 не подменено")
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        log("Не удалось прочитать напряжение через ATRV: ${error.message ?: error::class.simpleName}")
+                    }
+                }
 
                 // Poll at most one user-defined read-only PID per cycle. This shares the
                 // serialized ELM command channel with standard telemetry and avoids flooding
