@@ -203,6 +203,34 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun healthCheckStopsAfterEcuLinkFailureWithoutSendingFurtherDiagnosticCommands() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "SEARCHING...UNABLETOCONNECT",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.runHealthCheck()
+            advanceUntilIdle()
+
+            assertEquals(2, fake.commands.count { it == "0100" })
+            assertFalse(fake.commands.contains("0101"))
+            assertFalse(fake.commands.contains("03"))
+            assertFalse(fake.commands.contains("0202"))
+            assertTrue(viewModel.state.value.healthScanMessage.contains("ЭБУ не отвечает"))
+            assertFalse(viewModel.state.value.busy)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun manualUdsCanRequestIsBlockedWhenAdapterNegotiatesKwpFast() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
