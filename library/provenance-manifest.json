@@ -112,7 +112,7 @@
         "app/src/main/assets/pids.json",
         "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
       ],
-      "verification": "172_Mode01_catalogue_entries; 92 implemented runtime mappings remain parity-checked; 80 catalog-only structured/enum/later PID records are excluded from polling; selected high-risk mappings are regression-tested; extended payload sizes are left null where not independently verified",
+      "verification": "174_Mode01_catalogue_entries; 92 implemented runtime mappings remain parity-checked; 82 catalog-only structured/enum/later PID records are excluded from polling; selected high-risk mappings are regression-tested; extended payload sizes are left null where not independently verified",
       "external_normative_validation": "partial_public_cross_checks_only; applicable licensed J1979/J1979-DA edition review not claimed",
       "vehicle_validation": "not_claimed"
     },
