@@ -1,7 +1,8 @@
 {
   "library": "Elm327Diagnostics generic OBD-II reference library",
   "version": "0.1.0",
-  "generated_from": "app/src/main/assets/pids.json",
+  "canonical_source": "library/obd2/pid-catalog.json",
+  "generated_runtime_asset": "app/src/main/assets/pids.json",
   "disclaimer": "Original engineering metadata and decoder mapping. Not a reproduction of ISO/SAE normative text. PID availability is vehicle/ECU dependent; query support bitmaps before requesting a PID. Validate each formula against licensed normative sources and vehicle evidence before claiming conformance.",
   "entries": [
     {
