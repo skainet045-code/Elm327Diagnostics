@@ -4,34 +4,61 @@
     "name": "Стандартный OBD-II (Все марки)",
     "protocol": "standard",
     "description": "Универсальные стандартизованные SAE/ISO PID.",
-    "parameters": []
+    "parameters": [],
+    "initialization": [
+      "ATZ",
+      "ATE0",
+      "ATL0",
+      "ATS0",
+      "ATSP0"
+    ]
   },
   {
     "id": "lada-m74-kwp2000",
     "name": "ВАЗ / Lada (М74 KWP2000)",
     "protocol": "kwp2000",
     "description": "Пустой OEM-шаблон: идентификаторы и адреса добавляются только после проверки.",
-    "parameters": []
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ]
   },
   {
     "id": "vag-uds",
     "name": "VAG (UDS)",
     "protocol": "uds",
     "description": "Шаблон UDS; DID и адреса зависят от блока и платформы.",
-    "parameters": []
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ]
   },
   {
     "id": "toyota-enhanced",
     "name": "Toyota (расширенный)",
     "protocol": "uds",
     "description": "Шаблон OEM-профиля; без неподтверждённых DID и адресов.",
-    "parameters": []
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ]
   },
   {
     "id": "hyundai-kia-enhanced",
     "name": "Hyundai / Kia (расширенный)",
     "protocol": "uds",
     "description": "Шаблон OEM-профиля; без неподтверждённых DID и адресов.",
-    "parameters": []
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ]
   }
 ]

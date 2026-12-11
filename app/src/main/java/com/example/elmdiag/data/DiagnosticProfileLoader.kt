@@ -58,13 +58,21 @@ class DiagnosticProfileLoader(private val context: Context) {
                     require(parameters.none { it.header != null } || restoreHeader != null) {
                         "Profile ${item.getString("id")} has parameter headers but no restoreHeader"
                     }
+                    val initialization = (0 until (item.optJSONArray("initialization")?.length() ?: 0)).map { index ->
+                        item.getJSONArray("initialization").getString(index).trim().uppercase().also { command ->
+                            require(command.length in 2..32 && command.matches(Regex("[A-Z0-9 ?=._-]+"))) {
+                                "Invalid initialization command in profile ${item.getString("id")}"
+                            }
+                        }
+                    }
                     add(DiagnosticProfile(
                         id = item.getString("id"),
                         name = item.getString("name"),
                         protocol = protocol,
                         description = item.getString("description"),
                         parameters = parameters,
-                        restoreHeader = restoreHeader
+                        restoreHeader = restoreHeader,
+                        initializationCommands = initialization
                     ))
                 }
             }

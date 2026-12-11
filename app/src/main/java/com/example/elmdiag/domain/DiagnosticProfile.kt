@@ -39,5 +39,6 @@ data class DiagnosticProfile(
     val description: String,
     val parameters: List<DiagnosticProfileParameter>,
     /** Explicit ELM header to restore after a parameter-specific header request. */
-    val restoreHeader: String? = null
+    val restoreHeader: String? = null,
+    val initializationCommands: List<String> = emptyList()
 )
