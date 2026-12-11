@@ -62,6 +62,30 @@
         },
         "additionalProperties": false
       }
+    },
+    "response_format": {
+      "type": "object",
+      "required": [
+        "negative_response_sid",
+        "bytes"
+      ],
+      "properties": {
+        "negative_response_sid": {
+          "const": "0x7F"
+        },
+        "bytes": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "implementation_source": {
+      "type": "string"
     }
   },
   "additionalProperties": false
