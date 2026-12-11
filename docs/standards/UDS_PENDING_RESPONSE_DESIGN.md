@@ -13,7 +13,7 @@ NRC `0x78` (`requestCorrectlyReceived-ResponsePending`) is an interim response: 
 Reference material:
 - AUTOSAR Adaptive Platform R26-11, *Specification of Diagnostics*, section “UDS response handling”: https://www.autosar.org/fileadmin/standards/R26-11/AP/AUTOSAR_AP_SWS_Diagnostics.pdf
 - Eclipse OpenSOVD Classic Diagnostic Adapter, communication requirements and NRC handling: https://eclipse-opensovd.github.io/classic-diagnostic-adapter/02_requirements/04_communication.html
-- ISO 14229-1:2026 publisher catalogue record (licensed normative text): https://www.iso.org/standard/834 ಆದ.html
+- ISO 14229-1:2026 publisher catalogue record (licensed normative text): https://www.iso.org/standard/87962.html ಆದ.html
 
 AUTOSAR describes the server-side use of NRC 0x78 when processing exceeds the P2/P2* response time. The OpenSOVD client requirements describe switching to the enhanced wait after 0x78 and continuing to await the final response. The licensed ISO text remains normative; this document is an original engineering design note, not a substitute.
 
