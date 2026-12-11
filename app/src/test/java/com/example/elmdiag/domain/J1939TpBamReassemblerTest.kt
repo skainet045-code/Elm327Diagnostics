@@ -59,7 +59,7 @@ class J1939TpBamReassemblerTest {
     fun ignoresFramesOutsideTransportProtocol() {
         assertEquals(
             J1939TpBamEvent.Ignored,
-            reassembler.accept(0x0CF00480L, ByteArray(8), 0)
+            reassembler.accept(0x0CF00480L, ByteArray(3), 0)
         )
     }
 
