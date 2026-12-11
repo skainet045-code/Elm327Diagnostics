@@ -909,10 +909,16 @@ fun ElmScreen(viewModel: MainViewModel) {
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         state.connectionLabel?.let { activeLabel ->
                             Text(
-                                if (state.connected) "АКТИВНЫЙ КАНАЛ  •  $activeLabel" else "ПОДКЛЮЧЕНИЕ  •  $activeLabel",
-                                modifier = Modifier.testTag("active_transport_label"),
+                                when {
+                                    state.reconnecting -> "ВОССТАНОВЛЕНИЕ СВЯЗИ  •  ${state.reconnectAttempt}/3"
+                                    state.connected -> "АКТИВНЫЙ КАНАЛ  •  $activeLabel"
+                                    else -> "ПОДКЛЮЧЕНИЕ  •  $activeLabel"
+                                },
+                                modifier = Modifier.testTag(
+                                    if (state.reconnecting) "transport_reconnecting" else "active_transport_label"
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = TorqmaxPalette.champagneBright
+                                color = if (state.reconnecting) TorqmaxPalette.warning else TorqmaxPalette.champagneBright
                             )
                         }
                 }
