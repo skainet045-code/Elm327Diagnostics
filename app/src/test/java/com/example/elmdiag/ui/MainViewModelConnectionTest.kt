@@ -50,6 +50,16 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun recognizesWhitespaceCompactedElmConnectionErrors() {
+        assertTrue(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
+        assertTrue(isElmNoDataResponse("NO DATA"))
+        assertTrue(isElmNoDataResponse("BUS INIT: ERROR"))
+        assertTrue(isElmLinkFailureResponse("SEARCHING...UNABLETOCONNECT"))
+        assertFalse(isElmLinkFailureResponse("NODATA"))
+        assertFalse(isElmNoDataResponse("410C1AF8"))
+    }
+
+    @Test
     fun failedLiveReadingRemovesOnlyThatPidAndKeepsOtherFreshValues() {
         val state = ElmUiState(readings = mapOf(
             "0C" to com.example.elmdiag.domain.ObdReading("0C", "RPM", 1200.0, "rpm"),
