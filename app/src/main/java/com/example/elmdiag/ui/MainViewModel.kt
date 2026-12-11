@@ -819,6 +819,7 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         connected = false,
+                        ecuResponding = null,
                         isRecording = false,
                         dashboardMessage = "Связь с адаптером потеряна. Переподключите адаптер."
                     )
