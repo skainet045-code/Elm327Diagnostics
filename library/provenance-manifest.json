@@ -138,9 +138,11 @@
       "path": "library/obd2/transport-protocols.json",
       "origin": "adapter_protocol_classifier_mirror",
       "evidence": [
-        "app/src/main/java/com/example/elmdiag/domain/ElmProtocolClassifier.kt"
+        "app/src/main/java/com/example/elmdiag/data/AdapterProtocolClassifier.kt",
+        "app/src/main/java/com/example/elmdiag/domain/ElmProtocol.kt",
+        "app/src/test/java/com/example/elmdiag/data/AdapterProtocolClassifierTest.kt"
       ],
-      "verification": "mapping_reviewed_against_classifier_if_present_in_current_tree; adapter_variations_remain",
+      "verification": "mapping_reviewed_against_classifier_and_unit_tests; adapter_clone_variations_remain_unverified",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
