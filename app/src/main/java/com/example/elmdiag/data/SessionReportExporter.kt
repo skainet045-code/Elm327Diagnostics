@@ -11,10 +11,14 @@ data class SessionMetric(
     val change: Double = last - first
 )
 
+data class SessionDiagnosticSnapshot(
+    val vin: String?, val ecuPartNumber: String?, val ecuSoftwareVersion: String?, val calibrationDate: String?,
+    val dtcCodes: List<String>, val mainConclusion: String, val moduleStatuses: Map<String, String>, val capturedAtMillis: Long
+)
+
 data class SessionReport(
-    val session: RecordedSession,
-    val vehicle: VehicleProfile?,
-    val metrics: List<SessionMetric>
+    val session: RecordedSession, val vehicle: VehicleProfile?, val metrics: List<SessionMetric>,
+    val diagnosticSnapshot: SessionDiagnosticSnapshot? = null
 )
 
 /** Builds a factual report summary from persisted ECU samples; no missing values are synthesized. */
@@ -22,6 +26,6 @@ object SessionReportExporter {
     fun build(
         session: RecordedSession,
         vehicle: VehicleProfile?,
-        samples: List<SessionSample>
-    ): SessionReport = SessionReport(session, vehicle, SessionAnalyzer.analyze(samples))
+        samples: List<SessionSample>, diagnosticSnapshot: SessionDiagnosticSnapshot? = null
+    ): SessionReport = SessionReport(session, vehicle, SessionAnalyzer.analyze(samples), diagnosticSnapshot)
 }

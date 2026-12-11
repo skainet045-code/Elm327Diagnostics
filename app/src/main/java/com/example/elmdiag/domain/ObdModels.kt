@@ -69,5 +69,7 @@ data class EcuIdentification(
     val calibrationVerificationNumbers: List<String> = emptyList(),
     val ecuName: String? = null,
     /** VIN records returned by Mode 09 PID 02; multiple values are retained as ambiguous evidence. */
-    val vinCandidates: List<String> = emptyList()
+    val vinCandidates: List<String> = emptyList(),
+    val partNumbers: List<String> = emptyList(),
+    val softwareVersions: List<String> = emptyList()
 )

@@ -90,6 +90,7 @@ data class ElmUiState(
     val troubleCodeModesRead: Set<Int> = emptySet(),
     val vehicleVin: String? = null,
     val ecuIdentification: EcuIdentification? = null,
+    val kwpEcuIdentificationRaw: String? = null,
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode05Results: List<Mode05OxygenSensorTestResult> = emptyList(),
@@ -1443,7 +1444,19 @@ class MainViewModel : ViewModel() {
                     result.negativeResponseCode != null -> "$operation: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}" + (com.example.elmdiag.domain.UdsNegativeResponseCatalog.describe(result.negativeResponseCode)?.let { " • $it" } ?: " • неизвестный код ответа")
                     else -> "$operation: нет распознанного положительного ответа"
                 }
-                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse, udsDecodedPayload = decodedPayload, udsVin = vin, udsDtcRecords = dtcRecords) }
+                _state.update { current ->
+                    val identity = current.ecuIdentification ?: EcuIdentification()
+                    val updatedIdentity = when (effectiveDid?.uppercase()) {
+                        "F187" -> identity.copy(partNumbers = listOfNotNull(UdsDataIdentifierParser.parseAscii(result.rawResponse, "F187")))
+                        "F189" -> identity.copy(softwareVersions = listOfNotNull(UdsDataIdentifierParser.parseAscii(result.rawResponse, "F189")))
+                        "F190" -> identity.copy(vinCandidates = listOfNotNull(vin))
+                        else -> identity
+                    }
+                    current.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse,
+                        udsDecodedPayload = decodedPayload, udsVin = vin, udsDtcRecords = dtcRecords,
+                        ecuIdentification = if (effectiveDid?.uppercase() in setOf("F187", "F189", "F190")) updatedIdentity else current.ecuIdentification,
+                        vehicleVin = vin ?: current.vehicleVin)
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -1529,6 +1542,30 @@ class MainViewModel : ViewModel() {
             } finally {
                 _state.update { it.copy(busy = false) }
             }
+        }
+    }
+
+
+    /** Read KWP 21 80 only on a detected KWP link; keep family-specific payload raw. */
+    fun readKwpEcuPassport() {
+        val activeProtocol = protocol
+        val detected = _state.value.detectedLinkProtocol
+        if (detected != com.example.elmdiag.data.DetectedLinkProtocol.KWP2000_FAST_INIT && detected != com.example.elmdiag.data.DetectedLinkProtocol.KWP2000_5_BAUD) {
+            log("Запрос 21 80 доступен только при обнаруженном KWP2000"); return
+        }
+        if (activeProtocol == null || _state.value.busy) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, kwpEcuIdentificationRaw = null, dashboardMessage = "Чтение паспорта ЭБУ KWP2000…") }
+            try {
+                val exchange = activeProtocol.execute("2180"); logExchange(exchange)
+                val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
+                _state.update { it.copy(kwpEcuIdentificationRaw = raw, dashboardMessage = if (raw != null) "Ответ KWP2000 21 80 получен; декодирование зависит от семейства ЭБУ" else "ЭБУ не подтвердил положительный ответ на 21 80") }
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) {
+                log("Ошибка чтения паспорта KWP2000: " + (error.message ?: error::class.simpleName))
+                _state.update { it.copy(dashboardMessage = "Не удалось прочитать паспорт KWP2000") }
+            } finally { _state.update { it.copy(busy = false) } }
         }
     }
 
@@ -2336,7 +2373,20 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                onReady(SessionReportExporter.build(session, vehicle, samples))
+                val snapshotState = _state.value
+                val correlation = com.example.elmdiag.domain.DtcCorrelationEngine.analyze(snapshotState.troubleCodes, snapshotState.readings).firstOrNull()
+                val snapshot = com.example.elmdiag.data.SessionDiagnosticSnapshot(
+                    vin = snapshotState.vehicleVin ?: session.vin,
+                    ecuPartNumber = snapshotState.ecuIdentification?.partNumbers?.firstOrNull(),
+                    ecuSoftwareVersion = snapshotState.ecuIdentification?.softwareVersions?.firstOrNull(), calibrationDate = null,
+                    dtcCodes = snapshotState.troubleCodes.map { it.code }.distinct().sorted(),
+                    mainConclusion = correlation?.summary ?: if (snapshotState.troubleCodes.isEmpty()) "В считанном списке OBD-II нет кодов; это не подтверждает проверку ABS, SRS или АКПП." else "Обнаружены коды: " + snapshotState.troubleCodes.joinToString { it.code } + ". Проверьте расшифровку и первичные причины.",
+                    moduleStatuses = mapOf(
+                        "Двигатель (OBD-II)" to if (snapshotState.troubleCodeModesRead.isNotEmpty()) "Проверен: режимы " + snapshotState.troubleCodeModesRead.sorted().joinToString() else "Не проверен",
+                        "АКПП" to "Не проверен отдельным запросом к TCM", "ABS" to "Не проверен", "SRS" to "Не проверен"
+                    ), capturedAtMillis = System.currentTimeMillis()
+                )
+                onReady(SessionReportExporter.build(session, vehicle, samples, snapshot))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
