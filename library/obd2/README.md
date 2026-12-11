@@ -1,0 +1,30 @@
+# Generic OBD-II reference library
+
+This directory contains original, machine-readable engineering reference data for the Elm327Diagnostics project.
+
+## Contents
+
+- `pid-catalog.json` — the application's current 89 Mode 01 PID definitions, with decoder byte counts, implementation status and availability rules.
+- `service-modes.json` — service overview for Modes 01–0A, including access/safety classification and current app implementation status.
+- `dtc-format.json` — generic DTC structure and safe interpretation rules.
+
+## Use
+
+These files are project-owned engineering metadata, not copies of ISO/SAE standards. The PID catalogue is deliberately a supported subset, not a claim that all 256 PID values are assigned, supported or implemented. An ECU's support bitmap must be checked before polling. Unsupported, reserved, manufacturer-specific and vehicle-dependent values must not be guessed.
+
+The Kotlin app currently loads its runtime PID list from `app/src/main/assets/pids.json`. This library is a separate, versioned reference dataset for documentation, tooling and future synchronization; it does not yet replace the runtime asset.
+
+## Data quality and licensing
+
+- Normative ISO/SAE documents remain subject to their publisher licences.
+- Regulatory requirements must be evaluated by jurisdiction, vehicle category, model year and approval regime.
+- Every formula should be backed by a verified source record and regression vector before being used for compliance claims.
+- Decoder implementation status describes this repository's current code, not universal vehicle support.
+- DTC descriptions are not repair instructions and must not be treated as confirmed root causes.
+
+## Next expansion
+
+1. Add source/provenance records and formula-level test vectors for every PID.
+2. Expand monitor/test identifiers only where definitions and scaling are verified.
+3. Add public regulatory annex references and jurisdiction profiles.
+4. Add OEM-specific datasets only from licensed or explicitly redistributable sources.
