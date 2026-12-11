@@ -83,20 +83,22 @@ class IsoTpCanReceiveBridgeTest {
     }
 
     @Test
-    fun rejectsExtendedIdentifiersUntilExtendedIsoTpRoutingIsImplemented() = runBlocking {
-        val bridge = IsoTpCanReceiveBridge(
-            FakeRawCanTransport(),
-            IsoTpReceiveRouter(mapOf(0x7E8 to 0x7E0))
-        )
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking {
-                bridge.accept(
-                    CanFrame(
-                        identifier = 0x18DAF110,
-                        data = byteArrayOf(0x01, 0x41),
-                        isExtendedId = true
+    fun rejectsExtendedIdentifiersUntilExtendedIsoTpRoutingIsImplemented() {
+        runBlocking {
+            val bridge = IsoTpCanReceiveBridge(
+                FakeRawCanTransport(),
+                IsoTpReceiveRouter(mapOf(0x7E8 to 0x7E0))
+            )
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    bridge.accept(
+                        CanFrame(
+                            identifier = 0x18DAF110,
+                            data = byteArrayOf(0x01, 0x41),
+                            isExtendedId = true
+                        )
                     )
-                )
+                }
             }
         }
     }
