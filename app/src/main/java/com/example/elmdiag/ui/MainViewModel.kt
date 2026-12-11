@@ -67,6 +67,8 @@ data class ElmUiState(
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
     val connectionLabel: String? = null,
+    val reconnecting: Boolean = false,
+    val reconnectAttempt: Int = 0,
     /** ECU response is independent from adapter transport state; null means not yet verified. */
     val ecuResponding: Boolean? = null,
     val detectedLinkProtocol: DetectedLinkProtocol? = null,
@@ -143,6 +145,7 @@ class MainViewModel : ViewModel() {
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
     private var connectionJob: Job? = null
+    private var reconnectJob: Job? = null
     @Volatile private var connectingTransport: ElmTransport? = null
     @Volatile private var preferredPollingPids: List<String> = emptyList()
     private var sessionStore: SessionStore? = null
@@ -801,9 +804,9 @@ class MainViewModel : ViewModel() {
             }
             val disconnectedTransport = transport
             if (disconnectedTransport != null && !disconnectedTransport.isConnected()) {
-                // A transport can fail while polling without the user pressing Disconnect.
-                // Drop stale references and close any remaining resources so the UI cannot
-                // keep offering commands against a dead adapter session.
+                // Keep the transport instance: all supported implementations own enough
+                // endpoint/device configuration to open a fresh socket/session on connect().
+                val lostLabel = _state.value.connectionLabel ?: "адаптер"
                 transport = null
                 protocol = null
                 runCatching { disconnectedTransport.disconnect() }
@@ -823,17 +826,72 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         connected = false,
-                        connectionLabel = null,
+                        connectionLabel = lostLabel,
                         ecuResponding = null,
+                        readings = emptyMap(),
+                        readingUpdatedAtMillis = emptyMap(),
                         isRecording = false,
-                        dashboardMessage = "Связь с адаптером потеряна. Переподключите адаптер."
+                        reconnecting = true,
+                        reconnectAttempt = 0,
+                        dashboardMessage = "Связь потеряна. Запускаем восстановление подключения…"
                     )
                 }
-                log("Связь с адаптером потеряна; опрос остановлен, сеанс закрыт")
+                log("Связь с адаптером потеряна; опрос остановлен, сеанс закрыт. Запускаю переподключение")
                 refreshSavedSessions()
+                scheduleAutomaticReconnect(disconnectedTransport, lostLabel)
             } else {
                 _state.update { it.copy(connected = transport?.isConnected() == true) }
             }
+        }
+    }
+
+    /**
+     * Reopens the same selected adapter after an unexpected transport-level disconnect.
+     * ECU no-data responses do not enter this path; only a dead transport does.
+     */
+    private fun scheduleAutomaticReconnect(lostTransport: ElmTransport, label: String) {
+        if (reconnectJob?.isActive == true) return
+        reconnectJob = viewModelScope.launch {
+            val retryDelays = listOf(1_000L, 2_000L, 4_000L)
+            for ((index, waitMillis) in retryDelays.withIndex()) {
+                delay(waitMillis)
+                if (_state.value.connected || transport != null) {
+                    _state.update { it.copy(reconnecting = false, reconnectAttempt = 0) }
+                    return@launch
+                }
+                val attempt = index + 1
+                _state.update {
+                    it.copy(
+                        reconnecting = true,
+                        reconnectAttempt = attempt,
+                        connectionLabel = label,
+                        dashboardMessage = "Повторное подключение ($attempt/3) через $label…"
+                    )
+                }
+                log("Попытка переподключения $attempt/3 через $label")
+                connectWithTransport(lostTransport, label)
+                connectionJob?.join()
+                if (_state.value.connected && lostTransport.isConnected()) {
+                    _state.update {
+                        it.copy(
+                            reconnecting = false,
+                            reconnectAttempt = 0,
+                            dashboardMessage = "Соединение восстановлено через $label"
+                        )
+                    }
+                    log("Соединение восстановлено через $label")
+                    return@launch
+                }
+            }
+            _state.update {
+                it.copy(
+                    reconnecting = false,
+                    reconnectAttempt = 0,
+                    connectionLabel = null,
+                    dashboardMessage = "Не удалось восстановить связь. Проверьте адаптер и подключитесь вручную."
+                )
+            }
+            log("Автоматическое переподключение не удалось после 3 попыток")
         }
     }
 
@@ -1790,6 +1848,8 @@ class MainViewModel : ViewModel() {
     fun disconnect() {
         // Disconnect is an emergency stop for an active operation, not an action
         // that should be rejected merely because the UI is busy.
+        reconnectJob?.cancel()
+        reconnectJob = null
         connectionJob?.cancel()
         connectionJob = null
         connectingTransport = null
@@ -1820,6 +1880,9 @@ class MainViewModel : ViewModel() {
                     it.copy(
                         busy = false,
                         connected = false,
+                        reconnecting = false,
+                        reconnectAttempt = 0,
+                        connectionLabel = null,
                         ecuResponding = null,
                         detectedLinkProtocol = null,
                         readings = emptyMap(),
