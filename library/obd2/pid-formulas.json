@@ -187,7 +187,7 @@
       "required_bytes": 2,
       "expression": "(256*A + B) * 10",
       "unit": "kPa",
-      "notes": "Двухбайтовое давление.",
+      "notes": "Unsigned 16-bit value × 10 kPa; used by PIDs 23 (gauge pressure) and 59 (absolute pressure), whose reference conventions differ.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     },
@@ -214,7 +214,7 @@
       "required_bytes": 2,
       "expression": "(256*A + B) * 0.079",
       "unit": "kPa",
-      "notes": "Масштабирование давления рампы в текущем декодере.",
+      "notes": "Unsigned 16-bit value × 0.079 kPa; used by PID 22, referenced to manifold vacuum.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     },
@@ -277,7 +277,7 @@
       "required_bytes": 2,
       "expression": "A / 200",
       "unit": "V",
-      "notes": "Текущий декодер использует первый байт; второй байт требуется размерным контрактом.",
+      "notes": "App currently exposes narrowband O2 voltage from byte A / 200; byte B is the associated short-term fuel-trim channel and is not exposed by this scalar formula.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     },
