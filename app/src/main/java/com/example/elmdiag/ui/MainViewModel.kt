@@ -796,7 +796,7 @@ class MainViewModel : ViewModel() {
 
                 // The ECU response time is the natural pacing mechanism; keep only a short
                 // idle gap instead of sleeping after every PID and again after every full scan.
-                delay(100)
+                delay(25)
             }
             val disconnectedTransport = transport
             if (disconnectedTransport != null && !disconnectedTransport.isConnected()) {
