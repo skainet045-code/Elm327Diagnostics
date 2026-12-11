@@ -125,7 +125,10 @@ data class ElmUiState(
     val udsDtcSnapshot: UdsDtcSnapshot? = null,
     val udsDtcExtendedData: com.example.elmdiag.domain.UdsDtcExtendedData? = null,
     val udsExtendedRecordSupport: com.example.elmdiag.domain.UdsDtcExtendedRecordSupport? = null,
-    val j1939Dm1Message: J1939Dm1Message? = null
+    val j1939Dm1Message: J1939Dm1Message? = null,
+    val prePurchaseInspection: com.example.elmdiag.domain.PrePurchaseInspection? = null,
+    val batteryTest: com.example.elmdiag.domain.BatteryTestResult = com.example.elmdiag.domain.BatteryTestResult(),
+    val batteryTestMessage: String = "Измерения ещё не выполнялись"
 )
 
 internal fun parseJ1939Dm1Response(response: String): J1939Dm1Message? {
@@ -1824,6 +1827,115 @@ class MainViewModel : ViewModel() {
             } finally {
                 _state.update { it.copy(busy = false) }
             }
+        }
+    }
+
+
+    /** One-shot read-only pre-purchase scan. Unsupported services remain explicitly unverified. */
+    fun runPrePurchaseInspection() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) { log("Подключите адаптер для проверки перед покупкой"); return }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, prePurchaseInspection = null, dashboardMessage = "Проверка перед покупкой…") }
+            val parser = ObdParser(catalog)
+            val checks = linkedSetOf<String>()
+            val warnings = mutableListOf<String>()
+            var vin: String? = null
+            var readiness: ReadinessStatus? = null
+            var distance: Int? = null
+            var runtime: Int? = null
+            var pending = emptyList<TroubleCode>()
+            var permanent = emptyList<TroubleCode>()
+            suspend fun read(command: String): String? = try {
+                activeProtocol.execute(command).also(::logExchange).response
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) { warnings += "$command: ${error.message ?: "нет ответа"}"; null }
+            try {
+                read("0902")?.let { response ->
+                    vin = parser.parseMode09Vins(response).singleOrNull()
+                    if (vin != null) checks += "VIN OBD-II"
+                }
+                if (_state.value.detectedLinkProtocol in setOf(DetectedLinkProtocol.CAN_11BIT_500K, DetectedLinkProtocol.CAN_29BIT_500K, DetectedLinkProtocol.CAN_11BIT_250K, DetectedLinkProtocol.CAN_29BIT_250K)) {
+                    read("22F190")?.let { response ->
+                        val udsVin = UdsVinParser.parse(response)
+                        if (udsVin != null) { vin = udsVin; checks += "VIN UDS" }
+                    }
+                }
+                read("0101")?.let { response ->
+                    readiness = parser.parseReadiness(response)
+                    if (readiness != null) checks += "Готовность мониторов"
+                }
+                read("0131")?.let { response ->
+                    distance = InspectionObdParser.distanceSinceClear(response)
+                    if (distance != null) checks += "Пробег после сброса"
+                }
+                read("014E")?.let { response ->
+                    runtime = InspectionObdParser.runtimeSinceClearMinutes(response)
+                    if (runtime != null) checks += "Время работы после сброса"
+                }
+                read("07")?.let { response ->
+                    pending = parser.parseMode07(response).map(DtcCatalog::enrich)
+                    if (response.uppercase().filterNot(Char::isWhitespace).contains("47")) checks += "Ожидающие DTC (07)"
+                }
+                read("0A")?.let { response ->
+                    permanent = parser.parseMode0A(response).map(DtcCatalog::enrich)
+                    if (response.uppercase().filterNot(Char::isWhitespace).contains("4A")) checks += "Постоянные DTC (0A)"
+                }
+                if (readiness == null) warnings += "Статус мониторов не получен"
+                if (distance == null) warnings += "PID 31 не поддерживается или не вернул данные"
+                if (runtime == null) warnings += "PID 4E не поддерживается или не вернул данные"
+                val result = PrePurchaseInspection(vin, readiness, distance, runtime, pending.map { it.code }, permanent.map { it.code }, checks, warnings)
+                _state.update { it.copy(prePurchaseInspection = result, vehicleVin = vin ?: it.vehicleVin, dashboardMessage = result.verdict) }
+                log("Проверка перед покупкой: ${result.verdict}. Поддержано проверок: ${checks.size}")
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) { log("Ошибка проверки перед покупкой: ${error.message ?: "неизвестная ошибка"}") }
+            finally { _state.update { it.copy(busy = false) } }
+        }
+    }
+
+    /** Captures resting/idle voltage, or samples the cranking transient for 10 seconds. */
+    fun captureBatteryStage(stage: String) {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy || stage !in setOf("rest", "crank", "idle")) {
+            if (activeProtocol == null) log("Подключите адаптер для теста АКБ")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, batteryTestMessage = when(stage) { "rest" -> "Измерение напряжения покоя…"; "crank" -> "Запустите двигатель: измеряется просадка напряжения…"; else -> "Измерение зарядки на холостом ходу…" }) }
+            try {
+                suspend fun voltage(): Pair<Double, String>? {
+                    val pid = runCatching { activeProtocol.execute("0142").also(::logExchange).response }.getOrNull()
+                    val ecuVoltage = pid?.let(InspectionObdParser::voltagePid42)
+                    if (ecuVoltage != null) return ecuVoltage to "PID 42 (ЭБУ)"
+                    val atrv = runCatching { activeProtocol.execute("ATRV").also(::logExchange).response }.getOrNull()
+                    val adapterVoltage = atrv?.let(::parseAtrvVoltage)
+                    return adapterVoltage?.let { it to "ATRV (напряжение адаптера/бортсети)" }
+                }
+                val samples = mutableListOf<Double>()
+                var source: String? = null
+                if (stage == "crank") {
+                    val deadline = System.nanoTime() + 10_000_000_000L
+                    while (System.nanoTime() < deadline && transport?.isConnected() == true) {
+                        voltage()?.let { (value, label) -> samples += value; source = label }
+                        delay(250)
+                    }
+                } else {
+                    voltage()?.let { (value, label) -> samples += value; source = label }
+                }
+                if (samples.isEmpty()) {
+                    _state.update { it.copy(batteryTestMessage = "Напряжение не получено. Проверьте поддержку PID 42 и адаптер.") }
+                } else {
+                    val current = _state.value.batteryTest
+                    val updated = when (stage) {
+                        "rest" -> current.copy(restingVoltage = samples.average(), voltageSource = source)
+                        "crank" -> current.copy(crankingMinimumVoltage = samples.minOrNull(), voltageSource = source)
+                        else -> current.copy(chargingVoltage = samples.average(), voltageSource = source)
+                    }
+                    _state.update { it.copy(batteryTest = updated, batteryTestMessage = updated.verdict()) }
+                }
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) { _state.update { it.copy(batteryTestMessage = "Ошибка измерения: ${error.message ?: "неизвестная ошибка"}") } }
+            finally { _state.update { it.copy(busy = false) } }
         }
     }
 

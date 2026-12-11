@@ -1468,6 +1468,52 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
 
             if (selectedTab == AppTab.SERVICE) {
+
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.32f))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NightshiftSectionTitle("ПРОВЕРКА ПЕРЕД ПОКУПКОЙ • АВТОПОДБОР")
+                        Text("Считываются только доступные стандартные OBD-II данные. Неподдерживаемые PID не считаются пройденными; неполная готовность мониторов может быть следствием недавнего сброса, но сама по себе его не доказывает.",
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        Button(onClick = { viewModel.runPrePurchaseInspection() }, enabled = state.connected && !state.busy, modifier = Modifier.fillMaxWidth()) {
+                            Text("ЗАПУСТИТЬ ПРОВЕРКУ")
+                        }
+                        state.prePurchaseInspection?.let { result ->
+                            Text(result.verdict, color = if (result.suspiciousReset || result.pendingCodes.isNotEmpty() || result.permanentCodes.isNotEmpty()) TorqmaxPalette.warning else TorqmaxPalette.champagne,
+                                style = MaterialTheme.typography.titleSmall)
+                            Text("VIN: ${result.vin ?: "не получен"}")
+                            Text("После сброса: ${result.distanceSinceClearKm?.let { "$it км" } ?: "PID 31 недоступен"} • ${result.engineRunTimeSinceClearMinutes?.let { "$it мин" } ?: "PID 4E недоступен"}")
+                            Text("Ожидающие DTC: ${result.pendingCodes.ifEmpty { listOf("нет в ответе / не подтверждено") }.joinToString()}")
+                            Text("Постоянные DTC: ${result.permanentCodes.ifEmpty { listOf("нет в ответе / не подтверждено") }.joinToString()}")
+                            Text("Полученные данные: ${result.supportedChecks.joinToString().ifBlank { "нет подтверждённых проверок" }}", style = MaterialTheme.typography.bodySmall)
+                            result.warnings.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning) }
+                        }
+                    }
+                }
+            }
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.warning.copy(alpha = 0.28f))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        NightshiftSectionTitle("ТЕСТ АКБ И ГЕНЕРАТОРА")
+                        Text("Проводите измерения на безопасно стоящем автомобиле. Для этапа запуска попросите помощника запустить двигатель; приложение фиксирует минимум в течение 10 секунд.",
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        Text("Источник: ${state.batteryTest.voltageSource ?: "не определён"}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                        Text("Покой: ${state.batteryTest.restingVoltage?.let { "%.2f В".format(it) } ?: "—"} • Пуск (min): ${state.batteryTest.crankingMinimumVoltage?.let { "%.2f В".format(it) } ?: "—"} • Холостой ход: ${state.batteryTest.chargingVoltage?.let { "%.2f В".format(it) } ?: "—"}")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = { viewModel.captureBatteryStage("rest") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("ПОКОЙ") }
+                            OutlinedButton(onClick = { viewModel.captureBatteryStage("crank") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("ПУСК • 10 С") }
+                            OutlinedButton(onClick = { viewModel.captureBatteryStage("idle") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("ЗАРЯДКА") }
+                        }
+                        Text(state.batteryTestMessage, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
+                        Text("ATRV измеряет напряжение на стороне адаптера/бортсети, а не напрямую на клеммах АКБ. Вердикт ориентировочный и не заменяет нагрузочную проверку мультиметром/тестером.",
+                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                    }
+                }
+            }
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
