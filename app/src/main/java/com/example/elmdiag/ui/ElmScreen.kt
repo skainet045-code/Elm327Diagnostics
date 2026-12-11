@@ -1,5 +1,7 @@
 package com.example.elmdiag.ui
 
+import com.example.elmdiag.R
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -742,6 +744,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(tr("＋  ДОБАВИТЬ АВТОМОБИЛЬ", language), color = TorqmaxPalette.champagne)
                             }
                         }
+                        Image(
+                            painter = painterResource(id = R.drawable.kalina_hero),
+                            contentDescription = "Автомобиль в гараже",
+                            modifier = Modifier.fillMaxWidth()
+                                .height(164.dp)
+                                .clip(RoundedCornerShape(16.dp)),
+                            contentScale = ContentScale.Crop
+                        )
                         Text(tr("ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ", language), style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued, letterSpacing = 1.4.sp)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(tr(if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "АДАПТЕР НЕ ПОДКЛЮЧЁН", language),
