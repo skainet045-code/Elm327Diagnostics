@@ -424,6 +424,7 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         connected = transport?.isConnected() == true,
+                        detectedLinkProtocol = null,
                         dashboardMessage = "Подключение отменено"
                     )
                 }
@@ -1707,6 +1708,7 @@ class MainViewModel : ViewModel() {
                     it.copy(
                         busy = false,
                         connected = false,
+                        detectedLinkProtocol = null,
                         readings = emptyMap(),
                         readingUpdatedAtMillis = emptyMap(),
                         supportedPids = emptySet(),
