@@ -76,6 +76,8 @@ data class ElmUiState(
     val logs: List<TerminalLine> = emptyList(),
     val readings: Map<String, ObdReading> = emptyMap(),
     val readingUpdatedAtMillis: Map<String, Long> = emptyMap(),
+    /** Measured adapter round-trip time for the most recent response of each PID. */
+    val readingLatencyMillis: Map<String, Long> = emptyMap(),
     val troubleCodes: List<TroubleCode> = emptyList(),
     val troubleCodeModesRead: Set<Int> = emptySet(),
     val vehicleVin: String? = null,
@@ -132,6 +134,7 @@ internal fun ElmUiState.withoutLiveReading(pid: String): ElmUiState {
     return copy(
         readings = readings - key,
         readingUpdatedAtMillis = readingUpdatedAtMillis - key,
+        readingLatencyMillis = readingLatencyMillis - key,
         customPidValues = if (customId == null) customPidValues else customPidValues - customId
     )
 }
@@ -605,7 +608,9 @@ class MainViewModel : ViewModel() {
                     if (transport?.isConnected() != true) break
                     val pid = definition.pid.uppercase().padStart(2, '0')
                     try {
+                        val requestStartedAtNanos = System.nanoTime()
                         val exchange = activeProtocol.execute("01$pid")
+                        val responseLatencyMillis = ((System.nanoTime() - requestStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
                         val parsedReadings = parser.parseMode01(exchange.response)
                         val negative = if (parsedReadings.isEmpty()) parser.parseNegativeResponse(exchange.response) else null
                         if (negative != null) {
@@ -642,7 +647,8 @@ class MainViewModel : ViewModel() {
                                 _state.update { old ->
                                     old.copy(
                                         readings = old.readings - pid,
-                                        readingUpdatedAtMillis = old.readingUpdatedAtMillis - pid
+                                        readingUpdatedAtMillis = old.readingUpdatedAtMillis - pid,
+                                        readingLatencyMillis = old.readingLatencyMillis - pid
                                     )
                                 }
                             } else {
@@ -683,6 +689,8 @@ class MainViewModel : ViewModel() {
                                     readings = old.readings + parsedReadings.associateBy { it.pid },
                                     readingUpdatedAtMillis = old.readingUpdatedAtMillis +
                                         parsedReadings.associate { it.pid to System.currentTimeMillis() },
+                                    readingLatencyMillis = old.readingLatencyMillis +
+                                        parsedReadings.associate { it.pid to responseLatencyMillis },
                                     selectedChartPid = selectedPid
                                 )
                             }
