@@ -1575,6 +1575,7 @@ class MainViewModel : ViewModel() {
                         busy = false,
                         connected = false,
                         readings = emptyMap(),
+                        readingUpdatedAtMillis = emptyMap(),
                         supportedPids = emptySet(),
                         powertrainEcus = emptyList(),
                         powertrainEcuScanMessage = null,
