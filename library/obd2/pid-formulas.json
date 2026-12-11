@@ -331,7 +331,7 @@
       "required_bytes": 4,
       "expression": "(256*A + B) / 32768",
       "unit": "lambda",
-      "notes": "Используется A-B; полный ответ требует четыре байта.",
+      "notes": "Current scalar decoder computes lambda from bytes A-B only. It requires the full four-byte record for length validation, but does not decode bytes C-D: those carry voltage for PIDs 24-2B and pump current for PIDs 34-3B. This formula alone is not a complete sensor record.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     }
