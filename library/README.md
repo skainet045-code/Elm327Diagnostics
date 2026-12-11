@@ -1,0 +1,23 @@
+# Engineering reference library
+
+This directory contains original project-owned diagnostic metadata, schemas and test fixtures for Elm327Diagnostics. It is intentionally organized by diagnostic family.
+
+## Libraries
+
+- [OBD-II / EOBD](obd2/README.md) — generic service modes, Mode 01 PID catalogue, formula registry, adapter protocol mapping and DTC encoding/classification.
+- [UDS](uds/negative-response-codes.json) — concise negative-response descriptions and safe client behavior notes.
+- [J1939](j1939/diagnostic-messages.json) — DM1/DM2 message index, DM1 payload layout and FMI catalogue.
+
+## Engineering policy
+
+1. Separate protocol facts, application implementation status and vehicle-specific support.
+2. Unknown, reserved and manufacturer-specific values stay unknown until verified; never fill gaps with invented descriptions.
+3. Keep raw ECU responses, service identifiers, source addresses and timestamps where possible.
+4. A diagnostic trouble code is evidence, not proof of a failed component.
+5. Do not clear faults or invoke actuation/programming services without explicit user intent and safety controls.
+6. Standards publishers' copyrighted normative text is not copied into this repository. The project stores original summaries, implementation metadata, test cases and links/provenance instead.
+7. A schema-valid JSON file is not automatically technically correct. Each dataset requires source review, parser tests and real adapter/vehicle validation appropriate to its scope.
+
+## Scope limits
+
+This is a growing engineering reference, not a complete copy of OBD-II, UDS, SAE J1939 or OEM service information, and not a compliance certificate. Vehicle coverage must be demonstrated by make/model/year/engine/market, ECU, adapter and protocol evidence.
