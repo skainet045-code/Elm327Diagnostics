@@ -231,6 +231,64 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun healthCheckStopsWhenBasePidProbeReturnsNoData() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.runHealthCheck()
+            advanceUntilIdle()
+
+            assertEquals(2, fake.commands.count { it == "0100" })
+            assertFalse(fake.commands.contains("0101"))
+            assertFalse(fake.commands.contains("03"))
+            assertTrue(viewModel.state.value.healthScanMessage.contains("ЭБУ не отвечает"))
+            assertEquals(null, viewModel.state.value.healthScanCompletedAtMillis)
+            assertFalse(viewModel.state.value.busy)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun healthCheckDoesNotReportZeroDtcWhenNoDtcModeIsConfirmed() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "410000000000",
+                "03" to "NO DATA",
+                "07" to "NO DATA",
+                "0A" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            runCurrent()
+            assertTrue(viewModel.state.value.connected)
+
+            viewModel.runHealthCheck()
+            runCurrent()
+
+            assertTrue(viewModel.state.value.troubleCodeModesRead.isEmpty())
+            assertTrue(viewModel.state.value.healthScanMessage.contains("DTC не подтверждены"))
+            assertFalse(viewModel.state.value.healthScanMessage.contains("DTC: 0"))
+            viewModel.disconnect()
+            advanceUntilIdle()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun manualUdsCanRequestIsBlockedWhenAdapterNegotiatesKwpFast() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
