@@ -217,6 +217,8 @@ class MainViewModelConnectionTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val viewModel = MainViewModel()
+            val store = ViewModelStore()
+            store.put("main", viewModel)
             viewModel.setPidCatalog(
                 listOf(
                     com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"),
@@ -247,6 +249,9 @@ class MainViewModelConnectionTest {
             assertTrue(viewModel.state.value.readingLatencyMillis.getValue("05") >= 0L)
 
             viewModel.disconnect()
+            advanceUntilIdle()
+            // Clear the ViewModelStore so viewModelScope is cancelled before Main is reset.
+            store.clear()
             advanceUntilIdle()
         } finally {
             Dispatchers.resetMain()
