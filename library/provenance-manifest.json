@@ -20,7 +20,6 @@
       "origin": "application_catalog_mirror",
       "evidence": [
         "app/src/main/java/com/example/elmdiag/domain/J1939FmiCatalog.kt",
-        "app/src/test/java/com/example/elmdiag/domain/J1939FmiCatalogTest.kt",
         "app/src/test/java/com/example/elmdiag/domain/J1939FmiCatalogTest.kt"
       ],
       "verification": "all_23_defined_descriptions_and_reserved_fallback_for_unlisted_in_range_values_reviewed_against_catalog_and_exhaustive_unit_test",
