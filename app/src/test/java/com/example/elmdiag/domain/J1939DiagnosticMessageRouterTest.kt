@@ -52,4 +52,57 @@ class J1939DiagnosticMessageRouterTest {
         assertEquals(J1939DiagnosticRouteStatus.INVALID_PAYLOAD, invalidPayload.status)
         assertEquals("DM1", invalidPayload.acronym)
     }
+
+    @Test
+    fun routerPgnConstantsStayInSyncWithCanonicalDiagnosticIndex() {
+        val stream = javaClass.getResourceAsStream("/diagnostic-messages.json")
+            ?: error("Canonical J1939 diagnostic message index is missing from test resources")
+        val json = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val messages = extractMessageObjects(json)
+        val indexed = messages.associate { message ->
+            val acronym = Regex("""\"acronym\"\\s*:\\s*\"([^\"]+)\"""")
+                .find(message)?.groupValues?.get(1) ?: error("Missing J1939 acronym")
+            val pgn = Regex("""\"pgn\"\\s*:\\s*(\\d+)""")
+                .find(message)?.groupValues?.get(1)?.toInt() ?: error("Missing J1939 PGN")
+            acronym to pgn
+        }
+
+        assertEquals(setOf("DM1", "DM2"), indexed.keys)
+        assertEquals(indexed["DM1"], J1939DiagnosticMessageRouter.DM1_PGN)
+        assertEquals(indexed["DM2"], J1939DiagnosticMessageRouter.DM2_PGN)
+    }
+
+    private fun extractMessageObjects(json: String): List<String> {
+        val arrayStart = Regex("""\"messages\"\\s*:\\s*\\[""")
+            .find(json)?.range?.last ?: error("Missing messages array")
+        val result = mutableListOf<String>()
+        var depth = 0
+        var objectStart = -1
+        var inString = false
+        var escaped = false
+        for (index in arrayStart + 1 until json.length) {
+            val char = json[index]
+            if (inString) {
+                if (escaped) escaped = false
+                else if (char.code == 92) escaped = true
+                else if (char == '"') inString = false
+            } else when (char) {
+                '"' -> inString = true
+                '{' -> {
+                    if (depth == 0) objectStart = index
+                    depth++
+                }
+                '}' -> {
+                    depth--
+                    if (depth == 0 && objectStart >= 0) {
+                        result += json.substring(objectStart, index + 1)
+                        objectStart = -1
+                    }
+                }
+                ']' -> if (depth == 0) return result
+            }
+        }
+        error("Unterminated messages array")
+    }
+
 }
