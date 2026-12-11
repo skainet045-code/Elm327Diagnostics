@@ -84,6 +84,19 @@ Not yet implemented:
 
 The candidate classifier uses garage text only. It must not be used as evidence of drivetrain type when the vehicle profile is incomplete or ambiguous. The ECU scan and verified capability records remain the source of truth.
 
+## ELM327 access classification (2026-12-11)
+
+The app now classifies every entry in `EcuSystemFamily` with an explicit access level and displays that level in the garage system checklist:
+
+- **Generic OBD-II:** engine and emissions-related standardized data only, and only for services/PIDs positively supported by the responding ECU.
+- **OEM enhanced:** selected transmission, ABS/ESC, SRS, body, steering, climate, cluster and parking functions may be reachable on particular vehicles, but require verified addresses, protocol/session definitions and a compatible adapter. A generic ELM327 connection alone is not proof.
+- **Vehicle-specific / gateway:** ADAS, TPMS, immobilizer, gateway, infotainment, hybrid/EV battery, inverter, charging and thermal controllers depend on manufacturer routing, security and ECU definitions; some require separate radio receivers or OEM tools.
+- **Specialized interface:** heavy-duty J1939/J1708 and trailer/body-builder networks require a suitable VCI and protocol stack; a consumer ELM327 is not a universal substitute.
+
+The existing live scan only discovers responders to standardized OBD-II functional requests (for example Mode 01 PID 00). It must continue to be labelled as a powertrain/emissions scan. It does not discover the complete vehicle network and must not probe guessed physical addresses. The UI now shows the per-family access classification and limitations alongside the candidate system description.
+
+This classification is an adapter capability guide, not a claim that the corresponding OEM modules are already implemented or physically validated. Manufacturer-specific read-only discovery and data access remain separate work items.
+
 ## Delivery plan
 
 1. Add the taxonomy and support-state model to the app data layer.
