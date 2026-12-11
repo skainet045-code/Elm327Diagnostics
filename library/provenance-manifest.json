@@ -20,9 +20,10 @@
       "origin": "application_catalog_mirror",
       "evidence": [
         "app/src/main/java/com/example/elmdiag/domain/J1939FmiCatalog.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939FmiCatalogTest.kt",
         "app/src/test/java/com/example/elmdiag/domain/J1939FmiCatalogTest.kt"
       ],
-      "verification": "description_entries_and_reserved_fallback_reviewed_against_code_and_tests",
+      "verification": "all_23_defined_descriptions_and_reserved_fallback_for_unlisted_in_range_values_reviewed_against_catalog_and_exhaustive_unit_test",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
@@ -177,6 +178,18 @@
         "app/src/test/java/com/example/elmdiag/domain/UdsNegativeResponseCatalogTest.kt"
       ],
       "verification": "19_known_NRC_lookup_results_and_four_unknown_code_cases_mirrored_from_exhaustive_unit_test",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/j1939/fmi-catalog-test-vectors.json",
+      "origin": "project_unit_test_mirror",
+      "evidence": [
+        "library/j1939/fmi-catalog.json",
+        "app/src/main/java/com/example/elmdiag/domain/J1939FmiCatalog.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939FmiCatalogTest.kt"
+      ],
+      "verification": "all_32_in_range_FMI_lookup_results_and_out_of_range_behavior_mirrored_from_exhaustive_unit_test",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     }
