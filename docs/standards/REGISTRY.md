@@ -34,7 +34,8 @@ ISO 15031-5 states that its services cover regulated emissions-related diagnosti
 | SAE J2012 | Diagnostic Trouble Code Definitions; standardized and manufacturer-reserved ranges | J2012_202509, revised 2025-09-01 | [SAE J2012_202509](https://saemobilus.sae.org/standards/j2012_202509-diagnostic-trouble-code-definitions) — licensed |
 | SAE J2012-DA | Digital Annex containing standardized DTCs, text descriptors and failure types | Licensed digital annex; current revision to verify with SAE | [SAE Mobilus OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) |
 | SAE J1962 | Diagnostic connector and physical pin assignment | Referenced by ISO 15031-3:2023; exact SAE revision to verify | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
-| SAE J1978 | OBD-II scan tool requirements (first-generation/legacy tool requirements) | J1978_202205 is a verified revision; SAE catalogue may now list J1978-1 | [SAE J1978_202205](https://saemobilus.sae.org/standards/j1978_202205-obd-ii-scan-tool) and [SAE OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) — licensed |
+| SAE J1978-1 | First-generation OBD-II scan-tool functions and protocol determination across J1979/J1979-2/J1979-3 | J1978-1_202604, revised 2026-04-20 | [SAE J1978-1_202604](https://saemobilus.sae.org/standards/j1978-1_202604-obd-ii-scan-tool-first-generation-protocols) — licensed |
+| SAE J1978-2 | Second-generation scan-tool functions for OBDonUDS and ZEVonUDS | J1978-2_202512, revised 2025-12-10 | [SAE J1978-2_202512](https://saemobilus.sae.org/standards/j1978-2_202512-obd-ii-scan-tool-second-generation-protocols) — licensed |
 | ISO 15031-3:2023 | Standardized diagnostic connector; technically equivalent to SAE J1962 with identified differences | Edition 3, published 2023 | [ISO record](https://www.iso.org/standard/84210.html) — licensed |
 
 ## 3. Physical/data-link and transport protocols
@@ -60,6 +61,7 @@ ISO 15031-5 states that its services cover regulated emissions-related diagnosti
 | SAE J1939-73 | Application-layer diagnostics (including DM messages) | Exact current edition not confirmed in this pass | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
 | SAE J1939-81 | Network management | US CFR references an incorporated edition; not sufficient to establish latest SAE edition | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
 | ISO 27145 series | Worldwide harmonized OBD (WWH-OBD) | Relevant adjacent standard family; editions to verify per part | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2027145) |
+| UN GTR No. 5 | Technical requirements for WWH-OBD for road vehicles | Official UNECE page lists base text, corrigendum and amendment; verify amendment applicability before implementation | [UNECE GTR catalogue](https://unece.org/transport/standards/transport/vehicle-regulations-wp29/global-technical-regulations-gtrs) — public intergovernmental documents |
 
 **Important separation:** legislated emissions OBD (ISO 15031 / SAE J1979), UDS (ISO 14229) and heavy-duty J1939 diagnostics are related but not interchangeable. UDS service availability, security access and OEM DIDs are not implied by generic OBD-II support.
 
@@ -93,3 +95,12 @@ At this snapshot:
 - **EU 2017/1151:** the Annex XI OBD material has changed over time. A version navigator identifies consolidated text 02017R1151-20260813 as the latest dated text available in its 2026-11-22 view. Verify the Official Journal acts and applicability dates before relying on any consolidated wording.
 - **US Part 86:** the 2025 annual CFR text explicitly names dated incorporated protocol/tool references. For legal compliance, the incorporated edition in the regulation is not interchangeable with the latest commercial SAE/ISO catalogue edition.
 - **CARB:** the regulator's own OBD landing page points to the latest OAL-approved sections 1968.2 and 1968.5, and separately lists historical rulemaking packages. Use the clean current regulation text for a compliance analysis, not a redline excerpt alone.
+
+
+## 8. December 2026 diagnostic-tool and access update
+
+- **SAE J1978-1_202604:** SAE's catalogue identifies a revision dated 2026-04-20. Its scope covers first-generation OBD-II scan-tool functions and automatic protocol determination for SAE J1979, J1979-2 and J1979-3 content.
+- **SAE J1978-2_202512:** revised 2025-12-10; covers scan-tool functions for second-generation protocols defined by SAE J1979-2 and J1979-3. These are licensed publisher documents, not repository downloads.
+- **UN GTR No. 5 (WWH-OBD):** UNECE provides the base text plus corrigendum and amendment, with English, French and Russian versions. The landing page is a document index; track each amendment separately and check the applicable legal status for the target jurisdiction.
+- **Commission Delegated Regulation (EU) 2026/699:** published in the Official Journal on 2026-06-03; amends Annex X to Regulation (EU) 2018/858 on standardized access to vehicle OBD and repair/maintenance information, including secure access requirements. This is a regulatory access/RMI source, not a replacement for the OBD service specifications.
+
