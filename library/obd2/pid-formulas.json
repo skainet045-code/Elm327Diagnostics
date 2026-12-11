@@ -286,7 +286,7 @@
       "required_bytes": 3,
       "expression": "B - 40",
       "unit": "°C",
-      "notes": "A содержит маску поддержки; B/C — измерение первого датчика.",
+      "notes": "A содержит маску поддержки; измерение первого датчика читается из байта B.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     },
@@ -295,7 +295,7 @@
       "required_bytes": 5,
       "expression": "(256*B + C) / 32",
       "unit": "g/s",
-      "notes": "A содержит маску поддержки; измерение первого датчика читается из B/C-B/C.",
+      "notes": "A содержит маску поддержки; измерение первого датчика читается из байтов B-C.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     },
@@ -304,7 +304,7 @@
       "required_bytes": 9,
       "expression": "(256*B + C) / 10 - 40",
       "unit": "°C",
-      "notes": "A содержит маску поддержки; измерение первого датчика читается из B/C-B/C.",
+      "notes": "A содержит маску поддержки; измерение первого датчика читается из байтов B-C.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     },
@@ -313,7 +313,7 @@
       "required_bytes": 9,
       "expression": "(256*B + C) / 10 - 40",
       "unit": "°C",
-      "notes": "A содержит маску поддержки; приложение использует B-B/C для температуры; размер ответа — 9 байт.",
+      "notes": "A содержит маску поддержки; приложение использует байты B-C для температуры; размер ответа — 9 байт.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     },
