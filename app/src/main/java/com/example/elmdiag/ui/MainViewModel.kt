@@ -1548,7 +1548,11 @@ class MainViewModel : ViewModel() {
                             adapterCapabilities = assessment.capabilities
                         ),
                         detectedLinkProtocol = assessment.linkProtocol,
-                        dashboardMessage = "Самопроверка адаптера завершена"
+                        dashboardMessage = if (it.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)) {
+                            it.dashboardMessage
+                        } else {
+                            "Самопроверка адаптера завершена"
+                        }
                     )
                 }
             } catch (error: CancellationException) {
