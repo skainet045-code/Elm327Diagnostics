@@ -3,6 +3,7 @@ package com.example.elmdiag.data
 import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.IsoTpFrameCodec
 import com.example.elmdiag.domain.IsoTpReassembler
+import com.example.elmdiag.domain.J1939Dm1Parser
 import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -77,7 +78,11 @@ class VirtualElmTransportTest {
         assertEquals("A", protocol.execute("ATDPN").response)
         assertTrue(transport.sendCommand("ATSH18EAFF00").contains("OK"))
         assertTrue(transport.sendCommand("00FECA").startsWith("18FECA00"))
-        assertTrue(transport.sendCommand("ATMA").contains("18FECA00"))
+        val dm1 = transport.sendCommand("ATMA")
+        assertTrue(dm1.startsWith("18FECA00 08"))
+        val parsed = J1939Dm1Parser.parse(dm1.substringAfter("08").trim().replace(" ", ""))
+        assertEquals(1, parsed?.dtcs?.singleOrNull()?.spn)
+        assertEquals(1, parsed?.dtcs?.singleOrNull()?.fmi)
     }
 
     @Test
