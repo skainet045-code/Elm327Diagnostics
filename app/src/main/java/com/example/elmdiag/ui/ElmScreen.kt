@@ -32,6 +32,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.Image
@@ -69,9 +71,6 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -553,40 +552,68 @@ fun ElmScreen(viewModel: MainViewModel) {
                 AppTab.SESSIONS to "Сеансы",
                 AppTab.SERVICE to "Сервис"
             )
-            NavigationBar(
-                containerColor = TorqmaxPalette.backgroundElevated,
-                contentColor = TorqmaxPalette.ivory,
-                tonalElevation = 0.dp
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = TorqmaxPalette.backgroundElevated,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                shadowElevation = 20.dp,
+                border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.14f))
             ) {
-                tabItems.forEach { (tab, label) ->
-                    val navigationTag = when (tab) {
-                        AppTab.DATA -> "navigation_tab_parameters"
-                        AppTab.FAULTS -> "navigation_tab_faults"
-                        AppTab.OVERVIEW -> "navigation_tab_information"
-                        AppTab.SESSIONS -> "navigation_sessions_item"
-                        AppTab.SERVICE -> "navigation_tab_service"
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 7.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    tabItems.forEach { (tab, label) ->
+                        val selected = selectedTab == tab
+                        val navigationTag = when (tab) {
+                            AppTab.DATA -> "navigation_tab_parameters"
+                            AppTab.FAULTS -> "navigation_tab_faults"
+                            AppTab.OVERVIEW -> "navigation_tab_information"
+                            AppTab.SESSIONS -> "navigation_sessions_item"
+                            AppTab.SERVICE -> "navigation_tab_service"
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f)
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(
+                                    if (selected) TorqmaxPalette.champagne.copy(alpha = 0.11f)
+                                    else Color.Transparent
+                                )
+                                .clickable {
+                                    selectedTab = tab
+                                    if (tab == AppTab.FAULTS && state.connected && !state.busy &&
+                                        state.troubleCodeModesRead.isEmpty() &&
+                                        !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
+                                    ) viewModel.runHealthCheck()
+                                }
+                                .testTag(navigationTag)
+                                .padding(horizontal = 2.dp, vertical = 8.dp),
+                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            NightshiftNavGlyph(
+                                tab,
+                                if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued
+                            )
+                            Text(
+                                label,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued
+                            )
+                            Box(
+                                modifier = Modifier.width(if (selected) 17.dp else 4.dp)
+                                    .height(2.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(
+                                        if (selected) TorqmaxPalette.champagne
+                                        else Color.Transparent
+                                    )
+                            )
+                        }
                     }
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = {
-                            selectedTab = tab
-                            if (tab == AppTab.FAULTS && state.connected && !state.busy &&
-                                state.troubleCodeModesRead.isEmpty() &&
-                                !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
-                            ) viewModel.runHealthCheck()
-                        },
-                        modifier = Modifier.testTag(navigationTag),
-                        icon = { NightshiftNavGlyph(tab, if (selectedTab == tab) TorqmaxPalette.champagne else TorqmaxPalette.subdued) },
-                        label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
-                        alwaysShowLabel = true,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = TorqmaxPalette.champagne,
-                            selectedTextColor = TorqmaxPalette.champagne,
-                            unselectedIconColor = TorqmaxPalette.subdued,
-                            unselectedTextColor = TorqmaxPalette.subdued,
-                            indicatorColor = TorqmaxPalette.champagne.copy(alpha = 0.12f)
-                        )
-                    )
                 }
             }
         }
