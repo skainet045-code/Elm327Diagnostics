@@ -54,6 +54,32 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun unifiedConnectionStateExposesAndClearsTransportLabel() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "Bluetooth test adapter")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertEquals("Bluetooth test adapter", viewModel.state.value.connectionLabel)
+
+            viewModel.disconnect()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.connected)
+            assertEquals(null, viewModel.state.value.connectionLabel)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun recognizesWhitespaceCompactedElmConnectionErrors() {
         assertTrue(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
         assertTrue(isElmNoDataResponse("NO DATA"))
