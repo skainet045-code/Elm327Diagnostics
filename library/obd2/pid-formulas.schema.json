@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/skainet045-code/Elm327Diagnostics/blob/main/library/obd2/pid-formulas.schema.json",
+  "title": "Elm327Diagnostics PID formula registry",
+  "type": "object",
+  "required": [
+    "library",
+    "version",
+    "kind",
+    "scope",
+    "important_limitations",
+    "entries"
+  ],
+  "properties": {
+    "library": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "kind": {
+      "const": "decoder_formula_registry"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "important_limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "required_bytes",
+          "expression",
+          "unit",
+          "notes",
+          "implementation",
+          "payload_contract_source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "required_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          },
+          "expression": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "implementation": {
+            "type": "string"
+          },
+          "payload_contract_source": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
