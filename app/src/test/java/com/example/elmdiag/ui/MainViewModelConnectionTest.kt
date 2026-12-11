@@ -224,7 +224,7 @@ class MainViewModelConnectionTest {
                 )
             )
             val fake = FakeTransport(responses = mapOf(
-                "0100" to "410008100000",
+                "0100" to "4100081000",
                 "ATDPN" to "5",
                 "010C" to "410C0000",
                 "0105" to "410582"
