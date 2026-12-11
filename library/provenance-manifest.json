@@ -5,24 +5,78 @@
   "policy": "Each entry separates code-derived behavior, unit-test evidence, external normative sources and vehicle validation. A code mirror is not an independent standards verification.",
   "entries": [
     {
-      "path": "library/obd2/pid-catalog.json",
-      "origin": "project_catalog",
+      "path": "library/j1939/diagnostic-messages.json",
+      "origin": "application_parser_mirror",
       "evidence": [
-        "app/src/main/assets/pids.json"
+        "app/src/main/java/com/example/elmdiag/domain/J1939Dm1Parser.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt"
       ],
-      "verification": "cross_checked_against_runtime_asset",
+      "verification": "DM1_payload_field_extraction_reviewed_against_code_and_tests",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
     {
-      "path": "library/obd2/pid-formulas.json",
-      "origin": "parser_implementation_mirror",
+      "path": "library/j1939/fmi-catalog.json",
+      "origin": "application_catalog_mirror",
       "evidence": [
-        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt",
+        "app/src/main/java/com/example/elmdiag/domain/J1939FmiCatalog.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939FmiCatalogTest.kt"
+      ],
+      "verification": "description_entries_and_reserved_fallback_reviewed_against_code_and_tests",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/dtc-encoding.json",
+      "origin": "project_engineering_reference",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeDtc",
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
+      ],
+      "verification": "byte_to_character_logic_reviewed_against_parser_and_tests",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/dtc-format.json",
+      "origin": "project_engineering_reference",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeDtc"
+      ],
+      "verification": "generic_two_byte_DTC_encoding_reviewed_against_implementation",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/dtc-range-classification.json",
+      "origin": "application_classifier_mirror",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/DtcCodeClassifier.kt",
+        "app/src/test/java/com/example/elmdiag/domain/DtcCodeClassifierTest.kt"
+      ],
+      "verification": "classification_rules_reviewed_against_implementation",
+      "external_normative_validation": "not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/formula-test-vectors.json",
+      "origin": "project_arithmetic_regression_fixtures",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
         "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
       ],
-      "verification": "formula_names_and_payload_lengths_compared_to_code",
-      "external_normative_validation": "not_complete",
+      "verification": "selected_arithmetic_examples_reviewed_against_implementation",
+      "external_normative_validation": "partial_or_not_claimed",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/mode06-mode09-test-vectors.json",
+      "origin": "project_unit_test_mirror",
+      "evidence": [
+        "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt"
+      ],
+      "verification": "expected_values_copied_from_unit_test_assertions",
+      "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
     {
@@ -49,35 +103,44 @@
       "vehicle_validation": "not_claimed"
     },
     {
-      "path": "library/obd2/dtc-range-classification.json",
-      "origin": "application_classifier_mirror",
+      "path": "library/obd2/pid-catalog.json",
+      "origin": "project_catalog",
       "evidence": [
-        "app/src/main/java/com/example/elmdiag/domain/DtcCodeClassifier.kt",
-        "app/src/test/java/com/example/elmdiag/domain/DtcCodeClassifierTest.kt"
+        "app/src/main/assets/pids.json"
       ],
-      "verification": "classification_rules_reviewed_against_implementation",
+      "verification": "cross_checked_against_runtime_asset",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
     {
-      "path": "library/j1939/diagnostic-messages.json",
-      "origin": "application_parser_mirror",
+      "path": "library/obd2/pid-formulas.json",
+      "origin": "parser_implementation_mirror",
       "evidence": [
-        "app/src/main/java/com/example/elmdiag/domain/J1939Dm1Parser.kt",
-        "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt"
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt",
+        "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
       ],
-      "verification": "DM1_payload_field_extraction_reviewed_against_code_and_tests",
+      "verification": "formula_names_and_payload_lengths_compared_to_code",
+      "external_normative_validation": "not_complete",
+      "vehicle_validation": "not_claimed"
+    },
+    {
+      "path": "library/obd2/service-modes.json",
+      "origin": "project_service_inventory",
+      "evidence": [
+        "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt",
+        "app/src/main/java/com/example/elmdiag/domain/UdsDiagnosticClient.kt"
+      ],
+      "verification": "service_inventory_compared_with_project_feature_baseline",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
     {
-      "path": "library/j1939/fmi-catalog.json",
-      "origin": "application_catalog_mirror",
+      "path": "library/obd2/transport-protocols.json",
+      "origin": "adapter_protocol_classifier_mirror",
       "evidence": [
-        "app/src/main/java/com/example/elmdiag/domain/J1939FmiCatalog.kt",
-        "app/src/test/java/com/example/elmdiag/domain/J1939FmiCatalogTest.kt"
+        "app/src/main/java/com/example/elmdiag/domain/ElmProtocolClassifier.kt"
       ],
-      "verification": "description_entries_and_reserved_fallback_reviewed_against_code_and_tests",
+      "verification": "mapping_reviewed_against_classifier_if_present_in_current_tree; adapter_variations_remain",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
