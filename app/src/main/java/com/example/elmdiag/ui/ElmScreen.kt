@@ -2401,7 +2401,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 TextButton(
                                     onClick = {
-                                        val export = state.logs.joinToString("\\n") { line ->
+                                        val export = state.logs.joinToString("\n") { line ->
                                             val time = DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(line.timestampMillis))
                                             "$time ${if (line.isCommand) "TX" else "RX"} ${line.text}"
                                         }
