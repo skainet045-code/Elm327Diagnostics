@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Validate the project's machine-readable diagnostic reference library.
+
+This checks JSON syntax, every paired JSON Schema, manifest file references,
+and selected catalogue uniqueness invariants. It does not prove protocol
+correctness or independent conformance to licensed standards.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+
+ROOT = Path(__file__).resolve().parents[1]
+LIBRARY = ROOT / "library"
+
+
+def fail(message: str) -> None:
+    print(f"ERROR: {message}", file=sys.stderr)
+
+
+def load_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        fail(f"{path.relative_to(ROOT)}: {exc}")
+        return None
+
+
+def unique_values(items, key, label: str) -> bool:
+    values = [key(item) for item in items]
+    duplicates = sorted({value for value in values if values.count(value) > 1})
+    if duplicates:
+        fail(f"{label} contains duplicate keys: {duplicates}")
+        return False
+    return True
+
+
+def main() -> int:
+    errors = 0
+    json_files = sorted(LIBRARY.rglob("*.json"))
+    documents = {}
+    for path in json_files:
+        value = load_json(path)
+        if value is None:
+            errors += 1
+        else:
+            documents[path] = value
+
+    paired_schemas = 0
+    for schema_path in sorted(LIBRARY.rglob("*.schema.json")):
+        schema = documents.get(schema_path)
+        if schema is None:
+            errors += 1
+            continue
+        dataset_path = schema_path.with_name(schema_path.name.removesuffix(".schema.json") + ".json")
+        if not dataset_path.is_file():
+            fail(f"{schema_path.relative_to(ROOT)} has no paired dataset {dataset_path.relative_to(ROOT)}")
+            errors += 1
+            continue
+        try:
+            Draft202012Validator.check_schema(schema)
+            validator = Draft202012Validator(schema)
+            validation_errors = sorted(
+                validator.iter_errors(documents[dataset_path]),
+                key=lambda error: list(map(str, error.absolute_path)),
+            )
+            for error in validation_errors:
+                location = "/".join(map(str, error.absolute_path)) or "<root>"
+                fail(f"{dataset_path.relative_to(ROOT)} at {location}: {error.message}")
+                errors += 1
+            paired_schemas += 1
+        except Exception as exc:  # schema errors should fail CI with context
+            fail(f"{schema_path.relative_to(ROOT)}: invalid schema: {exc}")
+            errors += 1
+
+    manifest_path = LIBRARY / "provenance-manifest.json"
+    manifest = documents.get(manifest_path)
+    if isinstance(manifest, dict):
+        entries = manifest.get("entries", [])
+        if not unique_values(entries, lambda item: item.get("path"), "provenance manifest paths"):
+            errors += 1
+        for entry in entries:
+            for field in ("path", "evidence"):
+                references = [entry.get(field)] if field == "path" else entry.get(field, [])
+                for reference in references:
+                    relative = str(reference).split("#", 1)[0]
+                    target = ROOT / relative
+                    if not target.is_file():
+                        fail(f"manifest reference does not exist: {reference}")
+                        errors += 1
+
+    checks = [
+        (LIBRARY / "obd2/pid-catalog.json", "entries", lambda item: (item.get("service"), item.get("pid")), "OBD PID service/PID"),
+        (LIBRARY / "obd2/pid-formulas.json", "entries", lambda item: item.get("id"), "PID formula IDs"),
+        (LIBRARY / "j1939/fmi-catalog.json", "entries", lambda item: item.get("fmi"), "J1939 FMI values"),
+        (LIBRARY / "uds/negative-response-codes.json", "entries", lambda item: item.get("nrc"), "UDS NRC values"),
+        (LIBRARY / "j1939/diagnostic-messages.json", "messages", lambda item: item.get("pgn"), "J1939 diagnostic PGNs"),
+    ]
+    for path, collection, key, label in checks:
+        document = documents.get(path)
+        if isinstance(document, dict) and isinstance(document.get(collection), list):
+            if not unique_values(document[collection], key, label):
+                errors += 1
+
+    if errors:
+        print(f"Reference library validation FAILED: {errors} issue(s).")
+        return 1
+    print(
+        f"Reference library validation passed: {len(json_files)} JSON files parsed, "
+        f"{paired_schemas} dataset/schema pairs validated, provenance references exist, "
+        "catalogue uniqueness checks passed."
+    )
+    print("Note: structural validation does not establish protocol correctness or vehicle compatibility.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
