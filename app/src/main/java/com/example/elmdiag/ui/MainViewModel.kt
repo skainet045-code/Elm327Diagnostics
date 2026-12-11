@@ -250,8 +250,18 @@ class MainViewModel : ViewModel() {
             try {
                 val id = withContext(Dispatchers.IO) { store.saveVehicle(profile) }
                 val vehicles = withContext(Dispatchers.IO) { store.listVehicles() }
-                garagePreferences?.edit { putLong("active_vehicle_id", id) }
-                _state.update { it.copy(savedVehicles = vehicles, activeVehicleId = id, vehicleVin = profile.vin.takeIf { it.isNotBlank() }) }
+                garagePreferences?.edit {
+                    putLong("active_vehicle_id", id)
+                    putString("diagnostic_profile_id_$id", DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
+                }
+                _state.update {
+                    it.copy(
+                        savedVehicles = vehicles,
+                        activeVehicleId = id,
+                        vehicleVin = profile.vin.takeIf { it.isNotBlank() },
+                        selectedDiagnosticProfileId = DiagnosticProfileLoader.DEFAULT_PROFILE_ID
+                    )
+                }
                 log("Профиль автомобиля сохранён: " + profile.displayName)
             } catch (error: CancellationException) {
                 throw error
@@ -287,7 +297,8 @@ class MainViewModel : ViewModel() {
                     it.copy(
                         savedVehicles = vehicles,
                         activeVehicleId = if (wasActive) null else it.activeVehicleId,
-                        vehicleVin = if (wasActive) null else it.vehicleVin
+                        vehicleVin = if (wasActive) null else it.vehicleVin,
+                        selectedDiagnosticProfileId = if (wasActive) DiagnosticProfileLoader.DEFAULT_PROFILE_ID else it.selectedDiagnosticProfileId
                     )
                 }
             } catch (error: CancellationException) {
