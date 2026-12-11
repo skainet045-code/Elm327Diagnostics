@@ -73,7 +73,7 @@ class J1939Dm1ReferenceVectorTest {
             val char = json[index]
             if (inString) {
                 if (escaped) escaped = false
-                else if (char == '\\') escaped = true
+                else if (char.code == 92) escaped = true
                 else if (char == '"') inString = false
             } else when (char) {
                 '"' -> inString = true
@@ -108,7 +108,7 @@ class J1939Dm1ReferenceVectorTest {
             val char = json[index]
             if (inString) {
                 if (escaped) escaped = false
-                else if (char == '\\') escaped = true
+                else if (char.code == 92) escaped = true
                 else if (char == '"') inString = false
             } else when (char) {
                 '"' -> inString = true
