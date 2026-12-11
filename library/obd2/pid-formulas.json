@@ -277,7 +277,7 @@
       "required_bytes": 2,
       "expression": "A / 200",
       "unit": "V",
-      "notes": "App currently exposes narrowband O2 voltage from byte A / 200; byte B is the associated short-term fuel-trim channel and is not exposed by this scalar formula.",
+      "notes": "The scalar formula decodes voltage from byte A / 200. The runtime reading decoder also exposes byte B as associated short-term fuel trim ((B * 100 / 128) - 100) when the full two-byte payload is present.",
       "implementation": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeFormula",
       "payload_contract_source": "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     },
