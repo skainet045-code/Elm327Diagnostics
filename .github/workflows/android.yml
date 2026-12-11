@@ -15,26 +15,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
       - name: Set up Python for reference validation
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
       - name: Verify generated PID runtime asset
         run: python scripts/generate_pid_asset.py --check
       - name: Validate diagnostic reference library
         run: |
-          python -m pip install --disable-pip-version-check jsonschema==4.23.0
+          python -m pip install --disable-pip-version-check -r requirements-dev.txt
           python scripts/validate_reference_library.py
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: "17"
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6.4.1
         with:
-          gradle-version: "8.13"
+          gradle-version: "8.14.8"
       - name: Build debug APK and run unit tests
         run: gradle :app:assembleDebug :app:testDebugUnitTest
       - name: Run Android Lint audit
@@ -50,7 +50,7 @@ jobs:
           fi
       - name: Upload Android Lint report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: android-lint-report
           path: app/build/reports/lint-results-debug.html
@@ -61,7 +61,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run navigation UI tests on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           api-level: 35
           target: google_apis
