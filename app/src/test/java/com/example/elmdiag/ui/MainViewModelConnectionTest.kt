@@ -234,8 +234,10 @@ class MainViewModelConnectionTest {
             ))
 
             viewModel.connectWithTransport(fake, "test")
-            // The first polling cycle runs immediately after connection. Avoid advancing
-            // virtual time through dozens of recurring poll cycles in this focused test.
+            // ELM initialization waits 1,000 ms after ATZ and 200 ms after each
+            // remaining setup command. Finish that virtual delay, then run the first
+            // polling cycle without advancing into subsequent recurring cycles.
+            advanceTimeBy(1_800L)
             runCurrent()
 
             assertEquals(true, viewModel.state.value.ecuResponding)
