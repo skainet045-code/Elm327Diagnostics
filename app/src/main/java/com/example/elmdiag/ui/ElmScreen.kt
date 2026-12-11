@@ -835,6 +835,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 PremiumTelemetryPanel(
                     readings = state.readings,
                     updatedAtMillis = state.readingUpdatedAtMillis,
+                    latencyMillis = state.readingLatencyMillis,
                     onReadingClick = { selectedSensorDetails = it },
                     onCountClick = { selectedTab = AppTab.DATA }
                 )
@@ -1434,6 +1435,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 PremiumTelemetryPanel(
                     readings = state.readings,
                     updatedAtMillis = state.readingUpdatedAtMillis,
+                    latencyMillis = state.readingLatencyMillis,
                     onReadingClick = { selectedSensorDetails = it },
                     onCountClick = { scope.launch { pageListState.animateScrollToItem(8); sensorListBringIntoViewRequester.bringIntoView() } }
                 )
