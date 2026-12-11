@@ -337,32 +337,34 @@ internal fun PremiumTelemetryPanel(
                                 Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
                                 val timestamp = updatedAtMillis[reading.pid]
                                 val freshness = telemetryFreshness(timestamp, nowMillis)
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                                ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(
-                                        timestamp?.let { "Обновлено ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it))}" }
+                                        timestamp?.let { "Обновлено ${java.text.DateFormat.getTimeInstance().format(java.util.Date(it))}" }
                                             ?: "Время обновления неизвестно",
                                         color = TorqmaxPalette.muted,
                                         style = MaterialTheme.typography.labelSmall
                                     )
-                                    latencyMillis[reading.pid]?.let { latency ->
-                                        Text(
-                                            "Отклик ${latency} мс",
-                                            modifier = Modifier.testTag("telemetry_latency_${reading.pid.uppercase().padStart(2, '0')}"),
-                                            color = TorqmaxPalette.subdued,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontFamily = FontFamily.Monospace
-                                        )
-                                    }
-                                    if (freshness == TelemetryFreshness.STALE) {
-                                        Text(
-                                            "УСТАРЕЛО",
-                                            modifier = Modifier.testTag("telemetry_stale_${reading.pid.uppercase().padStart(2, '0')}"),
-                                            color = TorqmaxPalette.warning,
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                    ) {
+                                        latencyMillis[reading.pid]?.let { latency ->
+                                            Text(
+                                                "Отклик ${latency} мс",
+                                                modifier = Modifier.testTag("telemetry_latency_${reading.pid.uppercase().padStart(2, '0')}"),
+                                                color = TorqmaxPalette.subdued,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = FontFamily.Monospace
+                                            )
+                                        }
+                                        if (freshness == TelemetryFreshness.STALE) {
+                                            Text(
+                                                "УСТАРЕЛО",
+                                                modifier = Modifier.testTag("telemetry_stale_${reading.pid.uppercase().padStart(2, '0')}"),
+                                                color = TorqmaxPalette.warning,
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        }
                                     }
                                 }
                             }
