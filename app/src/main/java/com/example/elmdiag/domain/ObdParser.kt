@@ -339,6 +339,9 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             "speed", "pressure" -> a.toDouble()
             "pressure3" -> a * 3.0
             "maf" -> word / 100.0
+            "max_maf" -> a * 10.0
+            "absolute_evap_pressure" -> word / 200.0
+            "evap_pressure_wide" -> word - 32767.0
             "load", "fuel_level", "throttle", "egr", "purge" -> a * 100.0 / 255.0
             "egr_error" -> (a - 128) * 100.0 / 128.0
             "warmups" -> a.toDouble()
