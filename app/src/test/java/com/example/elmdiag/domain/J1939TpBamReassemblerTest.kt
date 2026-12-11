@@ -47,12 +47,13 @@ class J1939TpBamReassemblerTest {
             20
         ) as J1939TpBamEvent.Complete
 
-        val parsed = J1939Dm1Parser.parse(
-            complete.message.payload.joinToString("") { "%02X".format(it.toInt() and 0xFF) }
-        )
-        assertEquals(2, parsed?.dtcs?.size)
-        assertEquals(1, parsed?.dtcs?.get(0)?.spn)
-        assertEquals(2, parsed?.dtcs?.get(1)?.spn)
+        val routed = J1939DiagnosticMessageRouter.parse(complete.message)
+        assertEquals(J1939DiagnosticRouteStatus.DECODED, routed.status)
+        assertEquals(65226, routed.pgn)
+        assertEquals(0x80, routed.sourceAddress)
+        assertEquals(2, routed.message?.payload?.dtcs?.size)
+        assertEquals(1, routed.message?.payload?.dtcs?.get(0)?.spn)
+        assertEquals(2, routed.message?.payload?.dtcs?.get(1)?.spn)
     }
 
     @Test
