@@ -617,7 +617,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     else scope.launch { pageListState.animateScrollToItem(1) }
                                 }
                                 AppTab.SESSIONS -> scope.launch { sessionHistoryBringIntoViewRequester.bringIntoView() }
-                                AppTab.SERVICE -> scope.launch { pageListState.scrollToItem(2) }
+                                AppTab.SERVICE -> scope.launch { pageListState.animateScrollToItem(6); serviceTerminalBringIntoViewRequester.bringIntoView() }
                                 AppTab.OVERVIEW -> Unit
                             }
                         }
