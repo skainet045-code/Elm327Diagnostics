@@ -6,7 +6,8 @@
   "required": [
     "library",
     "version",
-    "generated_from",
+    "canonical_source",
+    "generated_runtime_asset",
     "disclaimer",
     "entries"
   ],
@@ -15,9 +16,6 @@
       "type": "string"
     },
     "version": {
-      "type": "string"
-    },
-    "generated_from": {
       "type": "string"
     },
     "disclaimer": {
@@ -79,6 +77,14 @@
           }
         }
       }
+    },
+    "canonical_source": {
+      "type": "string",
+      "const": "library/obd2/pid-catalog.json"
+    },
+    "generated_runtime_asset": {
+      "type": "string",
+      "const": "app/src/main/assets/pids.json"
     }
   },
   "additionalProperties": false
