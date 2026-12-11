@@ -627,6 +627,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Box {
                                 TextButton(
                                     onClick = { showLanguageMenu = true },
+                                    modifier = Modifier.testTag("language_selector"),
                                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                 ) {
                                     Text(language.code + " ▾", style = MaterialTheme.typography.labelSmall,
