@@ -43,10 +43,25 @@ class J1939DiagnosticMessageRouterTest {
         assertNull(result.message)
     }
 
+
+    @Test
+    fun preservesPdu1DestinationWhenPgnIsUnknown() {
+        val result = J1939DiagnosticMessageRouter.parse(
+            identifier = 0x18EAF9F1L,
+            payloadHex = "not-even-parsed"
+        )
+        assertEquals(J1939DiagnosticRouteStatus.UNKNOWN_PGN, result.status)
+        assertEquals(0xEA00, result.pgn)
+        assertEquals(0xF1, result.sourceAddress)
+        assertEquals(0xF9, result.destinationAddress)
+    }
+
     @Test
     fun reportsInvalidIdentifierAndDm1PayloadSeparately() {
         val invalidId = J1939DiagnosticMessageRouter.parse(-1L, "0000")
         assertEquals(J1939DiagnosticRouteStatus.INVALID_IDENTIFIER, invalidId.status)
+        val oversizedId = J1939DiagnosticMessageRouter.parse(0x20000000L, "0000")
+        assertEquals(J1939DiagnosticRouteStatus.INVALID_IDENTIFIER, oversizedId.status)
 
         val invalidPayload = J1939DiagnosticMessageRouter.parse(0x0CFECA80L, "XYZ")
         assertEquals(J1939DiagnosticRouteStatus.INVALID_PAYLOAD, invalidPayload.status)
