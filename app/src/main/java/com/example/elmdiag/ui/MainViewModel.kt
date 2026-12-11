@@ -512,8 +512,8 @@ class MainViewModel : ViewModel() {
         // A transport can stay connected to the ELM adapter while the adapter has no
         // physical link to the ECU. Do not treat UNABLE TO CONNECT as an empty PID map
         // and do not continue with speculative PID requests in that state.
-        if (isElmLinkFailureResponse(first.response)) {
-            log("Связь с ЭБУ не установлена: ${first.response.trim()}")
+        if (isElmNoDataResponse(first.response)) {
+            log("Связь с ЭБУ не подтверждена ответом 0100: ${first.response.trim()}")
             return PidSupportDiscoveryResult(emptySet(), false, ecuLinkFailure = true)
         }
         val baseBitmapAvailable = parser.hasSupportedPidBitmap(first.response, "00")
@@ -1251,8 +1251,16 @@ class MainViewModel : ViewModel() {
             }
             try {
                 val linkProbe = request("0100")
-                if (linkProbe != null && isElmLinkFailureResponse(linkProbe)) {
-                    val message = "Адаптер подключён, но ЭБУ не отвечает"
+                val hasPositivePidBitmapResponse = linkProbe
+                    ?.uppercase()
+                    ?.filterNot(Char::isWhitespace)
+                    ?.contains("4100") == true
+                if (!hasPositivePidBitmapResponse) {
+                    val message = if (linkProbe == null || isElmNoDataResponse(linkProbe)) {
+                        "Адаптер подключён, но ЭБУ не отвечает"
+                    } else {
+                        "Адаптер подключён, но ЭБУ не подтвердил корректный ответ на запрос 0100"
+                    }
                     _state.update {
                         it.copy(
                             dashboardMessage = message,
@@ -1260,7 +1268,7 @@ class MainViewModel : ViewModel() {
                             healthScanCompletedAtMillis = null
                         )
                     }
-                    log("Комплексная диагностика остановлена: ЭБУ не отвечает на запрос 0100")
+                    log("Комплексная диагностика остановлена: ЭБУ не вернул положительный ответ 41 00 на запрос 0100")
                     return@launch
                 }
                 stage("готовность систем")
@@ -1392,8 +1400,13 @@ class MainViewModel : ViewModel() {
                 }
 
                 val timestamp = System.currentTimeMillis()
-                val codeCount = _state.value.troubleCodes.size
-                val resultMessage = "Проверка завершена • кодов DTC: $codeCount • ${DateFormat.getDateTimeInstance().format(Date(timestamp))}"
+                val completedState = _state.value
+                val dtcSummary = if (completedState.troubleCodeModesRead.isEmpty()) {
+                    "DTC не подтверждены: Mode 03/07/0A не вернули положительный ответ"
+                } else {
+                    "DTC: ${completedState.troubleCodes.size}"
+                }
+                val resultMessage = "Проверка завершена • $dtcSummary • ${DateFormat.getDateTimeInstance().format(Date(timestamp))}"
                 _state.update {
                     it.copy(
                         busy = false,
