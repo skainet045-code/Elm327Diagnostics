@@ -132,7 +132,7 @@ class J1939TpBamReassembler(
             packetCount != expectedPackets ||
             packetCount !in 2..255 ||
             reserved != 0xFF ||
-            targetPgn !in 0..MAX_PGN
+            !isValidTargetPgn(targetPgn)
         ) {
             return J1939TpBamEvent.Rejected(J1939TpBamRejectReason.INVALID_ANNOUNCEMENT)
         }
@@ -205,6 +205,14 @@ class J1939TpBamReassembler(
         return J1939TpBamEvent.Progress(
             session.sourceAddress, session.targetPgn, session.receivedBytes, session.totalBytes
         )
+    }
+
+    private fun isValidTargetPgn(pgn: Int): Boolean {
+        if (pgn !in 0..MAX_PGN) return false
+        val pduFormat = (pgn ushr 8) and 0xFF
+        val pduSpecific = pgn and 0xFF
+        // PDU1 PGNs encode destination separately; the low PGN byte is reserved zero.
+        return pduFormat >= 240 || pduSpecific == 0
     }
 
     private fun u8(value: Byte): Int = value.toInt() and 0xFF
