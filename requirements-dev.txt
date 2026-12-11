@@ -1,0 +1,2 @@
+# Pinned tooling dependencies used by CI reference-library validation.
+jsonschema==4.26.0
