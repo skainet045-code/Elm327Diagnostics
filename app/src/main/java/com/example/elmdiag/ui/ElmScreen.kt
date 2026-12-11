@@ -614,14 +614,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                             modifier = Modifier.weight(1f)
                                 .clip(RoundedCornerShape(15.dp))
                                 .background(
-                                    if (selected) TorqmaxPalette.champagne.copy(alpha = 0.11f)
-                                    else Color.Transparent
+                                    if (selected) Brush.verticalGradient(
+                                        listOf(
+                                            TorqmaxPalette.champagne.copy(alpha = 0.20f),
+                                            TorqmaxPalette.champagne.copy(alpha = 0.055f)
+                                        )
+                                    ) else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
                                 )
                                 .clickable {
                                     selectedTab = tab
                                     if (tab == AppTab.FAULTS && state.connected && !state.busy &&
                                         state.troubleCodeModesRead.isEmpty() &&
-                                        !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
+                                        state.ecuResponding != false
                                     ) viewModel.runHealthCheck()
                                 }
                                 .testTag(navigationTag)
