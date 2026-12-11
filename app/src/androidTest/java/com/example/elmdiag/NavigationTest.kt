@@ -32,10 +32,8 @@ class NavigationTest {
     fun dataTabShowsTelemetryContentInsteadOfOnlyItsHeader() {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
         composeRule.onNodeWithText("LIVE TELEMETRY").assertExists()
-        repeat(4) {
-            composeRule.onNodeWithTag("main_page_list").performTouchInput { swipeUp() }
-        }
-        composeRule.onNodeWithText("ТЕКУЩИЕ ПАРАМЕТРЫ").assertExists()
+        composeRule.onNodeWithText("Текущие параметры ЭБУ").assertExists()
+        composeRule.onNodeWithText("Ожидание данных от ЭБУ. Подключите адаптер и включите зажигание.").assertExists()
     }
 
     @Test
