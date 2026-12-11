@@ -2122,15 +2122,51 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(tr("ПАМЯТЬ ОШИБОК", language), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.warning)
-                    TextButton(onClick = { showClearCodesConfirmation = true }, enabled = state.connected && !state.busy) { Text(tr("Сбросить сохранённые/ожидающие", language)) }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.warning.copy(alpha = 0.24f))
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("02  /  FAULT MEMORY", color = TorqmaxPalette.warning,
+                                    style = MaterialTheme.typography.labelSmall, letterSpacing = 1.2.sp)
+                                Text(tr("ПАМЯТЬ ОШИБОК", language), style = MaterialTheme.typography.titleLarge,
+                                    color = TorqmaxPalette.ivory)
+                            }
+                            TextButton(onClick = { showClearCodesConfirmation = true },
+                                enabled = state.connected && !state.busy) {
+                                Text(tr("Сбросить сохранённые/ожидающие", language))
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Surface(color = TorqmaxPalette.backgroundElevated, shape = RoundedCornerShape(8.dp)) {
+                                Text("DTC  ${state.troubleCodes.size}", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = FontFamily.Monospace)
+                            }
+                            Surface(color = TorqmaxPalette.backgroundElevated, shape = RoundedCornerShape(8.dp)) {
+                                Text("РЕЖИМЫ  ${state.troubleCodeModesRead.sorted().joinToString("/") { it.toString(16).uppercase().padStart(2, '0') }.ifBlank { "НЕ ПОДТВЕРЖДЕНЫ" }}",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Text(
+                            "Найдено кодов: ${state.troubleCodes.size} • Сохранённые, ожидающие и постоянные",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TorqmaxPalette.muted
+                        )
+                    }
                 }
-                Text(
-                    "Найдено кодов: ${state.troubleCodes.size} • Сохранённые, ожидающие и постоянные",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 OutlinedTextField(
                     value = dtcSearchQuery,
                     onValueChange = { dtcSearchQuery = it },
