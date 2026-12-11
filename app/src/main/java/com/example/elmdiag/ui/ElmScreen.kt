@@ -704,20 +704,32 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.OVERVIEW) {
             item {
-                Text(
-                    "Приборная панель",
-                    modifier = Modifier.testTag("overview_page_title"),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TorqmaxPalette.ivory
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("NIGHTSHIFT  /  CONTROL CENTER", color = TorqmaxPalette.champagne,
+                            style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp)
+                        Text("Приборная панель", modifier = Modifier.testTag("overview_page_title"),
+                            style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.ivory)
+                    }
+                    Surface(color = TorqmaxPalette.surfaceRaised, shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, TorqmaxPalette.border)) {
+                        Text("OBD-II", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace)
+                    }
+                }
             }
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = RoundedCornerShape(24.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
-                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.30f))
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface, TorqmaxPalette.backgroundElevated))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1742,7 +1754,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.24f))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("SESSION ARCHIVE", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne, letterSpacing = 1.5.sp)
                         Text("${state.savedSessions.size} сохранённых сеансов", style = MaterialTheme.typography.headlineSmall)
@@ -1775,9 +1787,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val sessionFinished = session.endedAtMillis != null
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.surfaceRaised)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised.copy(alpha = 0.78f), TorqmaxPalette.surface))
+                    ).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("СЕАНС №${session.id}", style = MaterialTheme.typography.labelSmall,
@@ -2142,11 +2156,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.24f))
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().background(
+                            Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                        ).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Text("ЗАВОДСКИЕ ОШИБКИ • UDS / CAN", style = MaterialTheme.typography.labelSmall,
@@ -2464,8 +2480,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(serviceTerminalBringIntoViewRequester).testTag("adapter_terminal_card"), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated)) {
+                Card(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(serviceTerminalBringIntoViewRequester).testTag("adapter_terminal_card"), shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.24f))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
