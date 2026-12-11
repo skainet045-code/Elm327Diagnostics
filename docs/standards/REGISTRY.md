@@ -1,0 +1,87 @@
+# OBD standards and regulation registry
+
+**Status snapshot:** 2026-12-11. Publisher catalogue pages can change; re-check before implementation or release.
+
+Legend:
+- **Publisher page** — official catalogue record; the full text is generally licensed/purchased.
+- **Official public text** — government/intergovernmental legal text publicly accessible at the cited source.
+- **Edition verified** — edition/status explicitly visible in the official catalogue at research time.
+- **Needs verification** — exact current edition or amendment set not confirmed; do not silently assume one.
+
+## 1. Emissions-related OBD core
+
+| Designation | Scope / engineering role | Edition/status verified | Official source / access |
+|---|---|---|---|
+| ISO 15031-1 | General information and use-case definition for emissions-related diagnostics | Series part; exact current edition not confirmed in this pass | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2015031-1) — publisher page |
+| ISO 15031-2 | Terms, definitions, abbreviations and acronyms | Exact current edition not confirmed | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2015031-2) — publisher page |
+| ISO 15031-3 | Diagnostic connector and associated electrical circuits/pin use | 2023, edition 3, published | [ISO 15031-3:2023](https://www.iso.org/standard/84210.html) — publisher page |
+| ISO 15031-4 | External test equipment requirements; based on SAE J1978 | ISO OBP record identifies edition 2; verify current lifecycle before release | [ISO OBP record](https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso%3A15031%3A-4%3Aed-2%3Av1%3Aen) — licensed text/preview |
+| ISO 15031-5 | Emissions-related diagnostic services, message formats, request/response behavior and timing | 2015, edition 3; catalogue says confirmed/current in 2026 | [ISO 15031-5:2015](https://www.iso.org/standard/66368.html) — publisher page |
+| ISO 15031-6 | Standardized DTC format/rules; references SAE J2012-DA for code content | 2015, edition 3; catalogue says confirmed/current in 2026 | [ISO 15031-6:2015](https://www.iso.org/standard/66369.html) — publisher page |
+| ISO 15031-7 | Data-link security for emissions-related diagnostics | Exact current edition not confirmed in this pass | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2015031-7) — publisher page |
+| SAE J1979 | E/E diagnostic test modes (legacy/first-generation OBD services) | Edition must be selected by applicable regulation/model year; do not infer one universal current edition | [SAE Mobilus OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) — publisher catalogue |
+| SAE J1979-DA | Digital Annex for standardized data identifiers and definitions | Licensed digital annex; revision/status must be checked at publisher | [SAE Mobilus OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) — licensed content |
+| SAE J1979-2 | E/E Diagnostic Test Modes: OBDonUDS | SAE catalogue surfaced 2026-04 revision as Current | [SAE Mobilus OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) — licensed standard |
+| SAE J1979-3 | ZEVonUDS | Exact current revision not verified in this pass | [SAE Mobilus OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) — publisher catalogue |
+
+ISO 15031-5 states that its services cover regulated emissions-related diagnostic data and that applicability depends on the specific vehicle, engine, model year and region. It also references SAE J1979-DA for PID/OBDMID/TID/INFOTYPE definitions. This is why a generic PID list must not be treated as universally supported.
+
+## 2. DTC and connector standards
+
+| Designation | Scope / engineering role | Edition/status verified | Official source / access |
+|---|---|---|---|
+| ISO 15031-6:2015 | DTC format, standardized DTC rules and failure-type conventions | Edition 3; confirmed in 2026 | [ISO record](https://www.iso.org/standard/66369.html) — licensed |
+| SAE J2012 | Diagnostic Trouble Code Definitions; standardized and manufacturer-reserved ranges | J2012_202509, revised 2025-09-01 | [SAE J2012_202509](https://saemobilus.sae.org/standards/j2012_202509-diagnostic-trouble-code-definitions) — licensed |
+| SAE J2012-DA | Digital Annex containing standardized DTCs, text descriptors and failure types | Licensed digital annex; current revision to verify with SAE | [SAE Mobilus OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) |
+| SAE J1962 | Diagnostic connector and physical pin assignment | Referenced by ISO 15031-3:2023; exact SAE revision to verify | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
+| SAE J1978 | OBD-II scan tool requirements (first-generation/legacy tool requirements) | J1978_202205 is a verified revision; SAE catalogue may now list J1978-1 | [SAE J1978_202205](https://saemobilus.sae.org/standards/j1978_202205-obd-ii-scan-tool) and [SAE OBD topic](https://saemobilus.sae.org/topics/electrical-electronics-and-avionics/on-board-diagnostics-obd) — licensed |
+| ISO 15031-3:2023 | Standardized diagnostic connector; technically equivalent to SAE J1962 with identified differences | Edition 3, published 2023 | [ISO record](https://www.iso.org/standard/84210.html) — licensed |
+
+## 3. Physical/data-link and transport protocols
+
+| Designation | Scope / engineering role | Edition/status verified | Official source / access |
+|---|---|---|---|
+| ISO 9141-2 | Legacy K-Line diagnostic communication requirements | 1994 edition 1, one amendment; catalogue says confirmed/current in 2026 | [ISO 9141-2:1994](https://www.iso.org/standard/16738.html) — licensed |
+| ISO 14230-2 | K-Line (DoK-Line) data-link layer | 2013 edition referenced by ISO material; verify lifecycle | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2014230-2) — publisher page |
+| ISO 14230-4 | KWP2000 requirements for emissions-related systems | 2000 edition 1; catalogue says reviewed/confirmed in 2026 | [ISO 14230-4:2000](https://www.iso.org/standard/28826.html) — licensed |
+| SAE J1850 | Class B vehicle data communications; VPW/PWM physical implementations | SAE J1850_200606 record is reaffirmed; publisher history shows J1850_202212 stabilization | [SAE J1850 record](https://saemobilus.sae.org/standards/j1850_200606-class-b-data-communications-network-interface) — licensed |
+| ISO 15765-2 | DoCAN transport protocol and network layer services; ISO-TP segmentation/reassembly | 2024 edition 4 published; ISO/CD 15765-2 edition 5 is under development | [ISO 15765-2:2024](https://www.iso.org/standard/84211.html), [next draft project](https://www.iso.org/standard/94385.html) — licensed |
+| ISO 15765-4 | DoCAN requirements for emissions-related systems (OBD over CAN) | 2021 edition 4 published; catalogue review lifecycle reached close of review 2026-12-03, status should be rechecked | [ISO 15765-4:2021](https://www.iso.org/standard/78384.html) — licensed |
+| ISO 11898-1/-2 | CAN data-link and physical-layer foundations | Exact editions applicable to each vehicle/protocol profile must be checked | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2011898) — licensed |
+
+## 4. UDS and adjacent diagnostic families
+
+| Designation | Scope / engineering role | Edition/status verified | Official source / access |
+|---|---|---|---|
+| ISO 14229-1 | UDS application-layer services | 2026 edition 4 published (2026-06) | [ISO 14229-1:2026](https://www.iso.org/standard/87962.html) — licensed |
+| ISO 14229-2 | UDS session-layer services and transport-independent service primitives | 2021 edition 2 published | [ISO 14229-2:2021](https://www.iso.org/standard/77322.html) — licensed |
+| ISO 14229 family | Additional UDS parts cover data link, network and implementation topics | Enumerate only parts actually used; verify each edition individually | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2014229) |
+| SAE J1939-21 | Data link layer for J1939 networks | Exact current edition not confirmed in this pass | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
+| SAE J1939-73 | Application-layer diagnostics (including DM messages) | Exact current edition not confirmed in this pass | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
+| SAE J1939-81 | Network management | US CFR references an incorporated edition; not sufficient to establish latest SAE edition | [SAE Mobilus](https://saemobilus.sae.org/) — publisher catalogue |
+| ISO 27145 series | Worldwide harmonized OBD (WWH-OBD) | Relevant adjacent standard family; editions to verify per part | [ISO catalogue search](https://www.iso.org/search.html?q=ISO%2027145) |
+
+**Important separation:** legislated emissions OBD (ISO 15031 / SAE J1979), UDS (ISO 14229) and heavy-duty J1939 diagnostics are related but not interchangeable. UDS service availability, security access and OEM DIDs are not implied by generic OBD-II support.
+
+## 5. Public regulations and official legal texts
+
+| Jurisdiction/source | Why it matters | Access |
+|---|---|---|
+| UNECE Regulation No. 83 | Vehicle emissions/type-approval requirements and OBD provisions in the relevant annexes | [EUR-Lex consolidated publication, OJ L 172 (2015)](https://eur-lex.europa.eu/eli/reg/2015/83/oj/eng) — official public legal text; check later UNECE amendments and current status |
+| EU Regulation (EC) No 715/2007 | Euro 5/6 light-duty emissions framework and access to repair/maintenance information | [EUR-Lex](https://eur-lex.europa.eu/eli/reg/2007/715/oj/eng) — official public legal text |
+| Commission Regulation (EU) 2017/1151 | Detailed Euro 5/6 type-approval and OBD provisions; Annex XI | [EUR-Lex / legislation text](https://www.legislation.gov.uk/eur/2017/1151/body/adopted?timeline=false) — public text; use EUR-Lex consolidated/current version for legal work |
+| US 40 CFR Part 86 | US vehicle emissions and OBD requirements; incorporated-by-reference SAE documents | [GovInfo 2025 CFR, Title 40](https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol22/html/CFR-2025-title40-vol22.htm) — official public government publication |
+| US 40 CFR Part 1036 | Heavy-duty engine emissions and OBD diagnostic controls | [GovInfo 2024 CFR, Title 40, Vol. 36](https://www.govinfo.gov/content/pkg/CFR-2024-title40-vol36/xhtml/CFR-2024-title40-vol36-chapI.html) — official public government publication |
+| California CARB OBD II | California-specific OBD II and enforcement rules (13 CCR §§1968.2/1968.5 and related rules) | [CARB OBD II regulations and rulemaking](https://ww2.arb.ca.gov/resources/documents/obd-ii-regulations-and-rulemaking) — official regulator page; current OAL-approved text linked there |
+
+### Legal-source caution
+
+A government regulation may incorporate a specific dated SAE edition by reference. That incorporated edition can remain legally relevant even when SAE has since published a newer edition. Always record both (a) the standard's current publisher edition and (b) the exact edition incorporated by the applicable regulation.
+
+## 6. Acquisition and mirroring log
+
+At this snapshot:
+- SAE/ISO publisher pages and abstracts are linked; no complete proprietary standards have been copied.
+- Government legal texts are linked at official/public repositories. A future mirror must record the exact downloaded URL, publication/version date, terms of use, checksum and file format.
+- No third-party PDF is accepted solely because it appears on a forum, file-sharing site, mirror or search result.
+- Digital annexes (SAE J1979-DA/J2012-DA), DTC databases and OEM-specific diagnostic datasets require separate licence review.
