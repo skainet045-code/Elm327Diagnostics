@@ -114,7 +114,30 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val marker = bytes.indexOf("41$pid")
         val data = bytes.substring(marker + 4)
         val value = decodeFormula(definition.formula, data) ?: return emptyList()
-        return listOf(ObdReading(pid, definition.name, value, definition.unit))
+        return listOf(buildReading(pid, definition.name, value, definition.unit, data, definition.formula))
+    }
+
+    /** Preserve both standardized channels of narrowband O2 PIDs 14-1B. */
+    private fun buildReading(
+        pid: String,
+        name: String,
+        value: Double,
+        unit: String,
+        data: String,
+        formula: String
+    ): ObdReading {
+        if (formula != "o2_voltage") return ObdReading(pid, name, value, unit)
+        val trimByte = data.byteAt(2) ?: return ObdReading(pid, name, value, unit)
+        val trim = (trimByte * 100.0 / 128.0) - 100.0
+        return ObdReading(
+            pid = pid,
+            name = name,
+            value = value,
+            unit = unit,
+            secondaryValue = trim,
+            secondaryName = "Краткосрочная топливная коррекция датчика",
+            secondaryUnit = "%"
+        )
     }
 
     /** True when a syntactically complete Mode 01 PID-support bitmap was received. */
@@ -329,7 +352,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         if (index < 0) return null
         val data = bytes.substring(index + marker.length)
         val value = decodeFormula(definition.formula, data) ?: return null
-        return ObdReading(pid, definition.name, value, definition.unit)
+        return buildReading(pid, definition.name, value, definition.unit, data, definition.formula)
     }
 
 
