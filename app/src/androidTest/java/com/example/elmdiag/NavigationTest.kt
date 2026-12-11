@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -105,7 +106,7 @@ class NavigationTest {
 
     @Test
     fun emptyGarageOffersAnObviousAddVehicleAction() {
-        composeRule.onNodeWithTag("garage_add_vehicle_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("garage_add_vehicle_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("garage_add_vehicle_button").performClick()
         composeRule.onNodeWithText("Добавить автомобиль в гараж").assertExists()
     }
