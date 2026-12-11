@@ -150,6 +150,11 @@ fun ElmScreen(viewModel: MainViewModel) {
     val pageListState = rememberLazyListState()
     val sensorListBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
+    LaunchedEffect(selectedTab) {
+        // Each tab has a different LazyColumn item set. Never carry a deep scroll
+        // position from the previous tab into the newly selected page.
+        pageListState.scrollToItem(0)
+    }
     var showCustomPidEditor by remember { mutableStateOf(false) }
     val importCustomPidLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
