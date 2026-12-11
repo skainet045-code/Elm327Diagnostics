@@ -12,8 +12,13 @@ import com.hoho.android.usbserial.driver.UsbSerialProber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** USB serial transport for CH340, FTDI and CP210x adapters. */
 class UsbElmTransport(
@@ -32,6 +37,7 @@ class UsbElmTransport(
 
     @Volatile private var port: UsbSerialPort? = null
     @Volatile private var connection: UsbDeviceConnection? = null
+    private val commandMutex = Mutex()
 
     override suspend fun connect() = withContext(Dispatchers.IO) {
         disconnectInternal()
@@ -63,32 +69,53 @@ class UsbElmTransport(
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private suspend fun requestPermission(device: UsbDevice) = suspendCancellableCoroutine { cont ->
         val filter = IntentFilter(ACTION)
+        val receiverRegistered = AtomicBoolean(false)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
-                runCatching { context.unregisterReceiver(this) }
+                unregisterReceiver()
                 if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
                     if (cont.isActive) cont.resume(Unit)
                 } else if (cont.isActive) {
                     cont.resumeWithException(SecurityException("USB permission denied"))
                 }
             }
+
+            private fun unregisterReceiver() {
+                if (receiverRegistered.compareAndSet(true, false)) {
+                    runCatching { context.unregisterReceiver(this) }
+                }
+            }
         }
 
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            context.registerReceiver(receiver, filter)
-        }
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                context.registerReceiver(receiver, filter)
+            }
+            receiverRegistered.set(true)
+            cont.invokeOnCancellation {
+                if (receiverRegistered.compareAndSet(true, false)) {
+                    runCatching { context.unregisterReceiver(receiver) }
+                }
+            }
 
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(ACTION).setPackage(context.packageName),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        manager.requestPermission(device, pendingIntent)
-        cont.invokeOnCancellation { runCatching { context.unregisterReceiver(receiver) } }
+            // A device-specific request code prevents simultaneous permission
+            // requests from reusing the same PendingIntent token.
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                device.deviceId,
+                Intent(ACTION).setPackage(context.packageName),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            manager.requestPermission(device, pendingIntent)
+        } catch (error: Exception) {
+            if (receiverRegistered.compareAndSet(true, false)) {
+                runCatching { context.unregisterReceiver(receiver) }
+            }
+            if (cont.isActive) cont.resumeWithException(error)
+        }
     }
 
     override suspend fun disconnect() = withContext(Dispatchers.IO) {
@@ -102,40 +129,47 @@ class UsbElmTransport(
             .getOrDefault(false)
     }
 
-    override suspend fun sendCommand(cmd: String): String = withContext(Dispatchers.IO) {
-        require(cmd.isNotBlank()) { "Command must not be empty" }
-        check(isConnected()) { "USB ELM327 adapter is not connected" }
+    override suspend fun sendCommand(cmd: String): String = commandMutex.withLock {
+        withContext(Dispatchers.IO) {
+            require(cmd.isNotBlank()) { "Command must not be empty" }
+            check(isConnected()) { "USB ELM327 adapter is not connected" }
 
-        val currentPort = port ?: error("USB serial port unavailable")
-        try {
-            currentPort.write(
-                ElmCommandEncoder.encode(cmd),
-                WRITE_TIMEOUT_MS
-            )
+            val currentPort = port ?: error("USB serial port unavailable")
+            try {
+                currentPort.write(
+                    ElmCommandEncoder.encode(cmd),
+                    WRITE_TIMEOUT_MS
+                )
 
-            val buffer = ByteArray(256)
-            val response = StringBuilder()
-            val startedAt = System.currentTimeMillis()
+                val buffer = ByteArray(256)
+                val response = StringBuilder()
+                val startedAt = System.nanoTime()
+                val coroutineContext = currentCoroutineContext()
 
-            while (System.currentTimeMillis() - startedAt < READ_TIMEOUT_MS) {
-                val count = currentPort.read(buffer, READ_CHUNK_TIMEOUT_MS)
-                if (count <= 0) continue
+                while (System.nanoTime() - startedAt < READ_TIMEOUT_MS * 1_000_000L) {
+                    val count = currentPort.read(buffer, READ_CHUNK_TIMEOUT_MS)
+                    coroutineContext.ensureActive()
+                    if (count <= 0) continue
 
-                val chunk = String(buffer, 0, count, Charsets.US_ASCII)
-                val promptIndex = chunk.indexOf('>')
-                if (promptIndex >= 0) {
-                    response.append(chunk.substring(0, promptIndex))
-                    return@withContext response.toString()
+                    val chunk = String(buffer, 0, count, Charsets.US_ASCII)
+                    val promptIndex = chunk.indexOf('>')
+                    if (promptIndex >= 0) {
+                        response.append(chunk.substring(0, promptIndex))
+                        return@withContext response.toString()
+                    }
+                    response.append(chunk)
                 }
-                response.append(chunk)
-            }
 
-            throw java.net.SocketTimeoutException(
-                "Timed out waiting for ELM327 prompt (>) over USB"
-            )
-        } catch (error: Throwable) {
-            disconnectInternal()
-            throw error
+                throw java.net.SocketTimeoutException(
+                    "Timed out waiting for ELM327 prompt (>) over USB"
+                )
+            } catch (error: Exception) {
+                // A cancelled or failed read can leave a partial response in the
+                // serial stream. Retire the connection rather than leak it into
+                // the next AT command.
+                disconnectInternal()
+                throw error
+            }
         }
     }
 
