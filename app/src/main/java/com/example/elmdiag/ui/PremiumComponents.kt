@@ -249,9 +249,11 @@ internal fun PremiumTelemetryPanel(
     latencyMillis: Map<String, Long> = emptyMap(),
     onReadingClick: (com.example.elmdiag.domain.ObdReading) -> Unit = {},
     onCountClick: () -> Unit = {},
+    nowMillisOverride: Long? = null,
 ) {
     val accent = TorqmaxPalette.champagne
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    val effectiveNowMillis = nowMillisOverride ?: nowMillis
     LaunchedEffect(Unit) {
         while (true) {
             delay(1_000L)
@@ -325,7 +327,7 @@ internal fun PremiumTelemetryPanel(
                 } else {
                     orderedReadings.forEachIndexed { index, reading ->
                         val timestamp = updatedAtMillis[reading.pid]
-                        val freshness = telemetryFreshness(timestamp, nowMillis)
+                        val freshness = telemetryFreshness(timestamp, effectiveNowMillis)
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .clickable { onReadingClick(reading) }
