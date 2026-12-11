@@ -215,9 +215,9 @@ class MainViewModelConnectionTest {
     @Test
     fun keepsZeroRpmAndOtherAvailableTelemetryVisibleWhenEngineIsOff() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
         try {
             val viewModel = MainViewModel()
-            val store = ViewModelStore()
             store.put("main", viewModel)
             viewModel.setPidCatalog(
                 listOf(
@@ -248,12 +248,15 @@ class MainViewModelConnectionTest {
             assertTrue("each live PID should expose measured request latency", viewModel.state.value.readingLatencyMillis["05"] != null)
             assertTrue(viewModel.state.value.readingLatencyMillis.getValue("05") >= 0L)
 
-            viewModel.disconnect()
-            advanceUntilIdle()
-            // Clear the ViewModelStore so viewModelScope is cancelled before Main is reset.
+            // This test is about telemetry, not the disconnect UI flow. Clearing the
+            // ViewModelStore cancels polling and all other viewModelScope children directly.
             store.clear()
-            advanceUntilIdle()
+            runCurrent()
+            assertFalse("ViewModel cleanup should close the fake adapter", fake.connected)
         } finally {
+            // Always cancel the Main dispatcher scope, including when an assertion fails.
+            store.clear()
+            runCurrent()
             Dispatchers.resetMain()
         }
     }
