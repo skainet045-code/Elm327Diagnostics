@@ -20,6 +20,7 @@ data class PrePurchaseInspection(
     val verdict: String
         get() = when {
             warnings.isNotEmpty() && supportedChecks.isEmpty() -> "Недостаточно данных"
+            warnings.isNotEmpty() -> "Проверка частичная"
             suspiciousReset -> "Подозрение на недавний сброс ошибок"
             permanentCodes.isNotEmpty() || pendingCodes.isNotEmpty() -> "Обнаружены ошибки"
             readiness == null -> "Проверка частичная"
@@ -65,4 +66,16 @@ object InspectionObdParser {
 
     fun distanceSinceClear(response: String): Int? = unsigned16(response, "4131")
     fun runtimeSinceEngineStartMinutes(response: String): Int? = unsigned16(response, "414E")
+
+    /** Decodes the 17 ASCII bytes of a positive UDS 22 F190 response. */
+    fun udsVin(response: String): String? {
+        val hex = response.uppercase().filter { it in "0123456789ABCDEF" }
+        val marker = hex.indexOf("62F190")
+        if (marker < 0 || hex.length < marker + 40) return null
+        val bytes = hex.substring(marker + 6, marker + 40).chunked(2).mapNotNull { it.toIntOrNull(16) }
+        if (bytes.size != 17) return null
+        return bytes.map { it.toChar() }.joinToString("").takeIf { vin ->
+            vin.length == 17 && vin.all { it in 'A'..'Z' || it in '0'..'9' }
+        }
+    }
 }

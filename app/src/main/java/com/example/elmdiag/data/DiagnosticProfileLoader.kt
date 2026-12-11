@@ -24,6 +24,17 @@ class DiagnosticProfileLoader(private val context: Context) {
                     val protocol = item.getString("protocol").lowercase()
                     require(protocol in setOf("standard", "kwp2000", "uds")) { "Unsupported profile protocol: $protocol" }
                     val restoreHeader = item.optString("restoreHeader").takeIf { it.isNotBlank() }
+                    val elmProtocolSelection = item.optString("elmProtocolSelection", "0").ifBlank { "0" }
+                    require(elmProtocolSelection in "0".."9") { "Invalid ATSP selection in profile ${item.getString("id")}" }
+                    val commandDelayMs = item.optInt("commandDelayMs", if (protocol == "kwp2000") 250 else 200)
+                    val resetDelayMs = item.optInt("resetDelayMs", if (protocol == "kwp2000") 1_500 else 1_000)
+                    require(commandDelayMs in 0..5_000 && resetDelayMs in 0..10_000) {
+                        "Invalid ELM timing in profile ${item.getString("id")}"
+                    }
+                    val defaultHeader = item.optString("defaultHeader").takeIf { it.isNotBlank() }
+                    if (defaultHeader != null) require(defaultHeader.matches(Regex("(?i)(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})"))) {
+                        "Invalid defaultHeader in profile ${item.getString("id")}"
+                    }
                     if (restoreHeader != null) {
                         require(restoreHeader.matches(Regex("(?i)(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})"))) {
                             "Invalid restoreHeader in profile ${item.getString("id")}"
@@ -92,7 +103,11 @@ class DiagnosticProfileLoader(private val context: Context) {
                         verified = verified,
                         evidence = evidence,
                         capabilities = capabilities.ifEmpty { setOf("read-only") },
-                        adcReadCommand = adcReadCommand
+                        adcReadCommand = adcReadCommand,
+                        elmProtocolSelection = elmProtocolSelection,
+                        commandDelayMs = commandDelayMs,
+                        resetDelayMs = resetDelayMs,
+                        defaultHeader = defaultHeader
                     ))
                 }
             }

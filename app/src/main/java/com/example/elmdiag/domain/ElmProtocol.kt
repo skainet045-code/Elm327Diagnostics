@@ -10,7 +10,9 @@ class ElmProtocol(
     private val transport: ElmTransport,
     private val protocolSelection: String = "0",
     private val commandDelayMs: Long = 200L,
-    private val resetDelayMs: Long = 1_000L
+    private val resetDelayMs: Long = 1_000L,
+    private val profileInitializationCommands: List<String> = emptyList(),
+    private val defaultHeader: String? = null
 ) {
     init {
         require(protocolSelection in "0".."9") { "ELM protocol must be ATSP0 through ATSP9" }
@@ -20,7 +22,14 @@ class ElmProtocol(
     private val commandMutex = Mutex()
 
     suspend fun initialize(): List<ElmExchange> = commandMutex.withLock {
-        val commands = listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP$protocolSelection")
+        val commands = buildList {
+            addAll(listOf("ATZ", "ATE0", "ATL0", "ATS0"))
+            profileInitializationCommands.forEach { command ->
+                if (command !in this && !command.startsWith("ATSP", ignoreCase = true)) add(command)
+            }
+            add("ATSP$protocolSelection")
+            defaultHeader?.let { add("ATSH${it.uppercase()}") }
+        }
         buildList {
             commands.forEachIndexed { index, command ->
                 // '?' and NO DATA are non-fatal adapter/ECU replies; only transport exceptions abort.

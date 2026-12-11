@@ -30,6 +30,9 @@ import com.example.elmdiag.domain.Mode06TestResult
 import com.example.elmdiag.domain.Mode05OxygenSensorTestResult
 import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.domain.ReadinessStatus
+import com.example.elmdiag.domain.InspectionObdParser
+import com.example.elmdiag.domain.PrePurchaseInspection
+import com.example.elmdiag.domain.BatteryTestResult
 import com.example.elmdiag.domain.FreezeFrameSnapshot
 import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
@@ -478,11 +481,20 @@ class MainViewModel : ViewModel() {
                 selectedTransport.connect()
                 transport = selectedTransport
                 val connectionSettings = _state.value
+                val selectedProfile = connectionSettings.diagnosticProfiles.firstOrNull {
+                    it.id == connectionSettings.selectedDiagnosticProfileId
+                }
+                val effectiveProtocol = protocolSelectionOverride ?: selectedProfile?.elmProtocolSelection
+                    ?: connectionSettings.elmProtocolSelection
+                val effectiveCommandDelay = maxOf(connectionSettings.elmCommandDelayMs, selectedProfile?.commandDelayMs ?: 0)
+                val effectiveResetDelay = maxOf(connectionSettings.elmResetDelayMs, selectedProfile?.resetDelayMs ?: 0)
                 val newProtocol = ElmProtocol(
                     selectedTransport,
-                    protocolSelection = protocolSelectionOverride ?: connectionSettings.elmProtocolSelection,
-                    commandDelayMs = connectionSettings.elmCommandDelayMs.toLong(),
-                    resetDelayMs = connectionSettings.elmResetDelayMs.toLong()
+                    protocolSelection = effectiveProtocol,
+                    commandDelayMs = effectiveCommandDelay.toLong(),
+                    resetDelayMs = effectiveResetDelay.toLong(),
+                    profileInitializationCommands = selectedProfile?.initializationCommands.orEmpty(),
+                    defaultHeader = selectedProfile?.defaultHeader
                 )
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
@@ -493,7 +505,13 @@ class MainViewModel : ViewModel() {
                         log("Мягкий ответ адаптера на ${exchange.command}: «${exchange.response}». Сессия сохранена, инициализация продолжается.")
                     }
                 }
-                log("Инициализация адаптера завершена (ATSP${connectionSettings.elmProtocolSelection})")
+                log("Инициализация адаптера завершена (ATSP${effectiveProtocol}); профиль: ${selectedProfile?.name ?: "без профиля"}")
+                if (selectedProfile?.protocol == "kwp2000") {
+                    log("Для K-Line применены профильные интервалы команд: ${effectiveCommandDelay} мс, сброс: ${effectiveResetDelay} мс.")
+                }
+                if (selectedProfile?.defaultHeader == null) {
+                    log("Адрес ATSH не задан: используется штатная адресация адаптера, неподтверждённый адрес ЭБУ не подставлялся.")
+                }
 
                 // Detect the link protocol before probing services: J1939 is not OBD-II Mode 01.
                 val protocolNumberExchange = newProtocol.execute("ATDPN")
@@ -1441,7 +1459,7 @@ class MainViewModel : ViewModel() {
                 val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse) else emptyList()
                 val effectiveDid = dataIdentifier ?: if (operation.startsWith("VIN")) "F190" else null
                 val decodedPayload = effectiveDid?.let { UdsDataIdentifierParser.parsePayload(result.rawResponse, it) }
-                val vin = if (effectiveDid?.equals("F190", ignoreCase = true) == true) com.example.elmdiag.domain.UdsVinParser.parse(result.rawResponse) else null
+                val vin = if (effectiveDid?.equals("F190", ignoreCase = true) == true) InspectionObdParser.udsVin(result.rawResponse) else null
                 val message = when {
                     result.positiveResponse -> "$operation: положительный ответ ЭБУ"
                     result.negativeResponseCode != null -> "$operation: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}" + (com.example.elmdiag.domain.UdsNegativeResponseCatalog.describe(result.negativeResponseCode)?.let { " • $it" } ?: " • неизвестный код ответа")

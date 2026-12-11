@@ -15,7 +15,8 @@
     "capabilities": [
       "read-only"
     ],
-    "verified": false
+    "verified": false,
+    "elmProtocolSelection": "0"
   },
   {
     "id": "lada-m74-kwp2000",
@@ -33,7 +34,10 @@
       "read-only",
       "adc-read"
     ],
-    "verified": false
+    "verified": false,
+    "elmProtocolSelection": "0",
+    "commandDelayMs": 250,
+    "resetDelayMs": 1500
   },
   {
     "id": "lada-bosch-m797",
@@ -49,7 +53,10 @@
     "capabilities": [
       "read-only"
     ],
-    "verified": false
+    "verified": false,
+    "elmProtocolSelection": "0",
+    "commandDelayMs": 250,
+    "resetDelayMs": 1500
   },
   {
     "id": "lada-janvar72",
@@ -65,7 +72,10 @@
     "capabilities": [
       "read-only"
     ],
-    "verified": false
+    "verified": false,
+    "elmProtocolSelection": "0",
+    "commandDelayMs": 250,
+    "resetDelayMs": 1500
   },
   {
     "id": "vag-uds",
@@ -81,7 +91,8 @@
     "capabilities": [
       "read-only"
     ],
-    "verified": false
+    "verified": false,
+    "elmProtocolSelection": "0"
   },
   {
     "id": "toyota-lexus-can",
@@ -97,7 +108,8 @@
     "capabilities": [
       "read-only"
     ],
-    "verified": false
+    "verified": false,
+    "elmProtocolSelection": "0"
   },
   {
     "id": "hyundai-kia-can",
@@ -113,7 +125,8 @@
     "capabilities": [
       "read-only"
     ],
-    "verified": false
+    "verified": false,
+    "elmProtocolSelection": "0"
   },
   {
     "id": "renault-can",
@@ -129,7 +142,8 @@
     "capabilities": [
       "read-only"
     ],
-    "verified": false
+    "verified": false,
+    "elmProtocolSelection": "0"
   },
   {
     "id": "chery-geely-haval-uds",
@@ -145,6 +159,7 @@
     "capabilities": [
       "read-only"
     ],
-    "verified": false
+    "verified": false,
+    "elmProtocolSelection": "0"
   }
 ]

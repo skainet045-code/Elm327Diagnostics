@@ -44,5 +44,9 @@ data class DiagnosticProfile(
     val verified: Boolean = false,
     val evidence: String? = null,
     val capabilities: Set<String> = setOf("read-only"),
-    val adcReadCommand: String? = null
+    val adcReadCommand: String? = null,
+    val elmProtocolSelection: String = "0",
+    val commandDelayMs: Int = 200,
+    val resetDelayMs: Int = 1_000,
+    val defaultHeader: String? = null
 )
