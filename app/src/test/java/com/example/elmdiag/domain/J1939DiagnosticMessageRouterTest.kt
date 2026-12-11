@@ -23,7 +23,7 @@ class J1939DiagnosticMessageRouterTest {
     @Test
     fun identifiesDm2WithoutClaimingItIsImplemented() {
         val result = J1939DiagnosticMessageRouter.parse(
-            identifier = 0x0CFECD80L,
+            identifier = 0x0CFECB80L,
             payloadHex = "0000"
         )
         assertEquals(J1939DiagnosticRouteStatus.KNOWN_BUT_UNSUPPORTED, result.status)
