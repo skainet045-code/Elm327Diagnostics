@@ -1,6 +1,6 @@
 package com.example.elmdiag
 
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -22,8 +22,8 @@ class TerminalLogRowTest {
             TerminalLogRow(TerminalLine(text = ">0100", isCommand = true, timestampMillis = 0L))
         }
 
-        composeRule.onNodeWithText("TX").assertExists()
-        composeRule.onNodeWithText(">0100").assertExists()
-        composeRule.onNodeWithTag("terminal_timestamp").assertExists()
+        composeRule.onNodeWithText("TX").assertIsDisplayed()
+        composeRule.onNodeWithText(">0100").assertIsDisplayed()
+        composeRule.onNodeWithTag("terminal_timestamp").assertIsDisplayed()
     }
 }
