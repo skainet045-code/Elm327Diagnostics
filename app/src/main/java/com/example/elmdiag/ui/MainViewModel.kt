@@ -331,8 +331,31 @@ class MainViewModel : ViewModel() {
                 val discovery = discoverSupportedPids(newProtocol, parser)
                 val supported = discovery.supportedPids
                 _state.update { it.copy(supportedPids = supported) }
-                // Identify responding powertrain OBD ECUs automatically before live polling.
-                discoverPowertrainResponders(newProtocol, parser)
+                // ATDPN reports the protocol actually selected after the first OBD request.
+                val protocolNumberExchange = newProtocol.execute("ATDPN")
+                logExchange(protocolNumberExchange)
+                val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
+                val canProtocols = setOf(
+                    com.example.elmdiag.data.DetectedLinkProtocol.CAN_11BIT_500K,
+                    com.example.elmdiag.data.DetectedLinkProtocol.CAN_29BIT_500K,
+                    com.example.elmdiag.data.DetectedLinkProtocol.CAN_11BIT_250K,
+                    com.example.elmdiag.data.DetectedLinkProtocol.CAN_29BIT_250K
+                )
+                // The responder parser expects CAN arbitration IDs; do not run it on K-Line/KWP.
+                if (discovery.baseBitmapAvailable && detectedProtocol in canProtocols) {
+                    discoverPowertrainResponders(newProtocol, parser)
+                } else {
+                    val reason = when {
+                        !discovery.baseBitmapAvailable -> "карта 0100 не получена"
+                        detectedProtocol == com.example.elmdiag.data.DetectedLinkProtocol.KWP2000_FAST_INIT ||
+                            detectedProtocol == com.example.elmdiag.data.DetectedLinkProtocol.KWP2000_5_BAUD ||
+                            detectedProtocol == com.example.elmdiag.data.DetectedLinkProtocol.ISO9141_2 ->
+                            "обнаружен K-Line/KWP; CAN-сканирование неприменимо"
+                        else -> "протокол CAN не подтверждён"
+                    }
+                    _state.update { it.copy(powertrainEcus = emptyList(), powertrainEcuScanMessage = "Поиск CAN-ответчиков пропущен: $reason") }
+                    log("Поиск CAN-ответчиков пропущен: $reason")
+                }
                 val fallbackPids = setOf("0C", "0D", "05", "11", "04", "0F", "10")
                 val supportedPollable = catalog.filter {
                     it.pid.uppercase().padStart(2, '0') in supported
