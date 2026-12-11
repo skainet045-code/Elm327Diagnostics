@@ -1,6 +1,6 @@
 package com.example.elmdiag
 
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -34,10 +34,10 @@ class PremiumNavigationComponentsTest {
             }
         }
 
-        composeRule.onNodeWithText("Данные автомобиля").assertExists()
-        composeRule.onNodeWithText("АДАПТЕР ONLINE").assertExists()
-        composeRule.onNodeWithText("12").assertExists()
-        composeRule.onNodeWithTag("page_hero_metric").assertExists()
+        composeRule.onNodeWithText("Данные автомобиля").assertIsDisplayed()
+        composeRule.onNodeWithText("АДАПТЕР ONLINE").assertIsDisplayed()
+        composeRule.onNodeWithText("12").assertIsDisplayed()
+        composeRule.onNodeWithTag("page_hero_metric").assertIsDisplayed()
     }
 
     @Test
@@ -48,6 +48,6 @@ class PremiumNavigationComponentsTest {
             }
         }
 
-        composeRule.onNodeWithText("ТЕКУЩИЕ ПАРАМЕТРЫ").assertExists()
+        composeRule.onNodeWithText("ТЕКУЩИЕ ПАРАМЕТРЫ").assertIsDisplayed()
     }
 }
