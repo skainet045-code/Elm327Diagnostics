@@ -50,6 +50,18 @@
       "data": "6980",
       "expected": 1,
       "unit": "deg"
+    },
+    {
+      "formula": "rail_pressure",
+      "data": "03E8",
+      "expected": 79,
+      "unit": "kPa"
+    },
+    {
+      "formula": "fuel_pressure",
+      "data": "0064",
+      "expected": 1000,
+      "unit": "kPa"
     }
   ]
 }
