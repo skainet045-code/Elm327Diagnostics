@@ -451,6 +451,7 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         connected = transport?.isConnected() == true,
+                        connectionLabel = if (transport?.isConnected() == true) it.connectionLabel else null,
                         detectedLinkProtocol = null,
                         dashboardMessage = "Подключение отменено"
                     )
@@ -465,6 +466,7 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         connected = transport?.isConnected() == true,
+                        connectionLabel = null,
                         detectedLinkProtocol = null,
                         dashboardMessage = "Не удалось подключиться"
                     )
