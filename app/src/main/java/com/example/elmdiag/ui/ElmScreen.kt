@@ -144,6 +144,7 @@ private data class BluetoothCandidate(val device: BluetoothDevice, val kind: Blu
 @Composable
 fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
+    val udsCanTransportReady = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
@@ -1951,7 +1952,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     viewModel.readUdsExtendedRecordSupport(udsCanAddress, record)
                                 }
                             },
-                            enabled = state.connected && !state.busy &&
+                            enabled = state.connected && udsCanTransportReady && !state.busy &&
                                 udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
                                 (udsExtendedRecordNumber.toIntOrNull(16)?.let { it in 1..0xEF } == true),
                             modifier = Modifier.fillMaxWidth()
@@ -2146,7 +2147,6 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text("Ручные запросы к ЭБУ", style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                         Text("Только чтение. Укажите известный физический 11-битный CAN ID запроса именно вашего блока. Пример формата: 7E0. Это не поиск адреса и не гарантия поддержки UDS.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
-                        val udsCanTransportReady = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K
                         Text(
                             if (udsCanTransportReady) {
                                 "Обнаружен CAN 11 бит / 500 кбит/с. Поддержка UDS конкретным ЭБУ всё равно не гарантирована."
@@ -2184,7 +2184,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { viewModel.readUdsVin(udsCanAddress) },
-                                enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                                enabled = state.connected && udsCanTransportReady && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
                                 modifier = Modifier.weight(1f)
                             ) { Text("VIN • F190") }
                             Button(
