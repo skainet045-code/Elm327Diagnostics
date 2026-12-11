@@ -1,6 +1,6 @@
 {
   "library": "Elm327Diagnostics generic OBD-II reference library",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "canonical_source": "library/obd2/pid-catalog.json",
   "generated_runtime_asset": "app/src/main/assets/pids.json",
   "disclaimer": "Original engineering metadata and decoder mapping. Not a reproduction of ISO/SAE normative text. PID availability is vehicle/ECU dependent; query support bitmaps before requesting a PID. Validate each formula against licensed normative sources and vehicle evidence before claiming conformance.",
@@ -971,11 +971,11 @@
       "name": "Максимальный расход воздуха MAF",
       "unit": "g/s",
       "description": "Калибровочный максимум расхода воздуха MAF; первый байт задаёт масштабируемое значение.",
-      "formula": null,
+      "formula": "max_maf",
       "response_data_bytes": 4,
-      "decoder_status": "planned",
+      "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Composite record; byte A is scaled by 10 g/s and remaining bytes are reserved in the referenced layout."
+      "notes": "PID 50 uses byte A × 10 g/s; bytes B-D are reserved in the referenced layout."
     },
     {
       "service": "01",
@@ -1007,9 +1007,9 @@
       "name": "Абсолютное давление системы EVAP",
       "unit": "kPa",
       "description": "Абсолютное давление паров топлива в системе EVAP.",
-      "formula": null,
+      "formula": "absolute_evap_pressure",
       "response_data_bytes": 2,
-      "decoder_status": "planned",
+      "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
       "notes": "Unsigned 16-bit value divided by 200 kPa/count."
     },
@@ -1019,11 +1019,11 @@
       "name": "Давление системы EVAP, расширенный диапазон",
       "unit": "Pa",
       "description": "Давление паров топлива EVAP в знаковом формате с нулевым смещением.",
-      "formula": null,
+      "formula": "evap_pressure_wide",
       "response_data_bytes": 2,
-      "decoder_status": "planned",
+      "decoder_status": "implemented_in_app",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
-      "notes": "Signed/offset 16-bit encoding; distinct from PID 32 and absolute-pressure PID 53."
+      "notes": "Unsigned wire word offset by 32767 Pa; decoded range is -32767 to +32768 Pa."
     },
     {
       "service": "01",
