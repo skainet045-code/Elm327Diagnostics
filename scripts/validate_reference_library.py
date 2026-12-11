@@ -111,6 +111,28 @@ def main() -> int:
         if isinstance(document, dict) and isinstance(document.get(collection), list):
             if not unique_values(document[collection], key, label):
                 errors += 1
+    j1939_messages = documents.get(LIBRARY / "j1939/diagnostic-messages.json")
+    if isinstance(j1939_messages, dict):
+        messages = j1939_messages.get("messages", [])
+        if isinstance(messages, list):
+            if not unique_values(messages, lambda item: item.get("acronym"), "J1939 diagnostic acronyms"):
+                errors += 1
+            for index, message in enumerate(messages):
+                if not isinstance(message, dict):
+                    continue
+                pgn = message.get("pgn")
+                hexadecimal = message.get("hex")
+                if isinstance(pgn, int) and not isinstance(pgn, bool) and isinstance(hexadecimal, str):
+                    try:
+                        parsed_hex = int(hexadecimal, 16)
+                    except ValueError:
+                        parsed_hex = None
+                    if parsed_hex != pgn:
+                        fail(
+                            f"J1939 diagnostic message[{index}] hex {hexadecimal!r} "
+                            f"does not match decimal PGN {pgn}"
+                        )
+                        errors += 1
 
     pid_catalog = documents.get(LIBRARY / "obd2/pid-catalog.json")
     pid_formulas = documents.get(LIBRARY / "obd2/pid-formulas.json")
