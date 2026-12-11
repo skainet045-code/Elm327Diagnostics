@@ -30,12 +30,13 @@ class BluetoothClassicTransport(
     private var input: BufferedInputStream? = null
     private var output: BufferedOutputStream? = null
 
-    override suspend fun connect() {
-        disconnect()
+    override suspend fun connect() = withContext(Dispatchers.IO) {
+        disconnectInternal()
+        // Creating the RFCOMM socket can perform a permission-checked Binder call;
+        // keep it off the main thread along with the blocking connect operation.
         val candidate = device.createRfcommSocketToServiceRecord(SPP_UUID)
         try {
-            withContext(Dispatchers.IO) {
-                suspendCancellableCoroutine<Unit> { continuation ->
+            suspendCancellableCoroutine<Unit> { continuation ->
                     // Closing the candidate from the cancellation handler interrupts a
                     // blocking RFCOMM connect instead of leaving it alive in the IO pool.
                     continuation.invokeOnCancellation {
@@ -65,7 +66,6 @@ class BluetoothClassicTransport(
                         if (continuation.isActive) continuation.resumeWithException(error)
                     }
                 }
-            }
         } catch (error: Throwable) {
             synchronized(connectionLock) {
                 if (socket === candidate) {

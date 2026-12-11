@@ -124,8 +124,10 @@ import com.example.elmdiag.data.SensorAccess
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.DtcCatalog
 import com.example.elmdiag.domain.CustomPidDefinition
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal enum class AppTab { OVERVIEW, DATA, FAULTS, SESSIONS, SERVICE }
 private enum class DashboardPreset(val title: String, val pids: Set<String>?) {
@@ -368,6 +370,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         }
     }
     val bluetoothDevices = remember { mutableStateListOf<BluetoothCandidate>() }
+    val usbDevices = remember { mutableStateListOf<UsbDevice>() }
     val usbManager = remember(context) { context.getSystemService(Context.USB_SERVICE) as UsbManager }
     val bluetoothAdapter = remember(context) {
         (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
@@ -1049,15 +1052,28 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Text(tr("Подключите USB-адаптер с поддержкой USB Host. Разрешение будет запрошено при подключении.", language))
                     Button(
                         onClick = {
-                            selectedUsb = null
-                            val devices = usbManager.deviceList.values.toList()
-                            selectedUsb = devices.firstOrNull()
-                            deviceMessage = if (devices.isEmpty()) "USB-устройства не подключены." else "Выберите USB-последовательный адаптер."
+                            scope.launch {
+                                val devices = withContext(Dispatchers.IO) {
+                                    runCatching { usbManager.deviceList.values.toList() }
+                                        .getOrElse { error ->
+                                            deviceMessage = "Не удалось получить список USB-устройств: ${error.message}"
+                                            emptyList()
+                                        }
+                                }
+                                usbDevices.clear()
+                                usbDevices.addAll(devices)
+                                selectedUsb = devices.firstOrNull()
+                                if (devices.isNotEmpty()) {
+                                    deviceMessage = "Выберите USB-последовательный адаптер."
+                                } else if (deviceMessage.isBlank()) {
+                                    deviceMessage = "USB-устройства не подключены."
+                                }
+                            }
                         },
                         enabled = !state.connected && !state.busy
                     ) { Text(tr("Обновить список USB-устройств", language)) }
                 }
-                items(usbManager.deviceList.values.toList(), key = { it.deviceId }) { device ->
+                items(usbDevices, key = { it.deviceId }) { device ->
                     Row(modifier = Modifier.fillMaxWidth()) {
                         RadioButton(selected = selectedUsb?.deviceId == device.deviceId, onClick = { selectedUsb = device })
                         Column {
