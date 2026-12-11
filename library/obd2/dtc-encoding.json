@@ -1,0 +1,56 @@
+{
+  "library": "Elm327Diagnostics generic OBD-II reference library",
+  "version": "0.1.0",
+  "kind": "dtc_encoding_reference",
+  "encoding": {
+    "length_characters": 5,
+    "prefix": {
+      "P": "Powertrain",
+      "C": "Chassis",
+      "B": "Body",
+      "U": "Network / communication"
+    },
+    "character_positions": [
+      {
+        "position": 1,
+        "meaning": "system family",
+        "encoding": "top two bits of first DTC byte"
+      },
+      {
+        "position": 2,
+        "meaning": "first numeric digit",
+        "encoding": "next two bits of first DTC byte"
+      },
+      {
+        "position": 3,
+        "meaning": "third character",
+        "encoding": "low four bits of first DTC byte"
+      },
+      {
+        "position": 4,
+        "meaning": "fourth character",
+        "encoding": "high four bits of second DTC byte"
+      },
+      {
+        "position": 5,
+        "meaning": "fifth character",
+        "encoding": "low four bits of second DTC byte"
+      }
+    ],
+    "hex_payload_bytes": 2,
+    "decode_algorithm": "prefix = (A >> 6) & 3; digit2 = (A >> 4) & 3; digit3 = A & 15; digit4 = (B >> 4) & 15; digit5 = B & 15; hex letters A-F are uppercase."
+  },
+  "range_allocation": {
+    "status": "not_fully_catalogued",
+    "policy": "Do not infer generic-versus-manufacturer-specific allocation from the five-character shape alone. Add per-family range records only after checking an authoritative, redistribution-permitted source and recording edition/provenance.",
+    "reserved_and_undefined_codes": "must_not_be_assigned_a_fault_description_without_verified_source",
+    "manufacturer_specific_codes": "require vehicle make/model/year/ECU context; generic descriptions must not be invented."
+  },
+  "safety": {
+    "a_dtc_is_a_diagnostic_clue_not_a_confirmed_failed_part": true,
+    "clear_codes_only_after_explicit_user_confirmation": true,
+    "preserve_permanent_dtcs_when_clearing_generic_stored_pending_codes": true,
+    "show_raw_code_and_source_ecu_when_available": true
+  },
+  "implementation_source": "app/src/main/java/com/example/elmdiag/domain/ObdParser.kt#decodeDtc"
+}
