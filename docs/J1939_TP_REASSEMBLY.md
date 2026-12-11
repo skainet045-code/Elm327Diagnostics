@@ -2,7 +2,7 @@
 
 ## Purpose and current status
 
-The production `J1939Dm1Parser` accepts a complete DM1 payload. It does **not** accept CAN frames or assemble J1939 TP sessions. The existing ISO-TP classes are a separate transport family and must not be reused as if J1939 TP had the same framing or flow-control rules.
+The production `J1939Dm1Parser` accepts a complete DM1 payload. It does **not** accept CAN frames or assemble J1939 TP sessions. A pure `J1939CanIdentifier.decode` helper now extracts the 29-bit identifier fields, applies PDU1/PDU2 PGN rules and has JVM regression tests. It is not yet connected to a CAN frame source or PGN router. The existing ISO-TP classes are a separate transport family and must not be reused as if J1939 TP had the same framing or flow-control rules.
 
 This document defines an implementation boundary and test plan. It is not a normative implementation of SAE J1939-21 and does not claim conformance.
 
@@ -51,7 +51,7 @@ On failure, discard only the affected session and expose a structured transport 
 Keep transport independent from diagnostic decoding:
 
 1. CAN adapter supplies a frame containing the 29-bit identifier and exactly the received data bytes.
-2. J1939 identifier decoder extracts priority, source address, destination address (for PDU1), and PGN using the correct PDU1/PDU2 rules.
+2. **Implemented foundation:** `J1939CanIdentifier.decode` extracts priority, reserved/data-page bits, source address, destination address (for PDU1), and PGN using PDU1/PDU2 rules. The decoder is pure and covered by JVM tests; frame routing and VCI integration remain pending.
 3. TP session manager consumes TP.CM/TP.DT frames and tracks sessions.
 4. Completed application messages are emitted as an immutable value containing source, destination, target PGN and payload bytes.
 5. A PGN router dispatches DM1 payloads to `J1939Dm1Parser`; unrelated PGNs go to their own decoders.
