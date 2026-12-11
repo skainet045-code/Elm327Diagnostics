@@ -140,6 +140,34 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun manualUdsCanRequestIsBlockedWhenAdapterNegotiatesKwpFast() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "SEARCHING...UNABLETOCONNECT",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+            assertEquals(
+                com.example.elmdiag.data.DetectedLinkProtocol.KWP2000_FAST_INIT,
+                viewModel.state.value.detectedLinkProtocol
+            )
+
+            viewModel.readUdsDataIdentifier("7E0", "F190")
+            advanceUntilIdle()
+
+            assertFalse(fake.commands.contains("ATSP6"))
+            assertFalse(fake.commands.contains("ATSH7E0"))
+            assertTrue(viewModel.state.value.udsDiagnosticMessage.orEmpty().contains("UDS по CAN 11/500 отключён"))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun successfulInitializationLeavesTransportConnected() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
