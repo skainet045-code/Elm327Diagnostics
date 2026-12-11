@@ -224,16 +224,16 @@ class MainViewModelConnectionTest {
                 )
             )
             val fake = FakeTransport(responses = mapOf(
-                // PID 05 and PID 0C are advertised by bytes 0C 10 00 00.
-                "0100" to "41000C100000",
+                // PID 05 and PID 0C are advertised by bytes 08 10 00 00.
+                "0100" to "410008100000",
                 "ATDPN" to "5",
                 "010C" to "410C0000",
                 "0105" to "410582"
             ))
 
             viewModel.connectWithTransport(fake, "test")
-            runCurrent()
-            advanceTimeBy(1_000L)
+            // The first polling cycle runs immediately after connection. Avoid advancing
+            // virtual time through dozens of recurring poll cycles in this focused test.
             runCurrent()
 
             assertEquals(true, viewModel.state.value.ecuResponding)
