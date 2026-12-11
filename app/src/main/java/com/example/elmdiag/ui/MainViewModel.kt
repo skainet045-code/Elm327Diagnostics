@@ -565,9 +565,6 @@ class MainViewModel : ViewModel() {
             var customPidCursor = 0
             val lastCustomPidFailureLogAt = mutableMapOf<String, Long>()
             val lastFailureLogAt = mutableMapOf<String, Long>()
-            // RPM is polled first; a confirmed zero means the engine is stopped.
-            // Suppress every live PID until a positive RPM value is received again.
-            var engineOff = false
             var ecuLinkUnavailable = false
             // Keep raw ECU replies visible when the adapter is connected but parsing yields no readings.
             val lastUnparsedResponseLogAt = mutableMapOf<String, Long>()
@@ -670,33 +667,24 @@ class MainViewModel : ViewModel() {
                             }
                         }
                         if (parsedReadings.isNotEmpty()) _state.update { it.copy(ecuResponding = true) }
+                        // Engine-off is not ECU-off: ignition-on vehicles can still provide
+                        // coolant/intake temperature, throttle, voltage, fuel level and other
+                        // live PIDs while RPM is exactly zero. Preserve every valid ECU sample.
                         parsedReadings.forEach { reading ->
-                            if (reading.pid.uppercase().padStart(2, '0') == "0C") {
-                                engineOff = reading.value <= 0.0
-                                if (engineOff) {
-                                    // Do not display zeros or values left over from before shutdown.
-                                    _state.update { old -> old.copy(readings = emptyMap(), readingUpdatedAtMillis = emptyMap()) }
-                                }
-                            }
-                            if (!engineOff) {
-                                sampleValues[reading.pid] = reading.value
-                                updatedReadings[reading.pid] = reading
-                            }
+                            sampleValues[reading.pid] = reading.value
+                            updatedReadings[reading.pid] = reading
                         }
                         // Publish each completed ECU response immediately instead of waiting
-                        // for the entire multi-PID polling batch to finish.
-                        if (engineOff) {
-                            _state.update { old -> old.copy(readings = emptyMap(), readingUpdatedAtMillis = emptyMap()) }
-                        } else if (parsedReadings.isNotEmpty()) {
+                        // for the entire multi-PID polling batch to finish. A real 0 RPM value
+                        // is displayed as zero; it must not suppress unrelated valid readings.
+                        if (parsedReadings.isNotEmpty()) {
                             _state.update { old ->
-                                val liveReadings = parsedReadings.filter { reading ->
-                                    reading.pid.uppercase().padStart(2, '0') != "0C" || reading.value > 0.0
-                                }
                                 val selectedPid = old.selectedChartPid
-                                    ?: liveReadings.firstOrNull()?.pid
+                                    ?: parsedReadings.firstOrNull()?.pid
                                 old.copy(
-                                    readings = old.readings + liveReadings.associateBy { it.pid },
-                                    readingUpdatedAtMillis = old.readingUpdatedAtMillis + liveReadings.associate { it.pid to System.currentTimeMillis() },
+                                    readings = old.readings + parsedReadings.associateBy { it.pid },
+                                    readingUpdatedAtMillis = old.readingUpdatedAtMillis +
+                                        parsedReadings.associate { it.pid to System.currentTimeMillis() },
                                     selectedChartPid = selectedPid
                                 )
                             }
