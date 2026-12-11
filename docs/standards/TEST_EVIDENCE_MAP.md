@@ -10,7 +10,7 @@
 | Generic OBD parsing | `app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt` | OBD parser behavior | Add profile-specific fixtures and vehicle evidence |
 | DTC catalog/format | `DtcCatalogTest.kt`, `DtcCodeClassifierTest.kt` | Catalog and code classification | Confirm current licensed data source and complete DTC coverage |
 | UDS DID and DTC parsing | `UdsDataIdentifierParserTest.kt`, `UdsDtcParserTest.kt`, `UdsVinParserTest.kt` | Individual UDS response parsing | End-to-end ECU/transport validation |
-| UDS client | `UdsDiagnosticClientTest.kt` | Read-only request sequence, positive/negative response, NRC 0x78 classification, invalid request guards | Bounded final-response continuation, configurable addressing/link profile, vehicle/HIL test |
+| UDS client | `UdsDiagnosticClientTest.kt` | Read-only request sequence, positive/negative response, NRC 0x78 classification, invalid request guards | Final-response continuation is not implemented; see [UDS pending-response design](UDS_PENDING_RESPONSE_DESIGN.md). Add fake-reader lifecycle tests, transport integration, configurable addressing/link profile and vehicle/HIL evidence |
 | Negative response catalog | `UdsNegativeResponseCatalogTest.kt` | NRC catalogue behavior | Edition traceability against licensed ISO 14229 source |
 
 ## 2. Transport and protocol
