@@ -105,7 +105,7 @@ class NavigationTest {
     }
 
     @Test
-    fun emptyGarageOffersAnObviousAddVehicleAction() {
+    fun garageAlwaysOffersAnObviousAddVehicleAction() {
         composeRule.onNodeWithTag("garage_add_vehicle_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("garage_add_vehicle_button").performClick()
         composeRule.onNodeWithText("Добавить автомобиль в гараж").assertIsDisplayed()
