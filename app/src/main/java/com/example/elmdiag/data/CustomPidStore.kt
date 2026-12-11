@@ -37,6 +37,55 @@ class CustomPidStore(context: Context) {
         return merged
     }
 
+    /** Import Torque Pro custom PID CSV with strict read-only validation. */
+    fun importTorqueCsv(raw: String): List<CustomPidDefinition> {
+        require(raw.length <= MAX_IMPORT_CHARS) { "CSV слишком большой" }
+        val rows = parseCsv(raw)
+        require(rows.size >= 2) { "CSV не содержит PID" }
+        val columns = rows.first().map { it.trim().removePrefix("\uFEFF").lowercase() }
+        fun col(name: String) = columns.indexOf(name.lowercase()).takeIf { it >= 0 }
+        val nameCol = col("Name") ?: error("Нет колонки Name")
+        val requestCol = col("ModeAndPID") ?: error("Нет колонки ModeAndPID")
+        val formulaCol = col("Equation") ?: error("Нет колонки Equation")
+        val unitCol = col("Units") ?: col("Unit")
+        val headerCol = col("Header")
+        val imported = rows.drop(1).filter { row -> row.any { it.isNotBlank() } }.mapIndexed { index, row ->
+            fun cell(column: Int?) = column?.let { row.getOrNull(it)?.trim().orEmpty() }.orEmpty()
+            val request = cell(requestCol).filterNot(Char::isWhitespace).uppercase()
+            require(request.matches(Regex("(?:01|02|03|05|06|07|09|0A|19|21|22)[0-9A-F]{2,10}"))) { "Строка ${index + 2}: неверный ModeAndPID" }
+            val positive = mapOf("01" to "41", "02" to "42", "03" to "43", "05" to "45", "06" to "46", "07" to "47", "09" to "49", "0A" to "4A", "19" to "59", "21" to "61", "22" to "62")[request.take(2)]!!
+            val definition = CustomPidDefinition("TORQUE:${request}:${index + 1}", cell(nameCol), request, positive + request.drop(2), cell(formulaCol), cell(unitCol), cell(headerCol).takeIf { it.isNotBlank() })
+            require(definition.validate() == null) { "Строка ${index + 2}: ${definition.validate()}" }
+            definition
+        }
+        require(imported.isNotEmpty() && imported.size <= MAX_DEFINITIONS) { "Нет PID или превышен лимит CSV" }
+        val merged = (load().filterNot { old -> imported.any { it.id == old.id } } + imported).distinctBy { it.id }.take(MAX_DEFINITIONS)
+        save(merged)
+        return merged
+    }
+
+    private fun parseCsv(raw: String): List<List<String>> {
+        val rows = mutableListOf<List<String>>()
+        var row = mutableListOf<String>()
+        val cell = StringBuilder()
+        var quoted = false
+        var i = 0
+        while (i < raw.length) {
+            val ch = raw[i]
+            when {
+                ch == '"' && quoted && raw.getOrNull(i + 1) == '"' -> { cell.append('"'); i++ }
+                ch == '"' -> quoted = !quoted
+                ch == ',' && !quoted -> { row += cell.toString(); cell.setLength(0) }
+                (ch == '\n' || ch == '\r') && !quoted -> { row += cell.toString(); cell.setLength(0); if (row.any { it.isNotBlank() }) rows += row; row = mutableListOf(); if (ch == '\r' && raw.getOrNull(i + 1) == '\n') i++ }
+                else -> cell.append(ch)
+            }
+            i++
+        }
+        require(!quoted) { "Незакрытая кавычка в CSV" }
+        row += cell.toString()
+        if (row.any { it.isNotBlank() }) rows += row
+        return rows
+    }
     private fun parse(raw: String): List<CustomPidDefinition> {
         val array = JSONArray(raw)
         require(array.length() <= MAX_DEFINITIONS) { "В наборе слишком много PID" }
