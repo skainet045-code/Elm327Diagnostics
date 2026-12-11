@@ -177,6 +177,8 @@ internal fun NightshiftPageHero(
 internal fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>,
     updatedAtMillis: Map<String, Long> = emptyMap(),
+    onReadingClick: (com.example.elmdiag.domain.ObdReading) -> Unit = {},
+    onCountClick: () -> Unit = {},
 ) {
     val accent = TorqmaxPalette.champagne
     val orderedReadings = readings.values.sortedWith(
@@ -213,6 +215,7 @@ internal fun PremiumTelemetryPanel(
             }
             Text(
                 "${orderedReadings.size} PID",
+                modifier = Modifier.clickable(onClick = onCountClick).testTag("telemetry_count"),
                 color = TorqmaxPalette.muted,
                 style = MaterialTheme.typography.labelMedium,
                 fontFamily = FontFamily.Monospace
@@ -246,6 +249,8 @@ internal fun PremiumTelemetryPanel(
                     orderedReadings.forEachIndexed { index, reading ->
                         Row(
                             modifier = Modifier.fillMaxWidth()
+                                .clickable { onReadingClick(reading) }
+                                .testTag("telemetry_pid_${reading.pid.uppercase().padStart(2, '0')}")
                                 .background(if (index % 2 == 0) TorqmaxPalette.surface else TorqmaxPalette.surface)
                                 .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
