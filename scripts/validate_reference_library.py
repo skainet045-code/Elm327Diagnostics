@@ -8,6 +8,7 @@ correctness or independent conformance to licensed standards.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -134,13 +135,52 @@ def main() -> int:
                 )
                 errors += 1
 
+    formula_source_path = ROOT / "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
+    formula_source = formula_source_path.read_text(encoding="utf-8") if formula_source_path.is_file() else ""
+    implementation_contract = {
+        formula_id: int(byte_count)
+        for formula_id, byte_count in re.findall(r'"([a-z][a-z0-9_]*)"\\s+to\\s+(\\d+)', formula_source)
+    }
+    if not implementation_contract:
+        fail(f"could not read formula payload contracts from {formula_source_path.relative_to(ROOT)}")
+        errors += 1
+    elif isinstance(pid_formulas, dict):
+        library_contract = {
+            item.get("id"): item.get("required_bytes")
+            for item in pid_formulas.get("entries", [])
+            if isinstance(item, dict)
+        }
+        for formula_id in sorted(set(implementation_contract) | set(library_contract)):
+            if formula_id not in implementation_contract:
+                fail(f"library formula is not supported by Kotlin decoder: {formula_id}")
+                errors += 1
+            elif formula_id not in library_contract:
+                fail(f"Kotlin decoder formula is missing from library: {formula_id}")
+                errors += 1
+            elif library_contract[formula_id] != implementation_contract[formula_id]:
+                fail(
+                    f"formula {formula_id} payload length differs from Kotlin decoder: "
+                    f"library={library_contract[formula_id]}, "
+                    f"implementation={implementation_contract[formula_id]}"
+                )
+                errors += 1
+
+        for item in pid_formulas.get("entries", []):
+            if not isinstance(item, dict):
+                continue
+            for field in ("implementation", "payload_contract_source"):
+                reference = str(item.get(field, "")).split("#", 1)[0]
+                if reference and not (ROOT / reference).is_file():
+                    fail(f"formula {item.get('id')} has missing {field} file: {reference}")
+                    errors += 1
+
     if errors:
         print(f"Reference library validation FAILED: {errors} issue(s).")
         return 1
     print(
         f"Reference library validation passed: {len(json_files)} JSON files parsed, "
         f"{paired_schemas} dataset/schema pairs validated, provenance references exist, "
-        "catalogue uniqueness and PID/formula payload-contract checks passed."
+        "catalogue uniqueness, PID/formula links, and Kotlin payload-contract checks passed."
     )
     print("Note: structural validation does not establish protocol correctness or vehicle compatibility.")
     return 0
