@@ -3,14 +3,35 @@
     "id": "standard-obd2",
     "name": "Стандартный OBD-II (Все марки)",
     "protocol": "standard",
-    "description": "Стандартизованные SAE/ISO PID; доступность определяется битовыми картами ЭБУ.",
+    "description": "Универсальные стандартизованные SAE/ISO PID.",
     "parameters": []
   },
   {
     "id": "lada-m74-kwp2000",
     "name": "ВАЗ / Lada (М74 KWP2000)",
     "protocol": "kwp2000",
-    "description": "Тестовый каркас KWP2000. OEM-идентификаторы и формулы добавляются только после проверки на М74; неподтверждённые команды не отправляются.",
+    "description": "Пустой OEM-шаблон: идентификаторы и адреса добавляются только после проверки.",
+    "parameters": []
+  },
+  {
+    "id": "vag-uds",
+    "name": "VAG (UDS)",
+    "protocol": "uds",
+    "description": "Шаблон UDS; DID и адреса зависят от блока и платформы.",
+    "parameters": []
+  },
+  {
+    "id": "toyota-enhanced",
+    "name": "Toyota (расширенный)",
+    "protocol": "uds",
+    "description": "Шаблон OEM-профиля; без неподтверждённых DID и адресов.",
+    "parameters": []
+  },
+  {
+    "id": "hyundai-kia-enhanced",
+    "name": "Hyundai / Kia (расширенный)",
+    "protocol": "uds",
+    "description": "Шаблон OEM-профиля; без неподтверждённых DID и адресов.",
     "parameters": []
   }
 ]
