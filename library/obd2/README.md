@@ -4,7 +4,7 @@ This directory contains original, machine-readable engineering reference data fo
 
 ## Contents
 
-- `pid-catalog.json` — the application's current 89 Mode 01 PID definitions, with decoder byte counts, implementation status and availability rules.
+- `pid-catalog.json` — the expanded 172-entry Mode 01 PID index. It separates 89 implemented runtime definitions from 83 catalogue-only entries for structured, enumerated and later J1979 data groups; unknown extended payload lengths remain explicitly unasserted.
 - `service-modes.json` — service overview for Modes 01–0A, including access/safety classification and current app implementation status.
 - `dtc-format.json` — generic DTC structure and safe interpretation rules.
 - `pid-catalog.schema.json` — JSON Schema for the PID dataset.
@@ -21,7 +21,7 @@ This directory contains original, machine-readable engineering reference data fo
 
 These files are project-owned engineering metadata, not copies of ISO/SAE standards. The PID catalogue is deliberately a supported subset, not a claim that all 256 PID values are assigned, supported or implemented. An ECU's support bitmap must be checked before polling. Unsupported, reserved, manufacturer-specific and vehicle-dependent values must not be guessed.
 
-The Kotlin app currently loads its runtime PID list from `app/src/main/assets/pids.json`. This library is a separate, versioned reference dataset for documentation, tooling and future synchronization; it does not yet replace the runtime asset.
+The Kotlin app loads only entries marked `implemented_in_app` into `app/src/main/assets/pids.json`. Entries marked `planned` remain searchable engineering metadata and are deliberately excluded from polling until a dedicated decoder and regression vectors exist. The generator and CI validator enforce this separation.
 
 ## Selected PID semantic review
 
@@ -39,9 +39,15 @@ Cross-check references: [OBDLink PID reference](https://github.com/lazniak/OBDLi
 - Decoder implementation status describes this repository's current code, not universal vehicle support.
 - DTC descriptions are not repair instructions and must not be treated as confirmed root causes.
 
+## Coverage and source cross-checks
+
+The catalogue now includes legacy Mode 01 PID blocks, support bitmaps through the extended ranges, and publicly documented later entries through the C8 block. This is an engineering index, not a claim that every numeric PID between 00 and FF is assigned. Reserved and unlisted values remain absent. For later J1979-DA records whose byte layout has not been independently reviewed against the applicable licensed edition, payload length and formula are intentionally null.
+
+Cross-checks used for names, grouping and selected encodings: [DashLogic J1979 PID listing](https://www.dashlogic.com/docs/technical/obdii_pids), [OBD2 PID Knowledge — Mode 01 index](https://obd2pid.com/pids), [public J1979-2007 supported-PID appendix](https://www.autonerdz.com/yabbfiles/Attachments/1979v3.pdf#page=111), and [Racket OBD2 PID table documentation](https://docs.racket-lang.org/obd2/index.html). These are cross-check aids; no third-party catalogue or copyrighted normative text is copied verbatim, and normative compliance is not claimed.
+
 ## Next expansion
 
-1. Add source/provenance records and formula-level test vectors for every PID.
-2. Expand monitor/test identifiers only where definitions and scaling are verified.
-3. Add public regulatory annex references and jurisdiction profiles.
+1. Implement structured decoders for readiness, fuel status, oxygen-sensor presence and enumerations.
+2. Add byte-accurate payload contracts and parser regression vectors for later J1979-DA PIDs.
+3. Add independent verification against the applicable licensed standard edition and vehicle captures.
 4. Add OEM-specific datasets only from licensed or explicitly redistributable sources.
