@@ -145,6 +145,11 @@ def main() -> int:
         for pid in pid_catalog.get("entries", []):
             if not isinstance(pid, dict):
                 continue
+            if pid.get("decoder_status") != "implemented_in_app":
+                if pid.get("formula") is not None:
+                    fail(f"catalog-only OBD PID {pid.get('pid')} must not declare a runtime formula")
+                    errors += 1
+                continue
             formula_id = pid.get("formula")
             formula = formulas.get(formula_id)
             if formula is None:
@@ -227,7 +232,7 @@ def main() -> int:
         catalog_by_pid = {
             str(item.get("pid", "")).upper(): item
             for item in pid_catalog.get("entries", [])
-            if isinstance(item, dict)
+            if isinstance(item, dict) and item.get("decoder_status") == "implemented_in_app"
         }
         runtime_by_pid = {
             str(item.get("pid", "")).upper(): item
