@@ -103,7 +103,6 @@ data class ElmUiState(
     val udsExtendedRecordSupport: com.example.elmdiag.domain.UdsDtcExtendedRecordSupport? = null
 )
 
-/** Removes a failed live sample so stale values cannot masquerade as current telemetry. */
 /** ELM adapters compact whitespace in responses, e.g. UNABLETOCONNECT and NODATA. */
 internal fun isElmNoDataResponse(response: String): Boolean {
     val compact = response.uppercase().filterNot(Char::isWhitespace)
@@ -115,6 +114,7 @@ internal fun isElmLinkFailureResponse(response: String): Boolean {
     return compact.contains("UNABLETOCONNECT") || compact.contains("BUSINIT:ERROR")
 }
 
+/** Removes a failed live sample so stale values cannot masquerade as current telemetry. */
 internal fun ElmUiState.withoutLiveReading(pid: String): ElmUiState {
     val key = if (pid.startsWith("CPID:", ignoreCase = true)) pid else pid.uppercase().padStart(2, '0')
     val customId = key.takeIf { it.startsWith("CPID:", ignoreCase = true) }?.substringAfter(':')
