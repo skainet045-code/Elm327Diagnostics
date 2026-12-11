@@ -179,6 +179,10 @@ def main() -> int:
                     fail(f"{label} unit must be a non-empty string")
                     errors += 1
                 validated_vectors += 1
+            covered_formulas = {vector.get("formula") for vector in vectors if isinstance(vector, dict)}
+            for formula_id in sorted(set(formula_contracts) - covered_formulas):
+                fail(f"formula {formula_id} has no regression test vector")
+                errors += 1
 
     runtime_asset_path = ROOT / "app/src/main/assets/pids.json"
     runtime_asset = load_json(runtime_asset_path)
@@ -259,7 +263,7 @@ def main() -> int:
     print(
         f"Reference library validation passed: {len(json_files)} JSON files parsed, "
         f"{paired_schemas} dataset/schema pairs validated, provenance references exist, "
-        "catalogue uniqueness, runtime PID parity, formula links, Kotlin payload-contract checks, and "
+        "catalogue uniqueness, runtime PID parity, formula links, Kotlin payload-contract checks, complete formula-vector coverage, and "
         f"{validated_vectors} formula test-vector structure checks passed."
     )
     print("Note: structural validation does not establish protocol correctness or vehicle compatibility.")
