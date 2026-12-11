@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/skainet045-code/Elm327Diagnostics/blob/main/library/j1939/diagnostic-messages.schema.json",
+  "title": "J1939 diagnostic message index",
+  "type": "object",
+  "required": [
+    "library",
+    "version",
+    "kind",
+    "scope",
+    "limitations",
+    "messages"
+  ],
+  "properties": {
+    "library": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "kind": {
+      "const": "j1939_diagnostic_messages"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pgn",
+          "hex",
+          "acronym",
+          "name",
+          "app_status",
+          "transport"
+        ],
+        "properties": {
+          "pgn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 262143
+          },
+          "hex": {
+            "type": "string"
+          },
+          "acronym": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "app_status": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}
