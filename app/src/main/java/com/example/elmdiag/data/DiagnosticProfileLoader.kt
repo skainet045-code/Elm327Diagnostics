@@ -25,7 +25,7 @@ class DiagnosticProfileLoader(private val context: Context) {
                     require(protocol in setOf("standard", "kwp2000", "uds")) { "Unsupported profile protocol: $protocol" }
                     val restoreHeader = item.optString("restoreHeader").takeIf { it.isNotBlank() }
                     if (restoreHeader != null) {
-                        require(restoreHeader.matches(Regex("(?i)(?:[0-9a-f]{3}|[0-9a-f]{8})"))) {
+                        require(restoreHeader.matches(Regex("(?i)(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})"))) {
                             "Invalid restoreHeader in profile ${item.getString("id")}"
                         }
                     }
