@@ -22,6 +22,7 @@ The public catalogue records linked below identify documents and summarize their
 - [Protocol and document dependency map](PROTOCOL_MAP.md)
 - [Elm327Diagnostics implementation/compliance matrix](FEATURE_MATRIX.md)
 - [Verification and conformance test plan](VERIFICATION_PLAN.md)
+- [Standards-to-engineering implementation roadmap](IMPLEMENTATION_ROADMAP.md)
 - [Glossary](GLOSSARY.md)
 
 ## Library rules
