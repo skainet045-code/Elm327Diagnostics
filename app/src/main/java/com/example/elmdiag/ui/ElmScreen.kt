@@ -655,8 +655,16 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(tr(if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "АДАПТЕР НЕ ПОДКЛЮЧЁН", language),
                                 color = if (state.connected) TorqmaxPalette.champagne else TorqmaxPalette.warning,
                                 style = MaterialTheme.typography.labelLarge)
-                            Text(tr(if (state.busy) "ВЫПОЛНЯЕТСЯ" else if (state.connected) "СИСТЕМА ГОТОВА" else "ОЖИДАНИЕ АДАПТЕРА", language),
-                                color = if (state.busy) TorqmaxPalette.warning else TorqmaxPalette.muted,
+                            val ecuStatus = when {
+                                state.busy -> "ВЫПОЛНЯЕТСЯ"
+                                !state.connected -> "ОЖИДАНИЕ АДАПТЕРА"
+                                state.readings.isNotEmpty() -> "ЭБУ ОТВЕЧАЕТ"
+                                else -> "ОЖИДАНИЕ ОТВЕТА ЭБУ"
+                            }
+                            Text(tr(ecuStatus, language),
+                                color = if (state.busy) TorqmaxPalette.warning
+                                    else if (state.connected && state.readings.isNotEmpty()) TorqmaxPalette.success
+                                    else TorqmaxPalette.muted,
                                 style = MaterialTheme.typography.labelSmall)
                         }
                     }
