@@ -344,27 +344,22 @@ internal fun PremiumTelemetryPanel(
                                         color = TorqmaxPalette.muted,
                                         style = MaterialTheme.typography.labelSmall
                                     )
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                                    ) {
-                                        latencyMillis[reading.pid]?.let { latency ->
-                                            Text(
-                                                "Отклик ${latency} мс",
-                                                modifier = Modifier.testTag("telemetry_latency_${reading.pid.uppercase().padStart(2, '0')}"),
-                                                color = TorqmaxPalette.subdued,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontFamily = FontFamily.Monospace
-                                            )
-                                        }
-                                        if (freshness == TelemetryFreshness.STALE) {
-                                            Text(
-                                                "УСТАРЕЛО",
-                                                modifier = Modifier.testTag("telemetry_stale_${reading.pid.uppercase().padStart(2, '0')}"),
-                                                color = TorqmaxPalette.warning,
-                                                style = MaterialTheme.typography.labelSmall
-                                            )
-                                        }
+                                    latencyMillis[reading.pid]?.let { latency ->
+                                        Text(
+                                            "Отклик ${latency} мс",
+                                            modifier = Modifier.testTag("telemetry_latency_${reading.pid.uppercase().padStart(2, '0')}"),
+                                            color = TorqmaxPalette.subdued,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                    if (freshness == TelemetryFreshness.STALE) {
+                                        Text(
+                                            "УСТАРЕЛО",
+                                            modifier = Modifier.testTag("telemetry_stale_${reading.pid.uppercase().padStart(2, '0')}"),
+                                            color = TorqmaxPalette.warning,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
                                     }
                                 }
                             }
