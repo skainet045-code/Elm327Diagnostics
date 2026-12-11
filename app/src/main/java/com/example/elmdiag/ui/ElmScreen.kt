@@ -1976,7 +1976,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                         udsCanAddress, snapshotRecord.rawCode, snapshotRecord.recordNumber
                                                     )
                                                 },
-                                                enabled = state.connected && !state.busy &&
+                                                enabled = state.connected && udsCanTransportReady && !state.busy &&
                                                     udsCanAddress.matches(Regex("[0-9A-F]{3}")),
                                                 modifier = Modifier.fillMaxWidth()
                                             ) {
@@ -1992,7 +1992,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                 )
                                             }
                                         },
-                                        enabled = state.connected && !state.busy &&
+                                        enabled = state.connected && udsCanTransportReady && !state.busy &&
                                             udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
                                             extendedRecord != null && extendedRecord in 1..0xEF,
                                         modifier = Modifier.fillMaxWidth()
@@ -2189,7 +2189,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             ) { Text("VIN • F190") }
                             Button(
                                 onClick = { viewModel.readUdsTroubleCodes(udsCanAddress) },
-                                enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                                enabled = state.connected && udsCanTransportReady && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
                                 modifier = Modifier.weight(1f)
                             ) { Text("Ошибки • 19") }
                         }
