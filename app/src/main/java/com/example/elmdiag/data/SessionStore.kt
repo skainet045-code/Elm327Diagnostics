@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import androidx.core.database.sqlite.transaction
 import org.json.JSONObject
 
 data class VehicleProfile(
@@ -168,18 +169,14 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         if (values.isEmpty()) return
         val json = JSONObject().apply { values.forEach { (key, value) -> put(key, value) } }.toString()
         val db = writableDatabase
-        db.beginTransaction()
-        try {
+        db.transaction {
             val sample = ContentValues().apply {
                 put("session_id", sessionId)
                 put("timestamp", timestampMillis)
                 put("values_json", json)
             }
-            db.insertOrThrow("samples", null, sample)
-            db.execSQL("UPDATE sessions SET sample_count = sample_count + 1 WHERE _id = ?", arrayOf(sessionId))
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
+            insertOrThrow("samples", null, sample)
+            execSQL("UPDATE sessions SET sample_count = sample_count + 1 WHERE _id = ?", arrayOf(sessionId))
         }
     }
 

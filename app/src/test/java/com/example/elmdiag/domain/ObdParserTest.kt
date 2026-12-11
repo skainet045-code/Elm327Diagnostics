@@ -74,6 +74,15 @@ class ObdParserTest {
         assertEquals(null, parser.parseMode02Reading("NO DATA", PidDefinition("0C", "RPM", "rpm", formula = "rpm")))
     }
 
+    @Test fun distinguishesMissingPidSupportBitmapFromValidEmptyBitmap() {
+        assertTrue(parser.hasSupportedPidBitmap("410000000000", "00"))
+        assertTrue(parser.parseSupportedPids("410000000000", "00").isEmpty())
+        assertTrue(!parser.hasSupportedPidBitmap("SEARCHING...UNABLE TO CONNECT", "00"))
+        assertTrue(!parser.hasSupportedPidBitmap("7F0112", "00"))
+        assertTrue(!parser.hasSupportedPidBitmap("41000000", "00"))
+        assertTrue(!parser.hasSupportedPidBitmap("410000000000", "01"))
+    }
+
     @Test fun parsesMultipleElevenAndTwentyNineBitEcuResponders() {
         val responders = parser.parseEcuPidSupport(
             "7E8 06 41 00 BE 1F A8 13 7E9 06 41 00 80 00 00 01 18DAF110 06 41 00 80 00 00 00"
@@ -234,6 +243,13 @@ class ObdParserTest {
         )
 
         assertEquals(0.635, expanded.parseMode01("41 14 7F 80").single().value, 0.001)
+        // Exact compact response observed in the field recording: A=0x14 -> 0.10 V.
+        val fieldO2 = expanded.parseMode01("41141478").single()
+        assertEquals(0.10, fieldO2.value, 0.001)
+        assertEquals(-6.25, fieldO2.secondaryValue ?: Double.NaN, 0.001)
+        assertEquals("Краткосрочная топливная коррекция датчика", fieldO2.secondaryName)
+        assertEquals("%", fieldO2.secondaryUnit)
+        assertEquals(null, expanded.parseMode01("411414").singleOrNull()?.secondaryValue)
         assertEquals(1.0, expanded.parseMode01("41 24 80 00 80 00").single().value, 0.001)
         assertEquals(1.0, expanded.parseMode01("41 34 80 00 FF FF").single().value, 0.001)
         assertEquals(407.9, expanded.parseMode01("41 3D 11 7F").single().value, 0.001)

@@ -15,27 +15,28 @@ import androidx.compose.ui.unit.sp
 /**
  * TORQMAX visual system.
  *
- * A restrained workshop-luxury palette: deep graphite, warm ivory and
- * champagne-metal accents. Keep status colors separate from brand colors.
+ * An electric-blue automotive diagnostic palette: deep navy surfaces,
+ * cool white typography and luminous cyan accents. Status colors stay semantic.
  */
 object TorqmaxPalette {
-    val background = Color(0xFF11110F)
-    val backgroundElevated = Color(0xFF171715)
-    val surface = Color(0xFF201F1B)
-    val surfaceRaised = Color(0xFF28251F)
-    val surfaceVariant = Color(0xFF302C24)
-    val border = Color(0xFF494235)
-    val borderSubtle = Color(0xFF343129)
-    val champagne = Color(0xFFD6B477)
-    val champagneBright = Color(0xFFE8CD98)
-    val bronze = Color(0xFF9B8050)
-    val ivory = Color(0xFFF2EEE5)
-    val muted = Color(0xFFB2AA99)
-    val subdued = Color(0xFF8F8574)
-    val success = Color(0xFF83C5A4)
-    val warning = Color(0xFFE7B66E)
-    val danger = Color(0xFFE98278)
-    val information = Color(0xFF91B8C8)
+    // Deep navy surfaces with electric-blue highlights, matching the reference UI.
+    val background = Color(0xFF030813)
+    val backgroundElevated = Color(0xFF071225)
+    val surface = Color(0xFF0B1729)
+    val surfaceRaised = Color(0xFF10223A)
+    val surfaceVariant = Color(0xFF132B49)
+    val border = Color(0xFF17436D)
+    val borderSubtle = Color(0xFF102A45)
+    val champagne = Color(0xFF159BFF)
+    val champagneBright = Color(0xFF55C4FF)
+    val bronze = Color(0xFF2B8ED6)
+    val ivory = Color(0xFFEAF5FF)
+    val muted = Color(0xFF9CB6D0)
+    val subdued = Color(0xFF6F8EAB)
+    val success = Color(0xFF2EEB65)
+    val warning = Color(0xFFFFBE45)
+    val danger = Color(0xFFFF566B)
+    val information = Color(0xFF36C6FF)
 }
 
 @Composable
@@ -58,9 +59,9 @@ fun TorqmaxTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = TorqmaxPalette.champagne,
-            onPrimary = Color(0xFF211A0D),
+            onPrimary = Color(0xFF00182B),
             secondary = TorqmaxPalette.information,
-            onSecondary = Color(0xFF111719),
+            onSecondary = Color(0xFF001827),
             tertiary = TorqmaxPalette.bronze,
             background = TorqmaxPalette.background,
             onBackground = TorqmaxPalette.ivory,

@@ -11,7 +11,7 @@ This document defines an implementation boundary and test plan. It is not a norm
 A J1939 receive layer must distinguish at least:
 
 - **Single-frame PGN payloads:** deliver the payload directly to the PGN-specific decoder after validating the CAN identifier and data length.
-- **BAM broadcast transfers:** implemented as a pure receive-side state machine in `J1939TpBamReassembler`; it validates announcement length/packet count, global destination, source-address session isolation, packet sequence, final padding, concurrency cap and inactivity timeout. It does not schedule timers or perform CAN I/O.
+- **BAM broadcast transfers:** implemented as a pure receive-side state machine in `J1939TpBamReassembler`; it validates announcement length/packet count, PDU1/PDU2 target-PGN encoding, global destination, source-address session isolation, packet sequence, final padding, concurrency cap and inactivity timeout. It does not schedule timers or perform CAN I/O.
 - **RTS/CTS destination-specific transfers:** support only when the VCI and application implement the required bidirectional control exchange, including CTS windows, end-of-message acknowledgement and abort handling. Do not silently treat RTS/CTS as BAM.
 
 DM1 (PGN 65226) can exceed a single Classical CAN frame when multiple DTC records are present. The transport layer must therefore deliver the complete reassembled application payload before calling `J1939Dm1Parser.parse`.

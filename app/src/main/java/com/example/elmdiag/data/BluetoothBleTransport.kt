@@ -13,6 +13,7 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Build
 import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.domain.ElmCommandEncoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -31,8 +32,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * BLE UART transport for adapters exposing the Nordic UART Service.
- * Generic BLE adapters need a matching service/characteristic profile.
+ * BLE UART transport supporting Nordic UART, common ELM327 FFF0/FFE0 profiles,
+ * and property-based discovery for adapters with undocumented UUIDs.
  */
 @SuppressLint("MissingPermission")
 class BluetoothBleTransport(
@@ -44,6 +45,7 @@ class BluetoothBleTransport(
 ) : ElmTransport {
     @Volatile private var gatt: BluetoothGatt? = null
     @Volatile private var writer: BluetoothGattCharacteristic? = null
+    @Volatile private var notifier: BluetoothGattCharacteristic? = null
     private val commandMutex = Mutex()
 
     private companion object {
@@ -80,6 +82,7 @@ class BluetoothBleTransport(
                     if (status != BluetoothGatt.GATT_SUCCESS) {
                         if (gatt === g) {
                             writer = null
+                            notifier = null
                             gatt = null
                         }
                         synchronized(responseLock) { responseLock.notifyAll() }
@@ -103,6 +106,7 @@ class BluetoothBleTransport(
                         }
                         BluetoothProfile.STATE_DISCONNECTED -> {
                             writer = null
+                            notifier = null
                             gatt = null
                             synchronized(responseLock) { responseLock.notifyAll() }
                             runCatching { g.close() }
@@ -129,13 +133,36 @@ class BluetoothBleTransport(
                         }
                         return
                     }
-                    val service = g.getService(serviceUuid)
-                    val tx = service?.getCharacteristic(writeUuid)
-                    val rx = service?.getCharacteristic(notifyUuid)
+                    val discovered = g.services.orEmpty().flatMap { service ->
+                        service.characteristics.orEmpty().map { characteristic ->
+                            BleGattCharacteristicDescriptor(
+                                serviceUuid = service.uuid,
+                                characteristicUuid = characteristic.uuid,
+                                properties = characteristic.properties
+                            )
+                        }
+                    }
+                    val profile = BleGattProfileSelector.select(
+                        discovered,
+                        preferredServiceUuid = serviceUuid,
+                        preferredWriteUuid = writeUuid,
+                        preferredNotifyUuid = notifyUuid
+                    )
+                    if (profile == null) {
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(
+                                IllegalStateException("No BLE UART profile found: need a Notify/Indicate characteristic and a Write/WriteWithoutResponse characteristic")
+                            )
+                        }
+                        return
+                    }
+                    val service = g.getService(profile.serviceUuid)
+                    val tx = service?.getCharacteristic(profile.writeUuid)
+                    val rx = service?.getCharacteristic(profile.notifyUuid)
                     if (tx == null || rx == null) {
                         if (continuation.isActive) {
                             continuation.resumeWithException(
-                                IllegalStateException("Configured BLE UART service/characteristics not found")
+                                IllegalStateException("Selected BLE UART characteristics disappeared during discovery")
                             )
                         }
                         return
@@ -152,6 +179,7 @@ class BluetoothBleTransport(
                         return
                     }
                     writer = tx
+                    notifier = rx
                     val notificationsSupported =
                         rx.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
                     val indicationsSupported =
@@ -217,7 +245,7 @@ class BluetoothBleTransport(
                     status: Int
                 ) {
                     if (gatt !== g) return
-                    if (characteristic.uuid != writeUuid || status == BluetoothGatt.GATT_SUCCESS) return
+                    if (characteristic.uuid != writer?.uuid || status == BluetoothGatt.GATT_SUCCESS) return
                     synchronized(responseLock) {
                         writeFailure = "BLE command write failed: GATT status $status"
                         responseLock.notifyAll()
@@ -241,7 +269,7 @@ class BluetoothBleTransport(
                     g: BluetoothGatt,
                     characteristic: BluetoothGattCharacteristic
                 ) {
-                    if (characteristic.uuid != notifyUuid) return
+                    if (characteristic.uuid != notifier?.uuid) return
                     characteristic.value?.let { appendNotification(g, it) }
                 }
 
@@ -250,16 +278,17 @@ class BluetoothBleTransport(
                     characteristic: BluetoothGattCharacteristic,
                     value: ByteArray
                 ) {
-                    if (characteristic.uuid != notifyUuid) return
+                    if (characteristic.uuid != notifier?.uuid) return
                     appendNotification(g, value)
                 }
             }
 
-            val created = if (Build.VERSION.SDK_INT >= 23) {
-                device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
-            } else {
-                device.connectGatt(context, false, callback)
-            }
+            val created = device.connectGatt(
+                context,
+                false,
+                callback,
+                BluetoothDevice.TRANSPORT_LE
+            )
             val activeGatt = checkNotNull(created) {
                 "Android could not create a BLE GATT connection"
             }
@@ -267,6 +296,7 @@ class BluetoothBleTransport(
             continuation.invokeOnCancellation {
                 if (gatt === activeGatt) {
                     writer = null
+                    notifier = null
                     gatt = null
                 }
                 runCatching { activeGatt.disconnect() }
@@ -290,6 +320,7 @@ class BluetoothBleTransport(
         val old = gatt
         gatt = null
         writer = null
+        notifier = null
         synchronized(responseLock) {
             promptReceived = false
             writeFailure = null
@@ -322,7 +353,7 @@ class BluetoothBleTransport(
                     BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 else -> error("BLE command characteristic is not writable")
             }
-            val bytes = (cmd.trim() + "\r").toByteArray(Charsets.US_ASCII)
+            val bytes = ElmCommandEncoder.encode(cmd)
             val queued = if (Build.VERSION.SDK_INT >= 33) {
                 activeGatt.writeCharacteristic(characteristic, bytes, writeType) == BluetoothStatusCodes.SUCCESS
             } else {
@@ -360,6 +391,7 @@ class BluetoothBleTransport(
                         if (gatt === activeGatt) {
                             gatt = null
                             writer = null
+                            notifier = null
                         }
                         response.setLength(0)
                         promptReceived = false
@@ -371,6 +403,7 @@ class BluetoothBleTransport(
                     if (gatt === activeGatt) {
                         gatt = null
                         writer = null
+                        notifier = null
                     }
                     response.setLength(0)
                     promptReceived = false

@@ -11,7 +11,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -20,6 +23,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.CustomPidDefinition
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun PrioraHeroRender() {
@@ -98,71 +102,141 @@ internal fun NightshiftNavGlyph(tab: AppTab, tint: Color) {
 }
 
 @Composable
-internal fun NightshiftSectionTitle(title: String, accent: Color = TorqmaxPalette.bronze) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        androidx.compose.foundation.layout.Box(
-            Modifier.width(3.dp).height(25.dp).background(accent, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+internal fun NightshiftSectionTitle(title: String, accent: Color = TorqmaxPalette.champagne) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.width(3.dp).height(25.dp)
+                .background(accent, RoundedCornerShape(4.dp))
         )
-        Text(title, style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = TorqmaxPalette.ivory,
+            letterSpacing = 0.25.sp
+        )
+        Box(
+            Modifier.weight(1f).height(1.dp)
+                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.48f), TorqmaxPalette.borderSubtle.copy(alpha = 0.12f))))
+        )
     }
 }
 
 @Composable
 internal fun NightshiftPageHero(
     eyebrow: String, title: String, subtitle: String, metricValue: String,
-    metricLabel: String, connected: Boolean, accent: Color, onMetricClick: () -> Unit = {}
+    metricLabel: String, connected: Boolean, accent: Color,
+    connectionDetail: String? = null, onMetricClick: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
-        border = BorderStroke(1.dp, TorqmaxPalette.border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.34f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface, TorqmaxPalette.backgroundElevated))).padding(horizontal = 18.dp, vertical = 17.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            TorqmaxPalette.surfaceRaised,
+                            TorqmaxPalette.surface,
+                            TorqmaxPalette.backgroundElevated
+                        )
+                    )
+                )
+                .padding(horizontal = 18.dp, vertical = 17.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
-                Text(eyebrow, color = accent, style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = 1.0.sp, fontFamily = FontFamily.Monospace)
+                Text(
+                    eyebrow,
+                    color = accent,
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.15.sp,
+                    fontFamily = FontFamily.Monospace
+                )
                 Surface(
-                    color = if (connected) Color(0xFF1C342B) else Color(0xFF352B1B),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
-                ) {
-                    Text(
-                        if (connected) "СВЯЗЬ УСТАНОВЛЕНА" else "НЕТ СВЯЗИ",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
-                        style = MaterialTheme.typography.labelSmall
+                    color = if (connected) Color(0xFF082B3A) else Color(0xFF30230C),
+                    shape = RoundedCornerShape(6.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        (if (connected) TorqmaxPalette.success else TorqmaxPalette.warning).copy(alpha = 0.28f)
                     )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(6.dp).background(
+                                if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
+                                RoundedCornerShape(50)
+                            )
+                        )
+                        Text(
+                            if (connected) "АДАПТЕР ONLINE" else "АДАПТЕР OFFLINE",
+                            color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                 }
             }
-            Text(title, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.titleLarge)
+            Text(title, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.headlineSmall)
             Text(subtitle, color = TorqmaxPalette.muted, style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider(color = accent.copy(alpha = 0.22f), thickness = 1.dp)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
-                Text(
-                    if (connected) "АДАПТЕР ГОТОВ К РАБОТЕ" else "ПОДКЛЮЧИТЕ ДИАГНОСТИЧЕСКИЙ АДАПТЕР",
-                    color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
-                    style = MaterialTheme.typography.labelSmall
-                )
                 Column(
-                    modifier = Modifier.clickable(onClick = onMetricClick).padding(start = 8.dp),
-                    horizontalAlignment = androidx.compose.ui.Alignment.End
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(metricValue, color = TorqmaxPalette.ivory,
-                        style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
-                    Text(metricLabel, color = accent, style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        if (connected) "АДАПТЕР ПОДКЛЮЧЁН" else "ПОДКЛЮЧИТЕ ДИАГНОСТИЧЕСКИЙ АДАПТЕР",
+                        color = if (connected) TorqmaxPalette.success else TorqmaxPalette.warning,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Text(
+                        if (connected) "Канал связи активен" else "Ожидание соединения",
+                        color = TorqmaxPalette.subdued,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
+                Surface(
+                    modifier = Modifier.clickable(onClick = onMetricClick).testTag("page_hero_metric"),
+                    color = TorqmaxPalette.background.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(13.dp),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.42f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            metricValue,
+                            color = TorqmaxPalette.champagneBright,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text(metricLabel, color = accent, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            connectionDetail?.let { detail ->
+                Text(detail, color = TorqmaxPalette.warning, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -172,8 +246,20 @@ internal fun NightshiftPageHero(
 internal fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>,
     updatedAtMillis: Map<String, Long> = emptyMap(),
+    latencyMillis: Map<String, Long> = emptyMap(),
+    onReadingClick: (com.example.elmdiag.domain.ObdReading) -> Unit = {},
+    onCountClick: () -> Unit = {},
+    nowMillisOverride: Long? = null,
 ) {
     val accent = TorqmaxPalette.champagne
+    var nowMillis by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    val effectiveNowMillis = nowMillisOverride ?: nowMillis
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000L)
+            nowMillis = System.currentTimeMillis()
+        }
+    }
     val orderedReadings = readings.values.sortedWith(
         compareBy<com.example.elmdiag.domain.ObdReading> {
             when (it.pid.uppercase().padStart(2, '0')) {
@@ -208,6 +294,7 @@ internal fun PremiumTelemetryPanel(
             }
             Text(
                 "${orderedReadings.size} PID",
+                modifier = Modifier.clickable(onClick = onCountClick).testTag("telemetry_count"),
                 color = TorqmaxPalette.muted,
                 style = MaterialTheme.typography.labelMedium,
                 fontFamily = FontFamily.Monospace
@@ -239,23 +326,62 @@ internal fun PremiumTelemetryPanel(
                     )
                 } else {
                     orderedReadings.forEachIndexed { index, reading ->
+                        val timestamp = updatedAtMillis[reading.pid]
+                        val freshness = telemetryFreshness(timestamp, effectiveNowMillis)
                         Row(
                             modifier = Modifier.fillMaxWidth()
-                                .background(if (index % 2 == 0) TorqmaxPalette.surface else TorqmaxPalette.surface)
+                                .clickable { onReadingClick(reading) }
+                                .testTag("telemetry_pid_${reading.pid.uppercase().padStart(2, '0')}")
+                                .background(if (index % 2 == 0) TorqmaxPalette.surface else TorqmaxPalette.surfaceRaised.copy(alpha = 0.52f))
                                 .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(reading.name, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.bodyMedium)
                                 Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
-                                updatedAtMillis[reading.pid]?.let { timestamp ->
-                                    Text("Обновлено ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(timestamp))}", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        timestamp?.let { "Обновлено ${java.text.DateFormat.getTimeInstance().format(java.util.Date(it))}" }
+                                            ?: "Время обновления неизвестно",
+                                        color = TorqmaxPalette.muted,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                    latencyMillis[reading.pid]?.let { latency ->
+                                        Text(
+                                            "Отклик ${latency} мс",
+                                            modifier = Modifier.testTag("telemetry_latency_${reading.pid.uppercase().padStart(2, '0')}"),
+                                            color = TorqmaxPalette.subdued,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
                                 }
                             }
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                if (freshness == TelemetryFreshness.STALE) {
+                                    Surface(
+                                        modifier = Modifier.testTag("telemetry_stale_${reading.pid.uppercase().padStart(2, '0')}"),
+                                        color = TorqmaxPalette.warning.copy(alpha = 0.14f),
+                                        shape = RoundedCornerShape(5.dp),
+                                        border = BorderStroke(1.dp, TorqmaxPalette.warning.copy(alpha = 0.42f))
+                                    ) {
+                                        Text(
+                                            "УСТАРЕЛО",
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp),
+                                            color = TorqmaxPalette.warning,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                }
+                                val animatedValue by animateFloatAsState(
+                                    targetValue = reading.value.toFloat(),
+                                    animationSpec = spring(stiffness = 1_200f, dampingRatio = 1f),
+                                    label = "telemetry-${reading.pid}"
+                                )
                                 Text(
-                                    "%.1f".format(reading.value),
-                                    color = TorqmaxPalette.ivory,
+                                    "%.1f".format(animatedValue),
+                                    modifier = Modifier.testTag("telemetry_value_${reading.pid.uppercase().padStart(2, '0')}"),
+                                    color = TorqmaxPalette.champagneBright,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontFamily = FontFamily.Monospace
                                 )
@@ -281,6 +407,7 @@ internal fun PremiumTelemetryPanel(
         )
     }
 }
+
 
 
 @Composable
@@ -335,4 +462,37 @@ internal fun CustomPidEditorDialog(onDismiss: () -> Unit, onSave: (CustomPidDefi
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
     )
+}
+
+
+@Composable
+internal fun TerminalLogRow(line: TerminalLine) {
+    val command = line.isCommand
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.Top
+    ) {
+        Text(
+            java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
+                .format(java.util.Date(line.timestampMillis)),
+            modifier = Modifier.testTag("terminal_timestamp"),
+            color = TorqmaxPalette.subdued,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace
+        )
+        Text(
+            if (command) "TX" else "RX",
+            color = if (command) TorqmaxPalette.champagne else TorqmaxPalette.success,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace
+        )
+        Text(
+            line.text,
+            modifier = Modifier.weight(1f),
+            color = if (command) TorqmaxPalette.champagneBright else TorqmaxPalette.success,
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
 }

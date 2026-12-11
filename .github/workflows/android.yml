@@ -1,5 +1,9 @@
 name: Android CI
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ "main" ]
@@ -13,6 +17,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Check out source
         uses: actions/checkout@v7.0.1
@@ -41,6 +49,15 @@ jobs:
           gradle-version: "9.9.4"
       - name: Build debug APK and run unit tests
         run: gradle :app:assembleDebug :app:testDebugUnitTest
+      - name: Upload JVM unit test reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-unit-test-reports
+          path: |
+            app/build/test-results/testDebugUnitTest/**
+            app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: ignore
       - name: Run Android Lint audit
         run: gradle :app:lintDebug
       - name: Print Android Lint findings
@@ -75,9 +92,24 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: gradle :app:connectedDebugAndroidTest
+      - name: Upload Android UI test reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-ui-test-reports
+          path: |
+            app/build/reports/androidTests/connected/debug/**
+            app/build/outputs/androidTest-results/connected/debug/**
+          if-no-files-found: ignore
+      - name: Attest debug APK provenance
+        if: success()
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: app/build/outputs/apk/debug/app-debug.apk
       - name: Upload debug APK
+        if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: Elm327Diagnostics-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          if-no-files-found: ignore

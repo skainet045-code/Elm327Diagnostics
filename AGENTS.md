@@ -28,3 +28,28 @@
 - Do not add third-party dependencies, MCP servers, secrets, or permissions without a concrete need.
 - Never commit credentials, signing keys, API tokens, local.properties, or machine-specific files.
 - Document user-visible behavior and compatibility limitations in Russian-first language where appropriate.
+
+
+## Mandatory review workflow
+- For every non-trivial task, first identify the user-visible contract, root cause, affected layers, and regression tests.
+- Use focused tests first, then full Android CI and CodeQL. Verify the final checks on the final commit SHA.
+- Never weaken assertions, suppress findings, or add blind retries to manufacture a green build.
+- For UI navigation, assert destination content is actually visible after the tap; merely existing in the composition is insufficient.
+- For summary metrics and counts, verify the action lands on the correct section and scrolls it into view.
+
+## Connection and data integrity
+- Keep adapter connection, ECU link, supported PID, and reading freshness as separate states.
+- Preserve Mode 03 stored, Mode 07 pending, and Mode 0A permanent DTC semantics.
+- Do not turn missing/unsupported data into zero or fabricate vehicle telemetry, DTCs, readiness, or ECU status.
+- Treat NO DATA, UNABLE TO CONNECT, BUS INIT ERROR, malformed responses, negative responses, timeouts, and stale values as distinct conditions.
+- Do not add ECU writes, actuator tests, service routines, or DTC clearing without explicit user authorization and a documented safety review.
+
+## Privacy and supply chain
+- Keep VIN, ECU/adapter identifiers, DTCs, telemetry, and session records local by default.
+- Do not add analytics, cloud sync, crash-reporting SDKs, or third-party uploads without explicit product approval.
+- Minimize Android and GitHub Actions permissions; protect signing material and secrets.
+- Pin new third-party GitHub Actions to immutable commit SHAs where practical and review their provenance.
+
+## Completion reporting
+- State exact commit SHA, CI run status, and checks not run.
+- Separate emulator verification from physical ELM327/vehicle validation. Never claim real-hardware compatibility from CI alone.

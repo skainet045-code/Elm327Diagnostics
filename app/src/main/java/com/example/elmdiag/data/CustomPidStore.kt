@@ -13,6 +13,7 @@ class CustomPidStore(context: Context) {
         preferences.getString(KEY_DEFINITIONS, null)?.let { runCatching { parse(it) }.getOrDefault(emptyList()) }
             ?: emptyList()
 
+    @Suppress("UseKtx") // commit() return value is checked to report persistence failures.
     fun save(definitions: List<CustomPidDefinition>) {
         val valid = definitions.filter { it.validate() == null }.distinctBy { it.id }
         check(preferences.edit().putString(KEY_DEFINITIONS, encode(valid)).commit()) {

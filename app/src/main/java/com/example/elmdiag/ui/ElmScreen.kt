@@ -1,5 +1,7 @@
 package com.example.elmdiag.ui
 
+import com.example.elmdiag.R
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -25,12 +27,15 @@ import android.graphics.pdf.PdfDocument
 import android.graphics.Color as AndroidColor
 import java.text.DateFormat
 import java.util.Date
+import com.example.elmdiag.data.DetectedLinkProtocol
 import com.example.elmdiag.data.SessionAnalyzer
 import com.example.elmdiag.data.SessionComparisonAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.Image
@@ -68,9 +73,6 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -80,10 +82,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.core.content.edit
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -95,6 +100,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
@@ -112,6 +118,7 @@ import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RussianVehicleCatalog
 import com.example.elmdiag.data.GlobalVehicleCatalog
 import com.example.elmdiag.data.EcuSystemCatalog
+import com.example.elmdiag.data.elm327Access
 import com.example.elmdiag.data.VehicleSensorCatalog
 import com.example.elmdiag.data.SensorAccess
 import com.example.elmdiag.data.SessionReport
@@ -130,24 +137,49 @@ private enum class DashboardPreset(val title: String, val pids: Set<String>?) {
 private enum class UiLanguage(val code: String) { RU("RU"), EN("EN"), DE("DE") }
 private fun tr(ru: String, language: UiLanguage): String {
     if (language == UiLanguage.RU) return ru
-    val en = mapOf("Ежедневно" to "Daily", "Диагностика" to "Diagnostics", "Спорт" to "Sport", "Мастерская" to "Workshop", "ПАНЕЛЬ БЫСТРОГО ДОСТУПА" to "QUICK ACCESS DASHBOARD", "ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН" to "ACTIVE VEHICLE PROFILE", "ВАШ АВТОМОБИЛЬ • ВАШИ ДАННЫЕ" to "YOUR VEHICLE • YOUR DATA", "ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ" to "PRECISION • LIVE ECU TELEMETRY", "АДАПТЕР ПОДКЛЮЧЁН" to "ADAPTER CONNECTED", "АДАПТЕР НЕ ПОДКЛЮЧЁН" to "ADAPTER NOT CONNECTED", "ВЫПОЛНЯЕТСЯ" to "WORKING", "СИСТЕМА ГОТОВА" to "SYSTEM READY", "ОЖИДАНИЕ АДАПТЕРА" to "WAITING FOR ADAPTER", "＋  ДОБАВИТЬ АВТОМОБИЛЬ" to "＋  ADD VEHICLE", "ГОД" to "YEAR", "ДВИГАТЕЛЬ" to "ENGINE", "ЭБУ ПОДКЛЮЧЁН" to "ECU CONNECTED", "параметров доступны" to "parameters available","ДИАГНОСТИКА И ОШИБКИ" to "DIAGNOSTICS & FAULTS", "ЖУРНАЛ И ОТЧЁТЫ" to "SESSION LOG & REPORTS", "ИНСТРУМЕНТЫ И СЕРВИС" to "TOOLS & SERVICE", "ОБЗОР" to "OVERVIEW", "АДАПТЕР НЕ ПОДКЛЮЧЁН • ПЕРЕЙДИТЕ ВО ВКЛАДКУ «АВТО»" to "ADAPTER DISCONNECTED • OPEN THE GARAGE TAB", "Универсальные данные OBD-II носят справочный характер. Выполняйте диагностику только на безопасно припаркованном автомобиле." to "Generic OBD-II data is informational. Perform diagnostics only when the vehicle is safely parked.", "БЫСТРЫЙ ДОСТУП" to "QUICK ACCESS", "Живые данные" to "Live data", "Журнал" to "Session log", "Инструменты" to "Tools", "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики." to "No vehicle selected. Save a profile to link its VIN and diagnostic history.", "Данные автомобиля не указаны" to "Vehicle details not provided", "VIN не сохранён" to "VIN not saved", "Системы автомобиля: " to "Vehicle system candidates: ", "Скрыть системы и блоки" to "Hide systems and ECUs", "Показать системы и блоки" to "Show systems and ECUs", "Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля." to "This is a checklist of possible systems, not detected ECUs. Each module must be confirmed by scanning the actual vehicle.", "НЕ ПРОВЕРЕН" to "NOT VERIFIED", "Выбран" to "Selected", "Выбрать" to "Select", "семейств-кандидатов" to "candidate families", "Выбран: " to "Selected: ", "Сохранённые ошибки" to "Stored faults", "Ожидающие ошибки (07)" to "Pending faults (07)", "Постоянные ошибки (0A)" to "Permanent faults (0A)", "Проверка адаптера" to "Adapter check", "Считать VIN (09)" to "Read VIN (09)", "Готовность систем (01)" to "System readiness (01)", "Стоп-кадр (02)" to "Freeze frame (02)", "Тесты O₂ (05)" to "O₂ tests (05)", "Тесты мониторов (06)" to "Monitor tests (06)",  "Показываются только параметры, реально доступные от ЭБУ. Избранные датчики располагаются первыми." to "Only parameters actually available from the ECU are shown. Favorite sensors appear first.", "Обзор" to "Overview", "Авто" to "Garage", "Данные" to "Dashboard", "Ошибки" to "Diagnostics", "Журнал" to "Logs", "Инструменты" to "Tools", "Сеансы" to "Sessions", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327 Diagnostics", "Тип подключения" to "Connection", "Найти адаптеры" to "Find adapters", "Подключить" to "Connect", "Отключить" to "Disconnect", "ГАРАЖ АВТОМОБИЛЕЙ" to "VEHICLE GARAGE", "Добавить автомобиль" to "Add vehicle", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER SELF-TEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "EMISSIONS READINESS", "ДАННЫЕ АВТОМОБИЛЯ" to "LIVE VEHICLE DATA", "БЫСТРЫЙ ДОСТУП • ИЗБРАННЫЕ ДАТЧИКИ" to "QUICK ACCESS • FAVORITE SENSORS", "Здесь будут ваши основные показатели" to "Your key readings will appear here", "Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ." to "Add sensors to favorites below. Only values actually received from the ECU appear here.", "ИСТОРИЯ СЕАНСОВ" to "SESSION HISTORY", "СТОП-КАДР • MODE 02" to "FREEZE FRAME • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "ON-BOARD TESTS • MODE 06", "ПАМЯТЬ ОШИБОК" to "FAULT MEMORY", "ТЕРМИНАЛ ELM" to "ELM TERMINAL", "Записать параметры" to "Record data", "Приостановить запись" to "Pause recording", "Очистить график" to "Clear chart", "Открыть" to "Open", "Удалить" to "Delete", "Экспорт CSV" to "Export CSV", "Отчёт PDF" to "PDF report", "Отмена" to "Cancel", "Сохранить автомобиль" to "Save vehicle", "Подтвердить сброс" to "Confirm reset", "Сброс Mode 04 может удалить сохранённые и ожидающие коды неисправностей системы выбросов, данные стоп-кадра и сбросить мониторы готовности. Приложение не очищает постоянные коды неисправностей. Выполняйте сброс только при включённом зажигании и выключенном двигателе, на безопасно припаркованном автомобиле; предварительно сохраните нужные диагностические данные." to "The Mode 04 reset can erase stored and pending emissions DTCs and freeze-frame data, and reset readiness monitors. This app does not clear permanent DTCs. Perform the reset only with the ignition ON and engine OFF, with the vehicle safely parked; save any diagnostic data you need beforehand.")
-    val de = mapOf("Ежедневно" to "Alltag", "Диагностика" to "Diagnose", "Спорт" to "Sport", "Мастерская" to "Werkstatt", "ПАНЕЛЬ БЫСТРОГО ДОСТУПА" to "SCHNELLZUGRIFF-DASHBOARD", "ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН" to "FAHRZEUGPROFIL AKTIV", "ВАШ АВТОМОБИЛЬ • ВАШИ ДАННЫЕ" to "IHR FAHRZEUG • IHRE DATEN", "ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ" to "PRÄZISION • ECU-LIVE-TELEMETRIE", "АДАПТЕР ПОДКЛЮЧЁН" to "ADAPTER VERBUNDEN", "АДАПТЕР НЕ ПОДКЛЮЧЁН" to "ADAPTER NICHT VERBUNDEN", "ВЫПОЛНЯЕТСЯ" to "WIRD AUSGEFÜHRT", "СИСТЕМА ГОТОВА" to "SYSTEM BEREIT", "ОЖИДАНИЕ АДАПТЕРА" to "WARTE AUF ADAPTER", "＋  ДОБАВИТЬ АВТОМОБИЛЬ" to "＋  FAHRZEUG HINZUFÜGEN", "ГОД" to "JAHR", "ДВИГАТЕЛЬ" to "MOTOR", "ЭБУ ПОДКЛЮЧЁН" to "STEUERGERÄT VERBUNDEN", "параметров доступны" to "Parameter verfügbar","ДИАГНОСТИКА И ОШИБКИ" to "DIAGNOSE & FEHLER", "ЖУРНАЛ И ОТЧЁТЫ" to "SITZUNGEN & BERICHTE", "ИНСТРУМЕНТЫ И СЕРВИС" to "WERKZEUGE & SERVICE", "ОБЗОР" to "ÜBERSICHT", "АДАПТЕР НЕ ПОДКЛЮЧЁН • ПЕРЕЙДИТЕ ВО ВКЛАДКУ «АВТО»" to "ADAPTER GETRENNT • FAHRZEUG-TAB ÖFFNEN", "Универсальные данные OBD-II носят справочный характер. Выполняйте диагностику только на безопасно припаркованном автомобиле." to "Allgemeine OBD-II-Daten dienen zur Orientierung. Diagnose nur bei sicher abgestelltem Fahrzeug durchführen.", "БЫСТРЫЙ ДОСТУП" to "SCHNELLZUGRIFF", "Живые данные" to "Live-Daten", "Журнал" to "Sitzungen", "Инструменты" to "Werkzeuge", "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики." to "Kein Fahrzeug ausgewählt. Speichern Sie ein Profil, um VIN und Diagnoseverlauf zuzuordnen.", "Данные автомобиля не указаны" to "Keine Fahrzeugdaten angegeben", "VIN не сохранён" to "VIN nicht gespeichert", "Системы автомобиля: " to "Fahrzeugsystem-Kandidaten: ", "Скрыть системы и блоки" to "Systeme und Steuergeräte ausblenden", "Показать системы и блоки" to "Systeme und Steuergeräte anzeigen", "Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля." to "Dies ist eine Prüfliste möglicher Systeme, keine Liste erkannter Steuergeräte. Jedes Modul muss am Fahrzeug gescannt werden.", "НЕ ПРОВЕРЕН" to "NICHT GEPRÜFT", "Выбран" to "Ausgewählt", "Выбрать" to "Auswählen", "семейств-кандидатов" to "Systemfamilien-Kandidaten", "Выбран: " to "Ausgewählt: ", "Сохранённые ошибки" to "Gespeicherte Fehler", "Ожидающие ошибки (07)" to "Ausstehende Fehler (07)", "Постоянные ошибки (0A)" to "Permanente Fehler (0A)", "Проверка адаптера" to "Adapterprüfung", "Считать VIN (09)" to "VIN lesen (09)", "Готовность систем (01)" to "Systembereitschaft (01)", "Стоп-кадр (02)" to "Momentaufnahme (02)", "Тесты O₂ (05)" to "O₂-Tests (05)", "Тесты мониторов (06)" to "Monitor-Tests (06)",  "Показываются только параметры, реально доступные от ЭБУ. Избранные датчики располагаются первыми." to "Es werden nur tatsächlich vom Steuergerät unterstützte Werte angezeigt. Favoriten stehen zuerst.", "Обзор" to "Übersicht", "Авто" to "Fahrzeug", "Данные" to "Live-Daten", "Ошибки" to "Diagnose", "Журнал" to "Protokolle", "Инструменты" to "Werkzeuge", "Сеансы" to "Sitzungen", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327-Diagnose", "Тип подключения" to "Verbindung", "Найти адаптеры" to "Adapter suchen", "Подключить" to "Verbinden", "Отключить" to "Trennen", "ГАРАЖ АВТОМОБИЛЕЙ" to "FAHRZEUG-GARAGE", "Добавить автомобиль" to "Fahrzeug hinzufügen", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER-SELBSTTEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "ABGAS-BEREITSCHAFT", "ДАННЫЕ АВТОМОБИЛЯ" to "FAHRZEUG-LIVEDATEN", "БЫСТРЫЙ ДОСТУП • ИЗБРАННЫЕ ДАТЧИКИ" to "SCHNELLZUGRIFF • FAVORITEN", "Здесь будут ваши основные показатели" to "Hier erscheinen Ihre wichtigsten Messwerte", "Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ." to "Fügen Sie unten Sensoren zu Favoriten hinzu. Angezeigt werden nur tatsächlich vom Steuergerät empfangene Werte.", "ИСТОРИЯ СЕАНСОВ" to "SITZUNGSVERLAUF", "СТОП-КАДР • MODE 02" to "UMGEBUNGSDATEN • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "BORDÜBERWACHUNG • MODE 06", "ПАМЯТЬ ОШИБОК" to "FEHLERSPEICHER", "ТЕРМИНАЛ ELM" to "ELM-TERMINAL", "Записать параметры" to "Daten aufzeichnen", "Приостановить запись" to "Aufzeichnung pausieren", "Очистить график" to "Diagramm leeren", "Открыть" to "Öffnen", "Удалить" to "Löschen", "Экспорт CSV" to "CSV exportieren", "Отчёт PDF" to "PDF-Bericht", "Отмена" to "Abbrechen", "Сохранить автомобиль" to "Fahrzeug speichern", "Подтвердить сброс" to "Zurücksetzen bestätigen", "Сброс Mode 04 может удалить сохранённые и ожидающие коды неисправностей системы выбросов, данные стоп-кадра и сбросить мониторы готовности. Приложение не очищает постоянные коды неисправностей. Выполняйте сброс только при включённом зажигании и выключенном двигателе, на безопасно припаркованном автомобиле; предварительно сохраните нужные диагностические данные." to "Das Zurücksetzen über Mode 04 kann gespeicherte und ausstehende abgasbezogene Fehlercodes sowie Freeze-Frame-Daten löschen und die Bereitschaftsmonitore zurücksetzen. Diese App löscht keine permanenten Fehlercodes. Führen Sie den Reset nur bei eingeschalteter Zündung, ausgeschaltetem Motor und sicher geparktem Fahrzeug durch; sichern Sie vorher alle benötigten Diagnosedaten.")
+    val en = mapOf("Ежедневно" to "Daily", "Диагностика" to "Diagnostics", "Спорт" to "Sport", "Мастерская" to "Workshop", "ПАНЕЛЬ БЫСТРОГО ДОСТУПА" to "QUICK ACCESS DASHBOARD", "ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН" to "ACTIVE VEHICLE PROFILE", "ВАШ АВТОМОБИЛЬ • ВАШИ ДАННЫЕ" to "YOUR VEHICLE • YOUR DATA", "ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ" to "PRECISION • LIVE ECU TELEMETRY", "АДАПТЕР ПОДКЛЮЧЁН" to "ADAPTER CONNECTED", "АДАПТЕР НЕ ПОДКЛЮЧЁН" to "ADAPTER NOT CONNECTED", "ВЫПОЛНЯЕТСЯ" to "WORKING", "ЭБУ ОТВЕЧАЕТ" to "ECU RESPONDING", "ЭБУ НЕ ОТВЕЧАЕТ" to "ECU NOT RESPONDING", "ОТВЕТ ЭБУ НЕ ПРОВЕРЕН" to "ECU RESPONSE NOT VERIFIED", "СИСТЕМА ГОТОВА" to "SYSTEM READY", "ОЖИДАНИЕ АДАПТЕРА" to "WAITING FOR ADAPTER", "＋  ДОБАВИТЬ АВТОМОБИЛЬ" to "＋  ADD VEHICLE", "ГОД" to "YEAR", "ДВИГАТЕЛЬ" to "ENGINE", "ЭБУ ПОДКЛЮЧЁН" to "ECU CONNECTED", "параметров доступны" to "parameters available","ДИАГНОСТИКА И ОШИБКИ" to "DIAGNOSTICS & FAULTS", "ЖУРНАЛ И ОТЧЁТЫ" to "SESSION LOG & REPORTS", "ИНСТРУМЕНТЫ И СЕРВИС" to "TOOLS & SERVICE", "ОБЗОР" to "OVERVIEW", "АДАПТЕР НЕ ПОДКЛЮЧЁН • ПЕРЕЙДИТЕ ВО ВКЛАДКУ «АВТО»" to "ADAPTER DISCONNECTED • OPEN THE GARAGE TAB", "Универсальные данные OBD-II носят справочный характер. Выполняйте диагностику только на безопасно припаркованном автомобиле." to "Generic OBD-II data is informational. Perform diagnostics only when the vehicle is safely parked.", "БЫСТРЫЙ ДОСТУП" to "QUICK ACCESS", "Живые данные" to "Live data", "Журнал" to "Session log", "Инструменты" to "Tools", "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики." to "No vehicle selected. Save a profile to link its VIN and diagnostic history.", "Данные автомобиля не указаны" to "Vehicle details not provided", "VIN не сохранён" to "VIN not saved", "Системы автомобиля: " to "Vehicle system candidates: ", "Скрыть системы и блоки" to "Hide systems and ECUs", "Показать системы и блоки" to "Show systems and ECUs", "Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля." to "This is a checklist of possible systems, not detected ECUs. Each module must be confirmed by scanning the actual vehicle.", "НЕ ПРОВЕРЕН" to "NOT VERIFIED", "Выбран" to "Selected", "Выбрать" to "Select", "семейств-кандидатов" to "candidate families", "Выбран: " to "Selected: ", "Сохранённые ошибки" to "Stored faults", "Ожидающие ошибки (07)" to "Pending faults (07)", "Постоянные ошибки (0A)" to "Permanent faults (0A)", "Проверка адаптера" to "Adapter check", "Считать VIN (09)" to "Read VIN (09)", "Готовность систем (01)" to "System readiness (01)", "Стоп-кадр (02)" to "Freeze frame (02)", "Тесты O₂ (05)" to "O₂ tests (05)", "Тесты мониторов (06)" to "Monitor tests (06)",  "Показываются только параметры, реально доступные от ЭБУ. Избранные датчики располагаются первыми." to "Only parameters actually available from the ECU are shown. Favorite sensors appear first.", "Обзор" to "Overview", "Авто" to "Garage", "Данные" to "Dashboard", "Ошибки" to "Diagnostics", "Журнал" to "Logs", "Инструменты" to "Tools", "Сеансы" to "Sessions", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327 Diagnostics", "Тип подключения" to "Connection", "Выберите способ соединения телефона с адаптером ELM327. Bluetooth, USB и Wi-Fi — это интерфейсы связи, а не протоколы автомобиля." to "Choose how the phone connects to the ELM327 adapter: Bluetooth, USB, or Wi-Fi. This is the phone-to-adapter link, not the vehicle diagnostic protocol.", "Найти адаптеры" to "Find adapters", "Подключить" to "Connect", "Отключить" to "Disconnect", "ГАРАЖ АВТОМОБИЛЕЙ" to "VEHICLE GARAGE", "Добавить автомобиль" to "Add vehicle", "Сохраните марку, модель и данные двигателя — приложение привяжет к профилю VIN и историю диагностики." to "Save the make, model and engine details to link the VIN and diagnostic history to this profile.", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER SELF-TEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "EMISSIONS READINESS", "ДАННЫЕ АВТОМОБИЛЯ" to "LIVE VEHICLE DATA", "БЫСТРЫЙ ДОСТУП • ИЗБРАННЫЕ ДАТЧИКИ" to "QUICK ACCESS • FAVORITE SENSORS", "Здесь будут ваши основные показатели" to "Your key readings will appear here", "Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ." to "Add sensors to favorites below. Only values actually received from the ECU appear here.", "ИСТОРИЯ СЕАНСОВ" to "SESSION HISTORY", "СТОП-КАДР • MODE 02" to "FREEZE FRAME • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "ON-BOARD TESTS • MODE 06", "ПАМЯТЬ ОШИБОК" to "FAULT MEMORY", "ТЕРМИНАЛ ELM" to "ELM TERMINAL", "Записать параметры" to "Record data", "Приостановить запись" to "Pause recording", "Очистить график" to "Clear chart", "Открыть" to "Open", "Удалить" to "Delete", "Экспорт CSV" to "Export CSV", "Отчёт PDF" to "PDF report", "Отмена" to "Cancel", "Сохранить автомобиль" to "Save vehicle", "Подтвердить сброс" to "Confirm reset", "Сброс Mode 04 может удалить сохранённые и ожидающие коды неисправностей системы выбросов, данные стоп-кадра и сбросить мониторы готовности. Приложение не очищает постоянные коды неисправностей. Выполняйте сброс только при включённом зажигании и выключенном двигателе, на безопасно припаркованном автомобиле; предварительно сохраните нужные диагностические данные." to "The Mode 04 reset can erase stored and pending emissions DTCs and freeze-frame data, and reset readiness monitors. This app does not clear permanent DTCs. Perform the reset only with the ignition ON and engine OFF, with the vehicle safely parked; save any diagnostic data you need beforehand.")
+    val de = mapOf("Ежедневно" to "Alltag", "Диагностика" to "Diagnose", "Спорт" to "Sport", "Мастерская" to "Werkstatt", "ПАНЕЛЬ БЫСТРОГО ДОСТУПА" to "SCHNELLZUGRIFF-DASHBOARD", "ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН" to "FAHRZEUGPROFIL AKTIV", "ВАШ АВТОМОБИЛЬ • ВАШИ ДАННЫЕ" to "IHR FAHRZEUG • IHRE DATEN", "ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ" to "PRÄZISION • ECU-LIVE-TELEMETRIE", "АДАПТЕР ПОДКЛЮЧЁН" to "ADAPTER VERBUNDEN", "АДАПТЕР НЕ ПОДКЛЮЧЁН" to "ADAPTER NICHT VERBUNDEN", "ВЫПОЛНЯЕТСЯ" to "WIRD AUSGEFÜHRT", "ЭБУ ОТВЕЧАЕТ" to "STEUERGERÄT ANTWORTET", "ЭБУ НЕ ОТВЕЧАЕТ" to "STEUERGERÄT ANTWORTET NICHT", "ОТВЕТ ЭБУ НЕ ПРОВЕРЕН" to "STEUERGERÄT-ANTWORT NICHT GEPRÜFT", "СИСТЕМА ГОТОВА" to "SYSTEM BEREIT", "ОЖИДАНИЕ АДАПТЕРА" to "WARTE AUF ADAPTER", "＋  ДОБАВИТЬ АВТОМОБИЛЬ" to "＋  FAHRZEUG HINZUFÜGEN", "ГОД" to "JAHR", "ДВИГАТЕЛЬ" to "MOTOR", "ЭБУ ПОДКЛЮЧЁН" to "STEUERGERÄT VERBUNDEN", "параметров доступны" to "Parameter verfügbar","ДИАГНОСТИКА И ОШИБКИ" to "DIAGNOSE & FEHLER", "ЖУРНАЛ И ОТЧЁТЫ" to "SITZUNGEN & BERICHTE", "ИНСТРУМЕНТЫ И СЕРВИС" to "WERKZEUGE & SERVICE", "ОБЗОР" to "ÜBERSICHT", "АДАПТЕР НЕ ПОДКЛЮЧЁН • ПЕРЕЙДИТЕ ВО ВКЛАДКУ «АВТО»" to "ADAPTER GETRENNT • FAHRZEUG-TAB ÖFFNEN", "Универсальные данные OBD-II носят справочный характер. Выполняйте диагностику только на безопасно припаркованном автомобиле." to "Allgemeine OBD-II-Daten dienen zur Orientierung. Diagnose nur bei sicher abgestelltem Fahrzeug durchführen.", "БЫСТРЫЙ ДОСТУП" to "SCHNELLZUGRIFF", "Живые данные" to "Live-Daten", "Журнал" to "Sitzungen", "Инструменты" to "Werkzeuge", "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики." to "Kein Fahrzeug ausgewählt. Speichern Sie ein Profil, um VIN und Diagnoseverlauf zuzuordnen.", "Данные автомобиля не указаны" to "Keine Fahrzeugdaten angegeben", "VIN не сохранён" to "VIN nicht gespeichert", "Системы автомобиля: " to "Fahrzeugsystem-Kandidaten: ", "Скрыть системы и блоки" to "Systeme und Steuergeräte ausblenden", "Показать системы и блоки" to "Systeme und Steuergeräte anzeigen", "Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля." to "Dies ist eine Prüfliste möglicher Systeme, keine Liste erkannter Steuergeräte. Jedes Modul muss am Fahrzeug gescannt werden.", "НЕ ПРОВЕРЕН" to "NICHT GEPRÜFT", "Выбран" to "Ausgewählt", "Выбрать" to "Auswählen", "семейств-кандидатов" to "Systemfamilien-Kandidaten", "Выбран: " to "Ausgewählt: ", "Сохранённые ошибки" to "Gespeicherte Fehler", "Ожидающие ошибки (07)" to "Ausstehende Fehler (07)", "Постоянные ошибки (0A)" to "Permanente Fehler (0A)", "Проверка адаптера" to "Adapterprüfung", "Считать VIN (09)" to "VIN lesen (09)", "Готовность систем (01)" to "Systembereitschaft (01)", "Стоп-кадр (02)" to "Momentaufnahme (02)", "Тесты O₂ (05)" to "O₂-Tests (05)", "Тесты мониторов (06)" to "Monitor-Tests (06)",  "Показываются только параметры, реально доступные от ЭБУ. Избранные датчики располагаются первыми." to "Es werden nur tatsächlich vom Steuergerät unterstützte Werte angezeigt. Favoriten stehen zuerst.", "Обзор" to "Übersicht", "Авто" to "Fahrzeug", "Данные" to "Live-Daten", "Ошибки" to "Diagnose", "Журнал" to "Protokolle", "Инструменты" to "Werkzeuge", "Сеансы" to "Sitzungen", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327-Diagnose", "Тип подключения" to "Verbindung", "Выберите способ соединения телефона с адаптером ELM327. Bluetooth, USB и Wi-Fi — это интерфейсы связи, а не протоколы автомобиля." to "Wählen Sie, wie das Telefon den ELM327-Adapter verbindet: Bluetooth, USB oder WLAN. Dies ist die Telefon-Adapter-Verbindung, nicht das Fahrzeug-Diagnoseprotokoll.", "Найти адаптеры" to "Adapter suchen", "Подключить" to "Verbinden", "Отключить" to "Trennen", "ГАРАЖ АВТОМОБИЛЕЙ" to "FAHRZEUG-GARAGE", "Добавить автомобиль" to "Fahrzeug hinzufügen", "Сохраните марку, модель и данные двигателя — приложение привяжет к профилю VIN и историю диагностики." to "Speichern Sie Marke, Modell und Motordaten, um VIN und Diagnoseverlauf mit diesem Profil zu verknüpfen.", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER-SELBSTTEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "ABGAS-BEREITSCHAFT", "ДАННЫЕ АВТОМОБИЛЯ" to "FAHRZEUG-LIVEDATEN", "БЫСТРЫЙ ДОСТУП • ИЗБРАННЫЕ ДАТЧИКИ" to "SCHNELLZUGRIFF • FAVORITEN", "Здесь будут ваши основные показатели" to "Hier erscheinen Ihre wichtigsten Messwerte", "Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ." to "Fügen Sie unten Sensoren zu Favoriten hinzu. Angezeigt werden nur tatsächlich vom Steuergerät empfangene Werte.", "ИСТОРИЯ СЕАНСОВ" to "SITZUNGSVERLAUF", "СТОП-КАДР • MODE 02" to "UMGEBUNGSDATEN • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "BORDÜBERWACHUNG • MODE 06", "ПАМЯТЬ ОШИБОК" to "FEHLERSPEICHER", "ТЕРМИНАЛ ELM" to "ELM-TERMINAL", "Записать параметры" to "Daten aufzeichnen", "Приостановить запись" to "Aufzeichnung pausieren", "Очистить график" to "Diagramm leeren", "Открыть" to "Öffnen", "Удалить" to "Löschen", "Экспорт CSV" to "CSV exportieren", "Отчёт PDF" to "PDF-Bericht", "Отмена" to "Abbrechen", "Сохранить автомобиль" to "Fahrzeug speichern", "Подтвердить сброс" to "Zurücksetzen bestätigen", "Сброс Mode 04 может удалить сохранённые и ожидающие коды неисправностей системы выбросов, данные стоп-кадра и сбросить мониторы готовности. Приложение не очищает постоянные коды неисправностей. Выполняйте сброс только при включённом зажигании и выключенном двигателе, на безопасно припаркованном автомобиле; предварительно сохраните нужные диагностические данные." to "Das Zurücksetzen über Mode 04 kann gespeicherte und ausstehende abgasbezogene Fehlercodes sowie Freeze-Frame-Daten löschen und die Bereitschaftsmonitore zurücksetzen. Diese App löscht keine permanenten Fehlercodes. Führen Sie den Reset nur bei eingeschalteter Zündung, ausgeschaltetem Motor und sicher geparktem Fahrzeug durch; sichern Sie vorher alle benötigten Diagnosedaten.")
     return (if (language == UiLanguage.EN) en else de)[ru] ?: ru
 }
 
 private enum class TransportChoice(val title: String) { WIFI("Wi-Fi"), BLUETOOTH("Bluetooth"), USB("USB") }
 
 private enum class BluetoothKind { CLASSIC, BLE }
-private data class BluetoothCandidate(val device: BluetoothDevice, val kind: BluetoothKind, val displayName: String)
+private data class BluetoothCandidate(
+    val device: BluetoothDevice,
+    val kind: BluetoothKind,
+    val displayName: String,
+    val profileHint: String? = null
+)
 
 @Composable
 fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
+    val udsCanTransportReady = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
+    var showElmProtocolMenu by remember { mutableStateOf(false) }
+    val terminalScrollState = rememberScrollState()
     val sensorListBringIntoViewRequester = remember { BringIntoViewRequester() }
+    val sessionHistoryBringIntoViewRequester = remember { BringIntoViewRequester() }
+    val serviceTerminalBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
+    var showLanguageMenu by remember { mutableStateOf(false) }
+    var showAppMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedTab) {
+        // Each tab has a different LazyColumn item set. Never carry a deep scroll
+        // position from the previous tab into the newly selected page.
+        pageListState.scrollToItem(0)
+    }
+    LaunchedEffect(state.logs.lastOrNull()) {
+        val wasFollowingOutput = terminalScrollState.maxValue - terminalScrollState.value <= 96
+        if (state.logs.isNotEmpty() && wasFollowingOutput) {
+            withFrameNanos { }
+            terminalScrollState.animateScrollTo(terminalScrollState.maxValue)
+        }
+    }
     var showCustomPidEditor by remember { mutableStateOf(false) }
     val importCustomPidLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -186,7 +218,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var udsExtendedRecordNumber by remember { mutableStateOf("01") }
     var udsDataIdentifier by remember { mutableStateOf("") }
     var dtcSearchQuery by remember { mutableStateOf("") }
-    var dtcModeFilter by remember { mutableStateOf(0) }
+    var dtcModeFilter by remember { mutableIntStateOf(0) }
     var sensorSearchQuery by remember { mutableStateOf("") }
     var showFavoriteSensorsOnly by remember { mutableStateOf(false) }
     var selectedSensorDetails by remember { mutableStateOf<com.example.elmdiag.domain.ObdReading?>(null) }
@@ -199,7 +231,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     fun selectDashboardPreset(preset: DashboardPreset) {
         dashboardPreset = preset
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
-            .edit().putString("preset", preset.name).apply()
+            .edit { putString("preset", preset.name) }
     }
     var selectedGraphPids by remember {
         mutableStateOf(
@@ -212,7 +244,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         else if (selectedGraphPids.size < 3) selectedGraphPids + pid else selectedGraphPids
         selectedGraphPids = updated
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
-            .edit().putStringSet("graph_pids", updated).apply()
+            .edit { putStringSet("graph_pids", updated) }
     }
     var favoriteSensorPids by remember {
         mutableStateOf(
@@ -224,7 +256,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         val updated = if (pid in favoriteSensorPids) favoriteSensorPids - pid else favoriteSensorPids + pid
         favoriteSensorPids = updated
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
-            .edit().putStringSet("favorite_pids", updated).apply()
+            .edit { putStringSet("favorite_pids", updated) }
     }
 
     LaunchedEffect(favoriteSensorPids, dashboardPreset) {
@@ -407,7 +439,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                     if (bluetoothDevices.none { it.kind == BluetoothKind.BLE && it.device.address == device.address }) {
                         val name = runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() }
                             ?: result.scanRecord?.deviceName?.takeIf { it.isNotBlank() } ?: device.address
-                        val candidate = BluetoothCandidate(device, BluetoothKind.BLE, name)
+                        val advertisedServices = result.scanRecord?.serviceUuids.orEmpty()
+                            .map { it.uuid.toString().uppercase() }
+                        val profileHint = when {
+                            advertisedServices.any { it == "6E400001-B5A3-F393-E0A9-E50E24DCCA9E" } ->
+                                "BLE · Nordic UART Service"
+                            advertisedServices.any { it == "0000FFF0-0000-1000-8000-00805F9B34FB" } ->
+                                "BLE · ELM UART (FFF0)"
+                            advertisedServices.any { it == "0000FFE0-0000-1000-8000-00805F9B34FB" } ->
+                                "BLE · ELM UART (FFE0)"
+                            else -> "BLE · GATT-профиль будет определён автоматически"
+                        }
+                        val candidate = BluetoothCandidate(device, BluetoothKind.BLE, name, profileHint)
                         bluetoothDevices.add(candidate)
                         if (selectedBluetooth == null) selectedBluetooth = candidate
                     }
@@ -484,13 +527,6 @@ fun ElmScreen(viewModel: MainViewModel) {
         onDispose { stopBleScan() }
     }
 
-    // Keep tab changes independent from LazyColumn item indices. The previous
-    // hard-coded scroll target could jump to unrelated content and make the tab
-    // appear unresponsive on layouts with a different item count.
-    LaunchedEffect(selectedTab) {
-        pageListState.scrollToItem(0)
-    }
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -501,26 +537,63 @@ fun ElmScreen(viewModel: MainViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Box {
+                                TextButton(
+                                    onClick = { showAppMenu = true },
+                                    modifier = Modifier.testTag("app_navigation_menu"),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text("☰", color = TorqmaxPalette.champagneBright,
+                                        style = MaterialTheme.typography.titleLarge)
+                                }
+                                DropdownMenu(
+                                    expanded = showAppMenu,
+                                    onDismissRequest = { showAppMenu = false }
+                                ) {
+                                    listOf(
+                                        AppTab.OVERVIEW to "Главная",
+                                        AppTab.DATA to "Текущие параметры",
+                                        AppTab.FAULTS to "Ошибки (DTC)",
+                                        AppTab.SESSIONS to "История",
+                                        AppTab.SERVICE to "Сервисный терминал"
+                                    ).forEach { (tab, label) ->
+                                        DropdownMenuItem(
+                                            text = { Text(label) },
+                                            onClick = {
+                                                selectedTab = tab
+                                                showAppMenu = false
+                                                if (tab == AppTab.FAULTS && state.connected && !state.busy &&
+                                                    state.troubleCodeModesRead.isEmpty() && state.ecuResponding != false
+                                                ) viewModel.runHealthCheck()
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                             Surface(color = TorqmaxPalette.surfaceRaised,
                                 shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
                                 Text("T", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.titleMedium,
                                     fontFamily = FontFamily.Monospace)
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("TORQMAX DIAGNOSTICS", style = MaterialTheme.typography.titleSmall,
-                                    color = TorqmaxPalette.ivory, letterSpacing = 0.8.sp)
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text("ELM327 DIAGNOSTICS", style = MaterialTheme.typography.titleSmall,
+                                    color = TorqmaxPalette.ivory, letterSpacing = 0.8.sp, maxLines = 1)
                                 Text("OBD-II  /  " + (if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"),
-                                    style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                                    style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted, maxLines = 1)
                             }
                         }
-                        Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
+                        Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
-                            Text(if (state.connected) "ONLINE" else "OFFLINE",
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                            Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE",
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
                                 color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning)
                         }
                     }
@@ -529,47 +602,85 @@ fun ElmScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             val tabItems = listOf(
-                AppTab.OVERVIEW to "Авто",
-                AppTab.DATA to "Данные",
+                AppTab.OVERVIEW to "Главная",
+                AppTab.DATA to "Параметры",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SESSIONS to "Сеансы",
+                AppTab.SESSIONS to "История",
                 AppTab.SERVICE to "Сервис"
             )
-            NavigationBar(
-                containerColor = TorqmaxPalette.backgroundElevated,
-                contentColor = TorqmaxPalette.ivory,
-                tonalElevation = 0.dp
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = TorqmaxPalette.backgroundElevated,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                shadowElevation = 20.dp,
+                border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.14f))
             ) {
-                tabItems.forEach { (tab, label) ->
-                    val navigationTag = when (tab) {
-                        AppTab.DATA -> "navigation_tab_parameters"
-                        AppTab.FAULTS -> "navigation_tab_faults"
-                        AppTab.OVERVIEW -> "navigation_tab_information"
-                        AppTab.SESSIONS -> "navigation_sessions_item"
-                        AppTab.SERVICE -> "navigation_tab_service"
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 7.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    tabItems.forEach { (tab, label) ->
+                        val selected = selectedTab == tab
+                        val navigationTag = when (tab) {
+                            AppTab.DATA -> "navigation_tab_parameters"
+                            AppTab.FAULTS -> "navigation_tab_faults"
+                            AppTab.OVERVIEW -> "navigation_tab_information"
+                            AppTab.SESSIONS -> "navigation_sessions_item"
+                            AppTab.SERVICE -> "navigation_tab_service"
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f)
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(
+                                    if (selected) Brush.verticalGradient(
+                                        listOf(
+                                            TorqmaxPalette.champagne.copy(alpha = 0.20f),
+                                            TorqmaxPalette.champagne.copy(alpha = 0.055f)
+                                        )
+                                    ) else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                                )
+                                .clickable {
+                                    selectedTab = tab
+                                    if (tab == AppTab.FAULTS && state.connected && !state.busy &&
+                                        state.troubleCodeModesRead.isEmpty() &&
+                                        state.ecuResponding != false
+                                    ) viewModel.runHealthCheck()
+                                }
+                                .testTag(navigationTag)
+                                .padding(horizontal = 2.dp, vertical = 8.dp),
+                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            NightshiftNavGlyph(
+                                tab,
+                                if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued
+                            )
+                            Text(
+                                label,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued
+                            )
+                            Box(
+                                modifier = Modifier.width(if (selected) 17.dp else 4.dp)
+                                    .height(2.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(
+                                        if (selected) TorqmaxPalette.champagne
+                                        else Color.Transparent
+                                    )
+                            )
+                        }
                     }
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        modifier = Modifier.testTag(navigationTag),
-                        icon = { NightshiftNavGlyph(tab, if (selectedTab == tab) TorqmaxPalette.champagne else TorqmaxPalette.subdued) },
-                        label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
-                        alwaysShowLabel = true,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = TorqmaxPalette.champagne,
-                            selectedTextColor = TorqmaxPalette.champagne,
-                            unselectedIconColor = TorqmaxPalette.subdued,
-                            unselectedTextColor = TorqmaxPalette.subdued,
-                            indicatorColor = TorqmaxPalette.champagne.copy(alpha = 0.12f)
-                        )
-                    )
                 }
             }
         }
     ) { contentPadding ->
         LazyColumn(
             state = pageListState,
-            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(TorqmaxPalette.backgroundElevated, TorqmaxPalette.background, TorqmaxPalette.backgroundElevated))).padding(contentPadding).padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.testTag("main_page_list").fillMaxSize().background(Brush.verticalGradient(listOf(TorqmaxPalette.backgroundElevated, TorqmaxPalette.background, TorqmaxPalette.backgroundElevated))).padding(contentPadding).padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (selectedTab != AppTab.OVERVIEW) {
@@ -583,41 +694,94 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                     val metric = when (selectedTab) {
                         AppTab.DATA -> state.readings.size.toString() to "ПАРАМЕТРОВ"
-                        AppTab.FAULTS -> state.troubleCodes.size.toString() to "КОДОВ DTC"
+                        AppTab.FAULTS -> (if (state.troubleCodeModesRead.isEmpty()) "—" else state.troubleCodes.size.toString()) to "КОДОВ DTC"
                         AppTab.SESSIONS -> state.savedSessions.size.toString() to "СЕАНСОВ"
                         AppTab.SERVICE -> state.logs.size.toString() to "СОБЫТИЙ"
                         else -> "—" to "СТАТУС"
                     }
-                    NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
+                    NightshiftPageHero(
+                        page.first, page.second, page.third, metric.first, metric.second, state.connected,
                         if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) TorqmaxPalette.warning else TorqmaxPalette.bronze,
+                        connectionDetail = state.dashboardMessage.takeIf {
+                            state.connected && it.contains("ЭБУ не отвечает", ignoreCase = true)
+                        },
                         onMetricClick = {
-                            selectedTab = AppTab.DATA
-                            scope.launch { pageListState.scrollToItem(0) }
-                        })
+                            when (selectedTab) {
+                                AppTab.DATA -> scope.launch { pageListState.animateScrollToItem(8); sensorListBringIntoViewRequester.bringIntoView() }
+                                AppTab.FAULTS -> {
+                                    if (state.connected && !state.busy && state.troubleCodeModesRead.isEmpty() &&
+                                        !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
+                                    ) viewModel.runHealthCheck()
+                                    else scope.launch { pageListState.animateScrollToItem(1) }
+                                }
+                                AppTab.SESSIONS -> scope.launch { sessionHistoryBringIntoViewRequester.bringIntoView() }
+                                AppTab.SERVICE -> scope.launch { pageListState.animateScrollToItem(6); serviceTerminalBringIntoViewRequester.bringIntoView() }
+                                AppTab.OVERVIEW -> Unit
+                            }
+                        }
+                    )
                 }
             }
             if (selectedTab == AppTab.OVERVIEW) {
             item {
-                Text(
-                    "Приборная панель",
-                    modifier = Modifier.testTag("overview_page_title"),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TorqmaxPalette.ivory
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("NIGHTSHIFT  /  CONTROL CENTER", color = TorqmaxPalette.champagne,
+                            style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp)
+                        Text("Приборная панель", modifier = Modifier.testTag("overview_page_title"),
+                            style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.ivory)
+                    }
+                    Surface(color = TorqmaxPalette.surfaceRaised, shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, TorqmaxPalette.border)) {
+                        Text("OBD-II", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace)
+                    }
+                }
             }
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = RoundedCornerShape(24.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
-                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.30f))
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface, TorqmaxPalette.backgroundElevated))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(tr("TORQMAX  /  OBD-II DIAGNOSTIC SYSTEM", language), color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                UiLanguage.values().forEach { lang -> TextButton(onClick = { language = lang; context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("language", lang.code).apply() }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text(if (language == lang) "• ${lang.code}" else lang.code, style = MaterialTheme.typography.labelSmall) } }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text(tr("ELM327  /  OBD-II DIAGNOSTIC SYSTEM", language),
+                                modifier = Modifier.weight(1f), color = TorqmaxPalette.champagne,
+                                style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                            Box {
+                                TextButton(
+                                    onClick = { showLanguageMenu = true },
+                                    modifier = Modifier.testTag("language_selector"),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(language.code + " ▾", style = MaterialTheme.typography.labelSmall,
+                                        color = TorqmaxPalette.champagneBright)
+                                }
+                                DropdownMenu(
+                                    expanded = showLanguageMenu,
+                                    onDismissRequest = { showLanguageMenu = false }
+                                ) {
+                                    UiLanguage.values().forEach { lang ->
+                                        DropdownMenuItem(
+                                            text = { Text(lang.code) },
+                                            onClick = {
+                                                language = lang
+                                                context.getSharedPreferences("ui", Context.MODE_PRIVATE)
+                                                    .edit { putString("language", lang.code) }
+                                                showLanguageMenu = false
+                                            }
+                                        )
+                                    }
+                                }
                             }
                         }
                         val garageVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
@@ -650,13 +814,33 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(tr("＋  ДОБАВИТЬ АВТОМОБИЛЬ", language), color = TorqmaxPalette.champagne)
                             }
                         }
+                        Image(
+                            painter = painterResource(id = R.drawable.kalina_hero),
+                            contentDescription = "Автомобиль в гараже",
+                            modifier = Modifier.fillMaxWidth()
+                                .height(164.dp)
+                                .clip(RoundedCornerShape(16.dp)),
+                            contentScale = ContentScale.Crop
+                        )
                         Text(tr("ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ", language), style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued, letterSpacing = 1.4.sp)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(tr(if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "АДАПТЕР НЕ ПОДКЛЮЧЁН", language),
                                 color = if (state.connected) TorqmaxPalette.champagne else TorqmaxPalette.warning,
                                 style = MaterialTheme.typography.labelLarge)
-                            Text(tr(if (state.busy) "ВЫПОЛНЯЕТСЯ" else if (state.connected) "СИСТЕМА ГОТОВА" else "ОЖИДАНИЕ АДАПТЕРА", language),
-                                color = if (state.busy) TorqmaxPalette.warning else TorqmaxPalette.muted,
+                            val ecuStatus = when {
+                                state.busy -> "ВЫПОЛНЯЕТСЯ"
+                                !state.connected -> "ОЖИДАНИЕ АДАПТЕРА"
+                                state.ecuResponding == true -> "ЭБУ ОТВЕЧАЕТ"
+                                state.ecuResponding == false -> "ЭБУ НЕ ОТВЕЧАЕТ"
+                                else -> "ОТВЕТ ЭБУ НЕ ПРОВЕРЕН"
+                            }
+                            Text(tr(ecuStatus, language),
+                                color = when {
+                                    state.busy -> TorqmaxPalette.warning
+                                    state.ecuResponding == true -> TorqmaxPalette.success
+                                    state.ecuResponding == false -> TorqmaxPalette.warning
+                                    else -> TorqmaxPalette.muted
+                                },
                                 style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -668,13 +852,19 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.OVERVIEW) {
             item {
-                PremiumTelemetryPanel(readings = state.readings, updatedAtMillis = state.readingUpdatedAtMillis)
+                PremiumTelemetryPanel(
+                    readings = state.readings,
+                    updatedAtMillis = state.readingUpdatedAtMillis,
+                    latencyMillis = state.readingLatencyMillis,
+                    onReadingClick = { selectedSensorDetails = it },
+                    onCountClick = { selectedTab = AppTab.DATA }
+                )
             }
             item {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne, letterSpacing = 1.5.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.DATA to tr("Живые данные", language), AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, if (tab == AppTab.DATA) TorqmaxPalette.champagne.copy(alpha = 0.28f) else TorqmaxPalette.warning.copy(alpha = 0.28f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, if (tab == AppTab.DATA) TorqmaxPalette.champagne.copy(alpha = 0.38f) else TorqmaxPalette.warning.copy(alpha = 0.34f))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) TorqmaxPalette.champagne else TorqmaxPalette.warning, style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
@@ -685,7 +875,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.SESSIONS to tr("Журнал", language), AppTab.SERVICE to tr("Инструменты", language)).forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, TorqmaxPalette.bronze.copy(alpha = 0.22f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.22f))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.SESSIONS) "▤" else "⌘", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
@@ -714,8 +904,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text("CONNECTION SETUP", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.bronze, letterSpacing = 1.4.sp)
                                 Text(tr("Тип подключения", language), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                             }
-                            Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B), shape = MaterialTheme.shapes.small) {
-                                Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
+                            Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C), shape = MaterialTheme.shapes.small) {
+                                Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -736,6 +926,68 @@ fun ElmScreen(viewModel: MainViewModel) {
                         )
                     }
                     }
+                        Text(tr("Выберите способ соединения телефона с адаптером ELM327. Bluetooth, USB и Wi-Fi — это интерфейсы связи, а не протоколы автомобиля.", language),
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+
+                        Text("ПРОТОКОЛ ЭБУ  /  ATSP", style = MaterialTheme.typography.labelSmall,
+                            color = TorqmaxPalette.champagne, letterSpacing = 1.1.sp)
+                        Box {
+                            OutlinedButton(onClick = { showElmProtocolMenu = true },
+                                enabled = !state.connected && !state.busy, modifier = Modifier.fillMaxWidth()) {
+                                Text(when (state.elmProtocolSelection) {
+                                    "0" -> "ATSP0 — Автоопределение"
+                                    "1" -> "ATSP1 — SAE J1850 PWM"
+                                    "2" -> "ATSP2 — SAE J1850 VPW"
+                                    "3" -> "ATSP3 — ISO 9141-2"
+                                    "4" -> "ATSP4 — ISO 14230 KWP (5 baud)"
+                                    "5" -> "ATSP5 — ISO 14230 KWP (Fast Init)"
+                                    "6" -> "ATSP6 — CAN 11 bit / 500 kbit/s"
+                                    "7" -> "ATSP7 — CAN 29 bit / 500 kbit/s"
+                                    "8" -> "ATSP8 — CAN 11 bit / 250 kbit/s"
+                                    else -> "ATSP9 — CAN 29 bit / 250 kbit/s"
+                                })
+                            }
+                            DropdownMenu(expanded = showElmProtocolMenu, onDismissRequest = { showElmProtocolMenu = false }) {
+                                listOf(
+                                    "0" to "Автоопределение", "1" to "SAE J1850 PWM", "2" to "SAE J1850 VPW",
+                                    "3" to "ISO 9141-2", "4" to "ISO 14230 KWP · 5 baud init",
+                                    "5" to "ISO 14230 KWP · Fast Init", "6" to "CAN 11 bit · 500 kbit/s",
+                                    "7" to "CAN 29 bit · 500 kbit/s", "8" to "CAN 11 bit · 250 kbit/s",
+                                    "9" to "CAN 29 bit · 250 kbit/s"
+                                ).forEach { (number, name) ->
+                                    DropdownMenuItem(text = { Text("ATSP$number — $name") },
+                                        onClick = { viewModel.updateElmProtocolSelection(number); showElmProtocolMenu = false })
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = state.elmResetDelayMs.toString(),
+                                onValueChange = viewModel::updateElmResetDelay, modifier = Modifier.weight(1f),
+                                label = { Text("Пауза после ATZ, мс") }, singleLine = true,
+                                enabled = !state.connected && !state.busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                            OutlinedTextField(value = state.elmCommandDelayMs.toString(),
+                                onValueChange = viewModel::updateElmCommandDelay, modifier = Modifier.weight(1f),
+                                label = { Text("Между командами, мс") }, singleLine = true,
+                                enabled = !state.connected && !state.busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        }
+                        Text("Для старых ЭБУ K-Line: ATSP3 (ISO 9141-2), ATSP4 или ATSP5 (KWP2000). ATSP0 включает автоопределение. Значения сохраняются на устройстве.",
+                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        state.connectionLabel?.let { activeLabel ->
+                            Text(
+                                when {
+                                    state.reconnecting -> "ВОССТАНОВЛЕНИЕ СВЯЗИ  •  ${state.reconnectAttempt}/3"
+                                    state.connected -> "АКТИВНЫЙ КАНАЛ  •  $activeLabel"
+                                    else -> "ПОДКЛЮЧЕНИЕ  •  $activeLabel"
+                                },
+                                modifier = Modifier.testTag(
+                                    if (state.reconnecting) "transport_reconnecting" else "active_transport_label"
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (state.reconnecting) TorqmaxPalette.warning else TorqmaxPalette.champagneBright
+                            )
+                        }
                 }
             }
             }
@@ -776,6 +1028,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Column {
                             Text(candidate.displayName)
                             Text(candidate.device.address, style = MaterialTheme.typography.labelSmall)
+                            candidate.profileHint?.let {
+                                Text(it, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                            }
                         }
                     }
                 }
@@ -841,19 +1096,59 @@ fun ElmScreen(viewModel: MainViewModel) {
                         modifier = Modifier.weight(1f)
                     ) { Text(tr("Отключить", language)) }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = viewModel::testAtz, enabled = state.connected && !state.busy) { Text(tr("Проверить ATZ", language)) }
-                    TextButton(onClick = viewModel::readVehicleInfo, enabled = state.connected && !state.busy) { Text(tr("Считать VIN (09)", language)) }
-                    TextButton(onClick = viewModel::readReadiness, enabled = state.connected && !state.busy) { Text(tr("Готовность систем (01)", language)) }
-                    TextButton(onClick = viewModel::readFreezeFrame, enabled = state.connected && !state.busy) { Text(tr("Стоп-кадр (02)", language)) }
-                    TextButton(onClick = viewModel::readMode05, enabled = state.connected && !state.busy) { Text(tr("Тесты O₂ (05)", language)) }
-                    TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text(tr("Тесты мониторов (06)", language)) }
-                    TextButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Сохранённые ошибки", language)) }
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = viewModel::readPendingTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Ожидающие ошибки (07)", language)) }
-                    TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = state.connected && !state.busy) { Text(tr("Проверка адаптера", language)) }
-                    TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy) { Text(tr("Постоянные ошибки (0A)", language)) }
+                val actionEnabled = state.connected && !state.busy
+                val actionTextStyle = MaterialTheme.typography.labelMedium
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::testAtz, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Проверить ATZ", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readVehicleInfo, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Считать VIN (09)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::readReadiness, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Готовность систем (01)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readFreezeFrame, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Стоп-кадр (02)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::readMode05, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Тесты O₂ (05)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readMode06, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Тесты мониторов (06)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::readTroubleCodes, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Сохранённые ошибки", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readPendingTroubleCodes, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Ожидающие ошибки (07)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Проверка адаптера", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        TextButton(onClick = viewModel::readPermanentTroubleCodes, enabled = actionEnabled, modifier = Modifier.weight(1f),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 7.dp)) {
+                            Text(tr("Постоянные ошибки (0A)", language), style = actionTextStyle, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
                 }
                 if (state.busy) CircularProgressIndicator()
             }
@@ -868,7 +1163,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     color = TorqmaxPalette.champagne, letterSpacing = 1.2.sp)
                                 Text("Гараж автомобилей", style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                             }
-                            TextButton(onClick = { showAddVehicleDialog = true }) { Text("＋ Добавить") }
+                            if (state.savedVehicles.isEmpty()) {
+                                Button(
+                                    onClick = { showAddVehicleDialog = true },
+                                    modifier = Modifier.testTag("garage_add_vehicle_button"),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                                ) { Text("＋ Добавить автомобиль", maxLines = 1) }
+                            } else {
+                                TextButton(
+                                    onClick = { showAddVehicleDialog = true },
+                                    modifier = Modifier.testTag("garage_add_vehicle_button")
+                                ) { Text("＋ Добавить") }
+                            }
                         }
                         val activeVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
                         Text(activeVehicle?.displayName?.let { "АКТИВНЫЙ ПРОФИЛЬ • $it" }
@@ -877,6 +1183,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                             color = if (activeVehicle != null) TorqmaxPalette.success else TorqmaxPalette.muted)
                         Text("${state.savedVehicles.size} сохранённых профилей",
                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
+                        if (state.savedVehicles.isEmpty()) {
+                            Text(
+                                tr("Сохраните марку, модель и данные двигателя — приложение привяжет к профилю VIN и историю диагностики.", language),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TorqmaxPalette.muted
+                            )
+                        }
                     }
                 }
             }
@@ -895,7 +1208,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(vehicle.displayName, style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
                             }
                             if (isActiveVehicle) {
-                                Surface(color = Color(0xFF1C342B), shape = MaterialTheme.shapes.small) {
+                                Surface(color = Color(0xFF082B3A), shape = MaterialTheme.shapes.small) {
                                     Text("АКТИВЕН", modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                         color = TorqmaxPalette.success, style = MaterialTheme.typography.labelSmall)
                                 }
@@ -948,6 +1261,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             }
                                             Text(candidate.reason,
                                                 style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
+                                            val elmAccess = candidate.family.elm327Access()
+                                            Text(elmAccess.title,
+                                                modifier = Modifier.testTag("ecu_access_${candidate.family.name.lowercase()}"),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TorqmaxPalette.champagne)
+                                            Text(elmAccess.details,
+                                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                             Text(candidate.family.description + " Протоколы: " + candidate.family.typicalProtocols,
                                                 style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                             candidate.family.typicalOperations().forEach { operation ->
@@ -988,17 +1308,20 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             }
+            }
 
             if (selectedTab == AppTab.SERVICE) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.35f))
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.32f))
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        modifier = Modifier.fillMaxWidth().background(
+                            Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                        ).padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
                         NightshiftSectionTitle("КОДИРОВАНИЕ И СЕРВИСНЫЕ ПРОЦЕДУРЫ")
@@ -1047,10 +1370,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.border)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                    ).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         NightshiftSectionTitle(tr("САМОПРОВЕРКА АДАПТЕРА", language))
                         val adapterInfo = state.adapterDiagnostics
                         if (adapterInfo == null) {
@@ -1077,10 +1402,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.border)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.warning.copy(alpha = 0.24f))) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                    ).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         NightshiftSectionTitle(tr("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", language), TorqmaxPalette.warning)
                         val readiness = state.readiness
                         Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ",
@@ -1090,10 +1417,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                     border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                    ).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         NightshiftSectionTitle("ПОЛЬЗОВАТЕЛЬСКИЕ PID")
                         Text("Собственные read-only параметры по формуле. Поддерживаются HEX-запрос, префикс ответа, байтовые переменные A…Z/AA…, арифметика и безопасные функции.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
@@ -1152,24 +1481,40 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.DATA) {
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.28f))) {
+                    Row(modifier = Modifier.fillMaxWidth().background(
+                        Brush.horizontalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.backgroundElevated))
+                    ).padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("LIVE TELEMETRY", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne, letterSpacing = 1.4.sp)
-                            Text(if (state.connected) "Поток данных активен" else "Ожидание подключения",
+                            Text(
+                                when {
+                                    state.readings.isNotEmpty() -> "Поток данных активен"
+                                    state.ecuResponding == false -> "ЭБУ не отвечает"
+                                    state.ecuResponding == true -> "ЭБУ отвечает • доступных PID нет"
+                                    state.connected -> "Проверка ответа ЭБУ"
+                                    else -> "Ожидание подключения"
+                                },
                                 style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                             Text("${state.readings.size} параметров • ${favoriteSensorPids.size} избранных",
                                 style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         }
-                        Text(if (state.connected) "●" else "○", style = MaterialTheme.typography.headlineLarge,
-                            color = if (state.connected) TorqmaxPalette.champagne else TorqmaxPalette.warning)
+                        Text(if (state.readings.isNotEmpty()) "●" else "○", style = MaterialTheme.typography.headlineLarge,
+                            color = if (state.readings.isNotEmpty()) TorqmaxPalette.champagne else TorqmaxPalette.warning)
                     }
                 }
             }
             item {
-                PremiumTelemetryPanel(readings = state.readings, updatedAtMillis = state.readingUpdatedAtMillis)
+                PremiumTelemetryPanel(
+                    readings = state.readings,
+                    updatedAtMillis = state.readingUpdatedAtMillis,
+                    latencyMillis = state.readingLatencyMillis,
+                    onReadingClick = { selectedSensorDetails = it },
+                    onCountClick = { scope.launch { pageListState.animateScrollToItem(8); sensorListBringIntoViewRequester.bringIntoView() } }
+                )
             }
 
             item {
@@ -1257,6 +1602,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(reading.name, style = MaterialTheme.typography.labelMedium, color = TorqmaxPalette.muted, maxLines = 2)
                                             Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.ivory, maxLines = 1)
+                                            reading.secondaryValue?.let { secondary ->
+                                                Text(
+                                                    "Коррекция: %.1f%%".format(secondary),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = TorqmaxPalette.champagne,
+                                                    maxLines = 1
+                                                )
+                                            }
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                                 Text(reading.unit, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
                                                 Text("PID ${reading.pid}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
@@ -1423,7 +1776,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     OutlinedTextField(
                     value = sensorSearchQuery,
                     onValueChange = { sensorSearchQuery = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("sensor_search_field"),
                     label = { Text(tr("Найти параметр", language)) },
                     placeholder = { Text("RPM, температура, PID 0C…") },
                     singleLine = true
@@ -1507,7 +1860,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.24f))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("SESSION ARCHIVE", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne, letterSpacing = 1.5.sp)
                         Text("${state.savedSessions.size} сохранённых сеансов", style = MaterialTheme.typography.headlineSmall)
@@ -1517,7 +1870,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(modifier = Modifier.bringIntoViewRequester(sessionHistoryBringIntoViewRequester).testTag("session_history_section"), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     NightshiftSectionTitle(tr("ИСТОРИЯ СЕАНСОВ", language))
                     Text(tr("Локальный архив измерений ЭБУ. Каждый сеанс можно открыть, сравнить и экспортировать в CSV или PDF.", language),
                         style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
@@ -1540,14 +1893,16 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val sessionFinished = session.endedAtMillis != null
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.surfaceRaised)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised.copy(alpha = 0.78f), TorqmaxPalette.surface))
+                    ).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("СЕАНС №${session.id}", style = MaterialTheme.typography.labelSmall,
                                 color = TorqmaxPalette.champagne, letterSpacing = 1.2.sp)
-                            Surface(color = if (sessionFinished) TorqmaxPalette.surfaceRaised else Color(0xFF352B1B),
+                            Surface(color = if (sessionFinished) TorqmaxPalette.surfaceRaised else Color(0xFF30230C),
                                 shape = MaterialTheme.shapes.small) {
                                 Text(if (sessionFinished) "ЗАВЕРШЁН" else "ВЫПОЛНЯЕТСЯ",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -1734,11 +2089,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val storedCount = state.troubleCodes.count { it.mode != 7 && it.mode != 10 }
                 val pendingCount = state.troubleCodes.count { it.mode == 7 }
                 val permanentCount = state.troubleCodes.count { it.mode == 10 }
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
+                val anyDtcRead = state.troubleCodeModesRead.isNotEmpty()
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
-                    border = BorderStroke(1.dp, TorqmaxPalette.border),
+                    border = BorderStroke(1.dp, TorqmaxPalette.warning.copy(alpha = 0.30f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                    ).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1746,29 +2104,40 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     color = TorqmaxPalette.champagne, letterSpacing = 1.2.sp)
                                 Text("Память неисправностей", style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                             }
-                            Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B),
+                            Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C),
                                 shape = MaterialTheme.shapes.small) {
-                                Text(if (state.connected) "ЭБУ ONLINE" else "OFFLINE",
+                                Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                     color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning,
                                     style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                        Text(state.troubleCodes.size.toString(), style = MaterialTheme.typography.headlineLarge,
+                        Text(if (anyDtcRead) state.troubleCodes.size.toString() else "—",
+                            style = MaterialTheme.typography.headlineLarge,
                             color = if (state.troubleCodes.isEmpty()) TorqmaxPalette.muted else TorqmaxPalette.warning)
-                        Text(if (state.troubleCodes.isEmpty()) "Коды DTC в текущем списке отсутствуют"
-                            else "Кодов получено от ЭБУ", style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.muted)
+                        Text(
+                            when {
+                                !anyDtcRead -> "Коды DTC ещё не считаны"
+                                state.troubleCodes.isEmpty() -> "В считанных режимах OBD-II коды не получены"
+                                else -> "Коды получены от ЭБУ"
+                            },
+                            style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.muted
+                        )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("СОХРАНЁННЫЕ" to storedCount, "ОЖИДАЮЩИЕ" to pendingCount, "ПОСТОЯННЫЕ" to permanentCount)
-                                .forEach { (label, count) ->
-                                    Surface(modifier = Modifier.weight(1f), color = TorqmaxPalette.background,
-                                        shape = MaterialTheme.shapes.medium) {
-                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
-                                            Text(label, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                                        }
+                            listOf(
+                                Triple("СОХРАНЁННЫЕ", storedCount, 3),
+                                Triple("ОЖИДАЮЩИЕ", pendingCount, 7),
+                                Triple("ПОСТОЯННЫЕ", permanentCount, 10)
+                            ).forEach { (label, count, mode) ->
+                                Surface(modifier = Modifier.weight(1f), color = TorqmaxPalette.background,
+                                    shape = MaterialTheme.shapes.medium) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(if (mode in state.troubleCodeModesRead) count.toString() else "—",
+                                            style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory)
+                                        Text(label, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                     }
                                 }
+                            }
                         }
                         Button(
                             onClick = viewModel::runHealthCheck,
@@ -1861,15 +2230,51 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(tr("ПАМЯТЬ ОШИБОК", language), style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.warning)
-                    TextButton(onClick = { showClearCodesConfirmation = true }, enabled = state.connected && !state.busy) { Text(tr("Сбросить сохранённые/ожидающие", language)) }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.warning.copy(alpha = 0.24f))
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("02  /  FAULT MEMORY", color = TorqmaxPalette.warning,
+                                    style = MaterialTheme.typography.labelSmall, letterSpacing = 1.2.sp)
+                                Text(tr("ПАМЯТЬ ОШИБОК", language), style = MaterialTheme.typography.titleLarge,
+                                    color = TorqmaxPalette.ivory)
+                            }
+                            TextButton(onClick = { showClearCodesConfirmation = true },
+                                enabled = state.connected && !state.busy) {
+                                Text(tr("Сбросить сохранённые/ожидающие", language))
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Surface(color = TorqmaxPalette.backgroundElevated, shape = RoundedCornerShape(8.dp)) {
+                                Text("DTC  ${state.troubleCodes.size}", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = FontFamily.Monospace)
+                            }
+                            Surface(color = TorqmaxPalette.backgroundElevated, shape = RoundedCornerShape(8.dp)) {
+                                Text("РЕЖИМЫ  ${state.troubleCodeModesRead.sorted().joinToString("/") { it.toString(16).uppercase().padStart(2, '0') }.ifBlank { "НЕ ПОДТВЕРЖДЕНЫ" }}",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Text(
+                            "Найдено кодов: ${state.troubleCodes.size} • Сохранённые, ожидающие и постоянные",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TorqmaxPalette.muted
+                        )
+                    }
                 }
-                Text(
-                    "Найдено кодов: ${state.troubleCodes.size} • Сохранённые, ожидающие и постоянные",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 OutlinedTextField(
                     value = dtcSearchQuery,
                     onValueChange = { dtcSearchQuery = it },
@@ -1895,11 +2300,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.24f))
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().background(
+                            Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                        ).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Text("ЗАВОДСКИЕ ОШИБКИ • UDS / CAN", style = MaterialTheme.typography.labelSmall,
@@ -1921,7 +2328,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         )
                         Button(
                             onClick = { viewModel.readUdsSnapshotIdentification(udsCanAddress) },
-                            enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                            enabled = state.connected && udsCanTransportReady && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Найти доступные стоп-кадры • 19 03") }
                         OutlinedTextField(
@@ -1942,7 +2349,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     viewModel.readUdsExtendedRecordSupport(udsCanAddress, record)
                                 }
                             },
-                            enabled = state.connected && !state.busy &&
+                            enabled = state.connected && udsCanTransportReady && !state.busy &&
                                 udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
                                 (udsExtendedRecordNumber.toIntOrNull(16)?.let { it in 1..0xEF } == true),
                             modifier = Modifier.fillMaxWidth()
@@ -1966,7 +2373,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                         udsCanAddress, snapshotRecord.rawCode, snapshotRecord.recordNumber
                                                     )
                                                 },
-                                                enabled = state.connected && !state.busy &&
+                                                enabled = state.connected && udsCanTransportReady && !state.busy &&
                                                     udsCanAddress.matches(Regex("[0-9A-F]{3}")),
                                                 modifier = Modifier.fillMaxWidth()
                                             ) {
@@ -1982,7 +2389,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                                 )
                                             }
                                         },
-                                        enabled = state.connected && !state.busy &&
+                                        enabled = state.connected && udsCanTransportReady && !state.busy &&
                                             udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
                                             extendedRecord != null && extendedRecord in 1..0xEF,
                                         modifier = Modifier.fillMaxWidth()
@@ -2124,7 +2531,6 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             }
-            }
             if (selectedTab == AppTab.SERVICE) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
@@ -2137,6 +2543,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text("Ручные запросы к ЭБУ", style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                         Text("Только чтение. Укажите известный физический 11-битный CAN ID запроса именно вашего блока. Пример формата: 7E0. Это не поиск адреса и не гарантия поддержки UDS.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        Text(
+                            if (udsCanTransportReady) {
+                                "Обнаружен CAN 11 бит / 500 кбит/с. Поддержка UDS конкретным ЭБУ всё равно не гарантирована."
+                            } else {
+                                "UDS-запросы отключены: текущий протокол ${state.detectedLinkProtocol?.name ?: "не определён"}. Эта функция использует CAN 11 бит / 500 кбит/с."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (udsCanTransportReady) TorqmaxPalette.success else TorqmaxPalette.warning
+                        )
                         OutlinedTextField(
                             value = udsCanAddress,
                             onValueChange = { value -> udsCanAddress = value.uppercase().filter { it in "0123456789ABCDEF" }.take(3) },
@@ -2157,7 +2572,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         )
                         Button(
                             onClick = { viewModel.readUdsDataIdentifier(udsCanAddress, udsDataIdentifier) },
-                            enabled = state.connected && !state.busy &&
+                            enabled = state.connected && udsCanTransportReady && !state.busy &&
                                 udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
                                 udsDataIdentifier.matches(Regex("[0-9A-F]{4}")),
                             modifier = Modifier.fillMaxWidth()
@@ -2165,12 +2580,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { viewModel.readUdsVin(udsCanAddress) },
-                                enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                                enabled = state.connected && udsCanTransportReady && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
                                 modifier = Modifier.weight(1f)
                             ) { Text("VIN • F190") }
                             Button(
                                 onClick = { viewModel.readUdsTroubleCodes(udsCanAddress) },
-                                enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                                enabled = state.connected && udsCanTransportReady && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
                                 modifier = Modifier.weight(1f)
                             ) { Text("Ошибки • 19") }
                         }
@@ -2209,8 +2624,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated)) {
+                Card(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(serviceTerminalBringIntoViewRequester).testTag("adapter_terminal_card"), shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.24f))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -2218,11 +2634,24 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text("ELM327 • CONSOLE", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne, letterSpacing = 1.5.sp)
                                 Text("Терминал адаптера", style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                             }
-                            TextButton(onClick = viewModel::clearLogs, enabled = state.logs.isNotEmpty()) { Text("Очистить") }
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                TextButton(
+                                    onClick = {
+                                        val export = state.logs.joinToString("\n") { line ->
+                                            val time = DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(line.timestampMillis))
+                                            "$time ${if (line.isCommand) "TX" else "RX"} ${line.text}"
+                                        }
+                                        clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(export))
+                                    },
+                                    enabled = state.logs.isNotEmpty(),
+                                    modifier = Modifier.testTag("terminal_copy_button")
+                                ) { Text("Копировать") }
+                                TextButton(onClick = viewModel::clearLogs, enabled = state.logs.isNotEmpty()) { Text("Очистить") }
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Surface(color = if (state.connected) Color(0xFF1C342B) else Color(0xFF352B1B), shape = MaterialTheme.shapes.small) {
-                                Text(if (state.connected) "ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C), shape = MaterialTheme.shapes.small) {
+                                Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
                             }
                             Text("${state.logs.size} событий", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
@@ -2235,18 +2664,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 }
                             }
                         } else {
-                            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).background(TorqmaxPalette.background, MaterialTheme.shapes.small).verticalScroll(rememberScrollState()).padding(8.dp),
+                            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).background(TorqmaxPalette.background, MaterialTheme.shapes.small).verticalScroll(terminalScrollState).padding(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 state.logs.takeLast(150).forEachIndexed { index, line ->
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
-                                        Text(if (line.isCommand) "TX" else "RX", color = if (line.isCommand) TorqmaxPalette.champagne else TorqmaxPalette.success,
-                                            style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
-                                        Text(line.text, modifier = Modifier.weight(1f), color = if (line.isCommand) TorqmaxPalette.champagneBright else TorqmaxPalette.success,
-                                            fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                                    }
+                                    TerminalLogRow(line)
                                     if (index != state.logs.takeLast(150).lastIndex) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(TorqmaxPalette.surfaceRaised))
                                 }
                             }
+                            Text("TX — команда адаптеру • RX — ответ • время указано по часам телефона.",
+                                color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
                             if (state.logs.size > 150) Text("Показаны последние 150 из ${state.logs.size} событий.", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -2267,7 +2693,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text("PID ${reading.pid}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("%.1f".format(reading.value) + if (reading.unit.isBlank()) "" else " ${reading.unit}",
                             style = MaterialTheme.typography.headlineMedium, color = TorqmaxPalette.success)
-                        Text("Значение получено от ЭБУ. Показатель обновляется вместе с потоком текущих данных.",
+                        reading.secondaryValue?.let { secondary ->
+                            Text(
+                                "${reading.secondaryName ?: "Дополнительный канал"}: %.2f%s".format(secondary, reading.secondaryUnit?.let { " $it" } ?: ""),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TorqmaxPalette.champagne
+                            )
+                        }
+                        Text("Значения получены из ответа ЭБУ. Дополнительный канал отображается только когда он присутствует в полном ответе.",
                             style = MaterialTheme.typography.bodySmall)
                     }
                 },

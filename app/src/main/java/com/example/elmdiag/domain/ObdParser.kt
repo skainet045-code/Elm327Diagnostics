@@ -114,16 +114,49 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val marker = bytes.indexOf("41$pid")
         val data = bytes.substring(marker + 4)
         val value = decodeFormula(definition.formula, data) ?: return emptyList()
-        return listOf(ObdReading(pid, definition.name, value, definition.unit))
+        return listOf(buildReading(pid, definition.name, value, definition.unit, data, definition.formula))
+    }
+
+    /** Preserve both standardized channels of narrowband O2 PIDs 14-1B. */
+    private fun buildReading(
+        pid: String,
+        name: String,
+        value: Double,
+        unit: String,
+        data: String,
+        formula: String
+    ): ObdReading {
+        if (formula != "o2_voltage") return ObdReading(pid, name, value, unit)
+        val trimByte = data.byteAt(2) ?: return ObdReading(pid, name, value, unit)
+        val trim = (trimByte * 100.0 / 128.0) - 100.0
+        return ObdReading(
+            pid = pid,
+            name = name,
+            value = value,
+            unit = unit,
+            secondaryValue = trim,
+            secondaryName = "Краткосрочная топливная коррекция датчика",
+            secondaryUnit = "%"
+        )
+    }
+
+    /** True when a syntactically complete Mode 01 PID-support bitmap was received. */
+    fun hasSupportedPidBitmap(response: String, basePid: String): Boolean {
+        val base = basePid.toIntOrNull(16) ?: return false
+        if (base !in 0x00..0xE0 || base % 0x20 != 0) return false
+        val bytes = normalize(response)
+        val marker = "41" + basePid.uppercase().padStart(2, '0')
+        val index = bytes.indexOf(marker)
+        if (index < 0 || bytes.length < index + 12) return false
+        return bytes.substring(index + 4, index + 12).toLongOrNull(16) != null
     }
 
     fun parseSupportedPids(response: String, basePid: String): Set<String> {
         val base = basePid.toIntOrNull(16) ?: return emptySet()
-        if (base !in 0x00..0xE0 || base % 0x20 != 0) return emptySet()
+        if (!hasSupportedPidBitmap(response, basePid)) return emptySet()
         val bytes = normalize(response)
         val marker = "41" + basePid.uppercase().padStart(2, '0')
         val index = bytes.indexOf(marker)
-        if (index < 0 || bytes.length < index + 12) return emptySet()
         val bitmap = bytes.substring(index + 4, index + 12).toLongOrNull(16) ?: return emptySet()
         return buildSet {
             for (bit in 0 until 32) {
@@ -319,7 +352,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         if (index < 0) return null
         val data = bytes.substring(index + marker.length)
         val value = decodeFormula(definition.formula, data) ?: return null
-        return ObdReading(pid, definition.name, value, definition.unit)
+        return buildReading(pid, definition.name, value, definition.unit, data, definition.formula)
     }
 
 

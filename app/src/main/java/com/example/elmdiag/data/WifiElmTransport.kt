@@ -1,6 +1,7 @@
 package com.example.elmdiag.data
 
 import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.domain.ElmCommandEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -66,7 +67,7 @@ class WifiElmTransport(
         val reader = input ?: error("Input stream is unavailable")
 
         try {
-            writer.write((cmd.trim() + "\r").toByteArray(Charsets.US_ASCII))
+            writer.write(ElmCommandEncoder.encode(cmd))
             writer.flush()
 
             val response = StringBuilder()

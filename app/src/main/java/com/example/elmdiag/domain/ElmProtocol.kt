@@ -6,17 +6,28 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class ElmProtocol(private val transport: ElmTransport) {
+class ElmProtocol(
+    private val transport: ElmTransport,
+    private val protocolSelection: String = "0",
+    private val commandDelayMs: Long = 200L,
+    private val resetDelayMs: Long = 1_000L
+) {
+    init {
+        require(protocolSelection in "0".."9") { "ELM protocol must be ATSP0 through ATSP9" }
+        require(commandDelayMs in 0L..5_000L)
+        require(resetDelayMs in 0L..10_000L)
+    }
     private val commandMutex = Mutex()
 
     suspend fun initialize(): List<ElmExchange> = commandMutex.withLock {
-        val commands = listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP0")
+        val commands = listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP$protocolSelection")
         buildList {
             commands.forEachIndexed { index, command ->
+                // '?' and NO DATA are non-fatal adapter/ECU replies; only transport exceptions abort.
                 val response = executeCommand(command)
                 add(ElmExchange(command, response))
-                if (index == 0) delay(1_000)
-                else delay(200)
+                val pause = if (index == 0) resetDelayMs else commandDelayMs
+                if (pause > 0) delay(pause)
             }
         }
     }
@@ -75,4 +86,11 @@ class ElmProtocol(private val transport: ElmTransport) {
 
     internal fun cleanResponse(response: String): String =
         response.replace(">", "").filterNot(Char::isWhitespace).trim()
+}
+
+
+/** Adapter replies that are informational/non-fatal and must not tear down the link. */
+internal fun isElmSoftResponse(response: String): Boolean {
+    val compact = response.uppercase().filterNot(Char::isWhitespace)
+    return compact == "?" || compact == "NODATA"
 }

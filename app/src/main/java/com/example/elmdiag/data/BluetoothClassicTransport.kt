@@ -3,6 +3,7 @@ package com.example.elmdiag.data
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.domain.ElmCommandEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -92,7 +93,7 @@ class BluetoothClassicTransport(
         val reader = input ?: error("Input stream unavailable")
 
         try {
-            writer.write((cmd.trim() + "\r").toByteArray(Charsets.US_ASCII))
+            writer.write(ElmCommandEncoder.encode(cmd))
             writer.flush()
 
             val response = StringBuilder()

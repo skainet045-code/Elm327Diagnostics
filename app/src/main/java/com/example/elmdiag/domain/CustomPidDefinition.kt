@@ -30,6 +30,11 @@ data class CustomPidDefinition(
         if (responsePrefix.take(2).uppercase() != positiveService) {
             return "Префикс ответа не соответствует read-only сервису запроса"
         }
+        val requestedEcho = request.drop(2).uppercase()
+        val responseEcho = responsePrefix.drop(2).uppercase()
+        if (!requestedEcho.startsWith(responseEcho) && !responseEcho.startsWith(requestedEcho)) {
+            return "Префикс ответа не соответствует идентификатору запроса"
+        }
         if (header != null && !header.matches(Regex("(?i)(?:[0-9a-f]{3}|[0-9a-f]{8})"))) return "Адрес ЭБУ должен быть 3 или 8 HEX-символов"
         if (formula.isBlank() || formula.length > 160) return "Формула пуста или слишком длинная"
         if (yearFrom != null && yearTo != null && yearFrom > yearTo) return "Год начала позже года окончания"

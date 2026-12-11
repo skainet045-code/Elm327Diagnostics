@@ -6,6 +6,7 @@ import android.content.*
 import android.hardware.usb.*
 import android.os.Build
 import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.domain.ElmCommandEncoder
 import com.hoho.android.usbserial.driver.UsbSerialPort
 import com.hoho.android.usbserial.driver.UsbSerialProber
 import kotlinx.coroutines.Dispatchers
@@ -108,7 +109,7 @@ class UsbElmTransport(
         val currentPort = port ?: error("USB serial port unavailable")
         try {
             currentPort.write(
-                (cmd.trim() + "\\r").toByteArray(Charsets.US_ASCII),
+                ElmCommandEncoder.encode(cmd),
                 WRITE_TIMEOUT_MS
             )
 
