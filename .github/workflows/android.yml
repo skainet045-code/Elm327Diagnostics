@@ -103,7 +103,7 @@ jobs:
           if-no-files-found: ignore
       - name: Attest debug APK provenance
         if: success()
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: app/build/outputs/apk/debug/app-debug.apk
       - name: Upload debug APK
