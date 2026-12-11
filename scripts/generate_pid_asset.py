@@ -26,9 +26,16 @@ def render() -> str:
     for index, entry in enumerate(entries):
         if not isinstance(entry, dict):
             raise ValueError(f"PID catalogue entry {index} must be an object")
+        status = entry.get("decoder_status")
+        if status not in {"implemented_in_app", "planned", "not_implemented"}:
+            raise ValueError(f"PID catalogue entry {index} has invalid decoder_status: {status!r}")
+        if status != "implemented_in_app":
+            continue
         missing = [field for field in RUNTIME_FIELDS if field not in entry]
         if missing:
             raise ValueError(f"PID catalogue entry {index} missing fields: {', '.join(missing)}")
+        if not isinstance(entry.get("formula"), str) or not entry["formula"]:
+            raise ValueError(f"implemented PID catalogue entry {index} must name a decoder formula")
         runtime_entries.append({field: entry[field] for field in RUNTIME_FIELDS})
     return json.dumps(runtime_entries, ensure_ascii=False, indent=2) + "\n"
 
