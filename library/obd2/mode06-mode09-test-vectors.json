@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset": "elm327diagnostics.obd2.mode06_mode09_test_vectors",
+  "dataset_version": "1.0.0",
+  "origin": "project_unit_test_mirror",
+  "note": "Expected outputs are copied from assertions in the project's parser unit tests. These fixtures verify current implementation behavior, not independent normative conformance.",
+  "vectors": [
+    {
+      "id": "mode06_two_records",
+      "service": "46",
+      "response": "46 01 01 0A 00 64 00 32 00 C8 02 10 24 01 2C 00 64 00 C8",
+      "source_test": "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt#parsesCanMode06RecordsIncludingUnitScalingId",
+      "expected": [
+        {
+          "monitor_id": 1,
+          "test_id": 1,
+          "uasid": 10,
+          "measured": 100,
+          "minimum": 50,
+          "maximum": 200,
+          "passed": true
+        },
+        {
+          "monitor_id": 2,
+          "test_id": 16,
+          "uasid": 36,
+          "measured": 300,
+          "minimum": 100,
+          "maximum": 200,
+          "passed": false
+        }
+      ],
+      "limitations": [
+        "passed is the app's current comparison result, not a generic standards interpretation of UASID."
+      ]
+    },
+    {
+      "id": "mode06_truncated_record",
+      "service": "46",
+      "response": "46 01 01 0A 00 64",
+      "source_test": "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt#parsesCanMode06RecordsIncludingUnitScalingId",
+      "expected": []
+    },
+    {
+      "id": "mode09_vin_single",
+      "service": "49",
+      "pid": "02",
+      "response": "49 02 01 31 4D 38 47 44 4D 39 41 58 4B 50 30 34 32 37 38 38",
+      "source_test": "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt#parsesStandardMode09Vin",
+      "expected": {
+        "vins": [
+          "1M8GDM9AXKP042788"
+        ],
+        "single_vin": "1M8GDM9AXKP042788"
+      }
+    },
+    {
+      "id": "mode09_calibration_id",
+      "service": "49",
+      "pid": "04",
+      "response": "49 04 01 41 42 43 44 45 46 47 48 31 32 33 34 35 36 37 38",
+      "source_test": "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt#parsesMode09CalibrationIdsCvnsAndEcuName",
+      "expected": {
+        "calibration_ids": [
+          "ABCDEFGH12345678"
+        ]
+      }
+    },
+    {
+      "id": "mode09_cvn",
+      "service": "49",
+      "pid": "06",
+      "response": "49 06 01 12 34 AB CD",
+      "source_test": "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt#parsesMode09CalibrationIdsCvnsAndEcuName",
+      "expected": {
+        "cvns": [
+          "1234ABCD"
+        ]
+      }
+    },
+    {
+      "id": "mode09_ecu_name",
+      "service": "49",
+      "pid": "0A",
+      "response": "49 0A 01 45 43 55 20 4E 41 4D 45 20 20 20 20 20 20 20 20 20 20 20 20",
+      "source_test": "app/src/test/java/com/example/elmdiag/domain/ObdParserTest.kt#parsesMode09CalibrationIdsCvnsAndEcuName",
+      "expected": {
+        "ecu_name": "ECU NAME"
+      }
+    }
+  ]
+}
