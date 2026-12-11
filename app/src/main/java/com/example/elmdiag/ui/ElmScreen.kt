@@ -25,6 +25,7 @@ import android.graphics.pdf.PdfDocument
 import android.graphics.Color as AndroidColor
 import java.text.DateFormat
 import java.util.Date
+import com.example.elmdiag.data.DetectedLinkProtocol
 import com.example.elmdiag.data.SessionAnalyzer
 import com.example.elmdiag.data.SessionComparisonAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1929,7 +1930,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         )
                         Button(
                             onClick = { viewModel.readUdsSnapshotIdentification(udsCanAddress) },
-                            enabled = state.connected && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
+                            enabled = state.connected && udsCanTransportReady && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")),
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Найти доступные стоп-кадры • 19 03") }
                         OutlinedTextField(
@@ -2145,6 +2146,16 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text("Ручные запросы к ЭБУ", style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                         Text("Только чтение. Укажите известный физический 11-битный CAN ID запроса именно вашего блока. Пример формата: 7E0. Это не поиск адреса и не гарантия поддержки UDS.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        val udsCanTransportReady = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K
+                        Text(
+                            if (udsCanTransportReady) {
+                                "Обнаружен CAN 11 бит / 500 кбит/с. Поддержка UDS конкретным ЭБУ всё равно не гарантирована."
+                            } else {
+                                "UDS-запросы отключены: текущий протокол ${state.detectedLinkProtocol?.name ?: "не определён"}. Эта функция использует CAN 11 бит / 500 кбит/с."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (udsCanTransportReady) TorqmaxPalette.success else TorqmaxPalette.warning
+                        )
                         OutlinedTextField(
                             value = udsCanAddress,
                             onValueChange = { value -> udsCanAddress = value.uppercase().filter { it in "0123456789ABCDEF" }.take(3) },
@@ -2165,7 +2176,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         )
                         Button(
                             onClick = { viewModel.readUdsDataIdentifier(udsCanAddress, udsDataIdentifier) },
-                            enabled = state.connected && !state.busy &&
+                            enabled = state.connected && udsCanTransportReady && !state.busy &&
                                 udsCanAddress.matches(Regex("[0-9A-F]{3}")) &&
                                 udsDataIdentifier.matches(Regex("[0-9A-F]{4}")),
                             modifier = Modifier.fillMaxWidth()
