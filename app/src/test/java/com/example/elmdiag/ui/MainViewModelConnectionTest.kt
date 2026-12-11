@@ -272,17 +272,15 @@ class MainViewModelConnectionTest {
             ))
 
             viewModel.connectWithTransport(fake, "test")
-            runCurrent()
+            advanceUntilIdle()
             assertTrue(viewModel.state.value.connected)
 
             viewModel.runHealthCheck()
-            runCurrent()
+            advanceUntilIdle()
 
             assertTrue(viewModel.state.value.troubleCodeModesRead.isEmpty())
             assertTrue(viewModel.state.value.healthScanMessage.contains("DTC не подтверждены"))
             assertFalse(viewModel.state.value.healthScanMessage.contains("DTC: 0"))
-            viewModel.disconnect()
-            advanceUntilIdle()
         } finally {
             Dispatchers.resetMain()
         }
