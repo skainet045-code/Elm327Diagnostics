@@ -1220,12 +1220,14 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.35f))
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.32f))
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        modifier = Modifier.fillMaxWidth().background(
+                            Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                        ).padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
                         NightshiftSectionTitle("КОДИРОВАНИЕ И СЕРВИСНЫЕ ПРОЦЕДУРЫ")
@@ -1274,10 +1276,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.border)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                    ).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         NightshiftSectionTitle(tr("САМОПРОВЕРКА АДАПТЕРА", language))
                         val adapterInfo = state.adapterDiagnostics
                         if (adapterInfo == null) {
@@ -1304,10 +1308,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
-                    border = BorderStroke(1.dp, TorqmaxPalette.border)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.warning.copy(alpha = 0.24f))) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                    ).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         NightshiftSectionTitle(tr("ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ", language), TorqmaxPalette.warning)
                         val readiness = state.readiness
                         Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ",
@@ -1317,10 +1323,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated),
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                     border = BorderStroke(1.dp, TorqmaxPalette.borderSubtle)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                    ).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         NightshiftSectionTitle("ПОЛЬЗОВАТЕЛЬСКИЕ PID")
                         Text("Собственные read-only параметры по формуле. Поддерживаются HEX-запрос, префикс ответа, байтовые переменные A…Z/AA…, арифметика и безопасные функции.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
@@ -1987,11 +1995,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val pendingCount = state.troubleCodes.count { it.mode == 7 }
                 val permanentCount = state.troubleCodes.count { it.mode == 10 }
                 val anyDtcRead = state.troubleCodeModesRead.isNotEmpty()
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
-                    border = BorderStroke(1.dp, TorqmaxPalette.border),
+                    border = BorderStroke(1.dp, TorqmaxPalette.warning.copy(alpha = 0.30f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface))
+                    ).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
