@@ -9,7 +9,7 @@ class ElmCommandEncoderTest {
     @Test
     fun appendsExactlyOneCarriageReturn() {
         assertArrayEquals(
-            byteArrayOf(0x01, 0x30, 0x31, 0x0D),
+            byteArrayOf(0x30, 0x31, 0x30, 0x31, 0x0D),
             ElmCommandEncoder.encode("  0101  ")
         )
     }
