@@ -40,6 +40,18 @@ class NavigationTest {
         composeRule.onNodeWithText("04  /  WORKSHOP").assertExists()
     }
 
+
+    @Test
+    fun languageSelectorChangesAndRestoresLanguage() {
+        composeRule.onNodeWithTag("language_selector").performClick()
+        composeRule.onNodeWithText("DE").performClick()
+        composeRule.onNodeWithText("DE ▾").assertExists()
+
+        composeRule.onNodeWithTag("language_selector").performClick()
+        composeRule.onNodeWithText("RU").performClick()
+        composeRule.onNodeWithText("RU ▾").assertExists()
+    }
+
     @Test
     fun bottomNavigationOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
