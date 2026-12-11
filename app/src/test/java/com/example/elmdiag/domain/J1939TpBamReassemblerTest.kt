@@ -75,6 +75,35 @@ class J1939TpBamReassemblerTest {
         )
     }
 
+
+    @Test
+    fun rejectsDestinationSpecificBamAndDoesNotPretendToSupportRtsCts() {
+        val destinationSpecific = reassembler.accept(
+            0x1CEC0180L,
+            bam(length = 9, packets = 2),
+            0
+        ) as J1939TpBamEvent.Rejected
+        assertEquals(J1939TpBamRejectReason.BAM_REQUIRES_GLOBAL_DESTINATION, destinationSpecific.reason)
+
+        val rts = bam(length = 9, packets = 2).also { it[0] = 0x10 }
+        val unsupported = reassembler.accept(cm80, rts, 0) as J1939TpBamEvent.Rejected
+        assertEquals(J1939TpBamRejectReason.UNSUPPORTED_CONNECTION_MANAGEMENT, unsupported.reason)
+    }
+
+    @Test
+    fun rejectsDuplicateAndExcessConcurrentSessions() {
+        val bounded = J1939TpBamReassembler(maxConcurrentSessions = 1)
+        assertTrue(bounded.accept(cm80, bam(length = 9, packets = 2), 0) is J1939TpBamEvent.Started)
+        assertEquals(
+            J1939TpBamRejectReason.SESSION_ALREADY_ACTIVE,
+            (bounded.accept(cm80, bam(length = 9, packets = 2), 1) as J1939TpBamEvent.Rejected).reason
+        )
+        assertEquals(
+            J1939TpBamRejectReason.SESSION_LIMIT_REACHED,
+            (bounded.accept(0x1CECFF81L, bam(length = 9, packets = 2), 1) as J1939TpBamEvent.Rejected).reason
+        )
+    }
+
     @Test
     fun rejectsOrphanAndOutOfOrderDataPackets() {
         assertEquals(
