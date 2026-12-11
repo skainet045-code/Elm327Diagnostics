@@ -67,7 +67,7 @@ These are candidate families only. Vehicle class is not proof of installed hardw
 ## Current app implementation status (2026-12-11)
 
 Implemented in the Android app:
-- `EcuSystemFamily` taxonomy with 37 system families.
+- `EcuSystemFamily` taxonomy with 36 system families.
 - `EcuSystemCatalog.candidatesFor(VehicleProfile)` creates a checklist for every garage vehicle.
 - The checklist includes passenger-vehicle candidates and adds hybrid, EV and commercial-vehicle families only when make/model/engine text contains matching terms.
 - Every family has a representative sensor dictionary; candidate sensors are not evidence of live ECU access or available data.
