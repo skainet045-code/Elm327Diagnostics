@@ -555,7 +555,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                     NavigationBarItem(
                         selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
+                        onClick = {
+                            selectedTab = tab
+                            if (tab == AppTab.FAULTS && state.connected && !state.busy &&
+                                state.troubleCodeModesRead.isEmpty() &&
+                                !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
+                            ) viewModel.runHealthCheck()
+                        },
                         modifier = Modifier.testTag(navigationTag),
                         icon = { NightshiftNavGlyph(tab, if (selectedTab == tab) TorqmaxPalette.champagne else TorqmaxPalette.subdued) },
                         label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
@@ -588,17 +594,32 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                     val metric = when (selectedTab) {
                         AppTab.DATA -> state.readings.size.toString() to "ПАРАМЕТРОВ"
-                        AppTab.FAULTS -> state.troubleCodes.size.toString() to "КОДОВ DTC"
+                        AppTab.FAULTS -> (if (state.troubleCodeModesRead.isEmpty()) "—" else state.troubleCodes.size.toString()) to "КОДОВ DTC"
                         AppTab.SESSIONS -> state.savedSessions.size.toString() to "СЕАНСОВ"
                         AppTab.SERVICE -> state.logs.size.toString() to "СОБЫТИЙ"
                         else -> "—" to "СТАТУС"
                     }
-                    NightshiftPageHero(page.first, page.second, page.third, metric.first, metric.second, state.connected,
+                    NightshiftPageHero(
+                        page.first, page.second, page.third, metric.first, metric.second, state.connected,
                         if (selectedTab == AppTab.FAULTS && state.troubleCodes.isNotEmpty()) TorqmaxPalette.warning else TorqmaxPalette.bronze,
+                        connectionDetail = state.dashboardMessage.takeIf {
+                            state.connected && it.contains("ЭБУ не отвечает", ignoreCase = true)
+                        },
                         onMetricClick = {
-                            selectedTab = AppTab.DATA
-                            scope.launch { pageListState.scrollToItem(0) }
-                        })
+                            when (selectedTab) {
+                                AppTab.DATA -> scope.launch { pageListState.animateScrollToItem(9) }
+                                AppTab.FAULTS -> {
+                                    if (state.connected && !state.busy && state.troubleCodeModesRead.isEmpty() &&
+                                        !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
+                                    ) viewModel.runHealthCheck()
+                                    else scope.launch { pageListState.animateScrollToItem(1) }
+                                }
+                                AppTab.SESSIONS -> scope.launch { pageListState.animateScrollToItem(2) }
+                                AppTab.SERVICE -> scope.launch { pageListState.animateScrollToItem(2) }
+                                AppTab.OVERVIEW -> Unit
+                            }
+                        }
+                    )
                 }
             }
             if (selectedTab == AppTab.OVERVIEW) {
@@ -1511,7 +1532,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     OutlinedTextField(
                     value = sensorSearchQuery,
                     onValueChange = { sensorSearchQuery = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("sensor_search_field"),
                     label = { Text(tr("Найти параметр", language)) },
                     placeholder = { Text("RPM, температура, PID 0C…") },
                     singleLine = true
