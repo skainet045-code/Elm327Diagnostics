@@ -32,8 +32,8 @@ data class ReadinessStatus(val milOn: Boolean, val storedDtcCount: Int, val stat
                 }
             }
             val names = if (compression) {
-                listOf("Катализатор NMHC", "NOx / SCR", null, "Наддув", null,
-                    "Датчик выхлопа", "Сажевый фильтр", "EGR / VVT")
+                listOf("Катализатор NMHC", "NOx / SCR", null, "Наддув",
+                    "Датчик выхлопа", "Сажевый фильтр", "EGR / VVT", null)
             } else {
                 listOf("Катализатор", "Нагреваемый катализатор", "Система EVAP", "Вторичный воздух",
                     "Монитор C4 (зависит от стандарта)", "Кислородный датчик",

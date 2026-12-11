@@ -1413,7 +1413,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text(readiness?.let { "Лампа MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • Сохранённых ошибок: ${it.storedDtcCount}" } ?: "Не считано — зависит от поддержки со стороны ЭБУ",
                             color = TorqmaxPalette.ivory)
                         readiness?.let { status ->
-                            Text("Двигатель: ${if (status.compressionIgnition) "дизельный (воспламенение от сжатия)" else "бензиновый (искровое зажигание)"}",
+                            Text("Двигатель: ${if (status.compressionIgnition) "воспламенение от сжатия" else "искровое зажигание"}",
                                 style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                             if (status.monitors.isEmpty()) {
                                 Text("ЭБУ не сообщил поддерживаемые мониторы.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)

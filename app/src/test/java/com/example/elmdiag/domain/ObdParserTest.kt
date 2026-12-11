@@ -36,14 +36,16 @@ class ObdParserTest {
     }
 
     @Test fun decodesCompressionIgnitionReadinessMonitors() {
-        val status = parser.parseReadiness("41 01 00 0F 8B 80")!!
+        val status = parser.parseReadiness("41 01 00 0F 5B 40")!!
         assertTrue(status.compressionIgnition)
         val monitors = status.monitors.associateBy { it.name }
-        // Three common monitors plus four supported diesel-specific monitors.
-        assertEquals(7, monitors.size)
+        // Three common monitors plus five supported compression-ignition monitors.
+        assertEquals(8, monitors.size)
         assertTrue(monitors.getValue("Катализатор NMHC").complete)
         assertTrue(monitors.getValue("NOx / SCR").complete)
         assertTrue(monitors.getValue("Наддув").complete)
+        assertTrue(monitors.getValue("Датчик выхлопа").complete)
+        assertTrue(monitors.getValue("Сажевый фильтр").complete)
         assertTrue(!monitors.getValue("EGR / VVT").complete)
         assertTrue(!monitors.containsKey("Катализатор"))
     }
