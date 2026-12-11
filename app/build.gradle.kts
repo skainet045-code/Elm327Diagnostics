@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.example.elmdiag"
     compileSdk = 37
+    compileSdkMinor = 2
     defaultConfig {
         applicationId = "com.example.elmdiag"
         minSdk = 26
