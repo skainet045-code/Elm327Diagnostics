@@ -1,0 +1,212 @@
+package com.example.elmdiag.data
+
+import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.domain.IsoTpFrameCodec
+import java.io.IOException
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+
+enum class VirtualEcuProfile(
+    val title: String,
+    val defaultProtocol: String,
+    val description: String
+) {
+    LADA_KALINA_M74("Lada Kalina · М74 / KWP2000", "5",
+        "K-Line, ISO 14230-4 Fast Init; OBD-II и демонстрационный запрос М74 2101."),
+    MODERN_CAN_UDS("Иномарка · CAN / UDS", "6",
+        "ISO 15765-4, 11 bit / 500 kbit/s; OBD-II, UDS DID и многокадровые ответы."),
+    COMMERCIAL_J1939("Коммерческий транспорт · J1939", "A",
+        "SAE J1939, 29 bit / 250 kbit/s; запросы PGN и DM1. ATSP0 имитирует автоопределение.")
+}
+
+enum class VirtualElmCloneVersion(val title: String, internal val banner: String) {
+    V1_5("Клон ELM327 v1.5", "ELM327 v1.5"),
+    V2_1("Клон ELM327 v2.1", "ELM327 v2.1")
+}
+
+enum class VirtualElmFaultMode(val title: String) {
+    NONE("Без сбоев"),
+    BAD_CONTACT("Плохой контакт"),
+    NO_DATA("NO DATA"),
+    DISCONNECT("Разрыв связи")
+}
+
+/**
+ * Transport-level ELM327/ECU simulator. Commands and responses cross the same
+ * ElmTransport boundary as physical Bluetooth, USB and Wi-Fi adapters.
+ * This software fixture is not a vehicle emulator certified for conformance testing.
+ */
+class VirtualElmTransport(
+    val profile: VirtualEcuProfile,
+    val cloneVersion: VirtualElmCloneVersion = VirtualElmCloneVersion.V1_5,
+    initialFaultMode: VirtualElmFaultMode = VirtualElmFaultMode.NONE
+) : ElmTransport {
+    @Volatile private var connected = false
+    @Volatile private var faultMode = initialFaultMode
+    private var selectedProtocol = profile.defaultProtocol
+    private var headersEnabled = false
+    private var requestHeader = ""
+    private var ecuRequestCount = 0
+    private val startedAtNanos = System.nanoTime()
+
+    fun setFaultMode(mode: VirtualElmFaultMode) { faultMode = mode }
+    fun currentFaultMode(): VirtualElmFaultMode = faultMode
+
+    override suspend fun connect() {
+        connected = true
+        selectedProtocol = profile.defaultProtocol
+        headersEnabled = false
+        requestHeader = ""
+        ecuRequestCount = 0
+    }
+
+    override suspend fun disconnect() { connected = false }
+    override fun isConnected(): Boolean = connected
+
+    override suspend fun sendCommand(cmd: String): String {
+        check(connected) { "Virtual ELM327 is disconnected" }
+        val command = cmd.uppercase().filterNot(Char::isWhitespace).removeSuffix(">")
+        require(command.isNotBlank()) { "ELM command must not be blank" }
+        if (command.startsWith("AT")) return handleAtCommand(command)
+
+        ecuRequestCount++
+        when (faultMode) {
+            VirtualElmFaultMode.NONE -> Unit
+            VirtualElmFaultMode.BAD_CONTACT -> when (ecuRequestCount % 4) {
+                1 -> return "?"
+                3 -> return "NO DATA"
+                else -> Unit
+            }
+            VirtualElmFaultMode.NO_DATA -> return "NO DATA"
+            VirtualElmFaultMode.DISCONNECT -> {
+                connected = false
+                throw IOException("Simulated ELM327 cable/contact disconnect during ECU request")
+            }
+        }
+
+        delay(if (profile == VirtualEcuProfile.LADA_KALINA_M74) 55L else 8L)
+        return handleEcuCommand(command)
+    }
+
+    private fun handleAtCommand(command: String): String = when {
+        command == "ATZ" -> {
+            headersEnabled = false
+            requestHeader = ""
+            selectedProtocol = profile.defaultProtocol
+            cloneVersion.banner
+        }
+        command in setOf("ATE0", "ATE1", "ATL0", "ATL1", "ATS0", "ATS1",
+            "ATAT0", "ATAT1", "ATCAF0", "ATCAF1", "ATCFC0", "ATCFC1") -> "OK"
+        command == "ATH1" -> { headersEnabled = true; "OK" }
+        command == "ATH0" -> { headersEnabled = false; "OK" }
+        command.startsWith("ATSP") -> {
+            val requested = command.removePrefix("ATSP")
+            selectedProtocol = if (requested == "0") profile.defaultProtocol else requested
+            if (selectedProtocol in setOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "A")) "OK" else "?"
+        }
+        command.startsWith("ATSH") -> {
+            requestHeader = command.removePrefix("ATSH")
+            if (requestHeader.isNotEmpty() && requestHeader.all { it in "0123456789ABCDEF" }) "OK" else "?"
+        }
+        command == "ATDPN" -> selectedProtocol
+        command == "ATDP" -> when (selectedProtocol) {
+            "3" -> "ISO 9141-2"
+            "4" -> "ISO 14230-4 (KWP 5 BAUD INIT)"
+            "5" -> "ISO 14230-4 (KWP FAST INIT)"
+            "6" -> "ISO 15765-4 (CAN 11/500)"
+            "7" -> "ISO 15765-4 (CAN 29/500)"
+            "A" -> "SAE J1939 (CAN 29/250)"
+            else -> "AUTO, \${profile.description}"
+        }
+        command == "ATRV" -> adapterVoltage()
+        command == "ATMA" -> if (profile == VirtualEcuProfile.COMMERCIAL_J1939) j1939Dm1Frame() else "NO DATA"
+        command == "AT@1" -> "VIRTUAL ELM327 ADAPTER"
+        command == "AT@2" -> "OPENAI DEMO ECU"
+        else -> "?"
+    }
+
+    private fun handleEcuCommand(command: String): String {
+        if (profile == VirtualEcuProfile.COMMERCIAL_J1939 &&
+            (command.contains("00FECA") || command == "FECA" || command == "00FECB")
+        ) return j1939Dm1Frame()
+
+        return when (command) {
+            "0100" -> obdPidBitmap(0x00)
+            "0120" -> obdPidBitmap(0x20)
+            "0140" -> obdPidBitmap(0x40)
+            "0101" -> "4101" + if (engineRunning()) "84000000" else "44000000"
+            "0104" -> "4104%02X".format(((22 + 4.0 * wave(0.7)).roundToInt().coerceIn(0, 100) * 255 / 100))
+            "0105" -> "4105%02X".format((coolantCelsius() + 40).coerceIn(0, 215))
+            "010C" -> "410C%04X".format((engineRpm() * 4).roundToInt().coerceIn(0, 65535))
+            "010D" -> "410D%02X".format((2 + 2 * wave(0.25)).roundToInt().coerceIn(0, 255))
+            "010F" -> "410F%02X".format((24 + 2 * wave(0.5) + 40).roundToInt().coerceIn(0, 255))
+            "0110" -> "4110%04X".format((45 + 5 * wave(0.6)).roundToInt().coerceIn(0, 65535))
+            "0111" -> "4111%02X".format((13 + 2 * wave(0.8)).roundToInt().coerceIn(0, 100) * 255 / 100)
+            "0142" -> "7F0112"
+            "03" -> "4301330000"
+            "04" -> "44"
+            "2101" -> if (profile == VirtualEcuProfile.LADA_KALINA_M74) kwpM74LiveData() else "7F2131"
+            "22F40D" -> if (profile == VirtualEcuProfile.MODERN_CAN_UDS) "62F40D00%02X".format(coolantCelsius()) else "7F2231"
+            "22F190" -> if (profile == VirtualEcuProfile.MODERN_CAN_UDS) udsMultiFrame("62F190" + asciiHex("DEMO1234567890123")) else "7F2231"
+            "1902" -> if (profile == VirtualEcuProfile.MODERN_CAN_UDS) udsMultiFrame("5902FF010133000001") else "7F1911"
+            "3E00" -> "7E00"
+            "1003" -> if (profile == VirtualEcuProfile.MODERN_CAN_UDS) "5003003201F4" else "7F1022"
+            "2F", "2F0000", "2F000001" -> "7F2F22"
+            "30" -> "7F3011"
+            else -> when {
+                command.startsWith("01") && command.length == 4 -> "7F0112"
+                command.startsWith("22") && command.length == 6 -> "7F2231"
+                command.startsWith("19") -> "7F1911"
+                command.startsWith("2F") -> "7F2F22"
+                command.startsWith("30") -> "7F3011"
+                else -> "?"
+            }
+        }
+    }
+
+    private fun obdPidBitmap(base: Int): String {
+        val supported = setOf(0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x10, 0x11)
+        var mask = 0L
+        supported.filter { it in (base + 1)..(base + 32) }.forEach { pid ->
+            mask = mask or (1L shl (32 - (pid - base)))
+        }
+        return "41%02X%08X".format(base, mask)
+    }
+
+    private fun kwpM74LiveData(): String {
+        val rpm = engineRpm().roundToInt().coerceIn(0, 65535)
+        val coolant = coolantCelsius().coerceIn(0, 255)
+        return "6101%04X%02X%02X".format(rpm, coolant, (adapterVoltage().dropLast(1).toDouble() * 10).roundToInt())
+    }
+
+    private fun udsMultiFrame(payloadHex: String): String {
+        val payload = payloadHex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val frames = IsoTpFrameCodec.segment(payload)
+        val responseId = if (requestHeader.startsWith("18")) "18DAF110" else "7E8"
+        return frames.joinToString(separator = "\r\n") { frame ->
+            val bytes = frame.joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+            if (headersEnabled) "$responseId \${frame.size.toString(16).uppercase().padStart(2, '0')} $bytes"
+            else bytes
+        }
+    }
+
+    private fun j1939Dm1Frame(): String = "18FECA00 08 00000100080202FFFF"
+
+    private fun adapterVoltage(): String = "%.1fV".format(
+        (13.85 + 0.18 * wave(0.12)).coerceIn(12.0, 15.0)
+    )
+
+    private fun engineRunning(): Boolean = true
+    private fun engineRpm(): Double {
+        val center = if (profile == VirtualEcuProfile.LADA_KALINA_M74) 850.0 else 780.0
+        return center + 48.0 * wave(0.55)
+    }
+    private fun coolantCelsius(): Int = (88.0 + 2.5 * wave(0.16)).roundToInt()
+    private fun wave(rate: Double): Double {
+        val elapsedSeconds = (System.nanoTime() - startedAtNanos) / 1_000_000_000.0
+        return sin(elapsedSeconds * rate)
+    }
+    private fun asciiHex(value: String): String = value.toByteArray(Charsets.US_ASCII)
+        .joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+}
