@@ -221,15 +221,25 @@ class MainViewModel : ViewModel() {
             }
             val savedSelection = garagePreferences?.getLong("active_vehicle_id", -1L)?.takeIf { id -> vehicles.any { it.id == id } }
             val selectedVin = vehicles.firstOrNull { it.id == savedSelection }?.vin?.takeIf { it.isNotBlank() }
+            val profileKey = "diagnostic_profile_id_${savedSelection ?: "default"}"
+            val selectedProfileId = garagePreferences?.getString(profileKey, DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
+                ?.takeIf { id -> diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
             _state.update {
-                it.copy(savedVehicles = vehicles, savedSessions = sessions, activeVehicleId = savedSelection, vehicleVin = selectedVin)
+                it.copy(
+                    savedVehicles = vehicles,
+                    savedSessions = sessions,
+                    activeVehicleId = savedSelection,
+                    vehicleVin = selectedVin,
+                    selectedDiagnosticProfileId = selectedProfileId
+                )
             }
         }
     }
 
     fun selectDiagnosticProfile(profileId: String) {
         val profile = _state.value.diagnosticProfiles.firstOrNull { it.id == profileId } ?: return
-        garagePreferences?.edit { putString("diagnostic_profile_id", profile.id) }
+        val vehicleKey = _state.value.activeVehicleId?.toString() ?: "default"
+        garagePreferences?.edit { putString("diagnostic_profile_id_$vehicleKey", profile.id) }
         _state.update { it.copy(selectedDiagnosticProfileId = profile.id) }
         log("Профиль диагностики: ${profile.name}. OEM-команды выполняются только при совпадении заявленного протокола.")
     }
@@ -255,7 +265,10 @@ class MainViewModel : ViewModel() {
         garagePreferences?.edit {
             if (vehicleId == null) remove("active_vehicle_id") else putLong("active_vehicle_id", vehicleId)
         }
-        _state.update { it.copy(activeVehicleId = vehicleId, vehicleVin = null) }
+        val profileKey = "diagnostic_profile_id_${vehicleId ?: "default"}"
+        val profileId = garagePreferences?.getString(profileKey, DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
+            ?.takeIf { id -> _state.value.diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
+        _state.update { it.copy(activeVehicleId = vehicleId, vehicleVin = null, selectedDiagnosticProfileId = profileId) }
         val vehicle = _state.value.savedVehicles.firstOrNull { it.id == vehicleId }
         if (vehicle?.vin?.isNotBlank() == true) {
             _state.update { it.copy(vehicleVin = vehicle.vin) }
@@ -888,7 +901,9 @@ class MainViewModel : ViewModel() {
                     else -> false
                 }
                 val profileDefinitions = if (profileProtocolMatches) {
-                    selectedDiagnosticProfile?.parameters.orEmpty().map { it.toCustomPidDefinition(selectedDiagnosticProfile.id) }
+                    selectedDiagnosticProfile?.let { profile ->
+                        profile.parameters.map { it.toCustomPidDefinition(profile.id) }
+                    }.orEmpty()
                 } else emptyList()
                 val customDefinitions = _state.value.customPids.filter { it.header == null } +
                     profileDefinitions.filter { it.header == null }

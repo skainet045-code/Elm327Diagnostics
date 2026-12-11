@@ -124,6 +124,16 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun parsesAtrvVoltageAndRejectsAdapterErrors() {
+        assertEquals(12.6, parseAtrvVoltage("12.6V")!!, 0.001)
+        assertEquals(13.8, parseAtrvVoltage("13,8 V")!!, 0.001)
+        assertNull(parseAtrvVoltage("NO DATA"))
+        assertNull(parseAtrvVoltage("?"))
+        assertNull(parseAtrvVoltage("CAN ERROR"))
+        assertNull(parseAtrvVoltage("99.9V"))
+    }
+
+    @Test
     fun kLinePollingDelayAdaptsWithinThirtyToFiftyMilliseconds() {
         assertEquals(40L, nextKLinePollingDelayMs(40L, 180L, noData = false))
         assertEquals(45L, nextKLinePollingDelayMs(40L, 300L, noData = false))
