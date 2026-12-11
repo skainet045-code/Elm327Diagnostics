@@ -17,6 +17,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Check out source
         uses: actions/checkout@v7.0.1
@@ -97,6 +101,11 @@ jobs:
             app/build/reports/androidTests/connected/debug/**
             app/build/outputs/androidTest-results/connected/debug/**
           if-no-files-found: ignore
+      - name: Attest debug APK provenance
+        if: success()
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: app/build/outputs/apk/debug/app-debug.apk
       - name: Upload debug APK
         if: always()
         uses: actions/upload-artifact@v7.0.2
