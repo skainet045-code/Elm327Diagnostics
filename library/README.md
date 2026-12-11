@@ -14,6 +14,7 @@ This directory contains original project-owned diagnostic metadata, schemas and 
 - [Provenance manifest schema](provenance-manifest.schema.json) — structural validation for provenance entries.
 - [Automated validator](../scripts/validate_reference_library.py) — parses library JSON, validates paired schemas, checks manifest file references and selected catalogue uniqueness rules. It runs in Android CI.
 - [PID asset generator](../scripts/generate_pid_asset.py) — generates the compact Android runtime `pids.json` from the canonical `pid-catalog.json`; Android CI runs it in `--check` mode to prevent drift.
+- [Formula vector schema](obd2/formula-test-vectors.schema.json) — validates the shape and numeric types of the 37 arithmetic regression fixtures; the CI validator additionally requires coverage for every formula ID.
 
 ## Engineering policy
 
