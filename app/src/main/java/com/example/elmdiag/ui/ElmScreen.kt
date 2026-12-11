@@ -241,6 +241,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var dtcModeFilter by remember { mutableIntStateOf(0) }
     var sensorSearchQuery by remember { mutableStateOf("") }
     var showFavoriteSensorsOnly by remember { mutableStateOf(false) }
+    var sensorDisplayMode by remember { mutableStateOf("DASHBOARD") }
     var selectedSensorDetails by remember { mutableStateOf<com.example.elmdiag.domain.ObdReading?>(null) }
     var dashboardPreset by remember {
         mutableStateOf(runCatching {
@@ -273,7 +274,9 @@ fun ElmScreen(viewModel: MainViewModel) {
         )
     }
     fun toggleFavoriteSensor(pid: String) {
-        val updated = if (pid in favoriteSensorPids) favoriteSensorPids - pid else favoriteSensorPids + pid
+        val updated = if (pid in favoriteSensorPids) favoriteSensorPids - pid
+            else if (favoriteSensorPids.size < 4) favoriteSensorPids + pid
+            else { deviceMessage = "На приборке можно выбрать не более четырёх главных датчиков."; favoriteSensorPids }
         favoriteSensorPids = updated
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
             .edit { putStringSet("favorite_pids", updated) }
@@ -316,6 +319,19 @@ fun ElmScreen(viewModel: MainViewModel) {
                     add( "Окончание: " + (session.endedAtMillis?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "Выполняется") to false)
                     add( "Автомобиль: " + (report.vehicle?.displayName ?: "не привязан") to false)
                     add("VIN: " + (session.vin ?: "не указано") to false)
+                    report.diagnosticSnapshot?.let { snapshot ->
+                        add("" to false)
+                        add("ПАСПОРТ ЭБУ И ТЕКУЩАЯ ДИАГНОСТИКА" to true)
+                        add("VIN: " + (snapshot.vin ?: "не считан") to false)
+                        add("Номер блока ЭБУ: " + (snapshot.ecuPartNumber ?: "не получен") to false)
+                        add("Код ПО: " + (snapshot.ecuSoftwareVersion ?: "не получен") to false)
+                        add("Дата калибровки: " + (snapshot.calibrationDate ?: "не предоставлена ЭБУ / DID не задан") to false)
+                        add("Коды DTC: " + snapshot.dtcCodes.ifEmpty { listOf("не зарегистрированы в считанном списке") }.joinToString() to false)
+                        add("СВОДКА ПО БЛОКАМ • СНИМОК НА " + DateFormat.getDateTimeInstance().format(Date(snapshot.capturedAtMillis)) to true)
+                        snapshot.moduleStatuses.forEach { (module, status) -> add(module + ": " + status to false) }
+                        add("ГЛАВНЫЙ ВЫВОД ПО ДИАГНОСТИКЕ" to true)
+                        add(snapshot.mainConclusion to false)
+                    }
                     add( "Записано отсчётов: " + session.sampleCount to false)
                     add("" to false)
                     add("СВОДКА ПАРАМЕТРОВ" to true)
@@ -1669,6 +1685,13 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 NightshiftSectionTitle(tr("ДАННЫЕ АВТОМОБИЛЯ", language))
                 Text(state.vehicleVin?.let { "VIN  $it" } ?: "VIN не считан однозначно — зависит от поддержки ЭБУ", style = MaterialTheme.typography.bodyMedium)
+                if (state.connected && state.detectedLinkProtocol in setOf(DetectedLinkProtocol.KWP2000_FAST_INIT, DetectedLinkProtocol.KWP2000_5_BAUD)) {
+                    Button(onClick = viewModel::readKwpEcuPassport, enabled = !state.busy) { Text("Паспорт ЭБУ ВАЗ • KWP 21 80") }
+                    state.kwpEcuIdentificationRaw?.let { raw ->
+                        Text("Ответ KWP 21 80 (HEX, без неподтверждённой расшифровки)", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
+                        Text(raw, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                    }
+                }
                 state.ecuIdentification?.let { identity ->
                     if (identity.vinCandidates.size > 1) {
                         Text("ЭБУ вернул несколько VIN; ни один не выбран автоматически:",
@@ -1678,6 +1701,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                     }
                     identity.ecuName?.let { Text(tr("Название ЭБУ: $it", language), style = MaterialTheme.typography.bodySmall) }
+                    identity.partNumbers.forEach { value -> Text("Номер блока ЭБУ (UDS F187): $value", style = MaterialTheme.typography.bodySmall) }
+                    identity.softwareVersions.forEach { value -> Text("Код ПО (UDS F189): $value", style = MaterialTheme.typography.bodySmall) }
+                    Text("Дата калибровки: не получена — нужен документированный DID конкретного ЭБУ.", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                     identity.calibrationIds.forEachIndexed { index, value ->
                         Text(tr("Идентификатор калибровки ${index + 1}: $value", language), style = MaterialTheme.typography.bodySmall)
                     }
@@ -1923,11 +1949,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                     placeholder = { Text("RPM, температура, PID 0C…") },
                     singleLine = true
                 )
-                FilterChip(
-                    selected = showFavoriteSensorsOnly,
-                    onClick = { showFavoriteSensorsOnly = !showFavoriteSensorsOnly },
-                    label = { Text(if (showFavoriteSensorsOnly) tr("Только избранные", language) else tr("Все параметры", language)) }
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    FilterChip(selected = sensorDisplayMode == "DASHBOARD", onClick = { sensorDisplayMode = "DASHBOARD" }, label = { Text("Приборка • 4 главных") })
+                    FilterChip(selected = sensorDisplayMode == "LIST", onClick = { sensorDisplayMode = "LIST" }, label = { Text("Полный список") })
+                    FilterChip(selected = showFavoriteSensorsOnly, onClick = { showFavoriteSensorsOnly = !showFavoriteSensorsOnly },
+                        label = { Text(if (showFavoriteSensorsOnly) tr("Только избранные", language) else tr("Все параметры", language)) })
+                }
+                Text("Главные датчики: ${favoriteSensorPids.size}/4 • звезда в карточке добавляет на приборку", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                     Text(
                         tr("Избранных: ${favoriteSensorPids.size} • Доступно сейчас: ${state.readings.size}", language),
                         style = MaterialTheme.typography.labelSmall,
@@ -1944,6 +1972,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                             reading.unit.contains(sensorSearchQuery.trim(), ignoreCase = true))
                 }
                 .sortedBy { reading -> (if (reading.pid in favoriteSensorPids) 0 else 1) * 100000 + (reading.pid.toIntOrNull(16) ?: 99999) }
+                .let { readings ->
+                    if (sensorDisplayMode == "DASHBOARD") {
+                        val selected = readings.filter { it.pid in favoriteSensorPids }.take(4)
+                        if (selected.isNotEmpty()) selected else readings.take(4)
+                    } else readings
+                }
             if (filteredSensorReadings.isEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
@@ -2643,6 +2677,24 @@ fun ElmScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+            val correlationInsights = com.example.elmdiag.domain.DtcCorrelationEngine.analyze(state.troubleCodes, state.readings)
+            correlationInsights.forEach { insight ->
+                val insightColor = if (insight.severity == com.example.elmdiag.domain.DtcSeverity.URGENT) TorqmaxPalette.danger else TorqmaxPalette.warning
+                item {
+                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, insightColor.copy(alpha = 0.45f))) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text("ГЛАВНЫЙ ВЫВОД / ВОЗМОЖНАЯ ПЕРВОПРИЧИНА", style = MaterialTheme.typography.labelSmall, color = insightColor)
+                            Text(insight.title, style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
+                            Text(insight.summary, style = MaterialTheme.typography.bodyMedium)
+                            Text("Связанные коды: ${insight.relatedCodes.joinToString(" + ")}", style = MaterialTheme.typography.labelMedium, color = TorqmaxPalette.champagne)
+                            Text(insight.evidence, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                            Text("С ЧЕГО НАЧАТЬ ПРОВЕРКУ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
+                            insight.firstChecks.forEachIndexed { index, check -> Text("${index + 1}. $check", style = MaterialTheme.typography.bodySmall) }
+                            Text("Офлайн-правило по сочетанию кодов и доступных PID. Это гипотеза, не подтверждённый диагноз.", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                        }
+                    }
+                }
+            }
             val filteredTroubleCodes = state.troubleCodes.filter { trouble ->
                 (dtcModeFilter == 0 || trouble.mode == dtcModeFilter) &&
                     (dtcSearchQuery.isBlank() || trouble.code.contains(dtcSearchQuery.trim(), ignoreCase = true) ||
@@ -2661,7 +2713,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val severityColor = when (definition?.severity) {
                     com.example.elmdiag.domain.DtcSeverity.URGENT -> TorqmaxPalette.danger
                     com.example.elmdiag.domain.DtcSeverity.ATTENTION -> TorqmaxPalette.warning
-                    com.example.elmdiag.domain.DtcSeverity.INFO -> TorqmaxPalette.champagne
+                    com.example.elmdiag.domain.DtcSeverity.INFO -> TorqmaxPalette.success
                     null -> TorqmaxPalette.muted
                 }
                 val modeLabel = when (trouble.mode) { 7 -> "ОЖИДАЮЩАЯ"; 10 -> "ПОСТОЯННАЯ"; else -> "СОХРАНЁННАЯ" }
@@ -2689,9 +2741,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Surface(color = severityColor.copy(alpha = 0.12f), shape = MaterialTheme.shapes.small) {
                                 Text(
                                     when (definition.severity) {
-                                        com.example.elmdiag.domain.DtcSeverity.INFO -> "ИНФОРМАЦИОННЫЙ ПРИОРИТЕТ"
-                                        com.example.elmdiag.domain.DtcSeverity.ATTENTION -> "ТРЕБУЕТ ПРОВЕРКИ"
-                                        com.example.elmdiag.domain.DtcSeverity.URGENT -> "ВЫСОКИЙ ПРИОРИТЕТ • ПРОВЕРИТЬ"
+                                        com.example.elmdiag.domain.DtcSeverity.INFO -> "ЗЕЛЁНЫЙ • АРХИВ / ИНФОРМАЦИЯ"
+                                        com.example.elmdiag.domain.DtcSeverity.ATTENTION -> "ЖЁЛТЫЙ • НЕ ТЯНУТЬ"
+                                        com.example.elmdiag.domain.DtcSeverity.URGENT -> "КРАСНЫЙ • СРОЧНО"
                                     },
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                     style = MaterialTheme.typography.labelSmall, color = severityColor
@@ -2705,7 +2757,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(definition.commonCauses, style = MaterialTheme.typography.bodySmall)
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("ЧТО ПРОВЕРИТЬ", style = MaterialTheme.typography.labelSmall,
+                                Text("С ЧЕГО НАЧАТЬ ПРОВЕРКУ", style = MaterialTheme.typography.labelSmall,
                                     color = TorqmaxPalette.champagne, letterSpacing = 0.8.sp)
                                 Text(definition.recommendedChecks, style = MaterialTheme.typography.bodySmall)
                             }
@@ -2781,6 +2833,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         state.udsDiagnosticMessage?.let { message ->
                             Text(message, style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.champagneBright)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { viewModel.readUdsDataIdentifier(udsCanAddress, "F187") }, enabled = state.connected && udsCanTransportReady && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")), modifier = Modifier.weight(1f)) { Text("Номер блока • F187") }
+                            Button(onClick = { viewModel.readUdsDataIdentifier(udsCanAddress, "F189") }, enabled = state.connected && udsCanTransportReady && !state.busy && udsCanAddress.matches(Regex("[0-9A-F]{3}")), modifier = Modifier.weight(1f)) { Text("Код ПО • F189") }
                         }
                         state.udsVin?.let { vin ->
                             Text("VIN ЭБУ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
