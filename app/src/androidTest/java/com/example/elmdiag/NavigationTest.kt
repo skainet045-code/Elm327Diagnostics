@@ -67,6 +67,34 @@ class NavigationTest {
     }
 
     @Test
+    fun tappingDataMetricScrollsToSensorSearch() {
+        composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
+        composeRule.onNodeWithTag("page_hero_metric").performClick()
+        composeRule.onNodeWithTag("sensor_search_field").assertExists()
+    }
+
+    @Test
+    fun tappingFaultMetricDoesNotRedirectToLiveData() {
+        composeRule.onNodeWithTag("navigation_tab_faults").performClick()
+        composeRule.onNodeWithTag("page_hero_metric").performClick()
+        composeRule.onNodeWithText("Память неисправностей").assertExists()
+    }
+
+    @Test
+    fun tappingSessionsMetricOpensSessionHistory() {
+        composeRule.onNodeWithTag("navigation_sessions_item").performClick()
+        composeRule.onNodeWithTag("page_hero_metric").performClick()
+        composeRule.onNodeWithText("История пока пуста").assertExists()
+    }
+
+    @Test
+    fun tappingServiceMetricOpensAdapterTerminal() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithTag("page_hero_metric").performClick()
+        composeRule.onNodeWithText("Терминал адаптера").assertExists()
+    }
+
+    @Test
     fun bottomNavigationOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
         composeRule.onNodeWithText("История сеансов").assertExists()
