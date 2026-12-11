@@ -24,6 +24,7 @@ The public catalogue records linked below identify documents and summarize their
 - [Verification and conformance test plan](VERIFICATION_PLAN.md)
 - [Standards-to-engineering implementation roadmap](IMPLEMENTATION_ROADMAP.md)
 - [Candidate legacy OBD over CAN profile](PROFILE_LEGACY_OBD_CAN.md)
+- [Test evidence map](TEST_EVIDENCE_MAP.md)
 - [Glossary](GLOSSARY.md)
 
 ## Library rules
