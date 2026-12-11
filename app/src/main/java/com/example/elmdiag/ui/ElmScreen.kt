@@ -1067,6 +1067,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
             }
             }
+            }
 
             if (selectedTab == AppTab.SERVICE) {
             item {
@@ -2221,7 +2222,6 @@ fun ElmScreen(viewModel: MainViewModel) {
                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
                     }
                 }
-            }
             }
             }
             if (selectedTab == AppTab.SERVICE) {
