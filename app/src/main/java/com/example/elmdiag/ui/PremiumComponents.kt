@@ -346,3 +346,36 @@ internal fun CustomPidEditorDialog(onDismiss: () -> Unit, onSave: (CustomPidDefi
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
     )
 }
+
+
+@Composable
+internal fun TerminalLogRow(line: TerminalLine) {
+    val command = line.isCommand
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.Top
+    ) {
+        Text(
+            java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
+                .format(java.util.Date(line.timestampMillis)),
+            modifier = Modifier.testTag("terminal_timestamp"),
+            color = TorqmaxPalette.subdued,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace
+        )
+        Text(
+            if (command) "TX" else "RX",
+            color = if (command) TorqmaxPalette.champagne else TorqmaxPalette.success,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace
+        )
+        Text(
+            line.text,
+            modifier = Modifier.weight(1f),
+            color = if (command) TorqmaxPalette.champagneBright else TorqmaxPalette.success,
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
