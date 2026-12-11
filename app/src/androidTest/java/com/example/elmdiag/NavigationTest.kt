@@ -77,7 +77,7 @@ class NavigationTest {
     fun tappingDataMetricScrollsToSensorSearch() {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
         composeRule.onNodeWithTag("page_hero_metric").performClick()
-        composeRule.onNodeWithTag("sensor_search_field").assertExists()
+        composeRule.onNodeWithTag("sensor_search_field").assertIsDisplayed()
     }
 
     @Test
