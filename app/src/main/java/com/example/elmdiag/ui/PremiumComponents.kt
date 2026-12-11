@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.CustomPidDefinition
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun PrioraHeroRender() {
@@ -247,6 +248,13 @@ internal fun PremiumTelemetryPanel(
     onCountClick: () -> Unit = {},
 ) {
     val accent = TorqmaxPalette.champagne
+    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000L)
+            nowMillis = System.currentTimeMillis()
+        }
+    }
     val orderedReadings = readings.values.sortedWith(
         compareBy<com.example.elmdiag.domain.ObdReading> {
             when (it.pid.uppercase().padStart(2, '0')) {
@@ -324,8 +332,26 @@ internal fun PremiumTelemetryPanel(
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(reading.name, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.bodyMedium)
                                 Text("PID ${reading.pid.uppercase().padStart(2, '0')}", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
-                                updatedAtMillis[reading.pid]?.let { timestamp ->
-                                    Text("Обновлено ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(timestamp))}", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                                val timestamp = updatedAtMillis[reading.pid]
+                                val freshness = telemetryFreshness(timestamp, nowMillis)
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        timestamp?.let { "Обновлено ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it))}" }
+                                            ?: "Время обновления неизвестно",
+                                        color = TorqmaxPalette.muted,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                    if (freshness == TelemetryFreshness.STALE) {
+                                        Text(
+                                            "УСТАРЕЛО",
+                                            modifier = Modifier.testTag("telemetry_stale_${reading.pid.uppercase().padStart(2, '0')}"),
+                                            color = TorqmaxPalette.warning,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
                                 }
                             }
                             Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
