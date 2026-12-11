@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.sp
 /**
  * TORQMAX visual system.
  *
- * A restrained workshop-luxury palette: deep graphite, warm ivory and
- * champagne-metal accents. Keep status colors separate from brand colors.
+ * An electric-blue automotive diagnostic palette: deep navy surfaces,
+ * cool white typography and luminous cyan accents. Status colors stay semantic.
  */
 object TorqmaxPalette {
     // Deep navy surfaces with electric-blue highlights, matching the reference UI.
@@ -59,9 +59,9 @@ fun TorqmaxTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = TorqmaxPalette.champagne,
-            onPrimary = Color(0xFF211A0D),
+            onPrimary = Color(0xFF00182B),
             secondary = TorqmaxPalette.information,
-            onSecondary = Color(0xFF111719),
+            onSecondary = Color(0xFF001827),
             tertiary = TorqmaxPalette.bronze,
             background = TorqmaxPalette.background,
             onBackground = TorqmaxPalette.ivory,
