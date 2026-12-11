@@ -135,6 +135,40 @@ def main() -> int:
                 )
                 errors += 1
 
+    runtime_asset_path = ROOT / "app/src/main/assets/pids.json"
+    runtime_asset = load_json(runtime_asset_path)
+    if runtime_asset is None:
+        errors += 1
+    elif isinstance(pid_catalog, dict):
+        if not unique_values(runtime_asset, lambda item: str(item.get("pid", "")).upper(), "runtime PID asset"):
+            errors += 1
+        catalog_by_pid = {
+            str(item.get("pid", "")).upper(): item
+            for item in pid_catalog.get("entries", [])
+            if isinstance(item, dict)
+        }
+        runtime_by_pid = {
+            str(item.get("pid", "")).upper(): item
+            for item in runtime_asset
+            if isinstance(item, dict)
+        }
+        for pid, catalog_entry in catalog_by_pid.items():
+            runtime_entry = runtime_by_pid.get(pid)
+            if runtime_entry is None:
+                fail(f"OBD PID {pid} is missing from runtime pids.json")
+                errors += 1
+                continue
+            for field in ("name", "unit", "description", "formula"):
+                if catalog_entry.get(field) != runtime_entry.get(field):
+                    fail(
+                        f"OBD PID {pid} field {field} differs between reference catalog "
+                        f"and runtime pids.json"
+                    )
+                    errors += 1
+        for pid in sorted(set(runtime_by_pid) - set(catalog_by_pid)):
+            fail(f"runtime pids.json contains PID {pid} missing from reference catalog")
+            errors += 1
+
     formula_source_path = ROOT / "app/src/main/java/com/example/elmdiag/domain/ObdPidFormula.kt"
     formula_source = formula_source_path.read_text(encoding="utf-8") if formula_source_path.is_file() else ""
     implementation_contract = {
@@ -180,7 +214,7 @@ def main() -> int:
     print(
         f"Reference library validation passed: {len(json_files)} JSON files parsed, "
         f"{paired_schemas} dataset/schema pairs validated, provenance references exist, "
-        "catalogue uniqueness, PID/formula links, and Kotlin payload-contract checks passed."
+        "catalogue uniqueness, runtime PID parity, formula links, and Kotlin payload-contract checks passed."
     )
     print("Note: structural validation does not establish protocol correctness or vehicle compatibility.")
     return 0
