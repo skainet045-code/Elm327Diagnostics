@@ -97,6 +97,16 @@ data class ElmUiState(
     val udsExtendedRecordSupport: com.example.elmdiag.domain.UdsDtcExtendedRecordSupport? = null
 )
 
+/** Removes a failed live sample so stale values cannot masquerade as current telemetry. */
+internal fun ElmUiState.withoutLiveReading(pid: String): ElmUiState {
+    val key = if (pid.startsWith("CPID:", ignoreCase = true)) pid else pid.uppercase().padStart(2, '0')
+    val customId = key.takeIf { it.startsWith("CPID:", ignoreCase = true) }?.substringAfter(':')
+    return copy(
+        readings = readings - key,
+        customPidValues = if (customId == null) customPidValues else customPidValues - customId
+    )
+}
+
 class MainViewModel : ViewModel() {
     private val _state = MutableStateFlow(ElmUiState())
     val state: StateFlow<ElmUiState> = _state.asStateFlow()
@@ -475,6 +485,8 @@ class MainViewModel : ViewModel() {
                                     _state.update { old -> old.copy(readings = old.readings - pid) }
                                 }
                             } else {
+                                // A malformed/negative/empty reply is not a fresh measurement.
+                                _state.update { old -> old.withoutLiveReading(pid) }
                                 val lastLogged = lastUnparsedResponseLogAt[pid] ?: 0L
                                 if (now - lastLogged >= 15_000L) {
                                     val raw = response.ifBlank { "<пустой ответ>" }.take(120)
@@ -524,7 +536,9 @@ class MainViewModel : ViewModel() {
                     } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                                val now = System.currentTimeMillis()
+                                // Do not leave the previous successful value on screen after a failed read.
+                        _state.update { old -> old.withoutLiveReading(pid) }
+                        val now = System.currentTimeMillis()
                         val lastLogged = lastFailureLogAt[pid] ?: 0L
                         if (now - lastLogged >= 15_000L) {
                             log("PID $pid временно недоступен: ${error.message ?: error::class.simpleName}")
@@ -564,6 +578,8 @@ class MainViewModel : ViewModel() {
                                 )
                             }
                         } else {
+                            val sampleKey = "CPID:" + customDefinition.id
+                            _state.update { old -> old.withoutLiveReading(sampleKey) }
                             val now = System.currentTimeMillis()
                             val lastLogged = lastCustomPidFailureLogAt[customDefinition.id] ?: 0L
                             if (now - lastLogged >= 30_000L) {
@@ -574,6 +590,8 @@ class MainViewModel : ViewModel() {
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Exception) {
+                        val sampleKey = "CPID:" + customDefinition.id
+                        _state.update { old -> old.withoutLiveReading(sampleKey) }
                         val now = System.currentTimeMillis()
                         val lastLogged = lastCustomPidFailureLogAt[customDefinition.id] ?: 0L
                         if (now - lastLogged >= 30_000L) {
