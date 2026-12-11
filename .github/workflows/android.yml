@@ -76,8 +76,9 @@ jobs:
           disable-animations: true
           script: gradle :app:connectedDebugAndroidTest
       - name: Upload debug APK
+        if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: Elm327Diagnostics-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          if-no-files-found: ignore
