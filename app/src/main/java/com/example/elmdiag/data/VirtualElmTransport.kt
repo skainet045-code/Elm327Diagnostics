@@ -73,9 +73,12 @@ class VirtualElmTransport(
         ecuRequestCount++
         when (faultMode) {
             VirtualElmFaultMode.NONE -> Unit
-            VirtualElmFaultMode.BAD_CONTACT -> when (ecuRequestCount % 4) {
+            VirtualElmFaultMode.BAD_CONTACT -> when (ecuRequestCount % 6) {
                 1 -> return "?"
+                2 -> return "STOPPED"
                 3 -> return "NO DATA"
+                4 -> return "BUS INIT: ... ERROR"
+                5 -> return "UNABLE TO CONNECT"
                 else -> Unit
             }
             VirtualElmFaultMode.NO_DATA -> return "NO DATA"

@@ -2,6 +2,9 @@ package com.example.elmdiag.ui
 
 import androidx.lifecycle.ViewModelStore
 import com.example.elmdiag.domain.ElmTransport
+import com.example.elmdiag.data.VirtualElmTransport
+import com.example.elmdiag.data.VirtualEcuProfile
+import com.example.elmdiag.data.DetectedLinkProtocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -579,6 +582,29 @@ class MainViewModelConnectionTest {
             assertFalse(viewModel.state.value.busy)
             assertFalse(fake.connected)
             assertEquals(1, fake.disconnectCalls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun virtualJ1939DemoReadsAndDecodesDm1ThroughTheElmTransportPipeline() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.updateElmResetDelay("0")
+            viewModel.updateElmCommandDelay("0")
+            val virtual = VirtualElmTransport(VirtualEcuProfile.COMMERCIAL_J1939)
+
+            viewModel.connectWithTransport(virtual, "demo J1939", protocolSelectionOverride = "0")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertEquals(DetectedLinkProtocol.J1939_29BIT_250K, viewModel.state.value.detectedLinkProtocol)
+            assertEquals(1, viewModel.state.value.j1939Dm1Message?.dtcs?.singleOrNull()?.spn)
+            assertEquals(1, viewModel.state.value.j1939Dm1Message?.dtcs?.singleOrNull()?.fmi)
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("ATSH18EAFF00") })
+            assertTrue(virtual.isConnected())
         } finally {
             Dispatchers.resetMain()
         }

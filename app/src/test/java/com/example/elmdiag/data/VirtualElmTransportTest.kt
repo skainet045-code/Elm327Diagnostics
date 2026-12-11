@@ -99,8 +99,12 @@ class VirtualElmTransportTest {
         transport.connect()
         transport.setFaultMode(VirtualElmFaultMode.BAD_CONTACT)
         assertEquals("?", transport.sendCommand("010C"))
-        assertTrue(transport.sendCommand("010C").startsWith("410C"))
+        assertEquals("STOPPED", transport.sendCommand("010C"))
         assertEquals("NO DATA", transport.sendCommand("010C"))
+        assertEquals("BUS INIT: ... ERROR", transport.sendCommand("010C"))
+        assertEquals("UNABLE TO CONNECT", transport.sendCommand("010C"))
+        assertTrue(transport.sendCommand("010C").startsWith("410C"))
+        assertTrue(transport.isConnected())
 
         transport.setFaultMode(VirtualElmFaultMode.NO_DATA)
         assertEquals("NO DATA", transport.sendCommand("010C"))

@@ -40,6 +40,8 @@ import com.example.elmdiag.domain.UdsDtcSnapshotIdentification
 import com.example.elmdiag.domain.UdsDataIdentifierParser
 import com.example.elmdiag.domain.EcuIdentification
 import com.example.elmdiag.domain.EcuPidSupport
+import com.example.elmdiag.domain.J1939Dm1Message
+import com.example.elmdiag.domain.J1939Dm1Parser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CoroutineScope
@@ -121,8 +123,20 @@ data class ElmUiState(
     val udsSnapshotIdentification: List<UdsDtcSnapshotIdentification> = emptyList(),
     val udsDtcSnapshot: UdsDtcSnapshot? = null,
     val udsDtcExtendedData: com.example.elmdiag.domain.UdsDtcExtendedData? = null,
-    val udsExtendedRecordSupport: com.example.elmdiag.domain.UdsDtcExtendedRecordSupport? = null
+    val udsExtendedRecordSupport: com.example.elmdiag.domain.UdsDtcExtendedRecordSupport? = null,
+    val j1939Dm1Message: J1939Dm1Message? = null
 )
+
+internal fun parseJ1939Dm1Response(response: String): J1939Dm1Message? {
+    val compact = response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+    val headerIndex = compact.indexOf("18FECA00")
+    if (headerIndex < 0) return null
+    val afterHeader = compact.substring(headerIndex + 8)
+    if (afterHeader.length < 10) return null
+    val dataLength = afterHeader.take(2).toIntOrNull(16) ?: return null
+    if (dataLength !in 4..8 || afterHeader.length < 2 + dataLength * 2) return null
+    return J1939Dm1Parser.parse(afterHeader.substring(2, 2 + dataLength * 2))
+}
 
 /** ELM adapters compact whitespace in responses, e.g. UNABLETOCONNECT and NODATA. */
 internal fun isElmNoDataResponse(response: String): Boolean {
@@ -455,7 +469,7 @@ class MainViewModel : ViewModel() {
         if (_state.value.busy || _state.value.connected) return
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
-            _state.update { it.copy(busy = true, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -477,6 +491,38 @@ class MainViewModel : ViewModel() {
                 }
                 log("Инициализация адаптера завершена (ATSP${connectionSettings.elmProtocolSelection})")
 
+                // Detect the link protocol before probing services: J1939 is not OBD-II Mode 01.
+                val protocolNumberExchange = newProtocol.execute("ATDPN")
+                logExchange(protocolNumberExchange)
+                val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
+                _state.update { it.copy(detectedLinkProtocol = detectedProtocol) }
+                if (detectedProtocol == DetectedLinkProtocol.J1939_29BIT_250K) {
+                    val dm1Exchanges = newProtocol.executeSequence(
+                        commands = listOf("ATSH18EAFF00", "00FECA")
+                    )
+                    dm1Exchanges.forEach(::logExchange)
+                    val dm1 = parseJ1939Dm1Response(dm1Exchanges.lastOrNull()?.response.orEmpty())
+                    _state.update {
+                        it.copy(
+                            supportedPids = emptySet(),
+                            readings = emptyMap(),
+                            readingUpdatedAtMillis = emptyMap(),
+                            readingLatencyMillis = emptyMap(),
+                            j1939Dm1Message = dm1,
+                            ecuResponding = dm1 != null,
+                            dashboardMessage = if (dm1 != null) {
+                                "Получен J1939 DM1 (PGN 65226): ${dm1.dtcs.size} активных кодов"
+                            } else {
+                                "Адаптер подключён, но ответ J1939 DM1 не распознан"
+                            }
+                        )
+                    }
+                    log(if (dm1 != null) {
+                        "J1939 DM1 принят и декодирован: ${dm1.dtcs.size} SPN/FMI"
+                    } else {
+                        "Не удалось декодировать ответ J1939 DM1 (PGN 65226)"
+                    })
+                } else {
                 val parser = ObdParser(catalog)
                 val discovery = discoverSupportedPids(newProtocol, parser)
                 val supported = discovery.supportedPids
@@ -489,11 +535,6 @@ class MainViewModel : ViewModel() {
                     }
                     it.copy(supportedPids = supported, ecuResponding = ecuResponse)
                 }
-                // ATDPN reports the protocol actually selected after the first OBD request.
-                val protocolNumberExchange = newProtocol.execute("ATDPN")
-                logExchange(protocolNumberExchange)
-                val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
-                _state.update { it.copy(detectedLinkProtocol = detectedProtocol) }
                 if (discovery.ecuLinkFailure) {
                     _state.update {
                         it.copy(
@@ -569,6 +610,8 @@ class MainViewModel : ViewModel() {
                     startPolling(newProtocol, parser, pollable)
                 }
                 }
+                }
+
             } catch (error: CancellationException) {
                 // Do not swallow coroutine cancellation: ViewModel shutdown and future
                 // connection lifecycle operations must be able to stop this attempt cleanly.
@@ -2112,6 +2155,7 @@ class MainViewModel : ViewModel() {
                         connectionLabel = null,
                         ecuResponding = null,
                         detectedLinkProtocol = null,
+                        j1939Dm1Message = null,
                         readings = emptyMap(),
                         readingUpdatedAtMillis = emptyMap(),
                             readingLatencyMillis = emptyMap(),

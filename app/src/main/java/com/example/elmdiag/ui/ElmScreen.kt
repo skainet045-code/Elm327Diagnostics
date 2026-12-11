@@ -1188,6 +1188,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         VirtualEcuProfile.MODERN_CAN_UDS -> "6"
                                         VirtualEcuProfile.COMMERCIAL_J1939 -> "0"
                                     }
+                                    viewModel.updateElmProtocolSelection(protocolOverride)
                                     viewModel.connectWithTransport(
                                         virtual,
                                         "Демо • ${selectedDemoProfile.title} • ${selectedDemoClone.title}",
@@ -2226,6 +2227,54 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             }
             if (selectedTab == AppTab.FAULTS) {
+            if (state.detectedLinkProtocol == DetectedLinkProtocol.J1939_29BIT_250K) {
+                item {
+                    val dm1 = state.j1939Dm1Message
+                    Card(
+                        modifier = Modifier.fillMaxWidth().testTag("j1939_dm1_card"),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                        border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.30f))
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("SAE J1939 / DM1 · PGN 65226",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TorqmaxPalette.champagne)
+                            Text(
+                                if (dm1 == null) "Ответ DM1 не получен" else "Активных кодов: ${dm1.dtcs.size}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TorqmaxPalette.ivory
+                            )
+                            if (dm1 != null) {
+                                Text(
+                                    "MIL ${dm1.malfunctionIndicatorLamp} · Stop ${dm1.redStopLamp} · Warning ${dm1.amberWarningLamp} · Protect ${dm1.protectLamp}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TorqmaxPalette.muted
+                                )
+                                if (dm1.dtcs.isEmpty()) {
+                                    Text("Активные SPN/FMI не переданы", style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    dm1.dtcs.forEach { dtc ->
+                                        Text(
+                                            "SPN ${dtc.spn} / FMI ${dtc.fmi} · occurrence ${dtc.occurrenceCount}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = TorqmaxPalette.warning
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                "Получено запросом AT SH 18EAFF00 → PGN Request 00FECA. Это J1939 DM1, а не OBD-II Mode 03.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TorqmaxPalette.muted
+                            )
+                        }
+                    }
+                }
+            }
             item {
                 val storedCount = state.troubleCodes.count { it.mode != 7 && it.mode != 10 }
                 val pendingCount = state.troubleCodes.count { it.mode == 7 }
