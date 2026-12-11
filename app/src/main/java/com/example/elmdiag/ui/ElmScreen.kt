@@ -607,7 +607,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         onMetricClick = {
                             when (selectedTab) {
-                                AppTab.DATA -> scope.launch { pageListState.animateScrollToItem(9) }
+                                AppTab.DATA -> scope.launch { pageListState.animateScrollToItem(8) }
                                 AppTab.FAULTS -> {
                                     if (state.connected && !state.busy && state.troubleCodeModesRead.isEmpty() &&
                                         !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
@@ -1281,7 +1281,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     readings = state.readings,
                     updatedAtMillis = state.readingUpdatedAtMillis,
                     onReadingClick = { selectedSensorDetails = it },
-                    onCountClick = { scope.launch { pageListState.animateScrollToItem(9) } }
+                    onCountClick = { scope.launch { pageListState.animateScrollToItem(8) } }
                 )
             }
 
