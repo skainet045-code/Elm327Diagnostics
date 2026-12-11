@@ -65,6 +65,8 @@ data class ElmUiState(
     val ip: String = WifiElmTransport.DEFAULT_HOST,
     val port: String = WifiElmTransport.DEFAULT_PORT.toString(),
     val connected: Boolean = false,
+    /** Human-readable active adapter/transport label shared by every connection type. */
+    val connectionLabel: String? = null,
     /** ECU response is independent from adapter transport state; null means not yet verified. */
     val ecuResponding: Boolean? = null,
     val detectedLinkProtocol: DetectedLinkProtocol? = null,
@@ -334,7 +336,7 @@ class MainViewModel : ViewModel() {
         if (_state.value.busy || _state.value.connected) return
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
-            _state.update { it.copy(busy = true, ecuResponding = null, detectedLinkProtocol = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -819,6 +821,7 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         connected = false,
+                        connectionLabel = null,
                         ecuResponding = null,
                         isRecording = false,
                         dashboardMessage = "Связь с адаптером потеряна. Переподключите адаптер."
