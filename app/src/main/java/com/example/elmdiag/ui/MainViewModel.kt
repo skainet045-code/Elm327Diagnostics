@@ -1250,6 +1250,19 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(dashboardMessage = message, healthScanMessage = message) }
             }
             try {
+                val linkProbe = request("0100")
+                if (linkProbe != null && isElmLinkFailureResponse(linkProbe)) {
+                    val message = "Адаптер подключён, но ЭБУ не отвечает"
+                    _state.update {
+                        it.copy(
+                            dashboardMessage = message,
+                            healthScanMessage = message,
+                            healthScanCompletedAtMillis = null
+                        )
+                    }
+                    log("Комплексная диагностика остановлена: ЭБУ не отвечает на запрос 0100")
+                    return@launch
+                }
                 stage("готовность систем")
                 request("0101")?.let { response ->
                     _state.update { it.copy(readiness = parser.parseReadiness(response)) }
