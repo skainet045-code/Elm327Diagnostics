@@ -365,6 +365,16 @@ class MainViewModel : ViewModel() {
 
     fun exportCustomPidsJson(): String = customPidStore?.exportJson() ?: "[]"
 
+    fun importCustomPidsTorqueCsv(raw: String) {
+        val store = customPidStore ?: return log("Хранилище пользовательских PID ещё не инициализировано")
+        try {
+            val imported = store.importTorqueCsv(raw)
+            _state.update { it.copy(customPids = imported.sortedBy { pid -> pid.name.lowercase() }) }
+            log("Импортировано PID из Torque CSV: " + imported.size)
+        } catch (error: Exception) {
+            log("Импорт Torque CSV отклонён: " + (error.message ?: "неверный формат"))
+        }
+    }
     fun importCustomPidsJson(raw: String) {
         val store = customPidStore ?: run {
             log("Хранилище пользовательских PID ещё не инициализировано")
