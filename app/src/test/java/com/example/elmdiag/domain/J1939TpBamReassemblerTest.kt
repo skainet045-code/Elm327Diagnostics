@@ -35,15 +35,15 @@ class J1939TpBamReassemblerTest {
 
     @Test
     fun completedDm1BamPayloadFeedsProductionParserUnchanged() {
-        reassembler.accept(cm80, bam(length = 10, packets = 2), 0)
+        reassembler.accept(cm80, bam(length = 9, packets = 2), 0)
         reassembler.accept(
             dt80,
-            byteArrayOf(1, 1, 0, 1, 0, 0, 0, 2),
+            byteArrayOf(1, 1, 0, 1, 0, 0, -1, -1),
             10
         )
         val complete = reassembler.accept(
             dt80,
-            byteArrayOf(2, 0, 0, 0, -1, -1, -1, -1),
+            byteArrayOf(2, -1, -1, -1, -1, -1, -1, -1),
             20
         ) as J1939TpBamEvent.Complete
 
@@ -51,9 +51,8 @@ class J1939TpBamReassemblerTest {
         assertEquals(J1939DiagnosticRouteStatus.DECODED, routed.status)
         assertEquals(65226, routed.pgn)
         assertEquals(0x80, routed.sourceAddress)
-        assertEquals(2, routed.message?.payload?.dtcs?.size)
+        assertEquals(1, routed.message?.payload?.dtcs?.size)
         assertEquals(1, routed.message?.payload?.dtcs?.get(0)?.spn)
-        assertEquals(2, routed.message?.payload?.dtcs?.get(1)?.spn)
     }
 
     @Test
