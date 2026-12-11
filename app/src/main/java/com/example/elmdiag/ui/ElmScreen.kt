@@ -1086,7 +1086,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                                 ) { Text("＋ Добавить автомобиль", maxLines = 1) }
                             } else {
-                                TextButton(onClick = { showAddVehicleDialog = true }) { Text("＋ Добавить") }
+                                TextButton(
+                                    onClick = { showAddVehicleDialog = true },
+                                    modifier = Modifier.testTag("garage_add_vehicle_button")
+                                ) { Text("＋ Добавить") }
                             }
                         }
                         val activeVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
