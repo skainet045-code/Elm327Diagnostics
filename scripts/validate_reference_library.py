@@ -30,10 +30,15 @@ def load_json(path: Path):
 
 
 def unique_values(items, key, label: str) -> bool:
-    values = [key(item) for item in items]
-    duplicates = sorted({value for value in values if values.count(value) > 1})
+    seen = set()
+    duplicates = set()
+    for item in items:
+        value = key(item)
+        if value in seen:
+            duplicates.add(value)
+        seen.add(value)
     if duplicates:
-        fail(f"{label} contains duplicate keys: {duplicates}")
+        fail(f"{label} contains duplicate keys: {sorted(duplicates)}")
         return False
     return True
 
@@ -105,13 +110,37 @@ def main() -> int:
             if not unique_values(document[collection], key, label):
                 errors += 1
 
+    pid_catalog = documents.get(LIBRARY / "obd2/pid-catalog.json")
+    pid_formulas = documents.get(LIBRARY / "obd2/pid-formulas.json")
+    if isinstance(pid_catalog, dict) and isinstance(pid_formulas, dict):
+        formulas = {
+            item.get("id"): item
+            for item in pid_formulas.get("entries", [])
+            if isinstance(item, dict)
+        }
+        for pid in pid_catalog.get("entries", []):
+            if not isinstance(pid, dict):
+                continue
+            formula_id = pid.get("formula")
+            formula = formulas.get(formula_id)
+            if formula is None:
+                fail(f"OBD PID {pid.get('pid')} references unknown formula: {formula_id}")
+                errors += 1
+            elif pid.get("response_data_bytes") != formula.get("required_bytes"):
+                fail(
+                    f"OBD PID {pid.get('pid')} payload length "
+                    f"{pid.get('response_data_bytes')} does not match formula "
+                    f"{formula_id} requirement {formula.get('required_bytes')}"
+                )
+                errors += 1
+
     if errors:
         print(f"Reference library validation FAILED: {errors} issue(s).")
         return 1
     print(
         f"Reference library validation passed: {len(json_files)} JSON files parsed, "
         f"{paired_schemas} dataset/schema pairs validated, provenance references exist, "
-        "catalogue uniqueness checks passed."
+        "catalogue uniqueness and PID/formula payload-contract checks passed."
     )
     print("Note: structural validation does not establish protocol correctness or vehicle compatibility.")
     return 0
