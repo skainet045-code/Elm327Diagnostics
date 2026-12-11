@@ -35,7 +35,7 @@ data class CustomPidDefinition(
         if (!requestedEcho.startsWith(responseEcho) && !responseEcho.startsWith(requestedEcho)) {
             return "Префикс ответа не соответствует идентификатору запроса"
         }
-        if (header != null && !header.matches(Regex("(?i)(?:[0-9a-f]{3}|[0-9a-f]{8})"))) return "Адрес ЭБУ должен быть 3 или 8 HEX-символов"
+        if (header != null && !header.matches(Regex("(?i)(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})"))) return "Адрес ЭБУ должен содержать 3, 6 или 8 HEX-символов"
         if (formula.isBlank() || formula.length > 160) return "Формула пуста или слишком длинная"
         if (yearFrom != null && yearTo != null && yearFrom > yearTo) return "Год начала позже года окончания"
         return null
