@@ -14,7 +14,7 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - Mode 01 support-bitmap discovery (0100/0120/0140) before live polling
 - Live dashboard with supported-PID discovery, prioritized polling, history charts and timestamp boundaries
 - Generic OBD-II services: Mode 01 live data, Mode 02 freeze frame, Mode 03 stored DTCs, Mode 04 clear request/response handling, Mode 05 oxygen-sensor tests, Mode 06 monitor tests, Mode 07 pending DTCs, Mode 09 vehicle information and Mode 0A permanent DTCs
-- Bundled catalog of 89 standardized Mode 01 PID definitions with parser-backed formulas (`app/src/main/assets/pids.json`)
+- Bundled Mode 01 index of 172 records: 92 parser-backed runtime PIDs and 80 planned structured/extended entries (`library/obd2/pid-catalog.json` generates the runtime asset)
 - Limited UDS support for VIN/DID identification, DTC snapshots and supported extended-record discovery; unsupported services are not guessed or forced
 - Initial SAE J1939 DM1 payload decoder with SPN/FMI/occurrence parsing, generic FMI descriptions and tests; live J1939 transport, ECU discovery and physical VCI validation are not yet implemented
 - ISO 15765-2 Classical CAN frame codec for SF/FF/CF/FC, STmin decoding and payload segmentation with unit tests; this is a frame-level building block only, not yet wired to raw CAN hardware or a stateful ISO-TP transport
@@ -57,7 +57,7 @@ The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions 
 
 ## Extending the PID catalog
 
-Edit `app/src/main/assets/pids.json`. Each entry contains:
+Edit `library/obd2/pid-catalog.json`, then run `python scripts/generate_pid_asset.py` to regenerate the app asset. Only entries marked `implemented_in_app` are included in runtime polling; `planned` records are reference-only. Each runtime entry contains:
 
 - `pid`: hexadecimal Mode 01 PID without the `01` service prefix
 - `name`: display name
@@ -65,7 +65,7 @@ Edit `app/src/main/assets/pids.json`. Each entry contains:
 - `description`: human-readable description
 - `formula`: parser formula key
 
-The parser supports the formula keys used by the bundled catalog, including `rpm`, `temperature`, `speed`, `maf`, `load`, `voltage`, `trim`, `o2_voltage`, `wideband_lambda`, `catalyst_temp`, pressure, fuel-rate and throttle formulas. Every new formula must be implemented and covered by parser tests in `ObdParser`. The catalog is bundled with the app; it does not download remote definitions or execute downloaded code.
+The parser supports the formula keys used by the bundled runtime subset, including `rpm`, `temperature`, `speed`, `maf`, `load`, `voltage`, `trim`, `o2_voltage`, `wideband_lambda`, `catalyst_temp`, pressure, fuel-rate, maximum MAF and EVAP-pressure formulas. Every new formula must be implemented and covered by parser tests and canonical regression vectors. The catalog is bundled with the app; it does not download remote definitions or execute downloaded code.
 
 See the [standards and regulatory registry](docs/standards/README.md) and the [unified engineering reference library](library/README.md) for original OBD-II, UDS and J1939 metadata, schemas, protocol maps and implementation notes. The reference library is a growing engineering resource, not a complete standards reproduction or compliance certificate. Proprietary SAE/ISO full texts are not redistributed without the applicable licence.
 
