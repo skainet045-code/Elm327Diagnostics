@@ -34,3 +34,12 @@ The connected repository write interface used for this work accepts UTF-8 text f
 ## Important distinction
 
 “Found”, “officially linked”, “downloaded”, “licence-cleared” and “committed” are separate states. This log marks only what was actually verified in this repository session.
+
+
+## December 2026 source additions
+
+- SAE J1978-1_202604 and J1978-2_202512 verified against their respective SAE Mobilus catalogue records; metadata only, full licensed texts not mirrored.
+- SAE J1699/3_202608 and J1699/5_202607 identified in SAE's OBD catalogue as current vehicle-side test references; metadata only, licensed test procedures not mirrored.
+- ISO 15031-5:2015 review outcome confirmed 2026-10-20; ISO 15765-4:2021 review outcome “to be revised” on 2026-12-03 with Amendment 1 under development.
+- ISO Update 2026-11 lists ISO 15031-2:2010 and ISO 27145-4:2016 as reconfirmed.
+- [Candidate legacy OBD over CAN profile](PROFILE_LEGACY_OBD_CAN.md) added as original project engineering content; it is not a standard and does not claim regulatory conformance.
