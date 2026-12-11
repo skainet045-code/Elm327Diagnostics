@@ -168,9 +168,11 @@
       "origin": "project_unit_test_mirror",
       "evidence": [
         "app/src/main/java/com/example/elmdiag/domain/J1939Dm1Parser.kt",
-        "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt"
+        "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt",
+        "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ReferenceVectorTest.kt",
+        "library/j1939/dm1-test-vectors.schema.json"
       ],
-      "verification": "six_parser_scenarios_mirrored_from_assertions_including_valid_filler_padding_and_malformed_payload_cases",
+      "verification": "six canonical DM1 scenarios are schema-validated and executed against production J1939Dm1Parser by J1939Dm1ReferenceVectorTest; fixtures cover valid lamp/DTC payloads, filler/padding and malformed inputs",
       "external_normative_validation": "not_claimed",
       "vehicle_validation": "not_claimed"
     },
