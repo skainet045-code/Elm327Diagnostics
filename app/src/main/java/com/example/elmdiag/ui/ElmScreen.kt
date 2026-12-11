@@ -843,7 +843,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne, letterSpacing = 1.5.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.DATA to tr("Живые данные", language), AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, if (tab == AppTab.DATA) TorqmaxPalette.champagne.copy(alpha = 0.28f) else TorqmaxPalette.warning.copy(alpha = 0.28f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, if (tab == AppTab.DATA) TorqmaxPalette.champagne.copy(alpha = 0.38f) else TorqmaxPalette.warning.copy(alpha = 0.34f))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) TorqmaxPalette.champagne else TorqmaxPalette.warning, style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
@@ -854,7 +854,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.SESSIONS to tr("Журнал", language), AppTab.SERVICE to tr("Инструменты", language)).forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, TorqmaxPalette.bronze.copy(alpha = 0.22f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.22f))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.SESSIONS) "▤" else "⌘", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
@@ -1379,9 +1379,12 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.DATA) {
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.backgroundElevated)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.28f))) {
+                    Row(modifier = Modifier.fillMaxWidth().background(
+                        Brush.horizontalGradient(listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.backgroundElevated))
+                    ).padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("LIVE TELEMETRY", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne, letterSpacing = 1.4.sp)
