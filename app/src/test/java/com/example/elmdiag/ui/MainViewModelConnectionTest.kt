@@ -172,6 +172,37 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun initialEcuLinkFailureSkipsFallbackPidProbesAndKeepsAdapterConnected() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "SEARCHING...UNABLETOCONNECT",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.connected)
+            assertTrue(fake.connected)
+            assertEquals(
+                "Адаптер подключён, но ЭБУ не отвечает",
+                viewModel.state.value.dashboardMessage
+            )
+            assertEquals(listOf("0100"), fake.commands.filter { it.startsWith("01") })
+            assertTrue(viewModel.state.value.logs.any {
+                it.text.contains("автоматический опрос PID не запускался")
+            })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun manualUdsCanRequestIsBlockedWhenAdapterNegotiatesKwpFast() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
