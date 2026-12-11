@@ -1,0 +1,157 @@
+{
+  "library": "Elm327Diagnostics UDS reference",
+  "version": "0.1.0",
+  "kind": "uds_negative_response_catalog",
+  "scope": "Common negative-response codes currently described by UdsNegativeResponseCatalog.kt.",
+  "limitations": [
+    "This is a partial convenience catalogue, not a complete reproduction of ISO 14229-1.",
+    "Unknown NRC values must be retained and displayed in hexadecimal rather than guessed.",
+    "NRC 0x78 means the request is pending; the client must wait for the final response within a bounded transaction and must not blindly resend the original service.",
+    "Session/security-related NRCs are context-dependent; do not bypass security or retry limits.",
+    "Descriptions are concise app-owned paraphrases; exact normative wording remains in the licensed standard."
+  ],
+  "response_format": {
+    "negative_response_sid": "0x7F",
+    "bytes": [
+      "0x7F",
+      "requested_service_id",
+      "negative_response_code"
+    ]
+  },
+  "entries": [
+    {
+      "nrc": "0x10",
+      "name": "generalReject",
+      "description": "общий отказ",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x11",
+      "name": "serviceNotSupported",
+      "description": "сервис не поддерживается",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x12",
+      "name": "subFunctionNotSupported",
+      "description": "подфункция не поддерживается",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x13",
+      "name": "incorrectMessageLengthOrInvalidFormat",
+      "description": "неверная длина или формат запроса",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x21",
+      "name": "busyRepeatRequest",
+      "description": "ЭБУ занят, повторите позже",
+      "implemented_description": true,
+      "behavior": "busy_response_apply_bounded_policy"
+    },
+    {
+      "nrc": "0x22",
+      "name": "conditionsNotCorrect",
+      "description": "условия выполнения не соблюдены",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x24",
+      "name": "requestSequenceError",
+      "description": "неверная последовательность запросов",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x31",
+      "name": "requestOutOfRange",
+      "description": "параметр вне допустимого диапазона",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x33",
+      "name": "securityAccessDenied",
+      "description": "доступ запрещён",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x35",
+      "name": "invalidKey",
+      "description": "неверный ключ безопасности",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x36",
+      "name": "exceedNumberOfAttempts",
+      "description": "превышено число попыток доступа",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x37",
+      "name": "requiredTimeDelayNotExpired",
+      "description": "необходимо выдержать задержку",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x70",
+      "name": "uploadDownloadNotAccepted",
+      "description": "загрузка не принята",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x71",
+      "name": "transferDataSuspended",
+      "description": "передача данных не принята",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x72",
+      "name": "generalProgrammingFailure",
+      "description": "ошибка программирования",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x73",
+      "name": "wrongBlockSequenceCounter",
+      "description": "ошибка проверки блока данных",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x78",
+      "name": "requestCorrectlyReceivedResponsePending",
+      "description": "ответ ожидается, ЭБУ ещё обрабатывает запрос",
+      "implemented_description": true,
+      "behavior": "pending_response_not_final_failure"
+    },
+    {
+      "nrc": "0x7E",
+      "name": "subFunctionNotSupportedInActiveSession",
+      "description": "подфункция недоступна в текущем сеансе",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    },
+    {
+      "nrc": "0x7F",
+      "name": "serviceNotSupportedInActiveSession",
+      "description": "сервис недоступен в текущем сеансе",
+      "implemented_description": true,
+      "behavior": "negative_response"
+    }
+  ],
+  "implementation_source": "app/src/main/java/com/example/elmdiag/domain/UdsNegativeResponseCatalog.kt"
+}
