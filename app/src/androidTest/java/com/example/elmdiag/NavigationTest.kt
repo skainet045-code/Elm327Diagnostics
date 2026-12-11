@@ -90,6 +90,7 @@ class NavigationTest {
     fun tappingSessionsMetricOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
         composeRule.onNodeWithTag("page_hero_metric").performClick()
+        composeRule.onNodeWithTag("session_history_section").assertIsDisplayed()
         composeRule.onNodeWithText("История пока пуста").assertExists()
     }
 
@@ -97,6 +98,7 @@ class NavigationTest {
     fun tappingServiceMetricOpensAdapterTerminal() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithTag("page_hero_metric").performClick()
+        composeRule.onNodeWithTag("adapter_terminal_card").assertIsDisplayed()
         composeRule.onNodeWithText("Терминал адаптера").assertExists()
     }
 
