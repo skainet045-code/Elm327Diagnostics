@@ -51,7 +51,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-data class TerminalLine(val text: String, val isCommand: Boolean = false)
+data class TerminalLine(val text: String, val isCommand: Boolean = false, val timestampMillis: Long = System.currentTimeMillis())
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
 
 private data class PidSupportDiscoveryResult(
