@@ -6,7 +6,7 @@ import org.junit.Test
 class InspectionToolsTest {
     @Test fun parsesDistanceAndRuntimeSinceClear() {
         assertEquals(258, InspectionObdParser.distanceSinceClear("41 31 01 02"))
-        assertEquals(600, InspectionObdParser.runtimeSinceClearMinutes("41 4E 02 58"))
+        assertEquals(600, InspectionObdParser.runtimeSinceEngineStartMinutes("41 4E 02 58"))
     }
 
     @Test fun parsesEcuVoltagePid42InMillivolts() {
@@ -21,8 +21,9 @@ class InspectionToolsTest {
     }
 
     @Test fun readinessWithIncompleteMonitorsIsFlaggedAsSuspiciousNotProofOfReset() {
-        val status = ReadinessStatus(false, 0, byteArrayOf(0, 0, 0))
-        val result = PrePurchaseInspection(readiness = status)
-        assertFalse(result.suspiciousReset)
+        val clean = PrePurchaseInspection(readiness = ReadinessStatus(false, 0, "00 00 00"))
+        val incomplete = PrePurchaseInspection(readiness = ReadinessStatus(false, 0, "00 01 00"))
+        assertFalse(clean.suspiciousReset)
+        assertTrue(incomplete.suspiciousReset)
     }
 }

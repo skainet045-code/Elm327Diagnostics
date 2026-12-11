@@ -1870,7 +1870,7 @@ class MainViewModel : ViewModel() {
                     if (distance != null) checks += "Пробег после сброса"
                 }
                 read("014E")?.let { response ->
-                    runtime = InspectionObdParser.runtimeSinceClearMinutes(response)
+                    runtime = InspectionObdParser.runtimeSinceEngineStartMinutes(response)
                     if (runtime != null) checks += "Время работы после сброса"
                 }
                 read("07")?.let { response ->

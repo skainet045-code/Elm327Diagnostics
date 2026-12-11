@@ -1484,7 +1484,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(result.verdict, color = if (result.suspiciousReset || result.pendingCodes.isNotEmpty() || result.permanentCodes.isNotEmpty()) TorqmaxPalette.warning else TorqmaxPalette.champagne,
                                 style = MaterialTheme.typography.titleSmall)
                             Text("VIN: ${result.vin ?: "не получен"}")
-                            Text("После сброса: ${result.distanceSinceClearKm?.let { "$it км" } ?: "PID 31 недоступен"} • ${result.engineRunTimeSinceClearMinutes?.let { "$it мин" } ?: "PID 4E недоступен"}")
+                            Text("После сброса: ${result.distanceSinceClearKm?.let { "$it км" } ?: "PID 31 недоступен"} • С запуска: ${result.engineRunTimeMinutes?.let { "$it мин" } ?: "PID 4E недоступен"}")
                             Text("Ожидающие DTC: ${result.pendingCodes.ifEmpty { listOf("нет в ответе / не подтверждено") }.joinToString()}")
                             Text("Постоянные DTC: ${result.permanentCodes.ifEmpty { listOf("нет в ответе / не подтверждено") }.joinToString()}")
                             Text("Полученные данные: ${result.supportedChecks.joinToString().ifBlank { "нет подтверждённых проверок" }}", style = MaterialTheme.typography.bodySmall)

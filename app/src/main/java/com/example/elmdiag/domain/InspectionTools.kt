@@ -5,7 +5,7 @@ data class PrePurchaseInspection(
     val vin: String? = null,
     val readiness: ReadinessStatus? = null,
     val distanceSinceClearKm: Int? = null,
-    val engineRunTimeSinceClearMinutes: Int? = null,
+    val engineRunTimeMinutes: Int? = null,
     val pendingCodes: List<String> = emptyList(),
     val permanentCodes: List<String> = emptyList(),
     val supportedChecks: Set<String> = emptySet(),
@@ -14,7 +14,7 @@ data class PrePurchaseInspection(
 ) {
     val suspiciousReset: Boolean
         get() = readiness?.let { status ->
-            status.statusBytes.any { byte -> byte.toInt() and 0x7F != 0 }
+            status.statusBytes.split(Regex("\\s+")).drop(1).any { byte -> (byte.toIntOrNull(16) ?: 0) != 0 }
         } ?: false
 
     val verdict: String
@@ -64,5 +64,5 @@ object InspectionObdParser {
         unsigned16(response, "4142")?.div(1000.0)?.takeIf { it in 0.0..30.0 }
 
     fun distanceSinceClear(response: String): Int? = unsigned16(response, "4131")
-    fun runtimeSinceClearMinutes(response: String): Int? = unsigned16(response, "414E")
+    fun runtimeSinceEngineStartMinutes(response: String): Int? = unsigned16(response, "414E")
 }
