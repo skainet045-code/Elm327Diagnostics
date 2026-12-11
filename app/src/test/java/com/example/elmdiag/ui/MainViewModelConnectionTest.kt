@@ -50,6 +50,29 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun failedLiveReadingRemovesOnlyThatPidAndKeepsOtherFreshValues() {
+        val state = ElmUiState(readings = mapOf(
+            "0C" to com.example.elmdiag.domain.ObdReading("0C", "RPM", 1200.0, "rpm"),
+            "0D" to com.example.elmdiag.domain.ObdReading("0D", "Speed", 40.0, "km/h")
+        ))
+        val updated = state.withoutLiveReading("0C")
+        assertFalse("0C" in updated.readings)
+        assertTrue("0D" in updated.readings)
+    }
+
+    @Test
+    fun failedCustomPidRemovesItsValueAndReading() {
+        val state = ElmUiState(
+            readings = mapOf("CPID:boost" to com.example.elmdiag.domain.ObdReading("CPID:boost", "Boost", 1.2, "bar")),
+            customPidValues = mapOf("boost" to 1.2, "temp" to 80.0)
+        )
+        val updated = state.withoutLiveReading("CPID:boost")
+        assertFalse("CPID:boost" in updated.readings)
+        assertFalse("boost" in updated.customPidValues)
+        assertEquals(80.0, updated.customPidValues["temp"]!!, 0.0)
+    }
+
+    @Test
     fun mode04AcknowledgementClearsCachedMode05Results() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
