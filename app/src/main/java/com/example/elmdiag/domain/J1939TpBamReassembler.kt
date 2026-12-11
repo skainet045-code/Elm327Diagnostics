@@ -91,6 +91,11 @@ class J1939TpBamReassembler(
     fun accept(identifier: Long, data: ByteArray, nowMillis: Long): J1939TpBamEvent {
         val decoded = J1939CanIdentifier.decode(identifier)
             ?: return J1939TpBamEvent.Rejected(J1939TpBamRejectReason.INVALID_IDENTIFIER)
+        if (decoded.parameterGroupNumber != TP_CM_PGN &&
+            decoded.parameterGroupNumber != TP_DT_PGN
+        ) {
+            return J1939TpBamEvent.Ignored
+        }
         if (data.size != 8) {
             return J1939TpBamEvent.Rejected(J1939TpBamRejectReason.INVALID_FRAME_LENGTH)
         }
