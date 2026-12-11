@@ -65,6 +65,22 @@ class DiagnosticProfileLoader(private val context: Context) {
                             }
                         }
                     }
+                    val capabilities = (0 until (item.optJSONArray("capabilities")?.length() ?: 0))
+                        .map { item.getJSONArray("capabilities").getString(it).lowercase() }.toSet()
+                    require(capabilities.all { it in setOf("read-only", "adc-read", "actuator-control", "service-reset") }) {
+                        "Unknown profile capability in " + item.getString("id")
+                    }
+                    val verified = item.optBoolean("verified", false)
+                    val evidence = item.optString("evidence").takeIf { it.isNotBlank() }
+                    require(!verified || !evidence.isNullOrBlank()) { "Verified profile requires evidence" }
+                    val adcReadCommand = item.optString("adcReadCommand").takeIf { it.isNotBlank() }
+                    if (adcReadCommand != null) {
+                        require(protocol == "kwp2000" && adcReadCommand.matches(Regex("(?i)21[0-9a-f]{2}")))
+                        require("adc-read" in capabilities)
+                    }
+                    require(verified || capabilities.none { it in setOf("actuator-control", "service-reset") }) {
+                        "Unverified profile cannot enable control or reset operations"
+                    }
                     add(DiagnosticProfile(
                         id = item.getString("id"),
                         name = item.getString("name"),
@@ -72,7 +88,11 @@ class DiagnosticProfileLoader(private val context: Context) {
                         description = item.getString("description"),
                         parameters = parameters,
                         restoreHeader = restoreHeader,
-                        initializationCommands = initialization
+                        initializationCommands = initialization,
+                        verified = verified,
+                        evidence = evidence,
+                        capabilities = capabilities.ifEmpty { setOf("read-only") },
+                        adcReadCommand = adcReadCommand
                     ))
                 }
             }
