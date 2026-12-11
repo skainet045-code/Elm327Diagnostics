@@ -224,6 +224,24 @@
       "data": "80008000",
       "expected": 1,
       "unit": "lambda"
+    },
+    {
+      "formula": "max_maf",
+      "data": "64000000",
+      "expected": 1000,
+      "unit": "g/s"
+    },
+    {
+      "formula": "absolute_evap_pressure",
+      "data": "03E8",
+      "expected": 5,
+      "unit": "kPa"
+    },
+    {
+      "formula": "evap_pressure_wide",
+      "data": "8000",
+      "expected": 1,
+      "unit": "Pa"
     }
   ]
 }
