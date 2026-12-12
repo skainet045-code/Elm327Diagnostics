@@ -696,4 +696,47 @@ class MainViewModelConnectionTest {
         }
     }
 
+    @Test
+    fun explicitDisconnectCancelsPendingAutomaticReconnect() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val fake = FakeTransport(
+                responses = mapOf(
+                    "0100" to "410000100000",
+                    "ATDPN" to "5",
+                    "010C" to "410C1AF8"
+                ),
+                failOnceOnCommand = "010C"
+            )
+
+            viewModel.connectWithTransport(fake, "test adapter")
+            runCurrent()
+            advanceTimeBy(2_000L)
+            runCurrent()
+
+            assertTrue(
+                "unexpected disconnect should schedule automatic reconnect",
+                viewModel.state.value.logs.any { it.text.contains("Попытка переподключения") }
+            )
+            assertEquals(1, fake.connectCalls)
+
+            viewModel.disconnect()
+            advanceUntilIdle()
+            advanceTimeBy(10_000L)
+            runCurrent()
+
+            assertFalse(viewModel.state.value.connected)
+            assertFalse(viewModel.state.value.reconnecting)
+            assertEquals(
+                "manual disconnect must prevent delayed reconnect attempts",
+                1,
+                fake.connectCalls
+            )
+            assertFalse(fake.connected)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
 }
