@@ -373,7 +373,6 @@ fun HomeScreen(
             }
         }
     }
-}
 
     selectedModule?.let { module ->
         val isM74Kwp = module.code == "D" &&
