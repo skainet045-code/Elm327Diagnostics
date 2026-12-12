@@ -1,0 +1,262 @@
+package com.example.elmdiag.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.elmdiag.ui.MainViewModel
+import com.example.elmdiag.ui.theme.AccentBlue
+import com.example.elmdiag.ui.theme.AppBackground
+import com.example.elmdiag.ui.theme.CardBorder
+import com.example.elmdiag.ui.theme.CardSurface
+import com.example.elmdiag.ui.theme.PrimaryText
+import com.example.elmdiag.ui.theme.SecondaryText
+import com.example.elmdiag.ui.theme.StatusError
+import com.example.elmdiag.ui.theme.StatusSuccess
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun ErrorsScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit
+) {
+    val state by viewModel.state.collectAsState()
+    val hasReadDtc = state.troubleCodeModesRead.isNotEmpty()
+    val hasCompletedScan = state.healthScanCompletedAtMillis != null
+    val hasVerifiedResult = hasReadDtc || hasCompletedScan
+    val hasErrors = state.troubleCodes.isNotEmpty()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppBackground)
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад", tint = PrimaryText)
+            }
+            Text(
+                "Ошибки",
+                color = PrimaryText,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = { viewModel.runHealthCheck() },
+                enabled = state.connected && !state.busy
+            ) {
+                Icon(Icons.Filled.Refresh, contentDescription = "Проверить ошибки", tint = AccentBlue)
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                if (hasVerifiedResult && !hasErrors) {
+                    VerifiedNoErrorsCard()
+                } else if (hasErrors) {
+                    ErrorSummaryCard(count = state.troubleCodes.size)
+                } else {
+                    NotCheckedCard(connected = state.connected, busy = state.busy)
+                }
+            }
+
+            if (hasErrors) {
+                item {
+                    Text(
+                        "НАЙДЕННЫЕ КОДЫ",
+                        color = SecondaryText,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp
+                    )
+                }
+                items(state.troubleCodes, key = { "${it.mode}-${it.code}" }) { troubleCode ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardSurface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Warning, contentDescription = null, tint = StatusError)
+                                Text(
+                                    troubleCode.code,
+                                    color = PrimaryText,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(start = 10.dp).weight(1f)
+                                )
+                                Text("Режим ${troubleCode.mode}", color = SecondaryText, fontSize = 11.sp)
+                            }
+                            if (troubleCode.description.isNotBlank()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(troubleCode.description, color = SecondaryText, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(CardSurface, RoundedCornerShape(14.dp))
+                        .border(1.dp, CardBorder, RoundedCornerShape(14.dp))
+                        .padding(16.dp)
+                ) {
+                    Text("Последняя проверка", color = SecondaryText, fontSize = 12.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        state.healthScanCompletedAtMillis?.let(::formatCheckTime)
+                            ?: if (hasReadDtc) "Коды считаны; время комплексной проверки не зафиксировано"
+                            else "Проверка ещё не выполнялась",
+                        color = PrimaryText,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (state.healthScanMessage.isNotBlank() && hasCompletedScan) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(state.healthScanMessage, color = SecondaryText, fontSize = 12.sp)
+                    }
+                }
+            }
+
+            item {
+                OutlinedButton(
+                    onClick = { viewModel.runHealthCheck() },
+                    enabled = state.connected && !state.busy,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                    Text(
+                        if (state.busy) "Проверка выполняется…" else "Запустить проверку",
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerifiedNoErrorsCard() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(CardSurface, RoundedCornerShape(20.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
+            .padding(horizontal = 20.dp, vertical = 30.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(76.dp)
+                .background(Color(0x2222DD88), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = StatusSuccess, modifier = Modifier.size(48.dp))
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("Коды не найдены", color = PrimaryText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(7.dp))
+        Text("В успешно опрошенных режимах DTC коды неисправностей не получены. Это не подтверждает отсутствие ошибок во всех системах автомобиля.", color = SecondaryText, fontSize = 13.sp)
+        Spacer(Modifier.height(14.dp))
+        Text("ОПРОШЕННЫЕ РЕЖИМЫ БЕЗ КОДОВ", color = StatusSuccess, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+    }
+}
+
+@Composable
+private fun ErrorSummaryCard(count: Int) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(CardSurface, RoundedCornerShape(20.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(Icons.Filled.Warning, contentDescription = null, tint = StatusError, modifier = Modifier.size(48.dp))
+        Spacer(Modifier.height(12.dp))
+        Text("Обнаружены ошибки", color = PrimaryText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text("Кодов неисправностей: $count", color = StatusError, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun NotCheckedCard(connected: Boolean, busy: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(CardSurface, RoundedCornerShape(20.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(Icons.Filled.Warning, contentDescription = null, tint = SecondaryText, modifier = Modifier.size(42.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(
+            if (busy) "Проверка выполняется" else "Проверка ещё не проводилась",
+            color = PrimaryText,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(7.dp))
+        Text(
+            if (!connected) "Подключите адаптер ELM327 для чтения кодов ЭБУ."
+            else "Пустой список кодов не означает отсутствие ошибок, пока ЭБУ не был опрошен.",
+            color = SecondaryText,
+            fontSize = 13.sp
+        )
+    }
+}
+
+private fun formatCheckTime(timestampMillis: Long): String =
+    SimpleDateFormat("dd.MM.yyyy • HH:mm", Locale.getDefault()).format(Date(timestampMillis))
