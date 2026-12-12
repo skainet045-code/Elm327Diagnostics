@@ -168,6 +168,9 @@ fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
     val udsCanTransportReady = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K
     val context = LocalContext.current
+    val onboardingPreferences = remember(context) { context.getSharedPreferences("onboarding", Context.MODE_PRIVATE) }
+    var showWelcomeDialog by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
+    val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false }
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
@@ -3376,6 +3379,30 @@ fun ElmScreen(viewModel: MainViewModel) {
                 },
                 dismissButton = {
                     TextButton(onClick = { showAddVehicleDialog = false }) { Text(tr("Отмена", language)) }
+                }
+            )
+        }
+        if (showWelcomeDialog) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text("Добро пожаловать в TORQMAX OBD") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Политика конфиденциальности")
+                        Text("Приложение использует данные автомобиля и диагностические ответы только для отображения диагностики и сохранения локальной истории сеансов. Не отправляйте отчёты и VIN третьим лицам без необходимости. Удалите сохранённые сеансы и профили в приложении, если больше не хотите хранить их на устройстве.")
+                        Text("Техника безопасности")
+                        Text("Диагностику выполняйте только на безопасно припаркованном автомобиле. Не управляйте приложением во время движения. Не запускайте сервисные процедуры и не отсоединяйте адаптер при работающем двигателе, если это не предусмотрено руководством автомобиля.")
+                        Text("Подтверждая продолжение, вы подтверждаете, что ознакомились с информацией о конфиденциальности и правилами безопасности.")
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = confirmWelcome) { Text("Согласен, продолжить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        confirmWelcome()
+                        viewModel.startDemoMode()
+                    }) { Text("Быстрый запуск демо") }
                 }
             )
         }

@@ -459,6 +459,17 @@ class MainViewModel : ViewModel() {
         _state.update { it.copy(elmResetDelayMs = parsed) }
     }
 
+    /** Starts a clearly labelled software-only ELM/ECU demonstration session. */
+    fun startDemoMode() {
+        if (_state.value.busy || _state.value.connected) return
+        val demo = com.example.elmdiag.data.VirtualElmTransport(
+            profile = com.example.elmdiag.data.VirtualEcuProfile.MODERN_CAN_UDS,
+            cloneVersion = com.example.elmdiag.data.VirtualElmCloneVersion.V1_5
+        )
+        updateElmProtocolSelection("6")
+        connectWithTransport(demo, "Демо • CAN / UDS • виртуальный адаптер", protocolSelectionOverride = "6")
+    }
+
     fun connect() {
         val current = _state.value
         if (current.busy || current.connected) return

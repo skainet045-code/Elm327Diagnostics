@@ -20,6 +20,7 @@ import com.example.elmdiag.ui.TorqmaxTheme
 import com.example.elmdiag.ui.ElmScreen
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.data.PidCatalogLoader
+import com.example.elmdiag.BuildConfig
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
         }
         viewModel.initializeSessionStore(applicationContext)
         runCatching { viewModel.setPidCatalog(PidCatalogLoader(applicationContext).load()) }
-            .onFailure { android.util.Log.e("Elm327Diagnostics", "PID catalog load failed", it) }
+            .onFailure { error -> if (BuildConfig.ENABLE_DIAGNOSTIC_LOGS) android.util.Log.e("Elm327Diagnostics", "PID catalog load failed", error) }
         setContent {
             val connectionState by viewModel.state.collectAsState()
             LaunchedEffect(connectionState.connected) {

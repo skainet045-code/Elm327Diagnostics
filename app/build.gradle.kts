@@ -17,7 +17,21 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            buildConfigField("boolean", "ENABLE_DIAGNOSTIC_LOGS", "false")
+        }
+        getByName("debug") {
+            buildConfigField("boolean", "ENABLE_DIAGNOSTIC_LOGS", "true")
+        }
+    }
     // Use the canonical reference-library vectors directly in JVM unit tests.
     sourceSets.getByName("test").resources.srcDir("../library/obd2")
     sourceSets.getByName("test").resources.srcDir("../library/j1939")
