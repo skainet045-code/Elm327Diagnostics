@@ -110,6 +110,7 @@ data class ElmUiState(
     val ecuIdentification: EcuIdentification? = null,
     val kwpEcuIdentificationRaw: String? = null,
     val kwpEcuIdentificationAscii: String? = null,
+    val kwpRawParameterResponse: String? = null,
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode05Results: List<Mode05OxygenSensorTestResult> = emptyList(),
@@ -1082,6 +1083,7 @@ class MainViewModel : ViewModel() {
                 try {
                     var sample = activeProtocol.execute("2101")
                     logExchange(sample)
+                    _state.update { it.copy(kwpRawParameterResponse = sample.response) }
                     var response = sample.response.uppercase().filterNot(Char::isWhitespace)
                     if (response.startsWith("7F2111")) {
                         if (sessionRecoveryAttempted) {
@@ -1103,6 +1105,7 @@ class MainViewModel : ViewModel() {
                         lastKeepAliveAt = System.currentTimeMillis()
                         sample = activeProtocol.execute("2101")
                         logExchange(sample)
+                        _state.update { it.copy(kwpRawParameterResponse = sample.response) }
                         response = sample.response.uppercase().filterNot(Char::isWhitespace)
                         if (response.startsWith("7F2111")) {
                             log("Повторный NRC 7F 21 11 после подтверждённой сессии 50 81; повторные попытки запрещены, опрос остановлен.")
@@ -1278,10 +1281,10 @@ class MainViewModel : ViewModel() {
                 val updatedReadings = linkedMapOf<String, ObdReading>()
                 // Keep the core engine values at the head of every cycle.
                 // User favorites and chart selection follow the core engine values.
-                val requestedPriority = if (preferredPollingPids.isNotEmpty()) preferredPollingPids else defaultFastPids.take(6)
+                val requestedPriority = if (preferredPollingPids.isNotEmpty()) preferredPollingPids else defaultFastPids.take(4)
                 val fastPids = (requestedPriority + listOfNotNull(_state.value.selectedChartPid))
                     .distinct().filterNot { activeProtocol.isPidUnsupported(it) }
-                    .mapNotNull { definitionsByPid[it] }.take(6)
+                    .mapNotNull { definitionsByPid[it] }.take(4)
                 val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
                     it.pid.uppercase().padStart(2, '0') in fastPidSet || activeProtocol.isPidUnsupported(it.pid)
@@ -1289,11 +1292,11 @@ class MainViewModel : ViewModel() {
                 if (backgroundDefinitions.isNotEmpty()) {
                     backgroundCursor %= backgroundDefinitions.size
                 }
-                // One background PID per cycle keeps primary gauges fresher on slower adapters.
+                // Rotate up to three background PIDs per cycle while keeping four primary gauges at the front.
                 val backgroundNow = System.currentTimeMillis()
                 val backgroundDue = backgroundPollingIntervalMs == 0L ||
                     backgroundNow - lastBackgroundPollAtMillis >= backgroundPollingIntervalMs
-                val backgroundCount = if (priorityPollingOnly || !backgroundDue) 0 else minOf(1, backgroundDefinitions.size)
+                val backgroundCount = if (priorityPollingOnly || !backgroundDue) 0 else minOf(3, backgroundDefinitions.size)
                 val backgroundBatch = if (backgroundCount == 0) {
                     emptyList()
                 } else {
@@ -2110,6 +2113,30 @@ class MainViewModel : ViewModel() {
                         log("VIN mismatch: connected vehicle does not match the selected garage profile")
                     }
                 }
+                val detectedProtocol = _state.value.detectedLinkProtocol
+                if (activeDiagnosticProfile?.id == "lada-m74-kwp2000" &&
+                    detectedProtocol in setOf(DetectedLinkProtocol.KWP2000_FAST_INIT, DetectedLinkProtocol.KWP2000_5_BAUD)
+                ) {
+                    val passportExchanges = activeProtocol.readM74KwpEcuPassport()
+                    passportExchanges.forEach(::logExchange)
+                    val sessionReply = passportExchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                        .uppercase().filterNot(Char::isWhitespace)
+                    val passport = passportExchanges.firstOrNull { it.command == "2180" }
+                    if (sessionReply.startsWith("5081") && passport != null) {
+                        val compact = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                        val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
+                        val ascii = decodeKwpPassportAscii(passport.response)
+                        _state.update {
+                            it.copy(
+                                kwpEcuIdentificationRaw = raw,
+                                kwpEcuIdentificationAscii = ascii,
+                                dashboardMessage = if (raw != null) "Mode 09 и паспорт ВАЗ KWP2000 обновлены" else "Ответ 21 80 получен без подтверждённой структуры паспорта"
+                            )
+                        }
+                    } else {
+                        log("Паспорт ВАЗ KWP2000 пропущен: сессия 10 81 не подтверждена ответом 50 81")
+                    }
+                }
             } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
@@ -2137,18 +2164,23 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(busy = true, kwpEcuIdentificationRaw = null, dashboardMessage = "Вход в сессию KWP2000 10 81…") }
             try {
-                // Re-enter the explicitly selected M74 session with the same paced,
-                // serialized initialization used by the automatic profile workflow.
-                val session = activeProtocol.reinitializeM74KwpSession()
-                session.forEach(::logExchange)
-                val sessionReply = session.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                // Session entry and 21 80 are atomic: the 21 01 poller and TesterPresent
+                // cannot interleave between 10 81 and the passport request.
+                val exchanges = activeProtocol.readM74KwpEcuPassport()
+                exchanges.forEach(::logExchange)
+                val sessionReply = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
                     .uppercase().filterNot(Char::isWhitespace)
                 if (!sessionReply.startsWith("5081")) {
                     log("Паспорт 21 80 не отправлен: ЭБУ не подтвердил сессию 10 81 ответом 50 81")
                     _state.update { it.copy(dashboardMessage = "Сессия ВАЗ KWP2000 не подтверждена; паспорт не запрашивался") }
                     return@launch
                 }
-                val exchange = activeProtocol.execute("2180"); logExchange(exchange)
+                val exchange = exchanges.firstOrNull { it.command == "2180" }
+                if (exchange == null) {
+                    log("Сессия подтверждена, но ответ на запрос паспорта 21 80 отсутствует")
+                    _state.update { it.copy(dashboardMessage = "Паспорт ЭБУ не получен") }
+                    return@launch
+                }
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                 val ascii = decodeKwpPassportAscii(exchange.response)
