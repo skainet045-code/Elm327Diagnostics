@@ -1,7 +1,6 @@
 package com.example.elmdiag.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 
 /**
  * Main application entry point.
@@ -12,8 +11,7 @@ import androidx.compose.ui.Modifier
  */
 @Composable
 fun MainScreen(
-    viewModel: MainViewModel,
-    modifier: Modifier = Modifier
+    viewModel: MainViewModel
 ) {
-    ElmScreen(viewModel = viewModel, modifier = modifier)
+    ElmScreen(viewModel = viewModel)
 }
