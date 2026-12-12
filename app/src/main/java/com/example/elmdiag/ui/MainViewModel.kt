@@ -1193,7 +1193,7 @@ class MainViewModel : ViewModel() {
                         }
                     }
                     val now = System.currentTimeMillis()
-                    if (now - lastKeepAliveAt >= 2_000L) {
+                    if (parameterConfirmed && now - lastKeepAliveAt >= 2_000L) {
                         val keepAlive = activeProtocol.execute("3E00")
                         logExchange(keepAlive)
                         lastKeepAliveAt = now
