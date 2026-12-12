@@ -57,13 +57,14 @@ import com.example.elmdiag.ui.TorqmaxPalette
 fun HomeScreen(
     state: ElmUiState,
     onSettingsClick: () -> Unit,
+    onGarageClick: () -> Unit,
     onLiveDataClick: () -> Unit,
     onErrorsClick: () -> Unit,
     onToolsClick: () -> Unit,
     onRunHealthCheck: () -> Unit,
-    onScanVehicleSystems: () -> Unit = {},
-    onReadVehicleEcuPassport: (String) -> Unit = {},
-    onReadM74EcuPassport: () -> Unit = {}
+    onScanVehicleSystems: () -> Unit,
+    onReadVehicleEcuPassport: (String) -> Unit,
+    onReadM74EcuPassport: () -> Unit
 ) {
     var selectedModule by remember { mutableStateOf<HomeModule?>(null) }
     val modules = listOf(
@@ -103,6 +104,16 @@ fun HomeScreen(
                         fontSize = 9.sp,
                         letterSpacing = 1.1.sp
                     )
+                }
+                Surface(
+                    onClick = onGarageClick,
+                    shape = CircleShape,
+                    color = TorqmaxPalette.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+                ) {
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.CarRepair, contentDescription = "Гараж", tint = TorqmaxPalette.ivory)
+                    }
                 }
                 Surface(
                     onClick = onSettingsClick,
