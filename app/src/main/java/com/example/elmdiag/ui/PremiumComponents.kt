@@ -247,6 +247,8 @@ internal fun PremiumTelemetryPanel(
     readings: Map<String, com.example.elmdiag.domain.ObdReading>,
     updatedAtMillis: Map<String, Long> = emptyMap(),
     latencyMillis: Map<String, Long> = emptyMap(),
+    pollingCycleDurationMillis: Long? = null,
+    pollingCycleRequestCount: Int = 0,
     onReadingClick: (com.example.elmdiag.domain.ObdReading) -> Unit = {},
     onCountClick: () -> Unit = {},
     nowMillisOverride: Long? = null,
@@ -297,6 +299,15 @@ internal fun PremiumTelemetryPanel(
                 modifier = Modifier.clickable(onClick = onCountClick).testTag("telemetry_count"),
                 color = TorqmaxPalette.muted,
                 style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+        if (pollingCycleDurationMillis != null) {
+            Text(
+                "Цикл опроса: ${pollingCycleDurationMillis} мс • запросов: $pollingCycleRequestCount",
+                modifier = Modifier.testTag("telemetry_polling_cycle"),
+                color = TorqmaxPalette.muted,
+                style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace
             )
         }

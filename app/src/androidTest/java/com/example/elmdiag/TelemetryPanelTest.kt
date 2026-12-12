@@ -47,6 +47,21 @@ class TelemetryPanelTest {
     }
 
     @Test
+    fun showsDurationAndRequestCountForCompletedPollingCycle() {
+        composeRule.setContent {
+            PremiumTelemetryPanel(
+                readings = emptyMap(),
+                pollingCycleDurationMillis = 1_250L,
+                pollingCycleRequestCount = 4
+            )
+        }
+
+        composeRule.onNodeWithTag("telemetry_polling_cycle").assertIsDisplayed()
+        composeRule.onNodeWithTag("telemetry_polling_cycle").assertTextContains("1 250 мс")
+        composeRule.onNodeWithTag("telemetry_polling_cycle").assertTextContains("запросов: 4")
+    }
+
+    @Test
     fun tappingPidCountInvokesNavigation() {
         var tapped = false
         composeRule.setContent {

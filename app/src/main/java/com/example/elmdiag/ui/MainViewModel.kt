@@ -93,6 +93,10 @@ data class ElmUiState(
     val readingUpdatedAtMillis: Map<String, Long> = emptyMap(),
     /** Measured adapter round-trip time for the most recent response of each PID. */
     val readingLatencyMillis: Map<String, Long> = emptyMap(),
+    /** Duration and request count for the last completed sequential polling cycle. */
+    val pollingCycleDurationMillis: Long? = null,
+    val pollingCycleRequestCount: Int = 0,
+    val pollingCycleCompletedAtMillis: Long? = null,
     val troubleCodes: List<TroubleCode> = emptyList(),
     val troubleCodeModesRead: Set<Int> = emptySet(),
     val vehicleVin: String? = null,
@@ -874,6 +878,8 @@ class MainViewModel : ViewModel() {
             val rejectedPids = mutableSetOf<String>()
 
             while (transport?.isConnected() == true && !ecuLinkUnavailable) {
+                val pollingCycleStartedAtNanos = System.nanoTime()
+                var pollingCycleRequestCount = 0
                 val sampleValues = linkedMapOf<String, Double>()
                 val updatedReadings = linkedMapOf<String, ObdReading>()
                 // Keep the core engine values at the head of every cycle.
@@ -910,6 +916,7 @@ class MainViewModel : ViewModel() {
                     var receivedNoData = false
                     try {
                         val requestStartedAtNanos = System.nanoTime()
+                        pollingCycleRequestCount++
                         val exchange = activeProtocol.execute("01$pid")
                         val responseLatencyMillis = ((System.nanoTime() - requestStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
                         measuredResponseLatencyMillis = responseLatencyMillis
@@ -1046,6 +1053,7 @@ class MainViewModel : ViewModel() {
                 ) {
                     lastAtrvVoltageReadAtMillis = atrvNow
                     try {
+                        pollingCycleRequestCount++
                         val exchange = activeProtocol.execute("ATRV")
                         logExchange(exchange)
                         val voltage = parseAtrvVoltage(exchange.response)
@@ -1106,6 +1114,7 @@ class MainViewModel : ViewModel() {
                     val customDefinition = customDefinitions[customPidCursor]
                     customPidCursor = (customPidCursor + 1) % customDefinitions.size
                     try {
+                        pollingCycleRequestCount++
                         val profileHeader = customDefinition.header?.takeIf {
                             customDefinition.id.startsWith("PROFILE:")
                         }
@@ -1190,6 +1199,16 @@ class MainViewModel : ViewModel() {
                                 .onFailure { log("Не удалось сохранить отсчёт сеанса: ${it.message}") }
                         }
                     }
+                }
+
+                val pollingCycleDurationMillis =
+                    ((System.nanoTime() - pollingCycleStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
+                _state.update {
+                    it.copy(
+                        pollingCycleDurationMillis = pollingCycleDurationMillis,
+                        pollingCycleRequestCount = pollingCycleRequestCount,
+                        pollingCycleCompletedAtMillis = System.currentTimeMillis()
+                    )
                 }
 
                 // The ECU response time is the natural pacing mechanism; keep only a short

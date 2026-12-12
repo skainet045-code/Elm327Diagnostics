@@ -907,6 +907,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     readings = state.readings,
                     updatedAtMillis = state.readingUpdatedAtMillis,
                     latencyMillis = state.readingLatencyMillis,
+                    pollingCycleDurationMillis = state.pollingCycleDurationMillis,
+                    pollingCycleRequestCount = state.pollingCycleRequestCount,
                     onReadingClick = { selectedSensorDetails = it },
                     onCountClick = { selectedTab = AppTab.DATA }
                 )
@@ -1785,6 +1787,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     readings = state.readings,
                     updatedAtMillis = state.readingUpdatedAtMillis,
                     latencyMillis = state.readingLatencyMillis,
+                    pollingCycleDurationMillis = state.pollingCycleDurationMillis,
+                    pollingCycleRequestCount = state.pollingCycleRequestCount,
                     onReadingClick = { selectedSensorDetails = it },
                     onCountClick = { scope.launch { pageListState.animateScrollToItem(8); sensorListBringIntoViewRequester.bringIntoView() } }
                 )
