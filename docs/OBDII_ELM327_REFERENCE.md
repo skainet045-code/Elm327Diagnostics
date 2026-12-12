@@ -65,10 +65,6 @@ An `A` prefix on the returned number means automatic protocol selection (for exa
 
 A generic OBD-II scan is not a full-system scan. ABS, SRS, TCM, BCM, EPS, ADAS, EV battery and other modules require documented addressing/protocol support and exact ECU validation. An empty response is not proof that a module or fault does not exist.
 
-### PID 01 readiness monitor interpretation
-
-The Mode 01 PID 01 response reports MIL/DTC count plus monitor availability and completion bits. The app lists only monitors the ECU marks as supported, decodes the three continuous-monitor support/completion pairs separately from the ignition-dependent non-continuous monitors, and preserves raw bytes B–D for traceability. A completion bit indicates that the monitor has run since the relevant reset; it is not itself a pass/fail result. Unsupported monitors are omitted from the readiness count. This standardized generic status does not establish a vehicle inspection result or replace manufacturer-specific diagnostics.
-
 ## 4. Standardized Mode 01 PID coverage
 
 The bundled `app/src/main/assets/pids.json` contains 89 display definitions. It includes core engine parameters, fuel trims, pressures, temperatures, throttle/pedal position, fuel use, oxygen sensors, catalyst temperatures, EGR/EVAP values and emissions-related counters.

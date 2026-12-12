@@ -1742,33 +1742,35 @@ fun ElmScreen(viewModel: MainViewModel) {
                         readiness?.let { status ->
                             Text(tr("Байты состояния мониторов (B–D): ${status.statusBytes}", language),
                                 style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
-                            Text(
-                                "Тип двигателя: " + when (status.compressionIgnition) {
-                                    true -> "воспламенение от сжатия"
-                                    false -> "искровое зажигание"
-                                    null -> "не определён по ответу ЭБУ"
-                                },
-                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted
-                            )
-                            if (status.monitors.isEmpty()) {
-                                Text("ЭБУ не сообщил поддерживаемые мониторы.",
-                                    style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
-                            } else {
-                                Text("Готово мониторов: ${status.monitors.count { it.complete }} из ${status.monitors.size}",
-                                    style = MaterialTheme.typography.labelMedium, color = TorqmaxPalette.ivory)
-                                status.monitors.forEach { monitor ->
+                            val readinessBytes = status.statusBytes.split(Regex("\\s+")).mapNotNull { it.toIntOrNull(16) }
+                            if (readinessBytes.size == 3) {
+                                val ignitionCompression = (readinessBytes[0] and 0x08) != 0
+                                val supported = readinessBytes[1]
+                                val complete = readinessBytes[2]
+                                val monitors = if (ignitionCompression) listOf(
+                                    0 to "Катализатор NMHC", 1 to "NOx / SCR", 3 to "Давление наддува",
+                                    4 to "Датчик выхлопа", 5 to "Сажевый фильтр", 6 to "EGR / VVT"
+                                ) else listOf(
+                                    0 to "Катализатор", 1 to "Катализатор с подогревом", 2 to "Система EVAP",
+                                    3 to "Вторичный воздух", 4 to "Хладагент кондиционера",
+                                    5 to "Кислородный датчик", 6 to "Подогрев кислородного датчика", 7 to "EGR / VVT"
+                                )
+                                monitors.forEach { (bit, name) ->
+                                    val isSupported = (supported and (1 shl bit)) != 0
+                                    val isComplete = (complete and (1 shl bit)) != 0
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        Text(monitor.name, style = MaterialTheme.typography.bodySmall,
-                                            modifier = Modifier.weight(1f), color = TorqmaxPalette.ivory)
-                                        Text(if (monitor.complete) "ГОТОВ" else "НЕ ЗАВЕРШЁН",
+                                        Text(name, style = MaterialTheme.typography.bodySmall)
+                                        Text(
+                                            when { !isSupported -> "Не поддерживается"; isComplete -> "Выполнен"; else -> "Не завершён" },
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (monitor.complete) TorqmaxPalette.success else TorqmaxPalette.warning)
+                                            color = when { !isSupported -> TorqmaxPalette.muted; isComplete -> TorqmaxPalette.success; else -> TorqmaxPalette.warning }
+                                        )
                                     }
                                 }
+                                Text("PID 01 показывает поддержку и завершённость монитора, но не сообщает сам по себе, прошёл ли тест с положительным результатом.",
+                                    style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                             }
-                            Text("PID 01 показывает поддержку и завершённость монитора, но не сообщает сам по себе, прошёл ли тест с положительным результатом.",
-                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         }
                     }
                 }
