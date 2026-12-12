@@ -339,7 +339,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         val last = (visibleIndexes.maxOrNull()!! + 2).coerceAtMost(orderedPids.lastIndex)
                         orderedPids.subList(first, last + 1).take(6)
                     }
-                    viewModel.setPriorityPids(prioritized.toSet(), onlyPriority = false, backgroundIntervalMs = 8_000L)
+                    viewModel.setPriorityPids(prioritized.toSet(), onlyPriority = false, backgroundIntervalMs = 0L)
                 }
             }
             else -> viewModel.setPriorityPids(emptySet(), onlyPriority = false)
@@ -3391,6 +3391,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     selectedTab == AppTab.OVERVIEW -> HomeScreen(
                         state = state,
                         onSettingsClick = { showSettingsScreen = true },
+                        onGarageClick = { showAddVehicleDialog = true },
                         onLiveDataClick = { navigateToTab(AppTab.DATA) },
                         onErrorsClick = { navigateToTab(AppTab.FAULTS) },
                         onToolsClick = { navigateToTab(AppTab.SERVICE) },
