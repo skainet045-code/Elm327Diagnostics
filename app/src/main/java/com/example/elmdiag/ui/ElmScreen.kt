@@ -3391,7 +3391,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onLiveDataClick = { navigateToTab(AppTab.DATA) },
                         onErrorsClick = { navigateToTab(AppTab.FAULTS) },
                         onToolsClick = { navigateToTab(AppTab.SERVICE) },
-                        onRunHealthCheck = { navigateToTab(AppTab.FAULTS); viewModel.runHealthCheck() }
+                        onRunHealthCheck = { navigateToTab(AppTab.FAULTS); viewModel.runHealthCheck() },
+                        onScanVehicleSystems = viewModel::scanVehicleSystems,
+                        onReadVehicleEcuPassport = viewModel::readVehicleEcuPassport,
+                        onReadM74EcuPassport = viewModel::readKwpEcuPassport
                     )
                     selectedTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
