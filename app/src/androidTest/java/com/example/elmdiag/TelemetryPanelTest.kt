@@ -58,8 +58,8 @@ class TelemetryPanelTest {
         }
 
         composeRule.onNodeWithTag("telemetry_polling_cycle").assertIsDisplayed()
-        composeRule.onNodeWithTag("telemetry_polling_cycle").assertTextContains("1250 мс")
-        composeRule.onNodeWithTag("telemetry_polling_cycle").assertTextContains("запросов: 4")
+        composeRule.onNodeWithTag("telemetry_polling_cycle_duration").assertTextEquals("1250 мс")
+        composeRule.onNodeWithTag("telemetry_polling_cycle_requests").assertTextEquals("запросов: 4")
     }
 
     @Test

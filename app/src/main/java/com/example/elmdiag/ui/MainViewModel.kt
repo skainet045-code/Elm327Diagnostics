@@ -361,10 +361,22 @@ class MainViewModel : ViewModel() {
 
     private fun inferDiagnosticProfileId(vehicle: VehicleProfile?, profiles: List<DiagnosticProfile>): String {
         if (vehicle == null) return DiagnosticProfileLoader.DEFAULT_PROFILE_ID
-        val identity = listOf(vehicle.make, vehicle.model, vehicle.engine, vehicle.name).joinToString(" ").lowercase()
+        val identity = listOf(vehicle.make, vehicle.model, vehicle.engine, vehicle.name)
+            .joinToString(" ").lowercase()
         val candidate = when {
             (identity.contains("lada") || identity.contains("ваз") || identity.contains("vaz")) &&
                 (identity.contains("kalina") || identity.contains("калина")) -> "lada-m74-kwp2000"
+            identity.contains("volkswagen") || identity.contains("vw") ||
+                identity.contains("audi") || identity.contains("skoda") || identity.contains("seat") -> "vag-uds"
+            identity.contains("toyota") || identity.contains("lexus") -> "toyota-lexus-can"
+            identity.contains("hyundai") || identity.contains("kia") -> "hyundai-kia-can"
+            identity.contains("renault") -> "renault-can"
+            identity.contains("chery") -> "chery-uds-template"
+            identity.contains("geely") -> "geely-uds-template"
+            identity.contains("haval") -> "haval-uds-template"
+            identity.contains("exeed") -> "exeed-uds-template"
+            identity.contains("omoda") -> "omoda-uds-template"
+            identity.contains("changan") -> "changan-uds-template"
             else -> DiagnosticProfileLoader.DEFAULT_PROFILE_ID
         }
         return candidate.takeIf { id -> profiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID

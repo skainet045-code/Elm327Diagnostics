@@ -74,6 +74,7 @@ class NavigationTest {
 
     @Test
     fun overviewTelemetryCountOpensLiveDataPage() {
+        composeRule.onNodeWithTag("main_page_list").performScrollToNode(hasTestTag("telemetry_count"))
         composeRule.onNodeWithTag("telemetry_count").performClick()
         composeRule.onNodeWithText("LIVE TELEMETRY").assertIsDisplayed()
     }

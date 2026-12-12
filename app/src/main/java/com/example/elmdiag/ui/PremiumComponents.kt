@@ -290,13 +290,33 @@ internal fun PremiumTelemetryPanel(
             )
         }
         if (pollingCycleDurationMillis != null) {
-            Text(
-                "Цикл опроса: ${pollingCycleDurationMillis} мс • запросов: $pollingCycleRequestCount",
+            Row(
                 modifier = Modifier.testTag("telemetry_polling_cycle"),
-                color = TorqmaxPalette.muted,
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = FontFamily.Monospace
-            )
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Text(
+                    "Цикл опроса:",
+                    color = TorqmaxPalette.muted,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    "${pollingCycleDurationMillis} мс",
+                    modifier = Modifier.testTag("telemetry_polling_cycle_duration"),
+                    color = TorqmaxPalette.muted,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text("•", color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    "запросов: $pollingCycleRequestCount",
+                    modifier = Modifier.testTag("telemetry_polling_cycle_requests"),
+                    color = TorqmaxPalette.muted,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
         }
         Card(
             modifier = Modifier.fillMaxWidth(),
