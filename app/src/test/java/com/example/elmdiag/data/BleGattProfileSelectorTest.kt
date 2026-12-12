@@ -51,6 +51,30 @@ class BleGattProfileSelectorTest {
         assertEquals(rx, result.notifyUuid)
     }
 
+    @Test fun automaticallyFindsAnyNotifyAndWritePairOnTheSelectedDevice() {
+        val vendorService = uuid("ABCD0001-1234-5678-1234-56789ABCDEF0")
+        val writeCharacteristic = uuid("ABCD0002-1234-5678-1234-56789ABCDEF0")
+        val notifyCharacteristic = uuid("ABCD0003-1234-5678-1234-56789ABCDEF0")
+        val result = BleGattProfileSelector.select(listOf(
+            BleGattCharacteristicDescriptor(
+                vendorService, uuid("ABCD0004-1234-5678-1234-56789ABCDEF0"),
+                BleGattProfileSelector.PROPERTY_READ
+            ),
+            BleGattCharacteristicDescriptor(
+                vendorService, writeCharacteristic,
+                BleGattProfileSelector.PROPERTY_WRITE or BleGattProfileSelector.PROPERTY_WRITE_NO_RESPONSE
+            ),
+            BleGattCharacteristicDescriptor(
+                vendorService, notifyCharacteristic,
+                BleGattProfileSelector.PROPERTY_NOTIFY
+            )
+        ))
+        assertNotNull(result)
+        assertEquals(vendorService, result!!.serviceUuid)
+        assertEquals(writeCharacteristic, result.writeUuid)
+        assertEquals(notifyCharacteristic, result.notifyUuid)
+    }
+
     @Test fun rejectsServicesWithoutNotifyAndWritePair() {
         assertNull(BleGattProfileSelector.select(listOf(
             BleGattCharacteristicDescriptor(fff0, fff1, BleGattProfileSelector.PROPERTY_READ)

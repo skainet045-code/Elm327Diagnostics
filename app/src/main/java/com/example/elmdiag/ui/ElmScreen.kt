@@ -1061,6 +1061,29 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 }
                             }
                         }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !state.connected && !state.busy) {
+                                    viewModel.updateElmCloneCompatibilityMode(!state.elmCloneCompatibilityMode)
+                                },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = state.elmCloneCompatibilityMode,
+                                onClick = { viewModel.updateElmCloneCompatibilityMode(!state.elmCloneCompatibilityMode) },
+                                enabled = !state.connected && !state.busy
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Режим совместимости (медленный опрос для клонов v2.1)")
+                                Text(
+                                    "Пауза между командами не менее 100 мс.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TorqmaxPalette.muted
+                                )
+                            }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(value = state.elmResetDelayMs.toString(),
                                 onValueChange = viewModel::updateElmResetDelay, modifier = Modifier.weight(1f),

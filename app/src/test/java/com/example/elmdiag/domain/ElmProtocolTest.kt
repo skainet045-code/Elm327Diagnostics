@@ -61,6 +61,32 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun optionalInitializationCommandErrorsDoNotAbortCloneConnection() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command ->
+            when (command) {
+                "ATZ" -> "ELM327 v2.1>"
+                "ATL0", "ATS0", "ATSP0", "ATH1" -> "ERROR>"
+                else -> "OK>"
+            }
+        }
+
+        val exchanges = ElmProtocol(
+            fake,
+            protocolSelection = "0",
+            commandDelayMs = 0,
+            resetDelayMs = 0,
+            profileInitializationCommands = listOf("ATH1")
+        ).initialize()
+
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH1", "ATSP0"), fake.commands)
+        assertEquals(6, exchanges.size)
+        assertTrue(isElmSoftResponse("ERROR"))
+        assertTrue(fake.isConnected())
+    }
+
+    @Test
     fun rejectsProtocolOutsideAtspZeroThroughNine() {
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             ElmProtocol(FakeTransport(), protocolSelection = "A")

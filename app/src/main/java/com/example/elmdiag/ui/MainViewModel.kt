@@ -78,6 +78,7 @@ data class ElmUiState(
     val elmProtocolSelection: String = "0",
     val elmCommandDelayMs: Int = 200,
     val elmResetDelayMs: Int = 1_000,
+    val elmCloneCompatibilityMode: Boolean = false,
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
     val connectionLabel: String? = null,
@@ -253,6 +254,7 @@ class MainViewModel : ViewModel() {
                 elmProtocolSelection = prefs.getString("elm_protocol_selection", "0")?.takeIf { value -> value in "0".."9" } ?: "0",
                 elmCommandDelayMs = prefs.getInt("elm_command_delay_ms", 200).coerceIn(0, 5_000),
                 elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000),
+                elmCloneCompatibilityMode = prefs.getBoolean("elm_clone_compatibility_mode", false),
                 diagnosticProfiles = diagnosticProfiles,
                 selectedDiagnosticProfileId = prefs.getString("diagnostic_profile_id", DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
                     ?.takeIf { id -> diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
@@ -475,6 +477,12 @@ class MainViewModel : ViewModel() {
         _state.update { it.copy(elmResetDelayMs = parsed) }
     }
 
+    fun updateElmCloneCompatibilityMode(enabled: Boolean) {
+        if (_state.value.connected || _state.value.busy) return
+        garagePreferences?.edit { putBoolean("elm_clone_compatibility_mode", enabled) }
+        _state.update { it.copy(elmCloneCompatibilityMode = enabled) }
+    }
+
     /** Starts a clearly labelled software-only ELM/ECU demonstration session. */
     fun startDemoMode() {
         if (_state.value.busy || _state.value.connected) return
@@ -509,6 +517,7 @@ class MainViewModel : ViewModel() {
         if (_state.value.busy || _state.value.connected) return
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
+            var adapterResponded = false
             _state.update { it.copy(busy = true, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
@@ -520,7 +529,8 @@ class MainViewModel : ViewModel() {
                 activeDiagnosticProfile = selectedProfile
                 val effectiveProtocol = protocolSelectionOverride ?: selectedProfile?.elmProtocolSelection
                     ?: connectionSettings.elmProtocolSelection
-                val effectiveCommandDelay = maxOf(connectionSettings.elmCommandDelayMs, selectedProfile?.commandDelayMs ?: 0)
+                val compatibilityDelay = if (connectionSettings.elmCloneCompatibilityMode) 100 else 0
+                val effectiveCommandDelay = maxOf(connectionSettings.elmCommandDelayMs, selectedProfile?.commandDelayMs ?: 0, compatibilityDelay)
                 val effectiveResetDelay = maxOf(connectionSettings.elmResetDelayMs, selectedProfile?.resetDelayMs ?: 0)
                 val newProtocol = ElmProtocol(
                     selectedTransport,
@@ -533,11 +543,20 @@ class MainViewModel : ViewModel() {
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
                 log("Подключено через $label")
-                newProtocol.initialize().forEach { exchange ->
+                val initializationExchanges = newProtocol.initialize()
+                adapterResponded = initializationExchanges.firstOrNull { it.command == "ATZ" }?.response
+                    ?.let { response ->
+                        val normalized = response.uppercase().filterNot(Char::isWhitespace)
+                        normalized.isNotBlank() && normalized !in setOf("?", "ERROR", "NODATA")
+                    } == true
+                initializationExchanges.forEach { exchange ->
                     logExchange(exchange)
                     if (com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
-                        log("Мягкий ответ адаптера на ${exchange.command}: «${exchange.response}». Сессия сохранена, инициализация продолжается.")
+                        log("Необязательная команда ${exchange.command} вернула «${exchange.response}»; подключение продолжается.")
                     }
+                }
+                if (connectionSettings.elmCloneCompatibilityMode) {
+                    log("Режим совместимости с клонами ELM327 v2.1 включён: пауза между командами не менее 100 мс.")
                 }
                 log("Инициализация адаптера завершена (ATSP${effectiveProtocol}); профиль: ${selectedProfile?.name ?: "без профиля"}")
                 if (selectedProfile?.protocol == "kwp2000") {
@@ -633,7 +652,7 @@ class MainViewModel : ViewModel() {
                             readings = emptyMap(),
                             readingUpdatedAtMillis = emptyMap(),
                             readingLatencyMillis = emptyMap(),
-                            dashboardMessage = "Адаптер подключён, но ЭБУ не отвечает"
+                            dashboardMessage = "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
                         )
                     }
                     log("ELM327 доступен, но ЭБУ не отвечает на запрос 0100; автоматический опрос PID не запускался")
@@ -733,7 +752,11 @@ class MainViewModel : ViewModel() {
                         connected = transport?.isConnected() == true,
                         connectionLabel = null,
                         detectedLinkProtocol = null,
-                        dashboardMessage = "Не удалось подключиться"
+                        dashboardMessage = if (adapterResponded) {
+                            "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
+                        } else {
+                            "Проверьте, вставлен ли адаптер в разъем OBD-II и включен ли Bluetooth/Wi-Fi"
+                        }
                     )
                 }
                 log("Ошибка подключения/инициализации: ${error.message ?: error::class.simpleName}")
@@ -922,7 +945,7 @@ class MainViewModel : ViewModel() {
                                             readings = emptyMap(),
                                             readingUpdatedAtMillis = emptyMap(),
                             readingLatencyMillis = emptyMap(),
-                                            dashboardMessage = "Адаптер подключён, но ЭБУ не отвечает"
+                                            dashboardMessage = "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
                                         )
                                     }
                                     log("Опрос остановлен: адаптер сообщил UNABLE TO CONNECT / BUS INIT ERROR")
@@ -999,7 +1022,10 @@ class MainViewModel : ViewModel() {
                                 measuredResponseLatencyMillis,
                                 receivedNoData
                             )
-                            delay(kLineInterCommandDelayMs)
+                            delay(maxOf(
+                        kLineInterCommandDelayMs,
+                        if (_state.value.elmCloneCompatibilityMode) 100L else 0L
+                    ))
                         }
                     }
                 }
@@ -1161,7 +1187,7 @@ class MainViewModel : ViewModel() {
 
                 // The ECU response time is the natural pacing mechanism; keep only a short
                 // idle gap instead of sleeping after every PID and again after every full scan.
-                delay(25)
+                delay(if (_state.value.elmCloneCompatibilityMode) 100L else 25L)
             }
             val disconnectedTransport = transport
             if (disconnectedTransport != null && !disconnectedTransport.isConnected()) {
@@ -1744,7 +1770,7 @@ class MainViewModel : ViewModel() {
                 }
                 if (!hasPositivePidBitmapResponse) {
                     val message = if (linkProbe == null || isElmNoDataResponse(linkProbe)) {
-                        "Адаптер подключён, но ЭБУ не отвечает"
+                        "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
                     } else {
                         "Адаптер подключён, но ЭБУ не подтвердил корректный ответ на запрос 0100"
                     }

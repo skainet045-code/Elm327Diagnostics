@@ -101,5 +101,5 @@ class ElmProtocol(
 /** Adapter replies that are informational/non-fatal and must not tear down the link. */
 internal fun isElmSoftResponse(response: String): Boolean {
     val compact = response.uppercase().filterNot(Char::isWhitespace)
-    return compact == "?" || compact == "NODATA"
+    return compact == "?" || compact == "NODATA" || compact == "ERROR"
 }
