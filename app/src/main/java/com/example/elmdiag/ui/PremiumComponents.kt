@@ -239,6 +239,7 @@ internal fun PremiumTelemetryPanel(
     onReadingClick: (com.example.elmdiag.domain.ObdReading) -> Unit = {},
     onCountClick: () -> Unit = {},
     nowMillisOverride: Long? = null,
+    staleAfterMillis: Long = 5_000L,
 ) {
     val accent = TorqmaxPalette.champagne
     var nowMillis by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
@@ -345,7 +346,7 @@ internal fun PremiumTelemetryPanel(
                 } else {
                     orderedReadings.forEachIndexed { index, reading ->
                         val timestamp = updatedAtMillis[reading.pid]
-                        val freshness = telemetryFreshness(timestamp, effectiveNowMillis)
+                        val freshness = telemetryFreshness(timestamp, effectiveNowMillis, staleAfterMillis)
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .clickable { onReadingClick(reading) }
@@ -393,7 +394,7 @@ internal fun PremiumTelemetryPanel(
                                 }
                                 val animatedValue by animateFloatAsState(
                                     targetValue = reading.value.toFloat(),
-                                    animationSpec = spring(stiffness = 1_200f, dampingRatio = 1f),
+                                    animationSpec = androidx.compose.animation.core.tween(durationMillis = 275),
                                     label = "telemetry-${reading.pid}"
                                 )
                                 Text(

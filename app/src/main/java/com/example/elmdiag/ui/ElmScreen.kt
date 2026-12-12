@@ -86,6 +86,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -295,8 +296,34 @@ fun ElmScreen(viewModel: MainViewModel) {
             .edit { putStringSet("favorite_pids", updated) }
     }
 
-    LaunchedEffect(favoriteSensorPids, dashboardPreset) {
-        viewModel.setPriorityPids(favoriteSensorPids + dashboardPreset.pids.orEmpty())
+    LaunchedEffect(selectedTab, favoriteSensorPids, dashboardPreset, sensorDisplayMode) {
+        when (selectedTab) {
+            AppTab.OVERVIEW -> viewModel.setPriorityPids(
+                favoriteSensorPids + dashboardPreset.pids.orEmpty(),
+                onlyPriority = true
+            )
+            AppTab.DATA -> {
+                snapshotFlow {
+                    val ordered = state.readings.values
+                        .filter { !state.isPureElectricVehicle || it.pid == "0D" }
+                        .sortedBy { reading ->
+                            (if (reading.pid in favoriteSensorPids) 0 else 1) * 100000 +
+                                (reading.pid.toIntOrNull(16) ?: 99999)
+                        }.map { it.pid.uppercase().padStart(2, '0') }
+                    val visibleKeys = pageListState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String }
+                    ordered to visibleKeys
+                }.collect { (orderedPids, visibleKeys) ->
+                    val visibleIndexes = visibleKeys.map { orderedPids.indexOf(it) }.filter { it >= 0 }
+                    val prioritized = if (visibleIndexes.isEmpty()) orderedPids.take(6) else {
+                        val first = (visibleIndexes.minOrNull()!! - 2).coerceAtLeast(0)
+                        val last = (visibleIndexes.maxOrNull()!! + 2).coerceAtMost(orderedPids.lastIndex)
+                        orderedPids.subList(first, last + 1).take(6)
+                    }
+                    viewModel.setPriorityPids(prioritized.toSet(), onlyPriority = true)
+                }
+            }
+            else -> viewModel.setPriorityPids(emptySet(), onlyPriority = false)
+        }
     }
     var showAddVehicleDialog by remember { mutableStateOf(false) }
     var vehicleName by remember { mutableStateOf("") }
@@ -947,6 +974,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                     latencyMillis = state.readingLatencyMillis,
                     pollingCycleDurationMillis = state.pollingCycleDurationMillis,
                     pollingCycleRequestCount = state.pollingCycleRequestCount,
+                    staleAfterMillis = if (state.detectedLinkProtocol in setOf(
+                        DetectedLinkProtocol.ISO9141_2,
+                        DetectedLinkProtocol.KWP2000_5_BAUD,
+                        DetectedLinkProtocol.KWP2000_FAST_INIT
+                    )) 8_000L else 5_000L,
                     onReadingClick = { selectedSensorDetails = it },
                     onCountClick = { selectedTab = AppTab.DATA }
                 )
@@ -2270,7 +2302,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 }
                             }
                             Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("%.1f".format(reading.value), style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.champagne, maxLines = 1)
+                                val animatedSensorValue by animateFloatAsState(
+                                    targetValue = reading.value.toFloat(),
+                                    animationSpec = androidx.compose.animation.core.tween(durationMillis = 275),
+                                    label = "sensor-card-${reading.pid}"
+                                )
+                                Text("%.1f".format(animatedSensorValue), style = MaterialTheme.typography.headlineSmall, color = TorqmaxPalette.champagne, maxLines = 1)
                                 Surface(color = TorqmaxPalette.surfaceRaised, shape = MaterialTheme.shapes.small) {
                                     Text(reading.unit.ifBlank { "—" }, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                         style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagneBright)
@@ -3588,7 +3625,7 @@ private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdRea
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 row.forEach { (spec,reading) ->
                     val target=(reading.value/spec.third).toFloat().coerceIn(0f,1f)
-                    val progress by animateFloatAsState(target,label="gauge-${spec.second}")
+                    val progress by animateFloatAsState(target, animationSpec = androidx.compose.animation.core.tween(durationMillis = 275), label="gauge-${spec.second}")
                     Card(Modifier.weight(1f),colors=CardDefaults.cardColors(containerColor=TorqmaxPalette.surface),border=BorderStroke(1.dp,TorqmaxPalette.border),shape=RoundedCornerShape(16.dp)) {
                         Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally) {
                             Text(spec.first,style=MaterialTheme.typography.labelSmall,color=TorqmaxPalette.muted)

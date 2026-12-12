@@ -262,6 +262,7 @@ class MainViewModel : ViewModel() {
     private var reconnectJob: Job? = null
     @Volatile private var connectingTransport: ElmTransport? = null
     @Volatile private var preferredPollingPids: List<String> = emptyList()
+    @Volatile private var priorityPollingOnly: Boolean = false
     private var sessionStore: SessionStore? = null
     private var customPidStore: CustomPidStore? = null
     private var garagePreferences: SharedPreferences? = null
@@ -317,10 +318,93 @@ class MainViewModel : ViewModel() {
 
     fun selectDiagnosticProfile(profileId: String) {
         val profile = _state.value.diagnosticProfiles.firstOrNull { it.id == profileId } ?: return
+        val previousProfile = activeDiagnosticProfile
         val vehicleKey = _state.value.activeVehicleId?.toString() ?: "default"
         garagePreferences?.edit { putString("diagnostic_profile_id_$vehicleKey", profile.id) }
         _state.update { it.copy(selectedDiagnosticProfileId = profile.id) }
-        log("Профиль диагностики: ${profile.name}. OEM-команды выполняются только при совпадении заявленного протокола.")
+        log("Профиль диагностики: ${profile.name}.")
+        if (_state.value.connected && profile.id != previousProfile?.id) {
+            applyDiagnosticProfileToActiveConnection(profile, previousProfile)
+        }
+    }
+
+    /**
+     * Only M74 has a confirmed vehicle-specific KWP setup. Unverified templates
+     * must never cause guessed OEM commands to be sent to a connected ECU.
+     */
+    private fun applyDiagnosticProfileToActiveConnection(
+        profile: DiagnosticProfile,
+        previousProfile: DiagnosticProfile?
+    ) {
+        val activeProtocol = protocol ?: return
+        if (profile.id == "lada-m74-kwp2000" || previousProfile?.id == "lada-m74-kwp2000") {
+            pollingJob?.cancel()
+        }
+        viewModelScope.launch {
+            try {
+                if (profile.id == "lada-m74-kwp2000") {
+                    activeDiagnosticProfile = profile
+                    _state.update {
+                        it.copy(
+                            ecuResponding = null,
+                            supportedPids = emptySet(),
+                            readings = emptyMap(),
+                            readingUpdatedAtMillis = emptyMap(),
+                            readingLatencyMillis = emptyMap(),
+                            kwpEcuIdentificationRaw = null,
+                            kwpEcuIdentificationAscii = null,
+                            dashboardMessage = "Применяем профиль M74 и открываем KWP-сессию…"
+                        )
+                    }
+                    log("Смена профиля на M74: ATSP5 → ATSH8110F1 → 1081. Запросы 21 80/21 01 — только после 50 81.")
+                    val setup = activeProtocol.reinitializeM74KwpSession()
+                    setup.forEach(::logExchange)
+                    val sessionReply = setup.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                        .uppercase().filterNot(Char::isWhitespace)
+                    if (!sessionReply.startsWith("5081")) {
+                        log("Сессия M74 не подтверждена ответом 50 81; запросы 21 80 и 21 01 не отправлены.")
+                        _state.update { it.copy(ecuResponding = false, dashboardMessage = "Сессия M74 не подтверждена ответом 50 81") }
+                        if (sessionReply.startsWith("7F10")) fallbackM74ToStandardObd(activeProtocol)
+                        return@launch
+                    }
+                    log("Смена профиля: получен 50 81, KWP-сессия M74 подтверждена.")
+                    _state.update { it.copy(ecuResponding = true, dashboardMessage = "M74 KWP2000: сессия подтверждена") }
+                    val passport = activeProtocol.execute("2180")
+                    logExchange(passport)
+                    val passportResponse = passport.response.uppercase().filterNot(Char::isWhitespace)
+                    val passportRaw = passportResponse.takeIf { it.contains("6180") }
+                        ?.chunked(2)?.joinToString(" ")
+                    val passportAscii = decodeKwpPassportAscii(passport.response)
+                    _state.update { it.copy(kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
+                    if (passportResponse.startsWith("7F21")) {
+                        val nrc = passportResponse.take(6).takeLast(2)
+                        log("ЭБУ отклонил 21 80 (NRC $nrc); это отказ службы паспорта, а не отмена подтверждённой сессии 50 81.")
+                    } else if (passportAscii != null) {
+                        log("Паспорт M74: $passportAscii")
+                    } else {
+                        log("21 80 не вернул декодируемый паспорт; продолжаем с отдельной проверкой 21 01.")
+                    }
+                    val parameters = activeProtocol.execute("2101")
+                    logExchange(parameters)
+                    val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
+                    log(if (parametersConfirmed) "M74 21 01 подтверждён; сырой ответ сохранён без неподтверждённых формул."
+                        else "M74 21 01 не подтверждён; ответ оставлен в журнале без интерпретации.")
+                    startM74KwpPolling(activeProtocol, parametersConfirmed)
+                } else if (previousProfile?.id == "lada-m74-kwp2000") {
+                    log("Для выбранного профиля нет проверенной процедуры OEM-инициализации. Возвращаем адаптер к стандартному OBD-II.")
+                    fallbackM74ToStandardObd(activeProtocol)
+                    activeDiagnosticProfile = null
+                } else {
+                    activeDiagnosticProfile = null
+                    log("Профиль ${profile.name} сохранён. Это непроверенный шаблон: OEM-команды автоматически не отправляются.")
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                log("Не удалось применить профиль ${profile.name}: ${error.message ?: "ошибка адаптера"}")
+                _state.update { it.copy(ecuResponding = false, dashboardMessage = "Не удалось применить профиль диагностики") }
+            }
+        }
     }
 
     fun saveVehicle(profile: VehicleProfile) {
@@ -345,6 +429,10 @@ class MainViewModel : ViewModel() {
                     )
                 }
                 log("Профиль автомобиля сохранён: " + profile.displayName)
+                if (_state.value.connected && inferredProfileId != activeDiagnosticProfile?.id) {
+                    val selectedProfile = _state.value.diagnosticProfiles.firstOrNull { it.id == inferredProfileId }
+                    if (selectedProfile != null) applyDiagnosticProfileToActiveConnection(selectedProfile, activeDiagnosticProfile)
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -368,6 +456,10 @@ class MainViewModel : ViewModel() {
         }
         if (vehicle?.vin?.isNotBlank() == true) {
             _state.update { it.copy(vehicleVin = vehicle.vin) }
+        }
+        if (_state.value.connected && profileId != activeDiagnosticProfile?.id) {
+            val selectedProfile = _state.value.diagnosticProfiles.firstOrNull { it.id == profileId }
+            if (selectedProfile != null) applyDiagnosticProfileToActiveConnection(selectedProfile, activeDiagnosticProfile)
         }
     }
 
@@ -514,8 +606,9 @@ class MainViewModel : ViewModel() {
         log("Загружено параметров PID: ${definitions.size}")
     }
 
-    fun setPriorityPids(pids: Set<String>) {
-        preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct()
+    fun setPriorityPids(pids: Set<String>, onlyPriority: Boolean = false) {
+        preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct().take(6)
+        priorityPollingOnly = onlyPriority
     }
 
     fun updateIp(value: String) = _state.update { it.copy(ip = value) }
@@ -1101,12 +1194,10 @@ class MainViewModel : ViewModel() {
                 val updatedReadings = linkedMapOf<String, ObdReading>()
                 // Keep the core engine values at the head of every cycle.
                 // User favorites and chart selection follow the core engine values.
-                val fastPids = (
-                    listOf("0C", "0D", "05") +
-                        preferredPollingPids +
-                        listOfNotNull(_state.value.selectedChartPid) +
-                        defaultFastPids
-                    ).distinct().filterNot { activeProtocol.isPidUnsupported(it) }.mapNotNull { definitionsByPid[it] }.take(5)
+                val requestedPriority = if (preferredPollingPids.isNotEmpty()) preferredPollingPids else defaultFastPids.take(6)
+                val fastPids = (requestedPriority + listOfNotNull(_state.value.selectedChartPid))
+                    .distinct().filterNot { activeProtocol.isPidUnsupported(it) }
+                    .mapNotNull { definitionsByPid[it] }.take(6)
                 val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
                     it.pid.uppercase().padStart(2, '0') in fastPidSet || activeProtocol.isPidUnsupported(it.pid)
@@ -1115,7 +1206,7 @@ class MainViewModel : ViewModel() {
                     backgroundCursor %= backgroundDefinitions.size
                 }
                 // One background PID per cycle keeps primary gauges fresher on slower adapters.
-                val backgroundCount = minOf(1, backgroundDefinitions.size)
+                val backgroundCount = if (priorityPollingOnly) 0 else minOf(1, backgroundDefinitions.size)
                 val backgroundBatch = if (backgroundCount == 0) {
                     emptyList()
                 } else {
@@ -1298,7 +1389,7 @@ class MainViewModel : ViewModel() {
                 // ATRV fallback is refreshed at a bounded interval and never presented as ECU PID 42.
                 val atrvNow = System.currentTimeMillis()
                 if (useAtrvVoltageFallback && transport?.isConnected() == true &&
-                    atrvNow - lastAtrvVoltageReadAtMillis >= 2_000L
+                    atrvNow - lastAtrvVoltageReadAtMillis >= 5_000L
                 ) {
                     lastAtrvVoltageReadAtMillis = atrvNow
                     try {
