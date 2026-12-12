@@ -70,9 +70,10 @@ class TripComputerEngine(
             if (elapsedMillis <= MAX_INTEGRATION_GAP_MILLIS) {
                 val hours = elapsedMillis / MILLIS_PER_HOUR
                 val oldRate = lastFuelRateLitersPerHour
-                val rateForInterval = if (oldRate != null && currentRate.first != null) {
-                    (oldRate + currentRate.first) / 2.0
-                } else oldRate ?: currentRate.first
+                val currentRateValue = currentRate.first
+                val rateForInterval = if (oldRate != null && currentRateValue != null) {
+                    (oldRate + currentRateValue) / 2.0
+                } else oldRate ?: currentRateValue
                 rateForInterval?.let { fuelUsedLiters += it * hours }
                 val oldSpeed = lastSpeedKmh
                 if (oldSpeed != null && currentSpeed != null) {
