@@ -394,6 +394,7 @@ class MainViewModel : ViewModel() {
                     log("Для выбранного профиля нет проверенной процедуры OEM-инициализации. Возвращаем адаптер к стандартному OBD-II.")
                     fallbackM74ToStandardObd(activeProtocol)
                     activeDiagnosticProfile = null
+                    _state.update { it.copy(selectedDiagnosticProfileId = profile.id) }
                 } else {
                     activeDiagnosticProfile = null
                     log("Профиль ${profile.name} сохранён. Это непроверенный шаблон: OEM-команды автоматически не отправляются.")

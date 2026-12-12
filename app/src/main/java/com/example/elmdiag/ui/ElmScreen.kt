@@ -296,7 +296,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             .edit { putStringSet("favorite_pids", updated) }
     }
 
-    LaunchedEffect(selectedTab, favoriteSensorPids, dashboardPreset, sensorDisplayMode) {
+    LaunchedEffect(selectedTab, favoriteSensorPids, dashboardPreset, sensorDisplayMode, showFavoriteSensorsOnly, sensorSearchQuery) {
         when (selectedTab) {
             AppTab.OVERVIEW -> viewModel.setPriorityPids(
                 favoriteSensorPids + dashboardPreset.pids.orEmpty(),
@@ -304,12 +304,24 @@ fun ElmScreen(viewModel: MainViewModel) {
             )
             AppTab.DATA -> {
                 snapshotFlow {
-                    val ordered = state.readings.values
-                        .filter { !state.isPureElectricVehicle || it.pid == "0D" }
+                    val orderedReadings = state.readings.values
+                        .filter { reading ->
+                            (!state.isPureElectricVehicle || reading.pid == "0D") &&
+                                (!showFavoriteSensorsOnly || reading.pid in favoriteSensorPids) &&
+                                (sensorSearchQuery.isBlank() ||
+                                    reading.name.contains(sensorSearchQuery.trim(), ignoreCase = true) ||
+                                    reading.pid.contains(sensorSearchQuery.trim(), ignoreCase = true) ||
+                                    reading.unit.contains(sensorSearchQuery.trim(), ignoreCase = true))
+                        }
                         .sortedBy { reading ->
                             (if (reading.pid in favoriteSensorPids) 0 else 1) * 100000 +
                                 (reading.pid.toIntOrNull(16) ?: 99999)
-                        }.map { it.pid.uppercase().padStart(2, '0') }
+                        }
+                    val ordered = if (sensorDisplayMode == "DASHBOARD") {
+                        val selected = orderedReadings.filter { it.pid in favoriteSensorPids }.take(4)
+                        (if (selected.isNotEmpty()) selected else orderedReadings.take(4))
+                            .map { it.pid.uppercase().padStart(2, '0') }
+                    } else orderedReadings.map { it.pid.uppercase().padStart(2, '0') }
                     val visibleKeys = pageListState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String }
                     ordered to visibleKeys
                 }.collect { (orderedPids, visibleKeys) ->
@@ -979,6 +991,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                         DetectedLinkProtocol.KWP2000_5_BAUD,
                         DetectedLinkProtocol.KWP2000_FAST_INIT
                     )) 8_000L else 5_000L,
+                    displayPids = (favoriteSensorPids + dashboardPreset.pids.orEmpty())
+                        .ifEmpty { setOf("0C", "0D", "05", "11", "04", "0F") }
+                        .map { it.uppercase().padStart(2, '0') }.take(6).toSet(),
                     onReadingClick = { selectedSensorDetails = it },
                     onCountClick = { selectedTab = AppTab.DATA }
                 )
