@@ -345,7 +345,7 @@ class MainViewModel : ViewModel() {
         }
         val profileKey = "diagnostic_profile_id_${vehicleId ?: "default"}"
         val storedProfileId = garagePreferences?.getString(profileKey, null)
-            ?.takeIf { id -> _state.value.diagnosticProfiles.any { it.id == id } }
+            ?.takeIf { id -> id != DiagnosticProfileLoader.DEFAULT_PROFILE_ID && _state.value.diagnosticProfiles.any { it.id == id } }
         val vehicle = _state.value.savedVehicles.firstOrNull { it.id == vehicleId }
         val profileId = storedProfileId ?: inferDiagnosticProfileId(vehicle, _state.value.diagnosticProfiles)
         _state.update {
@@ -555,6 +555,7 @@ class MainViewModel : ViewModel() {
         protocolSelectionOverride: String? = null
     ) {
         if (_state.value.busy || _state.value.connected) return
+        pid42AtrvFallbackRequired = false
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
             var adapterResponded = false
@@ -982,7 +983,8 @@ class MainViewModel : ViewModel() {
                         }
                         val compactResponse = exchange.response.uppercase().filterNot(Char::isWhitespace)
                         val explicitNegative = negative != null
-                        val adapterNoData = compactResponse == "?" || compactResponse.contains("NODATA")
+                        // NODATA is a transient K-Line session-loss signal, not PID rejection.
+                        val adapterNoData = compactResponse == "?"
                         if (parsedReadings.isEmpty() && (explicitNegative || adapterNoData)) {
                             if (pid == "42") {
                                 useAtrvVoltageFallback = true
@@ -1073,7 +1075,10 @@ class MainViewModel : ViewModel() {
                                 }
                             }
                         }
-                        if (parsedReadings.isNotEmpty()) _state.update { it.copy(ecuResponding = true) }
+                        if (parsedReadings.isNotEmpty()) {
+                            consecutiveConfirmedNoData = 0
+                            _state.update { it.copy(ecuResponding = true) }
+                        }
                         // Engine-off is not ECU-off: ignition-on vehicles can still provide
                         // coolant/intake temperature, throttle, voltage, fuel level and other
                         // live PIDs while RPM is exactly zero. Preserve every valid ECU sample.
