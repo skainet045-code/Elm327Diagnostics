@@ -701,6 +701,9 @@ class MainViewModelConnectionTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
             val fake = FakeTransport(
                 responses = mapOf(
                     "0100" to "410000100000",
@@ -712,15 +715,17 @@ class MainViewModelConnectionTest {
 
             viewModel.connectWithTransport(fake, "test adapter")
             runCurrent()
-            advanceTimeBy(2_000L)
+            advanceTimeBy(1_850L)
             runCurrent()
 
             assertTrue(
-                "unexpected disconnect should schedule automatic reconnect",
-                viewModel.state.value.logs.any { it.text.contains("Попытка переподключения") }
+                "unexpected disconnect should be detected before retry delay",
+                viewModel.state.value.logs.any { it.text.contains("Связь с адаптером потеряна") }
             )
             assertEquals(1, fake.connectCalls)
 
+            // The reconnect coroutine is now waiting for its first one-second retry.
+            // A user disconnect at this point must cancel that scheduled attempt.
             viewModel.disconnect()
             advanceUntilIdle()
             advanceTimeBy(10_000L)
