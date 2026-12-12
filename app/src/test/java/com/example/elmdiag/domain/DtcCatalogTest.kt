@@ -17,6 +17,14 @@ class DtcCatalogTest {
         assertTrue(DtcCatalog.enrich(TroubleCode("P0420")).description.contains("каталитического нейтрализатора"))
     }
 
+    @Test fun includesAdditionalStandardGenericPowertrainAndNetworkCodes() {
+        assertTrue(DtcCatalog.definition("P0128")!!.recommendedChecks.contains("термостат"))
+        assertTrue(DtcCatalog.definition("P0135")!!.recommendedChecks.contains("нагреватель"))
+        assertTrue(DtcCatalog.definition("P0563")!!.explanation.contains("выше"))
+        assertTrue(DtcCatalog.definition("U0100")!!.title.contains("ECM"))
+        assertTrue(DtcCatalog.definition("C0035")!!.recommendedChecks.contains("подходящим сканером"))
+    }
+
     @Test fun unknownCodesArePreservedWithoutInventedMeaning() {
         val original = TroubleCode("U3000", mode = 7)
         val enriched = DtcCatalog.enrich(original)
