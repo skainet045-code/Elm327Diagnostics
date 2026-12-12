@@ -45,11 +45,11 @@ import com.example.elmdiag.ui.TorqmaxPalette
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    onConnectionClick: () -> Unit = {},
-    onInterfaceClick: () -> Unit = {},
-    onUnitsClick: () -> Unit = {},
-    onVehicleClick: () -> Unit = {},
-    onAboutClick: () -> Unit = {}
+    onConnectionClick: () -> Unit,
+    onInterfaceClick: () -> Unit,
+    onUnitsClick: () -> Unit,
+    onVehicleClick: () -> Unit,
+    onAboutClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -148,7 +148,7 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "Elm327 Diagnostics",
+                text = "TORQMAX",
                 color = TorqmaxPalette.ivory,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
