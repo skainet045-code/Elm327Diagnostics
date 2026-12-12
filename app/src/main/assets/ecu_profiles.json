@@ -29,7 +29,6 @@
       "ATL0",
       "ATS0"
     ],
-    "adcReadCommand": "2103",
     "capabilities": [
       "read-only"
     ],
