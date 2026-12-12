@@ -1,8 +1,5 @@
 package com.example.elmdiag.domain
 
-import kotlin.math.max
-import kotlin.math.min
-
 enum class FuelRateSource { MAF, SPEED_DENSITY, INJECTOR_PULSE, UNAVAILABLE }
 
 data class TripComputerInput(
@@ -13,7 +10,7 @@ data class TripComputerInput(
     val mapKpa: Double? = null,
     val intakeAirTemperatureC: Double? = null,
     val engineDisplacementLiters: Double? = null,
-    val volumetricEfficiency: Double = 0.85,
+    val volumetricEfficiency: Double? = null,
     val injectorPulseMillis: Double? = null,
     val injectorFlowCcPerMinute: Double? = null,
     val cylinderCount: Int? = null
@@ -110,11 +107,12 @@ class TripComputerEngine(
 
     fun snapshot(): TripComputerSnapshot {
         val rate = previous?.let(::calculateFuelRate)
+        val rateValue = rate?.first
         val speed = lastSpeedKmh
         return TripComputerSnapshot(
-            instantaneousFuelRateLitersPerHour = rate?.first,
-            instantaneousConsumptionLitersPer100Km = if (rate?.first != null && speed != null && speed > MIN_MOVING_SPEED_KMH) {
-                rate.first!! * 100.0 / speed
+            instantaneousFuelRateLitersPerHour = rateValue,
+            instantaneousConsumptionLitersPer100Km = if (rateValue != null && speed != null && speed > MIN_MOVING_SPEED_KMH) {
+                rateValue * 100.0 / speed
             } else null,
             averageConsumptionLitersPer100Km = if (distanceKm > 0.0) fuelUsedLiters * 100.0 / distanceKm else null,
             tripDistanceKm = distanceKm,
@@ -147,7 +145,7 @@ class TripComputerEngine(
         if (map != null && iat != null && rpm != null && displacement != null &&
             map.isFinite() && map > 0.0 && iat.isFinite() && rpm.isFinite() && rpm > 0.0 &&
             displacement.isFinite() && displacement > 0.0 &&
-            input.volumetricEfficiency.isFinite() && input.volumetricEfficiency in 0.1..1.5
+            input.volumetricEfficiency != null && input.volumetricEfficiency.isFinite() && input.volumetricEfficiency in 0.1..1.5
         ) {
             val temperatureKelvin = iat + KELVIN_OFFSET
             if (temperatureKelvin > 0.0) {
@@ -155,7 +153,7 @@ class TripComputerEngine(
                 val displacementCubicMeters = displacement / LITERS_PER_CUBIC_METER
                 val intakeVolumeCubicMetersPerSecond = displacementCubicMeters * rpm / SECONDS_PER_TWO_REVOLUTIONS
                 val airMassGramsPerSecond = pressurePa * intakeVolumeCubicMetersPerSecond *
-                    input.volumetricEfficiency / (AIR_GAS_CONSTANT * temperatureKelvin) * GRAMS_PER_KILOGRAM
+                    input.volumetricEfficiency!! / (AIR_GAS_CONSTANT * temperatureKelvin) * GRAMS_PER_KILOGRAM
                 val lph = airMassGramsPerSecond / stoichiometricAirFuelRatio /
                     fuelDensityGramsPerLiter * SECONDS_PER_HOUR
                 if (lph.isFinite() && lph >= 0.0) return lph to FuelRateSource.SPEED_DENSITY
