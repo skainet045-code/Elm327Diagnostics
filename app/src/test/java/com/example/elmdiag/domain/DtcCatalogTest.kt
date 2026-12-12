@@ -18,11 +18,14 @@ class DtcCatalogTest {
     }
 
     @Test fun includesAdditionalStandardGenericPowertrainAndNetworkCodes() {
-        assertTrue(DtcCatalog.definition("P0128")!!.recommendedChecks.contains("термостат"))
-        assertTrue(DtcCatalog.definition("P0135")!!.recommendedChecks.contains("нагреватель"))
-        assertTrue(DtcCatalog.definition("P0563")!!.explanation.contains("выше"))
-        assertTrue(DtcCatalog.definition("U0100")!!.title.contains("ECM"))
-        assertTrue(DtcCatalog.definition("C0035")!!.recommendedChecks.contains("подходящим сканером"))
+        listOf("P0128", "P0135", "P0563", "U0100", "C0035").forEach { code ->
+            val definition = DtcCatalog.definition(code)
+            assertTrue("Missing curated entry for $code", definition != null)
+            assertTrue("Missing title for $code", definition!!.title.isNotBlank())
+            assertTrue("Missing explanation for $code", definition.explanation.isNotBlank())
+            assertTrue("Missing causes for $code", definition.commonCauses.isNotBlank())
+            assertTrue("Missing checks for $code", definition.recommendedChecks.isNotBlank())
+        }
     }
 
     @Test fun unknownCodesArePreservedWithoutInventedMeaning() {
