@@ -30,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -159,6 +160,96 @@ fun ErrorsScreen(
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardSurface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06",
+                                    color = SecondaryText,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                                Text(
+                                    "ПАМЯТЬ ОШИБОК",
+                                    color = PrimaryText,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                            TextButton(
+                                onClick = { viewModel.readMode06() },
+                                enabled = state.connected && !state.busy
+                            ) {
+                                Text("Считать")
+                            }
+                        }
+                        if (state.mode06Results.isEmpty()) {
+                            Text(
+                                "Не считано — доступность тестов зависит от ЭБУ.",
+                                color = SecondaryText,
+                                fontSize = 12.sp
+                            )
+                        } else {
+                            Text(
+                                "Сырые стандартизированные значения; единицы и масштабирование не предполагаются без проверенного профиля ЭБУ.",
+                                color = SecondaryText,
+                                fontSize = 11.sp
+                            )
+                            state.mode06Results.forEach { result ->
+                                Column(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .background(AppBackground, RoundedCornerShape(10.dp))
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            "Монитор ${result.monitorId.toString(16).uppercase().padStart(2, '0')} • тест ${result.testId.toString(16).uppercase().padStart(2, '0')}",
+                                            color = PrimaryText,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            if (result.passed) "В НОРМЕ" else "ВНЕ ДИАПАЗОНА",
+                                            color = if (result.passed) StatusSuccess else StatusError,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                    Text(
+                                        "Значение: ${result.measuredValue} • Диапазон: ${result.minimumLimit}–${result.maximumLimit} • UASID: ${result.unitAndScalingId.toString(16).uppercase().padStart(2, '0')}",
+                                        color = SecondaryText,
+                                        fontSize = 11.sp
+                                    )
                                 }
                             }
                         }
