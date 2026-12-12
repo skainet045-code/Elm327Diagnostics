@@ -1,9 +1,7 @@
 package com.example.elmdiag.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,47 +9,38 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.ui.MainViewModel
-import com.example.elmdiag.ui.theme.AccentBlue
-import com.example.elmdiag.ui.theme.AppBackground
-import com.example.elmdiag.ui.theme.CardBorder
-import com.example.elmdiag.ui.theme.CardSurface
-import com.example.elmdiag.ui.theme.PrimaryText
-import com.example.elmdiag.ui.theme.SecondaryText
-import com.example.elmdiag.ui.theme.StatusSuccess
-import java.text.SimpleDateFormat
+import com.example.elmdiag.ui.TerminalLogRow
+import com.example.elmdiag.ui.TorqmaxPalette
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 @Composable
 fun LogScreen(
@@ -59,240 +48,265 @@ fun LogScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
-    var showClearConfirmation by remember { mutableStateOf(false) }
-    val entries = state.logs.asReversed()
+    val clipboard = LocalClipboardManager.current
+    var pendingDelete by remember { mutableStateOf<RecordedSession?>(null) }
+    var exportMessage by remember { mutableStateOf<String?>(null) }
 
-    Column(
+    LaunchedEffect(Unit) {
+        viewModel.refreshSavedSessions()
+    }
+
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppBackground)
-            .padding(horizontal = 16.dp)
+            .background(TorqmaxPalette.background)
+            .testTag("torqmax_session_log"),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = 18.dp, top = 14.dp, end = 18.dp, bottom = 28.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Назад",
-                    tint = PrimaryText
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                TextButton(onClick = onBack, modifier = Modifier.testTag("session_log_back")) {
+                    Text("‹  ГЛАВНАЯ", color = TorqmaxPalette.champagneBright)
+                }
+                Text(
+                    "03  /  DRIVE HISTORY",
+                    color = TorqmaxPalette.champagne,
+                    fontSize = 10.sp,
+                    letterSpacing = 1.4.sp
                 )
-            }
-            Text(
-                text = "Журнал диагностики",
-                color = PrimaryText,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(
-                onClick = { showClearConfirmation = true },
-                enabled = state.logs.isNotEmpty()
-            ) {
-                Icon(
-                    Icons.Filled.DeleteOutline,
-                    contentDescription = "Очистить журнал",
-                    tint = if (state.logs.isNotEmpty()) SecondaryText else SecondaryText.copy(alpha = 0.4f)
+                Text(
+                    "Журнал диагностики",
+                    color = TorqmaxPalette.ivory,
+                    fontSize = 24.sp
+                )
+                Text(
+                    "Сохранённые сеансы, реальные отсчёты ЭБУ и журнал обмена с адаптером.",
+                    color = TorqmaxPalette.muted,
+                    fontSize = 12.sp
                 )
             }
         }
 
-        if (entries.isEmpty()) {
-            EmptyLogState()
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
-                Text(
-                    text = "ЗАПИСИ АДАПТЕРА",
-                    color = SecondaryText,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.1.sp
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = entries.size.toString(),
-                    color = AccentBlue,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(0.dp)
-            ) {
-                itemsIndexed(
-                    items = entries,
-                    key = { index, line -> "${line.timestampMillis}-$index" }
-                ) { index, line ->
-                    LogTimelineEntry(
-                        time = formatLogTime(line.timestampMillis),
-                        message = line.text,
-                        isCommand = line.isCommand,
-                        isLast = index == entries.lastIndex
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("АРХИВ ИЗМЕРЕНИЙ", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
+                    Text(
+                        "${state.savedSessions.size} сохранённых сеансов",
+                        color = TorqmaxPalette.ivory,
+                        fontSize = 20.sp
+                    )
+                    Text(
+                        "Записи содержат только значения, фактически полученные от ЭБУ.",
+                        color = TorqmaxPalette.muted,
+                        fontSize = 12.sp
                     )
                 }
             }
         }
+
+        if (state.savedSessions.isEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("session_history_empty"),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text("NO RECORDINGS YET", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.3.sp)
+                        Text("История пока пуста", color = TorqmaxPalette.ivory, fontSize = 20.sp)
+                        Text(
+                            "Подключите адаптер и включите запись параметров. Завершённые сеансы появятся здесь.",
+                            color = TorqmaxPalette.muted,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        } else {
+            items(state.savedSessions, key = { it.id }) { session ->
+                SessionCard(
+                    session = session,
+                    selected = state.selectedSessionId == session.id,
+                    onOpen = { viewModel.openSavedSession(session.id) },
+                    onExport = {
+                        viewModel.exportSessionCsv(session.id) { csv ->
+                            clipboard.setText(AnnotatedString(csv))
+                            exportMessage = "CSV сеанса скопирован"
+                        }
+                    },
+                    onDelete = { pendingDelete = session }
+                )
+            }
+        }
+
+        if (state.selectedSessionId != null) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("selected_session_details"),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.3f))
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text("ОТКРЫТЫЙ СЕАНС", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
+                        Text("Отсчётов: ${state.selectedSessionSamples.size}", color = TorqmaxPalette.ivory, fontSize = 16.sp)
+                        state.selectedSessionSamples.lastOrNull()?.let { sample ->
+                            Text(
+                                "Последний отсчёт • " + DateFormat.getTimeInstance().format(Date(sample.timestampMillis)),
+                                color = TorqmaxPalette.muted,
+                                fontSize = 11.sp
+                            )
+                            sample.values.entries.take(6).forEach { (pid, value) ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("PID $pid", color = TorqmaxPalette.muted, fontSize = 12.sp)
+                                    Text("%.2f".format(value), color = TorqmaxPalette.champagneBright, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                        OutlinedButton(onClick = viewModel::closeSavedSession) {
+                            Text("Закрыть сеанс")
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("ЖУРНАЛ АДАПТЕРА", color = TorqmaxPalette.champagne, fontSize = 11.sp, letterSpacing = 1.2.sp)
+                Text("${state.logs.size} событий", color = TorqmaxPalette.muted, fontSize = 11.sp)
+            }
+            if (state.logs.isEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        "Обмен с адаптером пока не выполнялся.",
+                        modifier = Modifier.padding(14.dp),
+                        color = TorqmaxPalette.muted,
+                        fontSize = 12.sp
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth().background(TorqmaxPalette.surface, RoundedCornerShape(16.dp)).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    state.logs.takeLast(20).asReversed().forEachIndexed { index, line ->
+                        TerminalLogRow(line)
+                        if (index != minOf(state.logs.size, 20) - 1) {
+                            HorizontalDivider(color = TorqmaxPalette.border)
+                        }
+                    }
+                    TextButton(onClick = viewModel::clearLogs) {
+                        Text("Очистить журнал адаптера")
+                    }
+                }
+            }
+        }
+
+        exportMessage?.let { message ->
+            item {
+                Text(message, color = TorqmaxPalette.success, fontSize = 12.sp)
+            }
+        }
+        item { Spacer(Modifier.height(6.dp)) }
     }
 
-    if (showClearConfirmation) {
+    pendingDelete?.let { session ->
         AlertDialog(
-            onDismissRequest = { showClearConfirmation = false },
-            title = { Text("Очистить журнал?") },
-            text = { Text("Все текущие записи журнала диагностики будут удалены.") },
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Удалить сеанс?") },
+            text = { Text("Запись и её отсчёты будут удалены из локального архива.") },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.clearLogs()
-                        showClearConfirmation = false
-                    }
-                ) {
-                    Text("Очистить", color = Color(0xFFFF3D00))
-                }
+                TextButton(onClick = {
+                    viewModel.deleteSavedSession(session.id)
+                    pendingDelete = null
+                }) { Text("Удалить") }
             },
             dismissButton = {
-                TextButton(onClick = { showClearConfirmation = false }) {
-                    Text("Отмена")
-                }
-            },
-            containerColor = CardSurface,
-            titleContentColor = PrimaryText,
-            textContentColor = SecondaryText
+                TextButton(onClick = { pendingDelete = null }) { Text("Отмена") }
+            }
         )
     }
 }
 
 @Composable
-private fun LogTimelineEntry(
-    time: String,
-    message: String,
-    isCommand: Boolean,
-    isLast: Boolean
+private fun SessionCard(
+    session: RecordedSession,
+    selected: Boolean,
+    onOpen: () -> Unit,
+    onExport: () -> Unit,
+    onDelete: () -> Unit
 ) {
-    val markerColor = if (isCommand) AccentBlue else StatusSuccess
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("session_card_${session.id}"),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (selected) TorqmaxPalette.champagne.copy(alpha = 0.5f) else TorqmaxPalette.border
+        )
     ) {
         Column(
-            modifier = Modifier.width(22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 5.dp)
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(markerColor)
-            )
-            if (!isLast) {
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(94.dp)
-                        .background(CardBorder)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                        .format(Date(session.startedAtMillis)),
+                    color = TorqmaxPalette.ivory,
+                    fontSize = 13.sp
                 )
-            }
-        }
-
-        Card(
-            modifier = Modifier
-                .weight(1f)
-                .padding(bottom = 10.dp),
-            shape = RoundedCornerShape(13.dp),
-            colors = CardDefaults.cardColors(containerColor = CardSurface)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, CardBorder, RoundedCornerShape(13.dp))
-                    .padding(horizontal = 14.dp, vertical = 11.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    color = if (session.endedAtMillis == null) TorqmaxPalette.warning.copy(alpha = 0.14f) else TorqmaxPalette.success.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
                     Text(
-                        text = time,
-                        color = SecondaryText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = if (isCommand) "КОМАНДА" else "ОТВЕТ",
-                        color = markerColor,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.7.sp
+                        if (session.endedAtMillis == null) "ЗАПИСЬ" else "ЗАВЕРШЁН",
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                        color = if (session.endedAtMillis == null) TorqmaxPalette.warning else TorqmaxPalette.success,
+                        fontSize = 9.sp
                     )
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = message.ifBlank { "Пустая запись" },
-                    color = PrimaryText,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (isCommand) "Отправлено адаптеру" else "Получено от адаптера",
-                    color = SecondaryText,
-                    fontSize = 10.sp
-                )
+            }
+            Text("Отсчётов: ${session.sampleCount}", color = TorqmaxPalette.champagneBright, fontSize = 14.sp)
+            Text(
+                session.vin?.takeIf { it.isNotBlank() }?.let { "VIN  $it" } ?: "VIN не указан",
+                color = TorqmaxPalette.muted,
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Button(onClick = onOpen) { Text(if (selected) "Открыт" else "Открыть") }
+                TextButton(onClick = onExport) { Text("CSV") }
+                TextButton(onClick = onDelete) { Text("Удалить") }
             }
         }
     }
 }
-
-@Composable
-private fun EmptyLogState() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 28.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(CardSurface),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.History,
-                    contentDescription = null,
-                    tint = AccentBlue,
-                    modifier = Modifier.size(30.dp)
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = "Журнал пока пуст",
-                color = PrimaryText,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.height(7.dp))
-            Text(
-                text = "Команды и ответы адаптера появятся здесь во время диагностики.",
-                color = SecondaryText,
-                fontSize = 13.sp,
-                lineHeight = 19.sp
-            )
-        }
-    }
-}
-
-private fun formatLogTime(timestampMillis: Long): String =
-    SimpleDateFormat("dd.MM.yyyy  HH:mm:ss", Locale.getDefault()).format(Date(timestampMillis))
