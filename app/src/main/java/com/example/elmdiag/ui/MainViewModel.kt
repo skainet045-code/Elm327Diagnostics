@@ -684,7 +684,11 @@ class MainViewModel : ViewModel() {
                 }
                 // A failed 0100 probe is not a valid all-zero capability bitmap.
                 // Only in that case use a conservative one-time fallback probe set.
-                val pollable = if (discovery.baseBitmapAvailable) {
+                val pollable = if (discovery.ecuLinkFailure) {
+                    // A missing ECU link is not an empty capability bitmap. Do not send
+                    // speculative fallback PID requests while the adapter has no ECU link.
+                    emptyList()
+                } else if (discovery.baseBitmapAvailable) {
                     supportedPollable
                 } else {
                     val candidates = catalog.filter {
@@ -692,7 +696,10 @@ class MainViewModel : ViewModel() {
                     }
                     probeFallbackPids(newProtocol, parser, candidates)
                 }
-                if (pollable.isEmpty()) {
+                if (discovery.ecuLinkFailure) {
+                    // Keep the explicit adapter/ECU diagnosis set above and stop here.
+                    log("Автоматический опрос PID пропущен: связь адаптера с ЭБУ не установлена")
+                } else if (pollable.isEmpty()) {
                     val message = if (discovery.baseBitmapAvailable) {
                         "ЭБУ не сообщил поддерживаемые стандартные PID"
                     } else {

@@ -343,7 +343,7 @@ class MainViewModelConnectionTest {
             assertTrue(viewModel.state.value.connected)
             assertTrue(fake.connected)
             assertEquals(
-                "Адаптер подключён, но ЭБУ не отвечает",
+                "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)",
                 viewModel.state.value.dashboardMessage
             )
             assertEquals(false, viewModel.state.value.ecuResponding)
@@ -375,7 +375,7 @@ class MainViewModelConnectionTest {
             assertTrue(viewModel.state.value.connected)
             assertTrue(fake.connected)
             assertEquals(false, viewModel.state.value.ecuResponding)
-            assertEquals("Адаптер подключён, но ЭБУ не отвечает", viewModel.state.value.dashboardMessage)
+            assertEquals("Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)", viewModel.state.value.dashboardMessage)
             assertFalse("No follow-up PID should be sent after a bus initialization error", fake.commands.contains("010C"))
         } finally {
             Dispatchers.resetMain()
