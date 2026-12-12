@@ -237,6 +237,8 @@ class MainViewModel : ViewModel() {
     private var healthScanJob: Job? = null
     /** Atomic guard is set synchronously before launching the one-shot pre-purchase scan. */
     private val prePurchaseCheckRunning = AtomicBoolean(false)
+    /** Prevents a second 7E0–7E7 sweep before the first coroutine has started. */
+    private val vehicleSystemScanRunning = AtomicBoolean(false)
     private var connectionJob: Job? = null
     private var reconnectJob: Job? = null
     @Volatile private var connectingTransport: ElmTransport? = null
@@ -2074,6 +2076,25 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Single voltage source for battery tests. Once PID 42 is rejected in this
+     * ElmProtocol session, never issue 0142 again; read adapter voltage via ATRV.
+     */
+    private suspend fun readSessionVoltage(activeProtocol: ElmProtocol): Pair<Double, String>? {
+        if (!activeProtocol.isPidUnsupported("42")) {
+            val response = runCatching {
+                activeProtocol.execute("0142").also(::logExchange).response
+            }.getOrNull()
+            val ecuVoltage = response?.let(InspectionObdParser::voltagePid42)
+            if (ecuVoltage != null) return ecuVoltage to "PID 42 (ЭБУ)"
+        }
+        val atrv = runCatching {
+            activeProtocol.execute("ATRV").also(::logExchange).response
+        }.getOrNull()
+        val adapterVoltage = atrv?.let(::parseAtrvVoltage)
+        return adapterVoltage?.let { it to "ATRV (напряжение адаптера/бортсети)" }
+    }
+
     /** Captures resting/idle voltage, or samples the cranking transient for 10 seconds. */
     fun captureBatteryStage(stage: String) {
         val activeProtocol = protocol
@@ -2084,14 +2105,7 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(busy = true, batteryTestMessage = when(stage) { "rest" -> "Измерение напряжения покоя…"; "crank" -> "Запустите двигатель: измеряется просадка напряжения…"; else -> "Измерение зарядки на холостом ходу…" }) }
             try {
-                suspend fun voltage(): Pair<Double, String>? {
-                    val pid = runCatching { activeProtocol.execute("0142").also(::logExchange).response }.getOrNull()
-                    val ecuVoltage = pid?.let(InspectionObdParser::voltagePid42)
-                    if (ecuVoltage != null) return ecuVoltage to "PID 42 (ЭБУ)"
-                    val atrv = runCatching { activeProtocol.execute("ATRV").also(::logExchange).response }.getOrNull()
-                    val adapterVoltage = atrv?.let(::parseAtrvVoltage)
-                    return adapterVoltage?.let { it to "ATRV (напряжение адаптера/бортсети)" }
-                }
+                suspend fun voltage(): Pair<Double, String>? = readSessionVoltage(activeProtocol)
                 val samples = mutableListOf<Double>()
                 var source: String? = null
                 if (stage == "crank") {
@@ -2228,8 +2242,12 @@ class MainViewModel : ViewModel() {
      */
     fun scanVehicleSystems() {
         val activeProtocol = protocol
-        if (activeProtocol == null || _state.value.busy) {
+        if (activeProtocol == null) {
             log("Для сканирования систем подключите адаптер")
+            return
+        }
+        if (_state.value.busy || !vehicleSystemScanRunning.compareAndSet(false, true)) {
+            log("Сканирование UDS уже выполняется; повторный запуск пропущен")
             return
         }
         val protocolNumber = when (_state.value.detectedLinkProtocol) {
@@ -2239,6 +2257,7 @@ class MainViewModel : ViewModel() {
         }
         val selected = protocolNumber?.let(VehicleSystemScan::protocolSelectionFor11BitCan)
         if (selected == null) {
+            vehicleSystemScanRunning.set(false)
             val message = "Сканирование UDS доступно только при подтверждённом CAN 11 бит / 500 или 250 кбит/с."
             _state.update { it.copy(vehicleSystemScanMessage = message, vehicleSystemScanResults = emptyList()) }
             log(message)
@@ -2277,6 +2296,7 @@ class MainViewModel : ViewModel() {
                 }
                 _state.update { it.copy(vehicleSystemScanResults = found, vehicleSystemScanMessage = message) }
             } finally {
+                vehicleSystemScanRunning.set(false)
                 _state.update { it.copy(busy = false) }
             }
         }
