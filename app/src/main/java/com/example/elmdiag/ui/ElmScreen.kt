@@ -6,6 +6,8 @@ import com.example.elmdiag.ui.screens.ErrorsScreen
 import com.example.elmdiag.ui.screens.LogScreen
 import com.example.elmdiag.ui.screens.ToolsScreen
 import com.example.elmdiag.ui.screens.SettingsScreen
+import com.example.elmdiag.ui.components.TorqmaxChartSeries
+import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
 
 
 import android.Manifest
@@ -2055,57 +2057,16 @@ fun ElmScreen(viewModel: MainViewModel) {
                         if (plotHistory.size >= 2 && plotPids.isNotEmpty()) {
                             val lineColors = listOf(Color(0xFFFFC857), Color(0xFF52D6C7), Color(0xFF79A9FF),
                                 Color(0xFFFF7A90), Color(0xFFB89CFF), Color(0xFF9ED36A))
-                            Canvas(modifier = Modifier.fillMaxWidth().height(150.dp)) {
-                                for (line in 0..3) {
-                                    val y = size.height * line / 3f
-                                    drawLine(TorqmaxPalette.surfaceRaised, androidx.compose.ui.geometry.Offset(0f, y),
-                                        androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                            val chartSeries = plotPids.mapNotNull { pid ->
+                                val samples = plotHistory.mapNotNull { sample ->
+                                    sample.values[pid]?.let { sample.timestampMillis to it }
                                 }
-                                plotPids.forEachIndexed { seriesIndex, pid ->
-                                    val values = plotHistory.map { it.values[pid] }
-                                    val present = values.filterNotNull()
-                                    if (present.size >= 2) {
-                                        val referenceValues = state.comparisonSessionSamples.mapNotNull { it.values[pid] }
-                                        val low = (present + referenceValues).minOrNull() ?: 0.0
-                                        val high = (present + referenceValues).maxOrNull() ?: 1.0
-                                        val range = (high - low).takeIf { it > 0.000001 } ?: 1.0
-                                        val path = Path()
-                                        var started = false
-                                        values.forEachIndexed { index, value ->
-                                            if (value != null) {
-                                                val x = size.width * index / (plotHistory.size - 1)
-                                                val y = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
-                                                if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
-                                            }
-                                        }
-                                        drawPath(path, lineColors[seriesIndex % lineColors.size],
-                                            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
-                                        if (state.comparisonSessionId != null && state.comparisonSessionSamples.size >= 2) {
-                                            val reference = state.comparisonSessionSamples
-                                            val referencePath = Path()
-                                            val refStart = reference.first().timestampMillis
-                                            val refDuration = (reference.last().timestampMillis - refStart).coerceAtLeast(1L)
-                                            var referenceStarted = false
-                                            reference.forEach { sample ->
-                                                val value = sample.values[pid]
-                                                if (value != null) {
-                                                    val relativeX = ((sample.timestampMillis - refStart).toFloat() / refDuration).coerceIn(0f, 1f)
-                                                    val x = size.width * relativeX
-                                                    val y = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
-                                                    if (!referenceStarted) { referencePath.moveTo(x, y); referenceStarted = true }
-                                                    else referencePath.lineTo(x, y)
-                                                }
-                                            }
-                                            if (referenceStarted) drawPath(referencePath, lineColors[seriesIndex % lineColors.size].copy(alpha = 0.9f),
-                                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round,
-                                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()))))
-                                        }
-                                    }
-                                }
-                                val cursorX = size.width * plotCursorIndex.coerceIn(0, plotHistory.lastIndex) / (plotHistory.size - 1)
-                                drawLine(TorqmaxPalette.ivory, androidx.compose.ui.geometry.Offset(cursorX, 0f),
-                                    androidx.compose.ui.geometry.Offset(cursorX, size.height), strokeWidth = 1.5.dp.toPx())
+                                samples.takeIf { it.size >= 2 }?.let { TorqmaxChartSeries(pid, it) }
                             }
+                            TorqmaxTelemetryChart(
+                                series = chartSeries,
+                                chartHeight = 190.dp,
+                            )
                             if (state.comparisonSessionId != null) {
                                 Text("СПЛОШНАЯ ЛИНИЯ — ОСНОВНОЙ СЕАНС • ПУНКТИР — ЭТАЛОН №${state.comparisonSessionId}",
                                     style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
@@ -2178,16 +2139,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     if (values.size >= 2) {
                                         val low = values.minOrNull() ?: 0.0
                                         val high = values.maxOrNull() ?: 1.0
-                                        Canvas(modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                                            val range = (high - low).takeIf { it > 0.000001 } ?: 1.0
-                                            val path = Path()
-                                            values.forEachIndexed { index, value ->
-                                                val x = size.width * index / (values.size - 1)
-                                                val y = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
-                                                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                                            }
-                                            drawPath(path, TorqmaxPalette.champagne, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                                        val chartSamples = chartHistory.mapNotNull { sample ->
+                                            sample.values[pid]?.let { sample.timestampMillis to it }
                                         }
+                                        TorqmaxTelemetryChart(
+                                            series = listOf(TorqmaxChartSeries(pid, chartSamples)),
+                                            chartHeight = 130.dp,
+                                        )
                                         Text("MIN ${"%.1f".format(low)}   •   MAX ${"%.1f".format(high)}   •   N=${values.size}",
                                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                                     } else {
@@ -3821,6 +3779,13 @@ private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdRea
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 row.forEach { (spec,reading) ->
                     val target=(reading.value/spec.third).toFloat().coerceIn(0f,1f)
+                    val critical = when (spec.second) {
+                        "05" -> reading.value > 105.0
+                        "42" -> reading.value < 11.8 || reading.value > 15.0
+                        else -> false
+                    }
+                    val gaugeColor = if (critical) TorqmaxPalette.danger else TorqmaxPalette.champagne
+                    val displayValue = if (spec.second == "42") "%.1f".format(reading.value) else "%.0f".format(reading.value)
                     val progress by animateFloatAsState(target, animationSpec = androidx.compose.animation.core.tween(durationMillis = 275), label="gauge-${spec.second}")
                     Card(Modifier.weight(1f),colors=CardDefaults.cardColors(containerColor=TorqmaxPalette.surface),border=BorderStroke(1.dp,TorqmaxPalette.border),shape=RoundedCornerShape(16.dp)) {
                         Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally) {
@@ -3828,8 +3793,14 @@ private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdRea
                             Canvas(Modifier.fillMaxWidth().height(86.dp)) {
                                 val stroke=9.dp.toPx(); val top=androidx.compose.ui.geometry.Offset(size.width*.18f,size.height*.06f); val arc=androidx.compose.ui.geometry.Size(size.width*.64f,size.height*1.25f)
                                 drawArc(TorqmaxPalette.surfaceRaised,135f,270f,false,top,arc,style=Stroke(stroke,cap=StrokeCap.Round))
-                                drawArc(Brush.sweepGradient(listOf(TorqmaxPalette.champagne,TorqmaxPalette.information,TorqmaxPalette.champagne)),135f,270f*progress,false,top,arc,style=Stroke(stroke,cap=StrokeCap.Round))
-                                drawContext.canvas.nativeCanvas.drawText("%.0f".format(reading.value),size.width/2f,size.height*.68f,android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color=android.graphics.Color.WHITE; textAlign=android.graphics.Paint.Align.CENTER; textSize=26.dp.toPx(); typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD) })
+                                if (spec.second == "05") {
+                                    drawArc(TorqmaxPalette.danger.copy(alpha=.72f),337.5f,67.5f,false,top,arc,style=Stroke(stroke,cap=StrokeCap.Round))
+                                } else if (spec.second == "42") {
+                                    drawArc(TorqmaxPalette.danger.copy(alpha=.72f),135f,177f,false,top,arc,style=Stroke(stroke,cap=StrokeCap.Round))
+                                    drawArc(TorqmaxPalette.danger.copy(alpha=.72f),360f,45f,false,top,arc,style=Stroke(stroke,cap=StrokeCap.Round))
+                                }
+                                drawArc(gaugeColor,135f,270f*progress,false,top,arc,style=Stroke(stroke,cap=StrokeCap.Round))
+                                drawContext.canvas.nativeCanvas.drawText(displayValue,size.width/2f,size.height*.68f,android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color=android.graphics.Color.WHITE; textAlign=android.graphics.Paint.Align.CENTER; textSize=26.dp.toPx(); typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD) })
                             }
                             Text(reading.unit.ifBlank{"—"},style=MaterialTheme.typography.labelSmall,color=TorqmaxPalette.subdued)
                             Canvas(Modifier.fillMaxWidth().height(20.dp)) {
