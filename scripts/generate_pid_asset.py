@@ -72,8 +72,8 @@ def render_outputs() -> dict[Path, str]:
         normalized_protocol_entries.append({field: entry[field] for field in PROTOCOL_FIELDS if field in entry})
 
     return {
-        TARGET: json.dumps(runtime_entries, ensure_ascii=False, indent=2) + "\\n",
-        PROTOCOL_TARGET: json.dumps(normalized_protocol_entries, ensure_ascii=False, indent=2) + "\\n",
+        TARGET: json.dumps(runtime_entries, ensure_ascii=False, indent=2) + "\n",
+        PROTOCOL_TARGET: json.dumps(normalized_protocol_entries, ensure_ascii=False, indent=2) + "\n",
     }
 
 def main() -> int:
