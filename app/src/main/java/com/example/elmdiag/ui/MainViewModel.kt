@@ -829,8 +829,15 @@ class MainViewModel : ViewModel() {
                             .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                         val passportAscii = decodeKwpPassportAscii(passport.response)
                         _state.update { it.copy(kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
-                        if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
-                        else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
+                        val passportResponse = passport.response.uppercase().filterNot(Char::isWhitespace)
+                        if (passportAscii != null) {
+                            log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
+                        } else if (passportResponse.startsWith("7F21")) {
+                            val nrc = passportResponse.take(6).takeLast(2)
+                            log("ЭБУ отклонил 21 80 (NRC $nrc); вход в сессию уже подтверждён ответом 50 81.")
+                        } else {
+                            log("21 80 не вернул безопасно декодируемый паспорт; сырой ответ сохранён в журнале.")
+                        }
                         val parameters = newProtocol.execute("2101")
                         logExchange(parameters)
                         val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
