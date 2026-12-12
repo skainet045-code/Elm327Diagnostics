@@ -137,8 +137,9 @@ object CustomPidEngine {
             fun count(n: Int) = require(a.size == n) { "Invalid function argument count" }
             return when (rawName.uppercase()) {
                 "GETBIT" -> { count(2); ((integer(a[0]) ushr shiftAmount(a[1])) and 1).toDouble() }
+                "BIT" -> { count(2); ((integer(a[0]) ushr bitIndex(a[1])) and 1).toDouble() }
                 "SIGNED" -> { count(1); val v = integer(a[0]) and 0xFF; if (v >= 128) (v - 256).toDouble() else v.toDouble() }
-                "SHORTSIGNED" -> { count(2); val v = ((integer(a[0]) and 255) shl 8) or (integer(a[1]) and 255); if (v >= 32768) (v - 65536).toDouble() else v.toDouble() }
+                "SHORTSIGNED", "SIGNED16" -> { count(2); val v = ((integer(a[0]) and 255) shl 8) or (integer(a[1]) and 255); if (v >= 32768) (v - 65536).toDouble() else v.toDouble() }
                 "AND" -> { count(2); (integer(a[0]) and integer(a[1])).toDouble() }
                 "SHR" -> { count(2); (integer(a[0]) ushr shiftAmount(a[1])).toDouble() }
                 "SHL" -> { count(2); (integer(a[0]) shl shiftAmount(a[1])).toDouble() }
@@ -163,6 +164,7 @@ object CustomPidEngine {
             require(value.isFinite() && value % 1.0 == 0.0 && value in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble())
             return value.toInt()
         }
+        private fun bitIndex(value: Double): Int = integer(value).also { require(it in 0..7) }
         private fun shiftAmount(value: Double): Int = integer(value).also { require(it in 0..31) }
         private fun whitespace() { while (peek()?.isWhitespace() == true) pos++ }
         private fun peek(): Char? = source.getOrNull(pos)
