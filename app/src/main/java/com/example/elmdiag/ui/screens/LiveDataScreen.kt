@@ -52,6 +52,8 @@ import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
+import com.example.elmdiag.ui.components.TorqmaxChartSeries
+import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AccentCyan
 import com.example.elmdiag.ui.theme.AppBackground
@@ -449,28 +451,10 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
             val values = points.map { it.second }
             val minValue = values.minOrNull() ?: 0.0
             val maxValue = values.maxOrNull() ?: 0.0
-            Canvas(
-                modifier = Modifier.fillMaxWidth().height(170.dp)
-            ) {
-                val range = (maxValue - minValue).takeIf { it > 0.0 } ?: 1.0
-                val path = Path()
-                values.forEachIndexed { index, value ->
-                    val x = size.width * index / (values.size - 1).toFloat()
-                    val y = size.height - (((value - minValue) / range).toFloat() * size.height)
-                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                drawPath(
-                    path = path,
-                    color = AccentCyan,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawLine(
-                    color = CardBorder,
-                    start = Offset(0f, size.height - 1.dp.toPx()),
-                    end = Offset(size.width, size.height - 1.dp.toPx()),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
+            TorqmaxTelemetryChart(
+                series = listOf(TorqmaxChartSeries(pid ?: "telemetry", points)),
+                chartHeight = 170.dp,
+            )
             Text(
                 text = "Мин. ${formatNumber(minValue)}  •  Макс. ${formatNumber(maxValue)}",
                 color = SecondaryText,
