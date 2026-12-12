@@ -378,14 +378,10 @@ fun HomeScreen(
     selectedModule?.let { module ->
         val isM74Kwp = module.code == "D" &&
             state.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
-            state.detectedLinkProtocol in setOf(
-                DetectedLinkProtocol.KWP2000_FAST_INIT,
-                DetectedLinkProtocol.KWP2000_5_BAUD
-            )
-        val canScan = state.detectedLinkProtocol in setOf(
-            DetectedLinkProtocol.CAN_11BIT_500K,
-            DetectedLinkProtocol.CAN_11BIT_250K
-        )
+            (state.detectedLinkProtocol == DetectedLinkProtocol.KWP2000_FAST_INIT ||
+                state.detectedLinkProtocol == DetectedLinkProtocol.KWP2000_5_BAUD)
+        val canScan = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K ||
+            state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_250K
         AlertDialog(
             onDismissRequest = { selectedModule = null },
             title = { Text("${module.code}  /  ${module.title}") },
