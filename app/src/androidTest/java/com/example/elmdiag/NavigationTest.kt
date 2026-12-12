@@ -91,6 +91,11 @@ class NavigationTest {
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
         composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithText("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ").assertIsDisplayed()
+        composeRule.onNodeWithText("Двигатель").assertIsDisplayed()
+        composeRule.onNodeWithText("Трансмиссия").assertIsDisplayed()
+        composeRule.onNodeWithText("ABS").assertIsDisplayed()
+        composeRule.onNodeWithText("Электрика").assertIsDisplayed()
     }
 
     @Test
