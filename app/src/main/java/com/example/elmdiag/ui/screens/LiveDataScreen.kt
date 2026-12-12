@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,6 +45,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.ObdReading
@@ -144,7 +148,7 @@ fun LiveDataScreen(
             when (selectedTab) {
                 LiveDataTab.BASIC -> ReadingList(state = state, advanced = false)
                 LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true)
-                LiveDataTab.CHART -> ReadingChart(state = state)
+                LiveDataTab.CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
             }
         }
 
@@ -176,26 +180,32 @@ fun LiveDataScreen(
 
 @Composable
 private fun ReadingList(state: ElmUiState, advanced: Boolean) {
-    val readings = remember(state.readings) {
-        state.readings.values.sortedWith(compareBy<ObdReading> { it.name.lowercase() }.thenBy { it.pid })
-    }
-
-    if (readings.isEmpty()) {
-        EmptyReadings(connected = state.connected)
-        return
+    val readings = remember(state.readings, advanced) {
+        state.readings.values
+            .filter { advanced || !it.pid.startsWith("vaz_kwp_", ignoreCase = true) }
+            .sortedWith(compareBy<ObdReading> { it.name.lowercase() }.thenBy { it.pid })
     }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        items(readings, key = { it.pid }) { reading ->
-            ReadingCard(
-                reading = reading,
-                advanced = advanced,
-                updatedAt = state.readingUpdatedAtMillis[reading.pid],
-                latencyMs = state.readingLatencyMillis[reading.pid]
-            )
+        if (advanced) {
+            item { FactoryProtocolDataCard(state) }
+        } else if (readings.isNotEmpty()) {
+            item { DigitalCockpitPanel(readings) }
+        }
+        if (readings.isEmpty()) {
+            item { EmptyReadings(connected = state.connected) }
+        } else {
+            items(readings, key = { it.pid }) { reading ->
+                ReadingCard(
+                    reading = reading,
+                    advanced = advanced,
+                    updatedAt = state.readingUpdatedAtMillis[reading.pid],
+                    latencyMs = state.readingLatencyMillis[reading.pid]
+                )
+            }
         }
     }
 }
@@ -208,6 +218,9 @@ private fun ReadingCard(
     latencyMs: Long?
 ) {
     val numberFormat = remember { DecimalFormat("#,##0.##") }
+    val voltageFormat = remember { DecimalFormat("0.0") }
+    val isVoltage = reading.pid == "42" || reading.name.contains("напряж", ignoreCase = true)
+    val formattedValue = (if (isVoltage) voltageFormat else numberFormat).format(reading.value)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -229,29 +242,32 @@ private fun ReadingCard(
                 modifier = Modifier.weight(1f).padding(start = 11.dp)
             )
             Text(
-                text = numberFormat.format(reading.value) + reading.unit.let { if (it.isBlank()) "" else " $it" },
+                text = formattedValue + reading.unit.let { if (it.isBlank()) "" else " $it" },
                 color = AccentCyan,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold
             )
         }
-        if (reading.secondaryValue != null) {
+        val secondaryText = reading.secondaryValue?.let { value ->
+            listOfNotNull(
+                reading.secondaryName?.takeIf { it.isNotBlank() },
+                numberFormat.format(value) + reading.secondaryUnit?.let { if (it.isBlank()) "" else " $it" }.orEmpty()
+            ).joinToString(": ")
+        } ?: reading.secondaryUnavailableText
+        secondaryText?.let { text ->
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Text(
-                    text = listOfNotNull(
-                        reading.secondaryName?.takeIf { it.isNotBlank() },
-                        numberFormat.format(reading.secondaryValue) + reading.secondaryUnit?.let { if (it.isBlank()) "" else " $it" }.orEmpty()
-                    ).joinToString(": "),
-                    color = SecondaryText,
-                    fontSize = 12.sp
-                )
+                Text(text = text, color = SecondaryText, fontSize = 12.sp)
             }
         }
         if (advanced) {
             Spacer(Modifier.height(9.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("PID ${reading.pid}", color = SecondaryText, fontSize = 11.sp)
+                Text(
+                    if (reading.name.contains("ATRV", ignoreCase = true)) "ATRV • Адаптер" else "PID ${reading.pid}",
+                    color = SecondaryText,
+                    fontSize = 11.sp
+                )
                 latencyMs?.let { Text("${it} мс", color = SecondaryText, fontSize = 11.sp) }
                 updatedAt?.let {
                     Text("Обновлено ${formatAge(it)}", color = SecondaryText, fontSize = 11.sp)
@@ -262,7 +278,95 @@ private fun ReadingCard(
 }
 
 @Composable
-private fun ReadingChart(state: ElmUiState) {
+private fun DigitalCockpitPanel(readings: List<ObdReading>) {
+    val specs = listOf(
+        "0C" to "ОБОРОТЫ",
+        "0D" to "СКОРОСТЬ",
+        "05" to "ОЖ",
+        "42" to "НАПРЯЖЕНИЕ",
+        "04" to "НАГРУЗКА"
+    )
+    val available = specs.mapNotNull { (pid, label) -> readings.firstOrNull { it.pid == pid }?.let { label to it } }
+    if (available.isEmpty()) return
+    val integerFormat = remember { DecimalFormat("#,##0") }
+    val voltageFormat = remember { DecimalFormat("0.0") }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("DIGITAL COCKPIT", color = AccentBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            available.forEach { (label, reading) ->
+                Surface(
+                    color = AppBackground,
+                    shape = RoundedCornerShape(10.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                ) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(label, color = SecondaryText, fontSize = 9.sp, maxLines = 1)
+                        Text(
+                            (if (reading.pid == "42" || label == "НАПРЯЖЕНИЕ") voltageFormat else integerFormat).format(reading.value),
+                            color = PrimaryText,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                        Text(reading.unit, color = SecondaryText, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FactoryProtocolDataCard(state: ElmUiState) {
+    val hasFactoryData = state.kwpRawParameterResponse != null ||
+        state.kwpEcuIdentificationRaw != null || state.udsRawResponse != null ||
+        state.udsDecodedPayload != null || state.vehicleEcuPassports.isNotEmpty()
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("ЗАВОДСКИЕ ПАРАМЕТРЫ • KWP2000 / UDS", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        if (!hasFactoryData) {
+            Text(
+                "Сырые ответы и заводские параметры появятся после выбора совместимого профиля и получения ответа ЭБУ.",
+                color = SecondaryText,
+                fontSize = 12.sp
+            )
+        }
+        state.kwpRawParameterResponse?.let { RawProtocolValue("KWP2000 • 21 01", it) }
+        state.kwpEcuIdentificationRaw?.let { RawProtocolValue("KWP2000 • 21 80", it) }
+        state.udsRawResponse?.let { RawProtocolValue("UDS • RAW", it) }
+        state.udsDecodedPayload?.let { RawProtocolValue("UDS • DECODED", it) }
+        state.vehicleEcuPassports.forEach { (address, identifiers) ->
+            identifiers.forEach { (did, raw) ->
+                RawProtocolValue("ECU $address • DID $did", raw)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RawProtocolValue(label: String, raw: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(label, color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Text(raw, color = PrimaryText, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+    }
+}
+
+@Composable
+private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
     val availablePids = remember(state.liveHistory, state.readings) {
         (state.readings.keys + state.liveHistory.flatMap { it.values.keys }).distinct().sorted()
     }
@@ -279,12 +383,33 @@ private fun ReadingChart(state: ElmUiState) {
             .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
             .padding(16.dp)
     ) {
-        Text(
-            text = pid?.let { state.readings[it]?.name ?: "PID $it" } ?: "Нет данных для графика",
-            color = PrimaryText,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 15.sp
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = pid?.let { state.readings[it]?.name ?: "PID $it" } ?: "Нет данных для графика",
+                color = PrimaryText,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "Отсчётов: ${state.liveHistory.size}",
+                color = SecondaryText,
+                fontSize = 10.sp,
+                maxLines = 1,
+                softWrap = false
+            )
+            TextButton(
+                onClick = onToggleRecording,
+                enabled = !state.busy,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+            ) {
+                Text(if (state.isRecording) "Стоп" else "Запись", maxLines = 1, softWrap = false, fontSize = 11.sp)
+            }
+        }
         Spacer(Modifier.height(16.dp))
         if (points.size < 2) {
             Text(
