@@ -2064,7 +2064,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 samples.takeIf { it.size >= 2 }?.let { TorqmaxChartSeries(pid, it) }
                             }
                             TorqmaxTelemetryChart(
-                                series = chartSeries,
+                                chartSeries = chartSeries,
                                 chartHeight = 190.dp,
                             )
                             if (state.comparisonSessionId != null) {
@@ -2143,7 +2143,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             sample.values[pid]?.let { sample.timestampMillis to it }
                                         }
                                         TorqmaxTelemetryChart(
-                                            series = listOf(TorqmaxChartSeries(pid, chartSamples)),
+                                            chartSeries = listOf(TorqmaxChartSeries(pid, chartSamples)),
                                             chartHeight = 130.dp,
                                         )
                                         Text("MIN ${"%.1f".format(low)}   •   MAX ${"%.1f".format(high)}   •   N=${values.size}",
