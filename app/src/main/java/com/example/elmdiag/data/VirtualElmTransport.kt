@@ -220,7 +220,7 @@ class VirtualElmTransport(
 
     private fun demoDid(command: String): String? {
         val did = command.substring(2)
-        val role = when (requestHeader) { "7E0" -> "ENGINE"; "7E1" -> "TCM"; "7E2" -> "ABS"; "7E3" -> "CLIMATE"; else -> "SRS" }
+        val role = when (requestHeader) { "", "7E0" -> "ENGINE"; "7E1" -> "TCM"; "7E2" -> "ABS"; "7E3" -> "CLIMATE"; else -> "SRS" }
         val payload = when (did) {
             "F187" -> asciiHex("DEMO-$role")
             "F189" -> asciiHex("SIM-1.0")
@@ -240,7 +240,7 @@ class VirtualElmTransport(
 
     private fun supportsDemoEcu(): Boolean =
         (profile == VirtualEcuProfile.MODERN_CAN_UDS || isEvDemo()) &&
-            requestHeader in setOf("7E0", "7E1", "7E2", "7E3", "7E4")
+            (requestHeader.isEmpty() || requestHeader in setOf("7E0", "7E1", "7E2", "7E3", "7E4"))
 
     private fun demoDtcPayload(): String = "5902FF" + when (requestHeader) {
         "7E1" -> "010C21000001"; "7E2" -> "C00311000001"; "7E3" -> "B10021000001"

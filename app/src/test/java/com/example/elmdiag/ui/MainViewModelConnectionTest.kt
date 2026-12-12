@@ -293,8 +293,10 @@ class MainViewModelConnectionTest {
     @Test
     fun explicitUnsupportedPidIsRemovedImmediatelyFromLivePolling() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
         try {
             val viewModel = MainViewModel()
+            store.put("unsupported-pid", viewModel)
             viewModel.setPidCatalog(
                 listOf(com.example.elmdiag.domain.PidDefinition("42", "Control module voltage", "V", formula = "voltage"))
             )
@@ -320,6 +322,8 @@ class MainViewModelConnectionTest {
             viewModel.disconnect()
             advanceUntilIdle()
         } finally {
+            store.clear()
+            runCurrent()
             Dispatchers.resetMain()
         }
     }
