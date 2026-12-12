@@ -221,7 +221,7 @@ private fun ToolCard(
             Column {
                 Text(
                     text = action.title,
-                    color = PrimaryText.copy(alpha = if (enabled || !action.enabled) 1f else 0.55f),
+                    color = PrimaryText.copy(alpha = if (enabled) 1f else 0.55f),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     lineHeight = 17.sp
