@@ -73,7 +73,7 @@ class TripComputerEngine(
                 val currentRateValue = currentRate.first
                 val rateForInterval = if (oldRate != null && currentRateValue != null) {
                     (oldRate + currentRateValue) / 2.0
-                } else oldRate ?: currentRateValue
+                } else null
                 rateForInterval?.let { fuelUsedLiters += it * hours }
                 val oldSpeed = lastSpeedKmh
                 if (oldSpeed != null && currentSpeed != null) {
