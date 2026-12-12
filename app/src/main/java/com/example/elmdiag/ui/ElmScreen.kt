@@ -98,6 +98,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -128,6 +129,7 @@ import com.example.elmdiag.data.VehicleSensorCatalog
 import com.example.elmdiag.data.SensorAccess
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.DtcCatalog
+import com.example.elmdiag.domain.VehicleSystemScan
 import com.example.elmdiag.domain.VehicleSystemScan
 import com.example.elmdiag.domain.CustomPidDefinition
 import kotlinx.coroutines.Dispatchers
@@ -244,6 +246,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var sensorSearchQuery by remember { mutableStateOf("") }
     var plotCursorIndex by remember { mutableIntStateOf(0) }
     var plotZoomPercent by remember { mutableIntStateOf(100) }
+    var selectedVehicleEcuCanId by remember { mutableStateOf<String?>(null) }
     var showFavoriteSensorsOnly by remember { mutableStateOf(false) }
     var sensorDisplayMode by remember { mutableStateOf("DASHBOARD") }
     var selectedSensorDetails by remember { mutableStateOf<com.example.elmdiag.domain.ObdReading?>(null) }
@@ -1205,7 +1208,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     demoTransport = virtual
                                     val protocolOverride = when (selectedDemoProfile) {
                                         VirtualEcuProfile.LADA_KALINA_M74 -> "5"
-                                        VirtualEcuProfile.MODERN_CAN_UDS -> "6"
+                                        VirtualEcuProfile.MODERN_CAN_UDS, VirtualEcuProfile.HYBRID_EV_DEMO -> "6"
                                         VirtualEcuProfile.COMMERCIAL_J1939 -> "0"
                                     }
                                     viewModel.updateElmProtocolSelection(protocolOverride)
@@ -1925,8 +1928,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     val values = plotHistory.map { it.values[pid] }
                                     val present = values.filterNotNull()
                                     if (present.size >= 2) {
-                                        val low = present.minOrNull() ?: 0.0
-                                        val high = present.maxOrNull() ?: 1.0
+                                        val referenceValues = state.comparisonSessionSamples.mapNotNull { it.values[pid] }
+                                        val low = (present + referenceValues).minOrNull() ?: 0.0
+                                        val high = (present + referenceValues).maxOrNull() ?: 1.0
                                         val range = (high - low).takeIf { it > 0.000001 } ?: 1.0
                                         val path = Path()
                                         var started = false
@@ -1939,11 +1943,35 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         }
                                         drawPath(path, lineColors[seriesIndex % lineColors.size],
                                             style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+                                        if (state.comparisonSessionId != null && state.comparisonSessionSamples.size >= 2) {
+                                            val reference = state.comparisonSessionSamples
+                                            val referencePath = Path()
+                                            val refStart = reference.first().timestampMillis
+                                            val refDuration = (reference.last().timestampMillis - refStart).coerceAtLeast(1L)
+                                            var referenceStarted = false
+                                            reference.forEach { sample ->
+                                                val value = sample.values[pid]
+                                                if (value != null) {
+                                                    val relativeX = ((sample.timestampMillis - refStart).toFloat() / refDuration).coerceIn(0f, 1f)
+                                                    val x = size.width * relativeX
+                                                    val y = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
+                                                    if (!referenceStarted) { referencePath.moveTo(x, y); referenceStarted = true }
+                                                    else referencePath.lineTo(x, y)
+                                                }
+                                            }
+                                            if (referenceStarted) drawPath(referencePath, lineColors[seriesIndex % lineColors.size].copy(alpha = 0.9f),
+                                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round,
+                                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()))))
+                                        }
                                     }
                                 }
                                 val cursorX = size.width * plotCursorIndex.coerceIn(0, plotHistory.lastIndex) / (plotHistory.size - 1)
                                 drawLine(TorqmaxPalette.ivory, androidx.compose.ui.geometry.Offset(cursorX, 0f),
                                     androidx.compose.ui.geometry.Offset(cursorX, size.height), strokeWidth = 1.5.dp.toPx())
+                            }
+                            if (state.comparisonSessionId != null) {
+                                Text("СПЛОШНАЯ ЛИНИЯ — ОСНОВНОЙ СЕАНС • ПУНКТИР — ЭТАЛОН №${state.comparisonSessionId}",
+                                    style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
                             }
                             Text("МАСШТАБ ВРЕМЕНИ • ПОСЛЕДНИЕ $plotZoomPercent% ЗАПИСИ",
                                 style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
@@ -2502,6 +2530,63 @@ fun ElmScreen(viewModel: MainViewModel) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("СИСТЕМЫ АВТОМОБИЛЯ • UDS / ISO-TP",
                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
+                        Text("ТОПОЛОГИЯ CAN • КАНДИДАТЫ ФИЗИЧЕСКИХ АДРЕСОВ",
+                            style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
+                        val topologyNodes = VehicleSystemScan.candidates
+                        val foundByCanId = state.vehicleSystemScanResults.associateBy { it.candidate.requestCanId }
+                        Column(modifier = Modifier.fillMaxWidth().background(TorqmaxPalette.background, RoundedCornerShape(14.dp)).padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Card(colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
+                                modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Text("Шина CAN / Gateway", color = TorqmaxPalette.ivory, style = MaterialTheme.typography.titleSmall)
+                                    Text("Gateway не идентифицирован стандартным опросом 7E0–7E7",
+                                        color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                            Text("Силовая установка / шасси / кузов и комфорт",
+                                color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelMedium)
+                            Text("Это логические ветви схемы. Фактическая роль ECU требует идентификации по данным производителя.",
+                                color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                            topologyNodes.forEach { candidate ->
+                                val found = foundByCanId[candidate.requestCanId]
+                                val nodeColor = when {
+                                    found == null -> TorqmaxPalette.muted
+                                    found.dtcs.isNotEmpty() -> TorqmaxPalette.warning
+                                    else -> TorqmaxPalette.success
+                                }
+                                Card(modifier = Modifier.fillMaxWidth().clickable {
+                                    selectedVehicleEcuCanId = if (selectedVehicleEcuCanId == candidate.requestCanId) null else candidate.requestCanId
+                                }, colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
+                                    border = BorderStroke(1.dp, nodeColor.copy(alpha = 0.6f))) {
+                                    Row(Modifier.fillMaxWidth().padding(10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(candidate.displayName, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.bodyMedium)
+                                            Text("0x${candidate.requestCanId} → 0x${candidate.responseCanId}",
+                                                color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        Text(when {
+                                            found == null -> "НЕТ ОТВЕТА"
+                                            found.dtcs.isNotEmpty() -> "ОШИБКИ: ${found.dtcs.size}"
+                                            else -> "ОТВЕТ • DTC 0"
+                                        }, color = nodeColor, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                                if (selectedVehicleEcuCanId == candidate.requestCanId) {
+                                    if (found == null) {
+                                        Text("Адрес не ответил на UDS 19 02. Тип ECU и его наличие не установлены.",
+                                            color = TorqmaxPalette.muted, style = MaterialTheme.typography.bodySmall)
+                                    } else {
+                                        Text("UDS-ответчик найден. Роль блока не подтверждена одним CAN ID.",
+                                            color = TorqmaxPalette.success, style = MaterialTheme.typography.bodySmall)
+                                        Button(onClick = { viewModel.readVehicleEcuPassport(candidate.requestCanId) },
+                                            enabled = state.connected && !state.busy) { Text("Открыть паспорт блока") }
+                                    }
+                                }
+                            }
+                        }
                         Text("Опрос доступных физических адресов",
                             style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
                         Text(state.vehicleSystemScanMessage, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
@@ -2545,6 +2630,43 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         Text("Сканируются только кандидаты 7E0–7E7. Универсальных CAN-адресов ABS, SRS, BCM, EPS и IPC нет; отсутствие ответа не означает отсутствие этих блоков. Массовый сброс ошибок намеренно не выполняется.",
                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                    }
+                }
+            }
+            item {
+                Card(modifier = Modifier.fillMaxWidth().testTag("hv_battery_monitor_card"),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.24f))) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("ГИБРИДЫ И ЭЛЕКТРОМОБИЛИ • HV BATTERY MONITOR",
+                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
+                        if (selectedDemoProfile == VirtualEcuProfile.HYBRID_EV_DEMO) {
+                            Text("ДЕМО-СИМУЛЯЦИЯ • НЕ ДАННЫЕ АВТОМОБИЛЯ",
+                                color = TorqmaxPalette.warning, style = MaterialTheme.typography.labelMedium)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("SOC" to "72%", "SOH" to "94%").forEach { (label, value) ->
+                                    Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.background)) {
+                                        Column(Modifier.padding(12.dp)) {
+                                            Text(label, color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                                            Text(value, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.headlineSmall)
+                                        }
+                                    }
+                                }
+                            }
+                            Text("Ячейка min: 3 612 мВ    •    max: 3 628 мВ",
+                                color = TorqmaxPalette.ivory, style = MaterialTheme.typography.bodyMedium)
+                            Text("Разбаланс: 16 мВ", color = TorqmaxPalette.success, style = MaterialTheme.typography.titleSmall)
+                            Text("Температуры модулей: 24 / 25 / 26 / 25 °C",
+                                color = TorqmaxPalette.ivory, style = MaterialTheme.typography.bodyMedium)
+                            Text("Значения синтетические и демонстрируют только интерфейс. Это не UDS-измерения реального автомобиля.",
+                                color = TorqmaxPalette.muted, style = MaterialTheme.typography.labelSmall)
+                        } else {
+                            Text("SOC, SOH, напряжения ячеек и температуры модулей не имеют универсальных PID OBD-II. Для реального чтения нужен проверенный OEM-профиль конкретной батареи с адресами ECU, DID и масштабированием.",
+                                color = TorqmaxPalette.muted, style = MaterialTheme.typography.bodySmall)
+                            Text("Неизвестные DID автоматически не опрашиваются.",
+                                color = TorqmaxPalette.warning, style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }
