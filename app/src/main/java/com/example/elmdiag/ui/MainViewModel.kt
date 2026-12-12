@@ -2089,18 +2089,18 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(busy = true, kwpEcuIdentificationRaw = null, dashboardMessage = "Вход в сессию KWP2000 10 81…") }
             try {
-                // Re-enter the explicitly selected M74 session with the same paced,
-                // serialized initialization used by the automatic profile workflow.
-                val session = activeProtocol.reinitializeM74KwpSession()
-                session.forEach(::logExchange)
-                val sessionReply = session.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                // Session entry and passport request share one protocol lock so
+                // polling/TesterPresent cannot interleave between 10 81 and 21 80.
+                val exchanges = activeProtocol.readM74KwpEcuPassport()
+                exchanges.forEach(::logExchange)
+                val sessionReply = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
                     .uppercase().filterNot(Char::isWhitespace)
-                if (!sessionReply.startsWith("5081")) {
+                val exchange = exchanges.lastOrNull { it.command == "2180" }
+                if (!sessionReply.startsWith("5081") || exchange == null) {
                     log("Паспорт 21 80 не отправлен: ЭБУ не подтвердил сессию 10 81 ответом 50 81")
                     _state.update { it.copy(dashboardMessage = "Сессия ВАЗ KWP2000 не подтверждена; паспорт не запрашивался") }
                     return@launch
                 }
-                val exchange = activeProtocol.execute("2180"); logExchange(exchange)
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                 val ascii = decodeKwpPassportAscii(exchange.response)
