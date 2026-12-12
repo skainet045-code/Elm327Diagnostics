@@ -81,12 +81,14 @@ class NavigationTest {
 
     @Test
     fun homeDataTileOpensLiveDataPage() {
+        openHomeDashboard()
         composeRule.onNodeWithText("Данные").performClick()
         composeRule.onNodeWithText("Живые данные").assertIsDisplayed()
     }
 
     @Test
     fun homeDashboardShowsQuickDiagnosticActions() {
+        openHomeDashboard()
         composeRule.onNodeWithText("Elm327 Diagnostics").assertIsDisplayed()
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
         composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
@@ -96,6 +98,13 @@ class NavigationTest {
         composeRule.onNodeWithText("Трансмиссия").assertIsDisplayed()
         composeRule.onNodeWithText("ABS").assertIsDisplayed()
         composeRule.onNodeWithText("Электрика").assertIsDisplayed()
+    }
+
+    private fun openHomeDashboard() {
+        // The first launch may show the legacy onboarding/dashboard surface.
+        // Explicitly select Overview so these assertions target the current HomeScreen.
+        composeRule.onNodeWithTag("navigation_tab_information").performClick()
+        composeRule.onNodeWithText("Elm327 Diagnostics").assertIsDisplayed()
     }
 
     @Test
