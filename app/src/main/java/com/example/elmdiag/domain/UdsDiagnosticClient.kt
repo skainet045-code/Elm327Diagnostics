@@ -11,11 +11,15 @@ package com.example.elmdiag.domain
 class UdsDiagnosticClient(
     private val protocol: ElmProtocol,
     private val requestCanId: String,
-    private val restoreCanId: String = "7DF"
+    private val restoreCanId: String = "7DF",
+    private val protocolSelection: String = "6",
+    private val restoreProtocolSelection: String = "0"
 ) {
     init {
         requireCanId(requestCanId)
         requireCanId(restoreCanId)
+        require(protocolSelection in "0".."9")
+        require(restoreProtocolSelection in "0".."9")
     }
 
     /** Read a UDS Data Identifier (service 0x22), e.g. F190 for VIN. */
@@ -73,12 +77,12 @@ class UdsDiagnosticClient(
     private suspend fun executeRead(request: String, positiveService: Int, echoPrefix: String): UdsReadResult {
         val exchanges = protocol.executeSequence(
             commands = listOf(
-                "ATSP6",                 // ISO 15765-4 CAN, 11-bit, 500 kbit/s; caller selects matching vehicle link
+                "ATSP$protocolSelection", // caller selects the detected 11-bit CAN speed
                 "ATCAF1",                // ELM handles ISO-TP formatting and flow control
                 "ATSH$requestCanId",
                 request
             ),
-            cleanupCommands = listOf("ATSH$restoreCanId", "ATSP0")
+            cleanupCommands = listOf("ATSH$restoreCanId", "ATSP$restoreProtocolSelection")
         )
         val response = exchanges.getOrNull(3)?.response.orEmpty().uppercase()
         val compact = response.filter { it in "0123456789ABCDEF" }

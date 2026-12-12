@@ -77,6 +77,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -240,6 +241,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     var dtcSearchQuery by remember { mutableStateOf("") }
     var dtcModeFilter by remember { mutableIntStateOf(0) }
     var sensorSearchQuery by remember { mutableStateOf("") }
+    var plotCursorIndex by remember { mutableIntStateOf(0) }
+    var plotZoomPercent by remember { mutableIntStateOf(100) }
     var showFavoriteSensorsOnly by remember { mutableStateOf(false) }
     var sensorDisplayMode by remember { mutableStateOf("DASHBOARD") }
     var selectedSensorDetails by remember { mutableStateOf<com.example.elmdiag.domain.ObdReading?>(null) }
@@ -262,7 +265,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     }
     fun toggleGraphPid(pid: String) {
         val updated = if (pid in selectedGraphPids) selectedGraphPids - pid
-        else if (selectedGraphPids.size < 3) selectedGraphPids + pid else selectedGraphPids
+        else if (selectedGraphPids.size < 6) selectedGraphPids + pid else selectedGraphPids
         selectedGraphPids = updated
         context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
             .edit { putStringSet("graph_pids", updated) }
@@ -1898,63 +1901,77 @@ fun ElmScreen(viewModel: MainViewModel) {
                             ) {
                                 availableChartPids.forEach { pid ->
                                     FilterChip(
-                                        selected = chartPid == pid,
-                                        onClick = { viewModel.selectChartPid(pid) },
+                                        selected = pid in selectedGraphPids,
+                                        onClick = { toggleGraphPid(pid); viewModel.selectChartPid(pid) },
                                         label = { Text(state.readings[pid]?.name ?: state.customPids.firstOrNull { custom -> "CPID:" + custom.id == pid }?.name ?: "Параметр PID $pid") }
                                     )
                                 }
                             }
                         }
-                        if (chartValues.size >= 2) {
-                            val minValue = chartValues.minOrNull() ?: 0.0
-                            val maxValue = chartValues.maxOrNull() ?: 1.0
-                            Canvas(modifier = Modifier.fillMaxWidth().height(112.dp)) {
-                                val range = (maxValue - minValue).takeIf { it > 0.000001 } ?: 1.0
-                                val path = Path()
-                                chartValues.forEachIndexed { index, value ->
-                                    val x = size.width * index / (chartValues.size - 1)
-                                    val y = size.height - (((value - minValue) / range).toFloat() * (size.height - 8f) + 4f)
-                                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                                }
-                                val gridColor = TorqmaxPalette.surfaceRaised
+                        val plotPids = selectedGraphPids.filter { it in availableChartPids }.take(6)
+                            .ifEmpty { listOfNotNull(chartPid) }
+                        val plotHistory = chartHistory.takeLast(maxOf(2, chartHistory.size * plotZoomPercent / 100))
+                        if (plotHistory.size >= 2 && plotPids.isNotEmpty()) {
+                            val lineColors = listOf(Color(0xFFFFC857), Color(0xFF52D6C7), Color(0xFF79A9FF),
+                                Color(0xFFFF7A90), Color(0xFFB89CFF), Color(0xFF9ED36A))
+                            Canvas(modifier = Modifier.fillMaxWidth().height(150.dp)) {
                                 for (line in 0..3) {
                                     val y = size.height * line / 3f
-                                    drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, y),
+                                    drawLine(TorqmaxPalette.surfaceRaised, androidx.compose.ui.geometry.Offset(0f, y),
                                         androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
                                 }
-                                drawPath(path, TorqmaxPalette.champagne, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
-                                val firstY = size.height - (((chartValues.first() - minValue) / range).toFloat() * (size.height - 8f) + 4f)
-                                val lastY = size.height - (((chartValues.last() - minValue) / range).toFloat() * (size.height - 8f) + 4f)
-                                drawCircle(TorqmaxPalette.champagneBright, radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(0f, firstY))
-                                drawCircle(TorqmaxPalette.champagne, radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width, lastY))
+                                plotPids.forEachIndexed { seriesIndex, pid ->
+                                    val values = plotHistory.map { it.values[pid] }
+                                    val present = values.filterNotNull()
+                                    if (present.size >= 2) {
+                                        val low = present.minOrNull() ?: 0.0
+                                        val high = present.maxOrNull() ?: 1.0
+                                        val range = (high - low).takeIf { it > 0.000001 } ?: 1.0
+                                        val path = Path()
+                                        var started = false
+                                        values.forEachIndexed { index, value ->
+                                            if (value != null) {
+                                                val x = size.width * index / (plotHistory.size - 1)
+                                                val y = size.height - (((value - low) / range).toFloat() * (size.height - 8f) + 4f)
+                                                if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
+                                            }
+                                        }
+                                        drawPath(path, lineColors[seriesIndex % lineColors.size],
+                                            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+                                    }
+                                }
+                                val cursorX = size.width * plotCursorIndex.coerceIn(0, plotHistory.lastIndex) / (plotHistory.size - 1)
+                                drawLine(TorqmaxPalette.ivory, androidx.compose.ui.geometry.Offset(cursorX, 0f),
+                                    androidx.compose.ui.geometry.Offset(cursorX, size.height), strokeWidth = 1.5.dp.toPx())
+                            }
+                            Text("МАСШТАБ ВРЕМЕНИ • ПОСЛЕДНИЕ $plotZoomPercent% ЗАПИСИ",
+                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                            Slider(value = plotZoomPercent.toFloat(), onValueChange = { plotZoomPercent = it.toInt().coerceIn(25, 100) },
+                                valueRange = 25f..100f)
+                            val cursor = plotCursorIndex.coerceIn(0, plotHistory.lastIndex)
+                            Text("ВЕРТИКАЛЬНЫЙ КУРСОР • ${DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(plotHistory[cursor].timestampMillis))}",
+                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
+                            Slider(value = cursor.toFloat(), onValueChange = { plotCursorIndex = it.toInt().coerceIn(0, plotHistory.lastIndex) },
+                                valueRange = 0f..plotHistory.lastIndex.toFloat())
+                            plotPids.forEachIndexed { index, pid ->
+                                val sample = plotHistory[cursor]
+                                val reading = state.readings[pid]
+                                val name = reading?.name ?: state.customPids.firstOrNull { "CPID:" + it.id == pid }?.name ?: "PID $pid"
+                                val unit = reading?.unit.orEmpty()
+                                val value = sample.values[pid]
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(name, style = MaterialTheme.typography.bodySmall, color = lineColors[index % lineColors.size])
+                                    Text(value?.let { "%.2f %s".format(it, unit) } ?: "—",
+                                        style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.ivory)
+                                }
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(
-                                    "НАЧАЛО  " + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(chartHistory.first().timestampMillis)),
-                                    color = TorqmaxPalette.subdued,
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                                Text(
-                                    "ПОСЛЕДНИЙ  " + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(chartHistory.last().timestampMillis)),
-                                    color = TorqmaxPalette.subdued,
-                                    style = MaterialTheme.typography.labelSmall
-                                )
+                                Text("НАЧАЛО  " + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(plotHistory.first().timestampMillis)),
+                                    color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
+                                Text("ПОСЛЕДНИЙ  " + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(plotHistory.last().timestampMillis)),
+                                    color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
                             }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("МИНИМУМ", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
-                                    Text("%.1f".format(minValue), color = TorqmaxPalette.muted, style = MaterialTheme.typography.titleSmall)
-                                }
-                                Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("ОТСЧЁТЫ", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
-                                    Text(chartValues.size.toString(), color = TorqmaxPalette.ivory, style = MaterialTheme.typography.titleSmall)
-                                }
-                                Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("МАКСИМУМ", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
-                                    Text("%.1f".format(maxValue), color = TorqmaxPalette.muted, style = MaterialTheme.typography.titleSmall)
-                                }
-                            }
-                        } else {
+                        }                        } else {
                             Text(tr("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", language), color = TorqmaxPalette.muted, style = MaterialTheme.typography.bodySmall)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2473,6 +2490,60 @@ fun ElmScreen(viewModel: MainViewModel) {
                         )
                         Text("Проверка использует стандартные сервисы OBD-II силового агрегата. Она не сканирует ABS, SRS, кузовные и другие фирменные блоки; отсутствие кодов не доказывает полную исправность автомобиля.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                    }
+                }
+            }
+            item {
+                Card(modifier = Modifier.fillMaxWidth().testTag("vehicle_system_scan_card"),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.26f))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("СИСТЕМЫ АВТОМОБИЛЯ • UDS / ISO-TP",
+                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
+                        Text("Опрос доступных физических адресов",
+                            style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
+                        Text(state.vehicleSystemScanMessage, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        Button(onClick = viewModel::scanVehicleSystems,
+                            enabled = state.connected && !state.busy, modifier = Modifier.fillMaxWidth()) {
+                            Text("СКАНИРОВАТЬ CAN 7E0–7E7")
+                        }
+                        if (state.vehicleSystemScanResults.isEmpty()) {
+                            Text("Пока нет подтверждённых UDS-ответчиков.",
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        }
+                        state.vehicleSystemScanResults.forEach { ecu ->
+                            Column(modifier = Modifier.fillMaxWidth().background(TorqmaxPalette.background, RoundedCornerShape(12.dp)).padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(ecu.candidate.displayName, color = TorqmaxPalette.ivory, style = MaterialTheme.typography.titleSmall)
+                                    Text("0x${ecu.candidate.requestCanId} → 0x${ecu.candidate.responseCanId}",
+                                        color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
+                                }
+                                Text("Ошибок UDS 19 02: ${ecu.dtcs.size}",
+                                    color = if (ecu.dtcs.isEmpty()) TorqmaxPalette.success else TorqmaxPalette.warning)
+                                ecu.dtcs.forEach { dtc ->
+                                    Text("${dtc.code} • статус 0x${dtc.statusByte.toString(16).uppercase().padStart(2, '0')}",
+                                        style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
+                                }
+                                Text("1. Паспорт блока", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
+                                Button(onClick = { viewModel.readVehicleEcuPassport(ecu.candidate.requestCanId) },
+                                    enabled = state.connected && !state.busy) { Text("Считать DID F187 / F189 / F190 / F191") }
+                                state.vehicleEcuPassports[ecu.candidate.requestCanId].orEmpty().forEach { (did, raw) ->
+                                    Text("$did: $raw", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                                }
+                                Text("2. Переменные — только по проверенному профилю параметров этого ECU.",
+                                    style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                                Text("3. Ошибки — UDS 19 02. Данные UDS 19 04 остаются сырыми, если описание DID не подтверждено.",
+                                    style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                                Text("4. Исполнительные механизмы — UDS 2F / KWP 30 не активируются без подтверждённой процедуры и условий безопасности.",
+                                    style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
+                                Text("5. Сервисные процедуры — UDS 31, сбросы и адаптации не запускаются в read-only сканере.",
+                                    style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
+                            }
+                        }
+                        Text("Сканируются только кандидаты 7E0–7E7. Универсальных CAN-адресов ABS, SRS, BCM, EPS и IPC нет; отсутствие ответа не означает отсутствие этих блоков. Массовый сброс ошибок намеренно не выполняется.",
+                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                     }
                 }
             }

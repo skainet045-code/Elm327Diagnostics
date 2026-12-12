@@ -38,6 +38,9 @@ import com.example.elmdiag.domain.PidDefinition
 import com.example.elmdiag.domain.TroubleCode
 import com.example.elmdiag.domain.DtcCatalog
 import com.example.elmdiag.domain.UdsDiagnosticClient
+import com.example.elmdiag.domain.VehicleSystemScan
+import com.example.elmdiag.domain.VehicleEcuScanResult
+import com.example.elmdiag.domain.UdsDtcParser
 import com.example.elmdiag.domain.UdsDtcSnapshot
 import com.example.elmdiag.domain.UdsDtcSnapshotIdentification
 import com.example.elmdiag.domain.UdsDataIdentifierParser
@@ -115,6 +118,9 @@ data class ElmUiState(
     val diagnosticProfiles: List<DiagnosticProfile> = emptyList(),
     val selectedDiagnosticProfileId: String = DiagnosticProfileLoader.DEFAULT_PROFILE_ID,
     val powertrainEcus: List<EcuPidSupport> = emptyList(),
+    val vehicleSystemScanResults: List<VehicleEcuScanResult> = emptyList(),
+    val vehicleSystemScanMessage: String = "Полное сканирование систем ещё не выполнялось",
+    val vehicleEcuPassports: Map<String, Map<String, String>> = emptyMap(),
     val powertrainEcuScanMessage: String? = null,
     val dashboardMessage: String = "Подключите адаптер OBD-II для чтения текущих параметров",
     val healthScanMessage: String = "Комплексная проверка ещё не выполнялась",
@@ -2056,6 +2062,93 @@ class MainViewModel : ViewModel() {
             _state.update {
                 it.copy(powertrainEcuScanMessage = "Автопоиск ответчиков OBD-II недоступен для этого адаптера")
             }
+        }
+    }
+
+    /**
+     * Read-only UDS scan of the standard 11-bit OBD physical address candidates.
+     * This does not discover manufacturer-specific ABS/SRS/BCM addresses.
+     */
+    fun scanVehicleSystems() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для сканирования систем подключите адаптер")
+            return
+        }
+        val protocolNumber = when (_state.value.detectedLinkProtocol) {
+            DetectedLinkProtocol.CAN_11BIT_500K -> "6"
+            DetectedLinkProtocol.CAN_11BIT_250K -> "8"
+            else -> null
+        }
+        val selected = protocolNumber?.let(VehicleSystemScan::protocolSelectionFor11BitCan)
+        if (selected == null) {
+            val message = "Сканирование UDS доступно только при подтверждённом CAN 11 бит / 500 или 250 кбит/с."
+            _state.update { it.copy(vehicleSystemScanMessage = message, vehicleSystemScanResults = emptyList()) }
+            log(message)
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, vehicleSystemScanResults = emptyList(),
+                vehicleSystemScanMessage = "Проверка физических адресов 7E0–7E7…") }
+            val found = mutableListOf<VehicleEcuScanResult>()
+            var checked = 0
+            try {
+                for (candidate in VehicleSystemScan.candidates) {
+                    try {
+                        val result = UdsDiagnosticClient(
+                            activeProtocol, candidate.requestCanId,
+                            protocolSelection = selected, restoreProtocolSelection = selected
+                        ).readTroubleCodes()
+                        checked++
+                        log("UDS TX ${candidate.requestCanId}: ${result.request}")
+                        log("UDS RX ${candidate.responseCanId}: ${result.rawResponse.ifBlank { "<нет ответа>" }}")
+                        if (result.positiveResponse) {
+                            found += VehicleEcuScanResult(candidate, UdsDtcParser.parse(result.rawResponse), result.rawResponse)
+                            _state.update { it.copy(vehicleSystemScanResults = found.toList(),
+                                vehicleSystemScanMessage = "Проверено $checked из 8 адресов • найдено ответчиков: ${found.size}") }
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        log("Адрес ${candidate.requestCanId}: ${error.message ?: "нет ответа"}")
+                    }
+                }
+                val message = if (found.isEmpty()) {
+                    "Положительных ответов UDS 19 02 нет. Это не доказывает отсутствие ABS/SRS/BCM и других ECU."
+                } else {
+                    "Проверено $checked из 8 адресов • UDS-ответчиков: ${found.size}. Назначение блоков не определяется одним CAN ID."
+                }
+                _state.update { it.copy(vehicleSystemScanResults = found, vehicleSystemScanMessage = message) }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** Reads only public/read-only UDS identification DIDs from a confirmed responding ECU. */
+    fun readVehicleEcuPassport(requestCanId: String) {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.vehicleSystemScanResults.none { it.candidate.requestCanId == requestCanId } || _state.value.busy) return
+        val protocolNumber = when (_state.value.detectedLinkProtocol) {
+            DetectedLinkProtocol.CAN_11BIT_500K -> "6"
+            DetectedLinkProtocol.CAN_11BIT_250K -> "8"
+            else -> return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            val values = linkedMapOf<String, String>()
+            try {
+                listOf("F187", "F189", "F190", "F191").forEach { did ->
+                    try {
+                        val response = UdsDiagnosticClient(activeProtocol, requestCanId,
+                            protocolSelection = protocolNumber, restoreProtocolSelection = protocolNumber)
+                            .readDataByIdentifier(did)
+                        if (response.positiveResponse) values[did] = response.rawResponse
+                    } catch (error: CancellationException) { throw error }
+                    catch (error: Exception) { log("DID $did: ${error.message ?: "нет ответа"}") }
+                }
+                _state.update { it.copy(vehicleEcuPassports = it.vehicleEcuPassports + (requestCanId to values)) }
+            } finally { _state.update { it.copy(busy = false) } }
         }
     }
 
