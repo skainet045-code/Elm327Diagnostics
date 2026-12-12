@@ -1138,6 +1138,7 @@ class MainViewModel : ViewModel() {
                                 val updatedAt = System.currentTimeMillis()
                                 _state.update { current ->
                                     current.copy(
+                                        ecuResponding = true,
                                         readings = current.readings + liveReadings.associateBy { it.pid },
                                         readingUpdatedAtMillis = current.readingUpdatedAtMillis +
                                             liveReadings.associate { it.pid to updatedAt }
