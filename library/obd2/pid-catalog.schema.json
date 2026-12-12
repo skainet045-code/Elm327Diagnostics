@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/skainet045-code/Elm327Diagnostics/blob/main/library/obd2/pid-catalog.schema.json",
-  "title": "Elm327Diagnostics generic OBD-II PID catalog",
+  "title": "Elm327Diagnostics OBD-II and vehicle-specific diagnostic PID catalog",
   "type": "object",
   "required": [
     "library",
@@ -95,6 +95,76 @@
     "generated_runtime_asset": {
       "type": "string",
       "const": "app/src/main/assets/pids.json"
+    },
+    "protocol_entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "protocol",
+          "ecu_header",
+          "command",
+          "name",
+          "unit",
+          "description",
+          "formula",
+          "decoder_kind",
+          "decoder_status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "protocol": {
+            "enum": [
+              "UDS",
+              "KWP2000"
+            ]
+          },
+          "ecu_header": {
+            "type": "string",
+            "pattern": "^[0-9A-Fa-f]{3,8}$"
+          },
+          "command": {
+            "type": "string",
+            "pattern": "^(?:[0-9A-Fa-f]{2}){1,4}$"
+          },
+          "byte_offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decoder_kind": {
+            "enum": [
+              "expression",
+              "ascii"
+            ]
+          },
+          "decoder_status": {
+            "enum": [
+              "implemented_in_app",
+              "planned",
+              "not_implemented"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "additionalProperties": false

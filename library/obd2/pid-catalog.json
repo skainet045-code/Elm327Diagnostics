@@ -1,6 +1,6 @@
 {
   "library": "Elm327Diagnostics generic OBD-II reference library",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "canonical_source": "library/obd2/pid-catalog.json",
   "generated_runtime_asset": "app/src/main/assets/pids.json",
   "disclaimer": "Original engineering metadata and decoder mapping. Not a reproduction of ISO/SAE normative text. PID availability is vehicle/ECU dependent; query support bitmaps before requesting a PID. Validate each formula against licensed normative sources and vehicle evidence before claiming conformance.",
@@ -2092,6 +2092,111 @@
       "decoder_status": "planned",
       "availability": "must_be_confirmed_from_ecu_support_bitmap",
       "notes": "Support bitmap, not a sensor measurement. Query only to discover the next PID range."
+    }
+  ],
+  "protocol_entries": [
+    {
+      "id": "vaz_kwp_uoz",
+      "protocol": "KWP2000",
+      "ecu_header": "8110F1",
+      "command": "2101",
+      "byte_offset": 18,
+      "name": "ВАЗ: Угол опережения зажигания",
+      "unit": "°",
+      "description": "Угол опережения зажигания",
+      "formula": "signed(A) * 0.5",
+      "decoder_kind": "expression",
+      "decoder_status": "planned"
+    },
+    {
+      "id": "vaz_kwp_voltage",
+      "protocol": "KWP2000",
+      "ecu_header": "8110F1",
+      "command": "2101",
+      "byte_offset": 18,
+      "name": "ВАЗ: Напряжение бортсети",
+      "unit": "В",
+      "description": "Напряжение аккумулятора/генератора (Bosch/Январь)",
+      "formula": "5.2 + A * 0.05",
+      "decoder_kind": "expression",
+      "decoder_status": "planned"
+    },
+    {
+      "id": "vaz_kwp_inj_time",
+      "protocol": "KWP2000",
+      "ecu_header": "8110F1",
+      "command": "2101",
+      "byte_offset": 19,
+      "name": "ВАЗ: Длительность впрыска",
+      "unit": "мс",
+      "description": "Время открытия топливных форсунок",
+      "formula": "((A * 256) + B) / 125",
+      "decoder_kind": "expression",
+      "decoder_status": "planned"
+    },
+    {
+      "id": "vaz_kwp_maf",
+      "protocol": "KWP2000",
+      "ecu_header": "8110F1",
+      "command": "2101",
+      "byte_offset": 21,
+      "name": "ВАЗ: Массовый расход воздуха (ДМРВ)",
+      "unit": "кг/ч",
+      "description": "Расход воздуха через ДМРВ",
+      "formula": "((A * 256) + B) / 10",
+      "decoder_kind": "expression",
+      "decoder_status": "planned"
+    },
+    {
+      "id": "vaz_kwp_fuel_rate",
+      "protocol": "KWP2000",
+      "ecu_header": "8110F1",
+      "command": "2101",
+      "byte_offset": 23,
+      "name": "ВАЗ: Часовой расход топлива",
+      "unit": "л/ч",
+      "description": "Мгновенный расход топлива в час",
+      "formula": "((A * 256) + B) / 50",
+      "decoder_kind": "expression",
+      "decoder_status": "planned"
+    },
+    {
+      "id": "vaz_kwp_o2_1",
+      "protocol": "KWP2000",
+      "ecu_header": "8110F1",
+      "command": "2101",
+      "byte_offset": 13,
+      "name": "ВАЗ: Напряжение ДК1",
+      "unit": "В",
+      "description": "Сигнал датчика кислорода до катализатора",
+      "formula": "A * 0.005",
+      "decoder_kind": "expression",
+      "decoder_status": "planned"
+    },
+    {
+      "id": "vaz_kwp_fuel_trim",
+      "protocol": "KWP2000",
+      "ecu_header": "8110F1",
+      "command": "2101",
+      "byte_offset": 9,
+      "name": "ВАЗ: Коэффициент коррекции впрыска",
+      "unit": "",
+      "description": "Мультипликативная коррекция времени впрыска",
+      "formula": "((A * 256) + B) / 32768",
+      "decoder_kind": "expression",
+      "decoder_status": "planned"
+    },
+    {
+      "id": "vaz_kwp_ecu_id",
+      "protocol": "KWP2000",
+      "ecu_header": "8110F1",
+      "command": "2180",
+      "name": "ВАЗ: Паспорт ЭБУ и версия ПО",
+      "unit": "",
+      "description": "Идентификационные данные контроллера двигателя",
+      "formula": "ascii",
+      "decoder_kind": "ascii",
+      "decoder_status": "planned"
     }
   ]
 }

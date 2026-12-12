@@ -111,6 +111,30 @@ def main() -> int:
         if isinstance(document, dict) and isinstance(document.get(collection), list):
             if not unique_values(document[collection], key, label):
                 errors += 1
+    if isinstance(pid_catalog, dict):
+        protocol_entries = pid_catalog.get("protocol_entries", [])
+        if not isinstance(protocol_entries, list):
+            fail("PID catalogue protocol_entries must be an array")
+            errors += 1
+        else:
+            if not unique_values(protocol_entries, lambda item: item.get("id"), "protocol PID IDs"):
+                errors += 1
+            for index, entry in enumerate(protocol_entries):
+                if not isinstance(entry, dict):
+                    fail(f"protocol PID entry[{index}] must be an object")
+                    errors += 1
+                    continue
+                if entry.get("protocol") not in {"UDS", "KWP2000"}:
+                    fail(f"protocol PID entry[{index}] has unsupported protocol")
+                    errors += 1
+                if entry.get("decoder_kind") == "ascii" and entry.get("formula") != "ascii":
+                    fail(f"protocol PID entry[{index}] ASCII decoder must declare formula 'ascii'")
+                    errors += 1
+                offset = entry.get("byte_offset")
+                if offset is not None and (isinstance(offset, bool) or not isinstance(offset, int) or offset < 0):
+                    fail(f"protocol PID entry[{index}] byte_offset must be a non-negative integer")
+                    errors += 1
+
     j1939_messages = documents.get(LIBRARY / "j1939/diagnostic-messages.json")
     if isinstance(j1939_messages, dict):
         messages = j1939_messages.get("messages", [])
