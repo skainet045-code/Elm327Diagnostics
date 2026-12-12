@@ -761,7 +761,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     else scope.launch { pageListState.animateScrollToItem(1) }
                                 }
                                 AppTab.SESSIONS -> scope.launch { sessionHistoryBringIntoViewRequester.bringIntoView() }
-                                AppTab.SERVICE -> scope.launch { pageListState.animateScrollToItem(6); serviceTerminalBringIntoViewRequester.bringIntoView() }
+                                AppTab.SERVICE -> scope.launch {
+                                    // The service page has a long, fixed sequence of lazy items before the terminal.
+                                    // Scroll to its actual item so it is composed before requesting visibility.
+                                    pageListState.animateScrollToItem(32)
+                                    serviceTerminalBringIntoViewRequester.bringIntoView()
+                                }
                                 AppTab.OVERVIEW -> Unit
                             }
                         }
