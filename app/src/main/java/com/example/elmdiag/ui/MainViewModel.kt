@@ -358,11 +358,12 @@ class MainViewModel : ViewModel() {
                         )
                     }
                     log("Смена профиля на M74: ATSP5 → ATSH8110F1 → 1081. Запросы 21 80/21 01 — только после 50 81.")
-                    val setup = activeProtocol.reinitializeM74KwpSession()
+                    val setup = activeProtocol.readM74KwpEcuPassport()
                     setup.forEach(::logExchange)
                     val sessionReply = setup.lastOrNull { it.command == "1081" }?.response.orEmpty()
                         .uppercase().filterNot(Char::isWhitespace)
-                    if (!sessionReply.startsWith("5081")) {
+                    val passport = setup.lastOrNull { it.command == "2180" }
+                    if (!sessionReply.startsWith("5081") || passport == null) {
                         log("Сессия M74 не подтверждена ответом 50 81; запросы 21 80 и 21 01 не отправлены.")
                         _state.update { it.copy(ecuResponding = false, dashboardMessage = "Сессия M74 не подтверждена ответом 50 81") }
                         if (sessionReply.startsWith("7F10")) fallbackM74ToStandardObd(activeProtocol)
@@ -370,8 +371,6 @@ class MainViewModel : ViewModel() {
                     }
                     log("Смена профиля: получен 50 81, KWP-сессия M74 подтверждена.")
                     _state.update { it.copy(ecuResponding = true, dashboardMessage = "M74 KWP2000: сессия подтверждена") }
-                    val passport = activeProtocol.execute("2180")
-                    logExchange(passport)
                     val passportResponse = passport.response.uppercase().filterNot(Char::isWhitespace)
                     val passportRaw = passportResponse.takeIf { it.contains("6180") }
                         ?.chunked(2)?.joinToString(" ")
@@ -829,23 +828,29 @@ class MainViewModel : ViewModel() {
                     }
                     log("Профиль KWP2000 привязан к текущей сессии; стандартный опрос PID 01xx не запускается")
                     if (selectedProfile.id == "lada-m74-kwp2000" && m74KwpSessionActive) {
-                        val passport = newProtocol.execute("2180")
-                        logExchange(passport)
-                        val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
-                            .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
-                        val passportAscii = decodeKwpPassportAscii(passport.response)
-                        _state.update { it.copy(kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
-                        if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
-                        else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
-                        val parameters = newProtocol.execute("2101")
-                        logExchange(parameters)
-                        val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
-                        if (parametersConfirmed) {
-                            log("M74 21 01: получен положительный ответ; формулы параметров оставлены неподтверждёнными до анализа сырого HEX.")
+                        val passportExchanges = newProtocol.readM74KwpEcuPassport()
+                        passportExchanges.forEach(::logExchange)
+                        val passport = passportExchanges.lastOrNull { it.command == "2180" }
+                        if (passport == null) {
+                            _state.update { it.copy(ecuResponding = false, dashboardMessage = "Сессия M74 не подтверждена; паспорт и опрос не запускались") }
+                            log("Повторный вход M74 не подтвердил 50 81; запросы 21 80 и 21 01 пропущены.")
                         } else {
-                            log("M74 21 01: положительный ответ 61 01 не подтверждён.")
+                            val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                                .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
+                            val passportAscii = decodeKwpPassportAscii(passport.response)
+                            _state.update { it.copy(kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
+                            if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
+                            else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
+                            val parameters = newProtocol.execute("2101")
+                            logExchange(parameters)
+                            val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
+                            if (parametersConfirmed) {
+                                log("M74 21 01: получен положительный ответ; формулы параметров оставлены неподтверждёнными до анализа сырого HEX.")
+                            } else {
+                                log("M74 21 01: положительный ответ 61 01 не подтверждён.")
+                            }
+                            startM74KwpPolling(newProtocol, parametersConfirmed)
                         }
-                        startM74KwpPolling(newProtocol, parametersConfirmed)
                     } else if (selectedProfile.parameters.isEmpty()) {
                         log("Профиль не содержит проверенных формул датчиков; доступны только сырые read-only ответы 21 01 и 21 80")
                     }
@@ -2089,18 +2094,18 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(busy = true, kwpEcuIdentificationRaw = null, dashboardMessage = "Вход в сессию KWP2000 10 81…") }
             try {
-                // Session entry and passport request share one protocol lock so
-                // polling/TesterPresent cannot interleave between 10 81 and 21 80.
-                val exchanges = activeProtocol.readM74KwpEcuPassport()
-                exchanges.forEach(::logExchange)
-                val sessionReply = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                // Re-enter the explicitly selected M74 session with the same paced,
+                // serialized initialization used by the automatic profile workflow.
+                val session = activeProtocol.reinitializeM74KwpSession()
+                session.forEach(::logExchange)
+                val sessionReply = session.lastOrNull { it.command == "1081" }?.response.orEmpty()
                     .uppercase().filterNot(Char::isWhitespace)
-                val exchange = exchanges.lastOrNull { it.command == "2180" }
-                if (!sessionReply.startsWith("5081") || exchange == null) {
+                if (!sessionReply.startsWith("5081")) {
                     log("Паспорт 21 80 не отправлен: ЭБУ не подтвердил сессию 10 81 ответом 50 81")
                     _state.update { it.copy(dashboardMessage = "Сессия ВАЗ KWP2000 не подтверждена; паспорт не запрашивался") }
                     return@launch
                 }
+                val exchange = activeProtocol.execute("2180"); logExchange(exchange)
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                 val ascii = decodeKwpPassportAscii(exchange.response)
