@@ -180,8 +180,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val onboardingPreferences = remember(context) { context.getSharedPreferences("onboarding", Context.MODE_PRIVATE) }
     var showWelcomeDialog by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
-    var showLegacyContent by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
-    val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false; showLegacyContent = false }
+    var showLegacyContent by remember { mutableStateOf(true) }
+    val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false; showLegacyContent = true }
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
@@ -197,11 +197,16 @@ fun ElmScreen(viewModel: MainViewModel) {
     var selectedVehicleNode by remember { mutableStateOf("Двигатель") }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showAppMenu by remember { mutableStateOf(false) }
+    var showAddVehicleDialog by remember { mutableStateOf(false) }
+    var showVehicleEcuCatalog by remember { mutableStateOf(false) }
     val navigateToTab: (AppTab) -> Unit = { tab ->
         selectedTab = tab
         showSettingsScreen = false
-        showLegacyContent = false
+        showLegacyContent = true
         showAppMenu = false
+        showAddVehicleDialog = false
+        showVehicleEcuCatalog = false
+        technicalInfo = null
     }
     LaunchedEffect(selectedTab) {
         // Each tab has a different LazyColumn item set. Never carry a deep scroll
@@ -340,14 +345,12 @@ fun ElmScreen(viewModel: MainViewModel) {
             else -> viewModel.setPriorityPids(emptySet(), onlyPriority = false)
         }
     }
-    var showAddVehicleDialog by remember { mutableStateOf(false) }
     var vehicleName by remember { mutableStateOf("") }
     var vehicleMake by remember { mutableStateOf("") }
     var vehicleModel by remember { mutableStateOf("") }
     var vehicleYear by remember { mutableStateOf("") }
     var vehicleEngine by remember { mutableStateOf("") }
     var vehicleVin by remember { mutableStateOf("") }
-    var showVehicleEcuCatalog by remember { mutableStateOf(false) }
     var vehicleCatalogSearch by remember { mutableStateOf("") }
     var pendingCsvContent by remember { mutableStateOf("") }
     var pendingPdfReport by remember { mutableStateOf<SessionReport?>(null) }
