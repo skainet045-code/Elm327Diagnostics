@@ -33,7 +33,7 @@ class ElmProtocol(
             ?.groupValues?.get(1)?.uppercase()
             ?.takeUnless { it == "00" }
 
-    private fun executePidCommand(command: String): ElmExchange {
+    private suspend fun executePidCommand(command: String): ElmExchange {
         val pid = pidFromMode01Command(command)
         return if (pid != null && isPidUnsupported(pid)) ElmExchange(command, "?")
         else ElmExchange(command, executeCommand(command))
