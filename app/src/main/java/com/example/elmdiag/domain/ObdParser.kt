@@ -128,6 +128,15 @@ class ObdParser(private val definitions: List<PidDefinition>) {
     ): ObdReading {
         if (formula != "o2_voltage") return ObdReading(pid, name, value, unit)
         val trimByte = data.byteAt(2) ?: return ObdReading(pid, name, value, unit)
+        if (trimByte == 0xFF) {
+            return ObdReading(
+                pid = pid,
+                name = name,
+                value = value,
+                unit = unit,
+                secondaryUnavailableText = "Н/Д (Евро-2)"
+            )
+        }
         val trim = (trimByte * 100.0 / 128.0) - 100.0
         return ObdReading(
             pid = pid,
