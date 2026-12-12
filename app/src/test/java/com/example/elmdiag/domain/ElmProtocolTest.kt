@@ -25,6 +25,31 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun m74RecoveryUsesExactKwpSessionSequence() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "1081") "5081" else "OK" }
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+
+        val exchanges = protocol.reinitializeM74KwpSession()
+
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081"), fake.commands)
+        assertEquals("5081", exchanges.last().response)
+    }
+
+    @Test
+    fun m74FallbackRestoresAutomaticStandardObdWithoutDisconnect() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+
+        protocol.fallbackToStandardObd()
+
+        assertEquals(listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0"), fake.commands)
+        assertTrue(fake.isConnected())
+    }
+
+    @Test
     fun initializeSendsExpectedCommandsInOrder() = runBlocking {
         val fake = FakeTransport()
         fake.connect()

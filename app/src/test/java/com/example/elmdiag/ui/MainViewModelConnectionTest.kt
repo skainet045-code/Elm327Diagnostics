@@ -68,6 +68,13 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun decodesOnlyPrintableAsciiFromPositiveM74PassportResponse() {
+        assertEquals("21116-1411020-I444", decodeKwpPassportAscii("61 80 32 31 31 31 36 2D 31 34 31 31 30 32 30 2D 49 34 34 34 00 FF"))
+        assertNull(decodeKwpPassportAscii("7F 21 12"))
+        assertNull(decodeKwpPassportAscii("NODATA"))
+    }
+
+    @Test
     fun unifiedConnectionStateExposesAndClearsTransportLabel() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {

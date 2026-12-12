@@ -107,6 +107,7 @@ data class ElmUiState(
     val vehicleVin: String? = null,
     val ecuIdentification: EcuIdentification? = null,
     val kwpEcuIdentificationRaw: String? = null,
+    val kwpEcuIdentificationAscii: String? = null,
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode05Results: List<Mode05OxygenSensorTestResult> = emptyList(),
@@ -186,6 +187,17 @@ internal fun parseAtrvVoltage(response: String): Double? {
     if (compact.isBlank() || compact.contains("NODATA") || compact.contains("ERROR") || compact == "?") return null
     val match = Regex("""(?:^|\s)(\d{1,2}(?:\.\d{1,3})?)\s*V?\s*$""").find(compact) ?: return null
     return match.groupValues[1].toDoubleOrNull()?.takeIf { it in 0.0..30.0 }
+}
+
+internal fun decodeKwpPassportAscii(response: String): String? {
+    val compact = response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+    val marker = compact.indexOf("6180")
+    if (marker < 0 || compact.length < marker + 6) return null
+    val payload = compact.substring(marker + 4)
+    if (payload.length % 2 != 0) return null
+    val decoded = payload.chunked(2).mapNotNull { it.toIntOrNull(16) }
+        .filter { it in 0x20..0x7E }.map { it.toChar() }.joinToString("").trim()
+    return decoded.takeIf { it.isNotBlank() }
 }
 
 internal fun parseMode02SupportedPids(response: String): Set<String>? {
@@ -573,6 +585,8 @@ class MainViewModel : ViewModel() {
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
             var adapterResponded = false
+            var m74KwpSessionActive = false
+            var m74FallbackToObd = false
             _state.update { it.copy(busy = true, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
@@ -623,6 +637,23 @@ class MainViewModel : ViewModel() {
                         log("Необязательная команда ${exchange.command} вернула «${exchange.response}»; подключение продолжается.")
                     }
                 }
+                if (selectedProfile?.id == "lada-m74-kwp2000") {
+                    val sessionExchange = newProtocol.startM74KwpSession()
+                    logExchange(sessionExchange)
+                    val sessionResponse = sessionExchange.response.uppercase().filterNot(Char::isWhitespace)
+                    m74KwpSessionActive = sessionResponse.startsWith("5081")
+                    if (m74KwpSessionActive) {
+                        log("KWP2000 StartDiagnosticSession подтверждена положительным ответом 50 81.")
+                    } else if (sessionResponse.startsWith("7F10")) {
+                        log("ЭБУ отклонил 10 81 (ответ 7F 10 …). Выполняется переход на стандартный OBD-II без разрыва транспорта.")
+                        newProtocol.fallbackToStandardObd().forEach(::logExchange)
+                        m74FallbackToObd = true
+                        activeDiagnosticProfile = null
+                        _state.update { it.copy(selectedDiagnosticProfileId = DiagnosticProfileLoader.DEFAULT_PROFILE_ID) }
+                    } else {
+                        log("Положительный ответ 50 81 не подтверждён; заводские запросы M74 не отправляются.")
+                    }
+                }
                 if (connectionSettings.elmCloneCompatibilityMode) {
                     log("Режим совместимости с клонами ELM327 v2.1 включён: пауза между командами не менее 100 мс.")
                 }
@@ -639,11 +670,11 @@ class MainViewModel : ViewModel() {
                 logExchange(protocolNumberExchange)
                 val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
                 _state.update { it.copy(detectedLinkProtocol = detectedProtocol) }
-                if (selectedProfile?.protocol == "kwp2000" && detectedProtocol in setOf(
+                if (selectedProfile?.protocol == "kwp2000" && selectedProfile.id != "lada-m74-kwp2000" && detectedProtocol in setOf(
                         DetectedLinkProtocol.KWP2000_5_BAUD,
                         DetectedLinkProtocol.KWP2000_FAST_INIT
                     )) {
-                    log("Активирован профиль ${selectedProfile.name}: выполняются профильные KWP2000 read-only запросы 21 01 и 21 80")
+                    log("Активирован профиль ${selectedProfile.name}: выполняются только предусмотренные им read-only запросы")
                     listOf("2101", "2180").forEach { command ->
                         val exchange = newProtocol.execute(command)
                         logExchange(exchange)
@@ -654,7 +685,8 @@ class MainViewModel : ViewModel() {
                             log("KWP2000 $command: ЭБУ не подтвердил положительный ответ; запрос не повторяется в этой сессии")
                         }
                     }
-                } else if (selectedProfile?.protocol == "kwp2000") {
+                } else if (selectedProfile?.protocol == "kwp2000" && !m74FallbackToObd &&
+                    detectedProtocol !in setOf(DetectedLinkProtocol.KWP2000_5_BAUD, DetectedLinkProtocol.KWP2000_FAST_INIT)) {
                     log("Профиль ${selectedProfile.name} выбран, но физический протокол KWP2000 не подтверждён (${detectedProtocol}); заводские KWP-команды не отправлялись")
                 }
                 if (detectedProtocol == DetectedLinkProtocol.J1939_29BIT_250K) {
@@ -683,7 +715,7 @@ class MainViewModel : ViewModel() {
                     } else {
                         "Не удалось декодировать ответ J1939 DM1 (PGN 65226)"
                     })
-                } else if (selectedProfile?.protocol == "kwp2000" && detectedProtocol in setOf(
+                } else if (selectedProfile?.protocol == "kwp2000" && !m74FallbackToObd && detectedProtocol in setOf(
                         DetectedLinkProtocol.KWP2000_5_BAUD,
                         DetectedLinkProtocol.KWP2000_FAST_INIT
                     )) {
@@ -697,7 +729,24 @@ class MainViewModel : ViewModel() {
                         )
                     }
                     log("Профиль KWP2000 привязан к текущей сессии; стандартный опрос PID 01xx не запускается")
-                    if (selectedProfile.parameters.isEmpty()) {
+                    if (selectedProfile.id == "lada-m74-kwp2000" && m74KwpSessionActive) {
+                        val passport = newProtocol.execute("2180")
+                        logExchange(passport)
+                        val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                            .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
+                        val passportAscii = decodeKwpPassportAscii(passport.response)
+                        _state.update { it.copy(kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
+                        if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
+                        else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
+                        val parameters = newProtocol.execute("2101")
+                        logExchange(parameters)
+                        if (parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")) {
+                            log("M74 21 01: получен положительный ответ; формулы параметров оставлены неподтверждёнными до анализа сырого HEX.")
+                        } else {
+                            log("M74 21 01: положительный ответ 61 01 не подтверждён.")
+                        }
+                        startM74KwpPolling(newProtocol)
+                    } else if (selectedProfile.parameters.isEmpty()) {
                         log("Профиль не содержит проверенных формул датчиков; доступны только сырые read-only ответы 21 01 и 21 80")
                     }
                 } else {
@@ -912,6 +961,97 @@ class MainViewModel : ViewModel() {
             }
         }
         return PidSupportDiscoveryResult(supported, baseBitmapAvailable, initialResponse = first.response)
+    }
+
+    /** Raw-only M74 acquisition loop. No unverified 61 01 byte offsets are interpreted. */
+    private fun startM74KwpPolling(activeProtocol: ElmProtocol) {
+        pollingJob?.cancel()
+        pollingJob = viewModelScope.launch {
+            var consecutiveNoData = 0
+            var lastKeepAliveAt = System.currentTimeMillis()
+            while (transport?.isConnected() == true) {
+                try {
+                    val sample = activeProtocol.execute("2101")
+                    logExchange(sample)
+                    val response = sample.response.uppercase().filterNot(Char::isWhitespace)
+                    when {
+                        response.startsWith("6101") -> {
+                            consecutiveNoData = 0
+                            _state.update { it.copy(ecuResponding = true) }
+                        }
+                        isElmNoDataResponse(response) -> {
+                            consecutiveNoData++
+                            log("M74 21 01 вернул NODATA ($consecutiveNoData/3); подтверждённые параметры не удаляются.")
+                        }
+                        else -> consecutiveNoData = 0
+                    }
+                    if (consecutiveNoData >= 3) {
+                        log("Три последовательных NODATA на запросе 21 01: восстановление M74 (ATPC → ATSP5 → ATSH 81 10 F1 → 10 81).")
+                        val recovery = activeProtocol.reinitializeM74KwpSession()
+                        recovery.forEach(::logExchange)
+                        val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                            .uppercase().filterNot(Char::isWhitespace)
+                        if (sessionReply.startsWith("5081")) {
+                            consecutiveNoData = 0
+                            lastKeepAliveAt = System.currentTimeMillis()
+                            log("Сессия M74 восстановлена; продолжаем чтение 21 01 без удаления списка параметров.")
+                        } else if (sessionReply.startsWith("7F10")) {
+                            log("ЭБУ отклонил повторный вход 10 81; плавный переход на стандартный OBD-II.")
+                            fallbackM74ToStandardObd(activeProtocol)
+                            return@launch
+                        } else {
+                            log("После реинициализации нет подтверждения 50 81; заводские запросы приостановлены.")
+                            _state.update { it.copy(ecuResponding = false, dashboardMessage = "KWP-сессия M74 не восстановлена; проверьте зажигание и питание ЭБУ") }
+                            return@launch
+                        }
+                    }
+                    val now = System.currentTimeMillis()
+                    if (now - lastKeepAliveAt >= 2_000L) {
+                        val keepAlive = activeProtocol.execute("3E")
+                        logExchange(keepAlive)
+                        lastKeepAliveAt = now
+                    }
+                    delay(1_000L)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    log("Ошибка чтения M74 KWP2000: " + (error.message ?: error::class.simpleName))
+                    delay(1_000L)
+                }
+            }
+        }
+    }
+
+    private suspend fun fallbackM74ToStandardObd(activeProtocol: ElmProtocol) {
+        activeProtocol.fallbackToStandardObd().forEach(::logExchange)
+        activeDiagnosticProfile = null
+        _state.update {
+            it.copy(
+                selectedDiagnosticProfileId = DiagnosticProfileLoader.DEFAULT_PROFILE_ID,
+                kwpEcuIdentificationRaw = null,
+                kwpEcuIdentificationAscii = null,
+                dashboardMessage = "ЭБУ отклонил заводскую сессию M74; проверяем стандартный OBD-II без разрыва соединения"
+            )
+        }
+        val detected = activeProtocol.execute("ATDPN")
+        logExchange(detected)
+        val link = AdapterProtocolClassifier.assess(detected.response).linkProtocol
+        _state.update { it.copy(detectedLinkProtocol = link) }
+        val parser = ObdParser(catalog)
+        val discovery = discoverSupportedPids(activeProtocol, parser)
+        _state.update {
+            it.copy(
+                supportedPids = discovery.supportedPids,
+                ecuResponding = discovery.baseBitmapAvailable || parser.parseNegativeResponse(discovery.initialResponse) != null,
+                dashboardMessage = if (discovery.baseBitmapAvailable) "Стандартный OBD-II активен: ${discovery.supportedPids.size} подтверждённых PID" else "Стандартная карта OBD-II не получена"
+            )
+        }
+        if (discovery.baseBitmapAvailable) {
+            val pollable = catalog.filter { it.pid.uppercase().padStart(2, '0') in discovery.supportedPids }
+            if (pollable.isNotEmpty()) startPolling(activeProtocol, parser, pollable)
+        } else {
+            log("После отката на OBD-II карта 0100 не подтверждена; неподтверждённые PID не опрашиваются.")
+        }
     }
 
     private fun startPolling(
@@ -1810,7 +1950,9 @@ class MainViewModel : ViewModel() {
                 val exchange = activeProtocol.execute("2180"); logExchange(exchange)
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
-                _state.update { it.copy(kwpEcuIdentificationRaw = raw, dashboardMessage = if (raw != null) "Ответ KWP2000 21 80 получен; декодирование зависит от семейства ЭБУ" else "ЭБУ не подтвердил положительный ответ на 21 80") }
+                val ascii = decodeKwpPassportAscii(exchange.response)
+                _state.update { it.copy(kwpEcuIdentificationRaw = raw, kwpEcuIdentificationAscii = ascii, dashboardMessage = if (raw != null) "Ответ KWP2000 21 80 получен; ASCII-поле паспорта показано без догадки о структуре" else "ЭБУ не подтвердил положительный ответ на 21 80") }
+                if (ascii != null) log("Паспорт ЭБУ KWP2000 (ASCII): $ascii")
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
                 log("Ошибка чтения паспорта KWP2000: " + (error.message ?: error::class.simpleName))

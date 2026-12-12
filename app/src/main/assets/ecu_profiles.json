@@ -22,7 +22,7 @@
     "id": "lada-m74-kwp2000",
     "name": "ВАЗ / Lada — М74 KWP2000",
     "protocol": "kwp2000",
-    "description": "Шаблон. Запрос 21 03 доступен как сырой ADC read-template; декодирование каналов и управление отключены до проверки конкретной аппаратной версии.",
+    "description": "M74 KWP2000 fast-init: ATSP5, ATSH 81 10 F1 и вход 10 81 с проверкой положительного ответа 50 81. Доступны только сырые read-only ответы 21 80 и 21 01; формулы 61 01 не подтверждены до анализа логов конкретной прошивки.",
     "parameters": [],
     "initialization": [
       "ATE0",
@@ -31,13 +31,13 @@
     ],
     "adcReadCommand": "2103",
     "capabilities": [
-      "read-only",
-      "adc-read"
+      "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "0",
+    "elmProtocolSelection": "5",
     "commandDelayMs": 250,
-    "resetDelayMs": 1500
+    "resetDelayMs": 1500,
+    "defaultHeader": "8110F1"
   },
   {
     "id": "lada-bosch-m797",
