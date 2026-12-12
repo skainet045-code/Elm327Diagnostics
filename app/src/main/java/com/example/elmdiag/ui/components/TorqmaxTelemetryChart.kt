@@ -27,13 +27,13 @@ internal data class TorqmaxChartSeries(
 /** Material 3 Vico chart; X values are elapsed seconds from the first real sample. */
 @Composable
 internal fun TorqmaxTelemetryChart(
-    series: List<TorqmaxChartSeries>,
+    chartSeries: List<TorqmaxChartSeries>,
     modifier: Modifier = Modifier,
     chartHeight: androidx.compose.ui.unit.Dp = 190.dp,
 ) {
     val producer = remember { CartesianChartModelProducer() }
-    val validSeries = remember(series) {
-        series.mapNotNull { item ->
+    val validSeries = remember(chartSeries) {
+        chartSeries.mapNotNull { item ->
             item.samples.takeIf { it.size >= 2 }?.let { item.copy(samples = it) }
         }
     }
