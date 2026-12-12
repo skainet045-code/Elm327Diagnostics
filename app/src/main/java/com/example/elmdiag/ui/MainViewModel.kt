@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class TerminalLine(val text: String, val isCommand: Boolean = false, val timestampMillis: Long = System.currentTimeMillis())
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
@@ -234,6 +235,8 @@ class MainViewModel : ViewModel() {
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
     private var healthScanJob: Job? = null
+    /** Atomic guard is set synchronously before launching the one-shot pre-purchase scan. */
+    private val prePurchaseCheckRunning = AtomicBoolean(false)
     private var connectionJob: Job? = null
     private var reconnectJob: Job? = null
     @Volatile private var connectingTransport: ElmTransport? = null
@@ -942,7 +945,7 @@ class MainViewModel : ViewModel() {
                             if (pid == "42" && isElmNoDataResponse(exchange.response)) {
                                 useAtrvVoltageFallback = true
                                 log("PID $pid не поддержан; дальнейшее чтение напряжения выполняется через ATRV")
-                                log("PID 42 не вернул напряжение; PID исключён из опроса, переключение на ATRV")
+                                log("PID 42 исключён из опроса; переключение на ATRV после первого отрицательного ответа")
                             }
                             val now = System.currentTimeMillis()
                             val response = exchange.response
@@ -1999,7 +2002,14 @@ class MainViewModel : ViewModel() {
     /** One-shot read-only pre-purchase scan. Unsupported services remain explicitly unverified. */
     fun runPrePurchaseInspection() {
         val activeProtocol = protocol
-        if (activeProtocol == null || _state.value.busy) { log("Подключите адаптер для проверки перед покупкой"); return }
+        if (activeProtocol == null) {
+            log("Подключите адаптер для проверки перед покупкой")
+            return
+        }
+        if (_state.value.busy || !prePurchaseCheckRunning.compareAndSet(false, true)) {
+            log("Проверка перед покупкой уже выполняется; повторный запуск пропущен")
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(busy = true, prePurchaseInspection = null, dashboardMessage = "Проверка перед покупкой…") }
             val parser = ObdParser(catalog)
@@ -2022,13 +2032,16 @@ class MainViewModel : ViewModel() {
                 }
                 if (_state.value.detectedLinkProtocol in setOf(DetectedLinkProtocol.CAN_11BIT_500K, DetectedLinkProtocol.CAN_29BIT_500K, DetectedLinkProtocol.CAN_11BIT_250K, DetectedLinkProtocol.CAN_29BIT_250K)) {
                     read("22F190")?.let { response ->
+                        val compact = response.uppercase().filterNot(Char::isWhitespace)
+                        if (compact.contains("62F190")) checks += "VIN UDS"
                         val udsVin = InspectionObdParser.udsVin(response)
-                        if (udsVin != null) { vin = udsVin; checks += "VIN UDS" }
+                        if (udsVin != null) vin = udsVin
                     }
                 }
                 read("0101")?.let { response ->
+                    val compact = response.uppercase().filterNot(Char::isWhitespace)
+                    if (compact.contains("4101")) checks += "Готовность мониторов"
                     readiness = parser.parseReadiness(response)
-                    if (readiness != null) checks += "Готовность мониторов"
                 }
                 read("0131")?.let { response ->
                     distance = InspectionObdParser.distanceSinceClear(response)
@@ -2054,7 +2067,10 @@ class MainViewModel : ViewModel() {
                 log("Проверка перед покупкой: ${result.verdict}. Поддержано проверок: ${checks.size}")
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) { log("Ошибка проверки перед покупкой: ${error.message ?: "неизвестная ошибка"}") }
-            finally { _state.update { it.copy(busy = false) } }
+            finally {
+                prePurchaseCheckRunning.set(false)
+                _state.update { it.copy(busy = false) }
+            }
         }
     }
 
