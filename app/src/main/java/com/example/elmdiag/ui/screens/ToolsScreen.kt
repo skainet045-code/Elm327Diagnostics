@@ -63,13 +63,17 @@ private data class ToolAction(
     val subtitle: String,
     val icon: ImageVector,
     val tint: Color,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val requiresConnection: Boolean = true
 )
 
 @Composable
 fun ToolsScreen(
     viewModel: MainViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNavigateToErrors: () -> Unit = {},
+    onNavigateToReadiness: () -> Unit = {},
+    onAdapterClick: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     var showSafetyInfo by remember { mutableStateOf(false) }
@@ -79,7 +83,7 @@ fun ToolsScreen(
         ToolAction("Готовность систем", "Мониторы OBD-II", Icons.Filled.Checklist, StatusSuccess),
         ToolAction("Идентификация ЭБУ", "VIN и данные блока", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
-        ToolAction("Адаптер", "Диагностика ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
+        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue, requiresConnection = false),
         ToolAction("Тест исполнительных механизмов", "Недоступно без подтверждённой процедуры", Icons.Filled.Build, SecondaryText, enabled = false)
     )
 
@@ -115,14 +119,21 @@ fun ToolsScreen(
             items(actions) { action ->
                 ToolCard(
                     action = action,
-                    enabled = action.enabled && state.connected && !state.busy
+                    enabled = action.enabled && !state.busy &&
+                        (!action.requiresConnection || state.connected)
                 ) {
                     when (action.title) {
-                        "Коды ошибок" -> viewModel.readTroubleCodes()
-                        "Готовность систем" -> viewModel.readReadiness()
+                        "Коды ошибок" -> {
+                            onNavigateToErrors()
+                            viewModel.readTroubleCodes()
+                        }
+                        "Готовность систем" -> {
+                            viewModel.readReadiness()
+                            onNavigateToReadiness()
+                        }
                         "Идентификация ЭБУ" -> viewModel.readVehicleInfo()
                         "Стоп-кадр" -> viewModel.readFreezeFrame()
-                        "Адаптер" -> viewModel.readAdapterDiagnostics()
+                        "Адаптер" -> onAdapterClick()
                     }
                 }
             }
