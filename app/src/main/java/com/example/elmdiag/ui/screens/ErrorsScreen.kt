@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +59,7 @@ fun ErrorsScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    val currentLocale = LocalLocale.current.platformLocale
     val hasReadDtc = state.troubleCodeModesRead.isNotEmpty()
     val hasCompletedScan = state.healthScanCompletedAtMillis != null
     val hasVerifiedResult = hasReadDtc || hasCompletedScan
@@ -151,7 +153,7 @@ fun ErrorsScreen(
                                             Text("PID ${reading.pid}", color = SecondaryText, fontSize = 10.sp)
                                         }
                                         Text(
-                                            "${String.format(Locale.getDefault(), "%.2f", reading.value)} ${reading.unit}".trim(),
+                                            "${String.format(currentLocale, "%.2f", reading.value)} ${reading.unit}".trim(),
                                             color = PrimaryText,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold
