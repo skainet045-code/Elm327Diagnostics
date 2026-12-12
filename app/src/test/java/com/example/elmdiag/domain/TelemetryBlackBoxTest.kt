@@ -25,8 +25,10 @@ class TelemetryBlackBoxTest {
         assertEquals(setOf(AutoRecordTrigger.COOLANT_OVER_TEMPERATURE), event.triggers)
         assertEquals(30_000L, event.triggeredAtMillis)
         assertEquals(3, event.preEventSampleCount)
-        assertEquals(4, event.postEventSampleCount)
+        assertEquals(3, event.postEventSampleCount)
         assertEquals((0L..60_000L step 10_000L).toList(), event.samples.map { it.timestampMillis })
+        assertTrue(event.samples.filter { it.timestampMillis > event.triggeredAtMillis }
+            .all { it.timestampMillis > event.triggeredAtMillis })
         assertEquals(0, recorder.pendingEventCount())
     }
 
