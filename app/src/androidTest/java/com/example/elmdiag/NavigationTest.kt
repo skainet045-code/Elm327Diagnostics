@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Before
 import org.junit.Rule
@@ -35,7 +36,7 @@ class NavigationTest {
         composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithText("Инструменты").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Коды ошибок").assertIsDisplayed()
         composeRule.onNodeWithText("Готовность систем").assertIsDisplayed()
         composeRule.onNodeWithText("Идентификация ЭБУ").assertIsDisplayed()
@@ -82,7 +83,7 @@ class NavigationTest {
     @Test
     fun homeDataTileOpensLiveDataPage() {
         openHomeDashboard()
-        composeRule.onNodeWithText("Данные").performClick()
+        composeRule.onNodeWithText("Данные").performScrollTo().performClick()
         composeRule.onNodeWithText("Живые данные").assertIsDisplayed()
     }
 
@@ -90,14 +91,14 @@ class NavigationTest {
     fun homeDashboardShowsQuickDiagnosticActions() {
         openHomeDashboard()
         composeRule.onNodeWithText("Elm327 Diagnostics").assertIsDisplayed()
-        composeRule.onNodeWithText("Данные").assertIsDisplayed()
-        composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
+        composeRule.onNodeWithText("Данные").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Проверка ЭБУ").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
-        composeRule.onNodeWithText("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ").assertIsDisplayed()
-        composeRule.onNodeWithText("Двигатель").assertIsDisplayed()
-        composeRule.onNodeWithText("Трансмиссия").assertIsDisplayed()
-        composeRule.onNodeWithText("ABS").assertIsDisplayed()
-        composeRule.onNodeWithText("Электрика").assertIsDisplayed()
+        composeRule.onNodeWithText("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Двигатель").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Трансмиссия").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("ABS").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Электрика").performScrollTo().assertIsDisplayed()
     }
 
     private fun openHomeDashboard() {
