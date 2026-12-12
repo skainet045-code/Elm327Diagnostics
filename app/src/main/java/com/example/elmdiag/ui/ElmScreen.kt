@@ -130,7 +130,6 @@ import com.example.elmdiag.data.SensorAccess
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.DtcCatalog
 import com.example.elmdiag.domain.VehicleSystemScan
-import com.example.elmdiag.domain.VehicleSystemScan
 import com.example.elmdiag.domain.CustomPidDefinition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
