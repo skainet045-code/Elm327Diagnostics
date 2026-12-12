@@ -2,6 +2,7 @@ package com.example.elmdiag
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -57,7 +58,7 @@ class TelemetryPanelTest {
         }
 
         composeRule.onNodeWithTag("telemetry_polling_cycle").assertIsDisplayed()
-        composeRule.onNodeWithTag("telemetry_polling_cycle").assertTextContains("1 250 мс")
+        composeRule.onNodeWithTag("telemetry_polling_cycle").assertTextContains("1250 мс")
         composeRule.onNodeWithTag("telemetry_polling_cycle").assertTextContains("запросов: 4")
     }
 
