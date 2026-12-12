@@ -232,7 +232,7 @@ fun HomeScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         modules.drop(2).forEach { module ->
-                            ModuleTile(module, Modifier.weight(1f)) { selectedModule = module }
+                            ModuleTile(module, Modifier.weight(1f), state) { selectedModule = module }
                         }
                     }
                     Text(
@@ -545,9 +545,9 @@ private fun HomeModule.matchesEcu(displayName: String): Boolean {
     val name = displayName.lowercase()
     return when (code) {
         "D" -> listOf("двиг", "engine", "ecm", "pcm", "мотор").any { token -> name.contains(token) }
-        "T" -> listOf("трансм", "transmission", "tcm", "gear").any(name::contains)
-        "A" -> listOf("abs", "торм", "brake", "esp").any(name::contains)
-        "E" -> listOf("элект", "elect", "body", "bcm").any(name::contains)
+        "T" -> listOf("трансм", "transmission", "tcm", "gear").any { token -> name.contains(token) }
+        "A" -> listOf("abs", "торм", "brake", "esp").any { token -> name.contains(token) }
+        "E" -> listOf("элект", "elect", "body", "bcm").any { token -> name.contains(token) }
         else -> false
     }
 }
