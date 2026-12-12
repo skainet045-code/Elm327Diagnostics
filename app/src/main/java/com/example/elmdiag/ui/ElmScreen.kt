@@ -60,6 +60,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -101,6 +102,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontFamily
@@ -161,6 +163,7 @@ private data class BluetoothCandidate(
     val profileHint: String? = null
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
@@ -890,7 +893,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             if (selectedTab == AppTab.OVERVIEW) {
             item {
-                CockpitGaugeCluster(readings = state.readings.values.toList())
+                CockpitGaugeCluster(readings = state.readings.values.toList(), history = state.liveHistory)
             }
             item {
                 PremiumTelemetryPanel(
@@ -3527,7 +3530,7 @@ private fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (Stri
 }
 
 @Composable
-private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdReading>) {
+private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdReading>, history: List<LiveSample>) {
     val specs=listOf(Triple("ОБОРОТЫ","0C",8000.0),Triple("СКОРОСТЬ","0D",240.0),Triple("ОЖ","05",140.0),Triple("НАПРЯЖЕНИЕ","42",18.0),Triple("НАГРУЗКА","04",100.0))
     val available=specs.mapNotNull { spec -> readings.firstOrNull { it.pid==spec.second }?.let { spec to it } }
     if(available.isEmpty()) return
@@ -3548,7 +3551,22 @@ private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdRea
                                 drawContext.canvas.nativeCanvas.drawText("%.0f".format(reading.value),size.width/2f,size.height*.68f,android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color=android.graphics.Color.WHITE; textAlign=android.graphics.Paint.Align.CENTER; textSize=26.dp.toPx(); typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD) })
                             }
                             Text(reading.unit.ifBlank{"—"},style=MaterialTheme.typography.labelSmall,color=TorqmaxPalette.subdued)
-                            Canvas(Modifier.fillMaxWidth().height(20.dp)) { val p=Path().apply { moveTo(0f,size.height*.7f); lineTo(size.width*.35f,size.height*.35f); lineTo(size.width*.68f,size.height*.6f); lineTo(size.width,size.height*.2f) }; drawPath(p,TorqmaxPalette.champagne.copy(alpha=.7f),style=Stroke(1.5.dp.toPx())) }
+                            Canvas(Modifier.fillMaxWidth().height(20.dp)) {
+                                val points = history.mapNotNull { sample -> sample.values[reading.pid] }
+                                if (points.size >= 2) {
+                                    val minValue = points.minOrNull() ?: 0.0
+                                    val range = ((points.maxOrNull() ?: minValue) - minValue).takeIf { it > 0.0001 } ?: 1.0
+                                    val path = Path()
+                                    points.forEachIndexed { index, value ->
+                                        val x = size.width * index / (points.size - 1).toFloat()
+                                        val y = size.height - ((value - minValue) / range).toFloat() * size.height * .82f - size.height * .08f
+                                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                    }
+                                    drawPath(path, TorqmaxPalette.champagne.copy(alpha = .85f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+                                } else {
+                                    drawLine(TorqmaxPalette.subdued.copy(alpha = .45f), androidx.compose.ui.geometry.Offset(0f, size.height / 2f), androidx.compose.ui.geometry.Offset(size.width, size.height / 2f), 1.dp.toPx())
+                                }
+                            }
                         }
                     }
                 }

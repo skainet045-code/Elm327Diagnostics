@@ -2,7 +2,6 @@ package com.example.elmdiag.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,23 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.CustomPidDefinition
 import kotlinx.coroutines.delay
-
-@Composable
-internal fun PrioraHeroRender() {
-    Image(
-        painter = painterResource(id = com.example.elmdiag.R.drawable.kalina_hero),
-        contentDescription = "Чёрная LADA Kalina 2 Sport",
-        modifier = Modifier.fillMaxWidth().height(190.dp),
-        contentScale = ContentScale.Fit
-    )
-}
 
 @Composable
 internal fun NightshiftNavGlyph(tab: AppTab, tint: Color) {
