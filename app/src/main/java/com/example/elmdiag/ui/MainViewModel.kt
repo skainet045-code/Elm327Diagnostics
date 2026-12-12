@@ -1113,7 +1113,7 @@ class MainViewModel : ViewModel() {
                     }
                     val now = System.currentTimeMillis()
                     if (now - lastKeepAliveAt >= 2_000L) {
-                        val keepAlive = activeProtocol.execute("3E")
+                        val keepAlive = activeProtocol.execute("3E00")
                         logExchange(keepAlive)
                         lastKeepAliveAt = now
                     }
@@ -2053,9 +2053,22 @@ class MainViewModel : ViewModel() {
             log("Запрос 21 80 доступен только при обнаруженном KWP2000"); return
         }
         if (activeProtocol == null || _state.value.busy) return
+        if (activeDiagnosticProfile?.id != "lada-m74-kwp2000") {
+            log("Паспорт 21 80 доступен только для явно выбранного профиля ВАЗ M74 KWP2000")
+            return
+        }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, kwpEcuIdentificationRaw = null, dashboardMessage = "Чтение паспорта ЭБУ KWP2000…") }
+            _state.update { it.copy(busy = true, kwpEcuIdentificationRaw = null, dashboardMessage = "Вход в сессию KWP2000 10 81…") }
             try {
+                val session = activeProtocol.executeSequence(listOf("ATSH8110F1", "1081"))
+                session.forEach(::logExchange)
+                val sessionReply = session.lastOrNull()?.response.orEmpty()
+                    .uppercase().filterNot(Char::isWhitespace)
+                if (!sessionReply.startsWith("5081")) {
+                    log("Паспорт 21 80 не отправлен: ЭБУ не подтвердил сессию 10 81 ответом 50 81")
+                    _state.update { it.copy(dashboardMessage = "Сессия ВАЗ KWP2000 не подтверждена; паспорт не запрашивался") }
+                    return@launch
+                }
                 val exchange = activeProtocol.execute("2180"); logExchange(exchange)
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
