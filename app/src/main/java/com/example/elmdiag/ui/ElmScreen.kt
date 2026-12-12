@@ -3501,16 +3501,44 @@ private fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (Stri
                 Text("VEHICLE SYSTEM MAP", style=MaterialTheme.typography.labelSmall, color=TorqmaxPalette.champagne)
                 Text(if(hasFaults) "FAULTS DETECTED" else if(connected && diagnosticsVerified) "SYSTEM ONLINE" else "STANDBY / NOT VERIFIED", style=MaterialTheme.typography.labelSmall, color=statusColor)
             }
-            Canvas(Modifier.fillMaxWidth().height(150.dp)) {
-                val w=size.width; val h=size.height
-                val body=Path().apply { moveTo(w*.12f,h*.66f); lineTo(w*.20f,h*.42f); quadraticTo(w*.25f,h*.34f,w*.37f,h*.32f); lineTo(w*.62f,h*.32f); quadraticTo(w*.72f,h*.34f,w*.79f,h*.44f); lineTo(w*.89f,h*.62f); quadraticTo(w*.93f,h*.69f,w*.85f,h*.72f); lineTo(w*.15f,h*.72f); quadraticTo(w*.08f,h*.70f,w*.12f,h*.66f); close() }
-                drawPath(body,Brush.horizontalGradient(listOf(TorqmaxPalette.champagne.copy(alpha=.12f),TorqmaxPalette.champagne.copy(alpha=.5f),TorqmaxPalette.champagne.copy(alpha=.12f))),style=Stroke(width=3.dp.toPx()))
-                val cabin=Path().apply { moveTo(w*.29f,h*.39f); lineTo(w*.38f,h*.23f); quadraticTo(w*.5f,h*.19f,w*.62f,h*.23f); lineTo(w*.73f,h*.40f) }
-                drawPath(cabin,TorqmaxPalette.champagne.copy(alpha=.8f),style=Stroke(width=2.dp.toPx()))
-                drawLine(TorqmaxPalette.champagne.copy(alpha=.55f),androidx.compose.ui.geometry.Offset(w*.50f,h*.24f),androidx.compose.ui.geometry.Offset(w*.50f,h*.70f),1.dp.toPx())
-                listOf(w*.25f to h*.70f,w*.76f to h*.70f).forEach { (x,y) -> drawCircle(TorqmaxPalette.background,12.dp.toPx(),androidx.compose.ui.geometry.Offset(x,y)); drawCircle(TorqmaxPalette.champagne,8.dp.toPx(),androidx.compose.ui.geometry.Offset(x,y),style=Stroke(2.dp.toPx())) }
-                drawLine(TorqmaxPalette.champagne.copy(alpha=.25f),androidx.compose.ui.geometry.Offset(w*.08f,h*.83f),androidx.compose.ui.geometry.Offset(w*.92f,h*.83f),1.dp.toPx())
+            Box(Modifier.fillMaxWidth().height(150.dp)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val w=size.width; val h=size.height
+                    val body=Path().apply { moveTo(w*.12f,h*.66f); lineTo(w*.20f,h*.42f); quadraticTo(w*.25f,h*.34f,w*.37f,h*.32f); lineTo(w*.62f,h*.32f); quadraticTo(w*.72f,h*.34f,w*.79f,h*.44f); lineTo(w*.89f,h*.62f); quadraticTo(w*.93f,h*.69f,w*.85f,h*.72f); lineTo(w*.15f,h*.72f); quadraticTo(w*.08f,h*.70f,w*.12f,h*.66f); close() }
+                    drawPath(body,Brush.horizontalGradient(listOf(TorqmaxPalette.champagne.copy(alpha=.12f),TorqmaxPalette.champagne.copy(alpha=.5f),TorqmaxPalette.champagne.copy(alpha=.12f))),style=Stroke(width=3.dp.toPx()))
+                    val cabin=Path().apply { moveTo(w*.29f,h*.39f); lineTo(w*.38f,h*.23f); quadraticTo(w*.5f,h*.19f,w*.62f,h*.23f); lineTo(w*.73f,h*.40f) }
+                    drawPath(cabin,TorqmaxPalette.champagne.copy(alpha=.8f),style=Stroke(width=2.dp.toPx()))
+                    drawLine(TorqmaxPalette.champagne.copy(alpha=.55f),androidx.compose.ui.geometry.Offset(w*.50f,h*.24f),androidx.compose.ui.geometry.Offset(w*.50f,h*.70f),1.dp.toPx())
+                    listOf(w*.25f to h*.70f,w*.76f to h*.70f).forEach { (x,y) -> drawCircle(TorqmaxPalette.background,12.dp.toPx(),androidx.compose.ui.geometry.Offset(x,y)); drawCircle(TorqmaxPalette.champagne,8.dp.toPx(),androidx.compose.ui.geometry.Offset(x,y),style=Stroke(2.dp.toPx())) }
+                    drawLine(TorqmaxPalette.champagne.copy(alpha=.25f),androidx.compose.ui.geometry.Offset(w*.08f,h*.83f),androidx.compose.ui.geometry.Offset(w*.92f,h*.83f),1.dp.toPx())
+                }
+                val hotspots = listOf(
+                    Triple("Двигатель", androidx.compose.ui.Alignment.CenterStart, 18.dp to (-4).dp),
+                    Triple("Трансмиссия", androidx.compose.ui.Alignment.Center, 0.dp to 22.dp),
+                    Triple("Тормоза / ABS", androidx.compose.ui.Alignment.CenterEnd, (-42).dp to (-4).dp),
+                    Triple("Электрика / АКБ", androidx.compose.ui.Alignment.BottomCenter, 0.dp to (-4).dp)
+                )
+                hotspots.forEach { (node, alignment, offset) ->
+                    val active = selectedNode == node
+                    Surface(
+                        modifier = Modifier.align(alignment).offset(x = offset.first, y = offset.second)
+                            .size(34.dp).clickable { onNodeSelected(node) },
+                        color = if (active) TorqmaxPalette.champagne else TorqmaxPalette.background.copy(alpha = .96f),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, statusColor)
+                    ) {
+                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Text(
+                                when (node) { "Двигатель" -> "Д"; "Трансмиссия" -> "Т"; "Тормоза / ABS" -> "А"; else -> "Э" },
+                                color = if (active) TorqmaxPalette.background else TorqmaxPalette.champagne,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
             }
+            Text("Метки выбирают разделы диагностики. Цвет — общий статус сеанса, а не подтверждение связи с каждым отдельным блоком.",
+                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
             nodes.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     pair.forEach { node ->

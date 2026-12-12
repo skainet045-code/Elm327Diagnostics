@@ -971,7 +971,7 @@ class MainViewModel : ViewModel() {
                         if (parsedReadings.isEmpty() && (explicitNegative || adapterNoData)) {
                             if (pid == "42") {
                                 useAtrvVoltageFallback = true
-                                log("PID 42 не поддержан/не ответил; дальнейшее чтение только через ATRV (напряжение адаптера/бортсети)")
+                                log("PID 42 исключён из опроса: ЭБУ отклонил запрос; дальнейшее чтение напряжения только через ATRV (напряжение адаптера/бортсети)")
                             }
                             val reason = negative?.let { "NRC %02X".format(it.code) } ?: exchange.response.trim().ifBlank { "пустой ответ" }
                             log("PID $pid заблокирован менеджером ELM327 до разрыва соединения: $reason")

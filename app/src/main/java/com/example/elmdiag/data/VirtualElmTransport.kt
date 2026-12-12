@@ -149,7 +149,7 @@ class VirtualElmTransport(
     }
 
     private fun handleEcuCommand(command: String): String {
-        if (supportsDemoEcu() && command.startsWith("22") && command.length == 6) return demoDid(command) ?: "7F2231"
+        if (supportsDemoEcu() && command.startsWith("22") && command.length == 6 && command.substring(2) != "F40D") return demoDid(command) ?: "7F2231"
         if (profile == VirtualEcuProfile.COMMERCIAL_J1939 &&
             (command.contains("00FECA") || command == "FECA" || command == "00FECB")
         ) return j1939Dm1Frame()
