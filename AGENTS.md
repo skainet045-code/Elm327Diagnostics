@@ -53,3 +53,13 @@
 ## Completion reporting
 - State exact commit SHA, CI run status, and checks not run.
 - Separate emulator verification from physical ELM327/vehicle validation. Never claim real-hardware compatibility from CI alone.
+
+## Autonomous Execution & Autopilot Rules
+
+1. **Full-autopilot execution:** Complete the full scope of the assigned task in one continuous work pass whenever the available tools and permissions allow. Do not stop at progress reports, ask avoidable clarification questions, or wait for a “Continue” command. If a genuine blocker, missing authorization, safety boundary, or unavailable capability prevents completion, state that blocker precisely and continue with all independent safe work.
+2. **No placeholders or dead ends:** Do not leave TODOs, empty click handlers (`onClick = {}`), mock buttons without working behavior, or disconnected navigation destinations. Every added feature must be wired through its UI and business-logic path. If a feature cannot safely or truthfully be completed, keep it explicitly unavailable with a clear explanation rather than presenting a nonfunctional control.
+3. **Mandatory self-verification cycle:** Before the final report, run the following commands in a terminal when a repository terminal/build environment is available:
+   - If the PID catalog was changed: `python scripts/generate_pid_asset.py`
+   - `./gradlew :app:assembleDebug :app:testDebugUnitTest`
+   If compilation or tests fail, inspect the actionable error/stack trace, fix the root cause, and rerun the checks. Do not report a green status unless the commands actually pass. If a terminal is unavailable, use the repository's configured CI workflow and verify the completed run on the final commit SHA; explicitly report any checks that could not be run.
+4. **Concise final report:** Once the task is complete, provide only a short list of changed files and the verified build/test status, including any checks not run or remaining blockers.
