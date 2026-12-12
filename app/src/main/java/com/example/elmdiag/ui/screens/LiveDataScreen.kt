@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -380,7 +381,7 @@ private fun CircularGaugeCard(
                 }
             }
             Text(
-                if (critical) "КРИТИЧЕСКОЕ ЗНАЧЕНИЕ" else "В НОРМЕ / НЕ ОЦЕНЕНО",
+                if (critical) "КРИТИЧЕСКОЕ ЗНАЧЕНИЕ" else if (reading.pid == "05" || reading.pid == "42") "ВНЕ КРАСНОЙ ЗОНЫ" else "ПОРОГ НЕ ЗАДАН",
                 color = valueColor,
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
