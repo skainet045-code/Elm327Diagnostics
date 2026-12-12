@@ -3413,6 +3413,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onBack = { navigateToTab(AppTab.OVERVIEW) },
                         onNavigateToErrors = { navigateToTab(AppTab.FAULTS) },
                         onNavigateToReadiness = { navigateToTab(AppTab.OVERVIEW) },
+                        onNavigateToOverview = { navigateToTab(AppTab.OVERVIEW) },
                         onAdapterClick = {
                             showSettingsScreen = true
                             if (state.connected && !state.busy) viewModel.readAdapterDiagnostics()
