@@ -193,6 +193,9 @@ fun ElmScreen(viewModel: MainViewModel) {
     val serviceTerminalBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
     var showSettingsScreen by remember { mutableStateOf(false) }
+    var showConnectionSettingsScreen by remember { mutableStateOf(false) }
+    var settingsReturnTab by remember { mutableStateOf(AppTab.OVERVIEW) }
+    var connectionReturnToSettings by remember { mutableStateOf(false) }
     var technicalInfo by remember { mutableStateOf<String?>(null) }
     var selectedVehicleNode by remember { mutableStateOf("Двигатель") }
     var showLanguageMenu by remember { mutableStateOf(false) }
@@ -202,6 +205,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     val navigateToTab: (AppTab) -> Unit = { tab ->
         selectedTab = tab
         showSettingsScreen = false
+        showConnectionSettingsScreen = false
+        connectionReturnToSettings = false
         showLegacyContent = false
         showAppMenu = false
         showAddVehicleDialog = false
@@ -3357,40 +3362,137 @@ fun ElmScreen(viewModel: MainViewModel) {
                 modifier = Modifier.fillMaxSize().padding(contentPadding)
             ) {
                 when {
+                    showConnectionSettingsScreen -> ConnectionSettingsScreen(
+                        state = state,
+                        selectedTransport = selectedTransport,
+                        bluetoothDevices = bluetoothDevices.toList(),
+                        selectedBluetooth = selectedBluetooth,
+                        usbDevices = usbDevices.toList(),
+                        selectedUsb = selectedUsb,
+                        scanActive = scanActive,
+                        bluetoothEnabled = bluetoothEnabled,
+                        deviceMessage = deviceMessage,
+                        selectedDemoProfile = selectedDemoProfile,
+                        selectedDemoClone = selectedDemoClone,
+                        selectedDemoFault = selectedDemoFault,
+                        onBack = {
+                            showConnectionSettingsScreen = false
+                            if (connectionReturnToSettings) {
+                                connectionReturnToSettings = false
+                                showSettingsScreen = true
+                            } else {
+                                selectedTab = settingsReturnTab
+                            }
+                        },
+                        onTransportSelected = { choice ->
+                            if (!state.connected && !state.busy) {
+                                stopBleScan()
+                                selectedTransport = choice
+                                deviceMessage = ""
+                                selectedBluetooth = null
+                                selectedUsb = null
+                            }
+                        },
+                        onBluetoothScan = ::requestTransportAccess,
+                        onBluetoothStop = ::stopBleScan,
+                        onBluetoothEnable = { enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) },
+                        onBluetoothSelected = { selectedBluetooth = it },
+                        onUsbRefresh = {
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching { usbManager.deviceList.values.toList() }
+                                }
+                                val devices = result.getOrElse { error ->
+                                    deviceMessage = "Не удалось получить список USB-устройств: " + (error.message ?: "ошибка")
+                                    emptyList()
+                                }
+                                usbDevices.clear()
+                                usbDevices.addAll(devices)
+                                selectedUsb = devices.firstOrNull()
+                                if (result.isSuccess) {
+                                    deviceMessage = if (devices.isEmpty()) "USB-устройства не подключены."
+                                    else "Выберите USB-последовательный адаптер."
+                                }
+                            }
+                        },
+                        onUsbSelected = { selectedUsb = it },
+                        onDemoProfileSelected = { selectedDemoProfile = it; demoTransport = null },
+                        onDemoCloneSelected = { selectedDemoClone = it; demoTransport = null },
+                        onDemoFaultSelected = { selectedDemoFault = it; demoTransport?.setFaultMode(it) },
+                        onProtocolSelected = viewModel::updateElmProtocolSelection,
+                        onResetDelayChanged = viewModel::updateElmResetDelay,
+                        onCommandDelayChanged = viewModel::updateElmCommandDelay,
+                        onCompatibilityToggle = { viewModel.updateElmCloneCompatibilityMode(!state.elmCloneCompatibilityMode) },
+                        onIpChanged = viewModel::updateIp,
+                        onPortChanged = viewModel::updatePort,
+                        onConnect = {
+                            when (selectedTransport) {
+                                TransportChoice.WIFI -> viewModel.connect()
+                                TransportChoice.BLUETOOTH -> {
+                                    val candidate = selectedBluetooth
+                                    if (candidate == null) deviceMessage = "Сначала найдите и выберите Bluetooth-адаптер."
+                                    else if (candidate.kind == BluetoothKind.CLASSIC) viewModel.connectWithTransport(
+                                        BluetoothClassicTransport(candidate.device), "Bluetooth " + candidate.device.address
+                                    ) else viewModel.connectWithTransport(
+                                        BluetoothBleTransport(context, candidate.device), "Bluetooth " + candidate.device.address
+                                    )
+                                }
+                                TransportChoice.USB -> {
+                                    val device = selectedUsb
+                                    if (device == null) deviceMessage = "Обновите список USB-устройств и выберите адаптер."
+                                    else viewModel.connectWithTransport(UsbElmTransport(context, device), "USB-последовательный порт")
+                                }
+                                TransportChoice.DEMO -> {
+                                    val virtual = VirtualElmTransport(
+                                        profile = selectedDemoProfile,
+                                        cloneVersion = selectedDemoClone,
+                                        initialFaultMode = selectedDemoFault
+                                    )
+                                    demoTransport = virtual
+                                    val protocolOverride = when (selectedDemoProfile) {
+                                        VirtualEcuProfile.LADA_KALINA_M74 -> "5"
+                                        VirtualEcuProfile.MODERN_CAN_UDS, VirtualEcuProfile.HYBRID_EV_DEMO -> "6"
+                                        VirtualEcuProfile.COMMERCIAL_J1939 -> "0"
+                                    }
+                                    viewModel.updateElmProtocolSelection(protocolOverride)
+                                    viewModel.connectWithTransport(
+                                        virtual,
+                                        "Демо • " + selectedDemoProfile.title + " • " + selectedDemoClone.title,
+                                        protocolSelectionOverride = protocolOverride
+                                    )
+                                }
+                            }
+                        },
+                        onDisconnect = { viewModel.disconnect(); demoTransport = null },
+                        onAdapterTest = viewModel::readAdapterDiagnostics
+                    )
                     showSettingsScreen -> SettingsScreen(
-                        onBack = { navigateToTab(AppTab.OVERVIEW) },
+                        onBack = { showSettingsScreen = false; selectedTab = settingsReturnTab },
                         onConnectionClick = {
+                            connectionReturnToSettings = true
                             showSettingsScreen = false
-                            showLegacyContent = false
-                            selectedTab = AppTab.SERVICE
+                            showConnectionSettingsScreen = true
                         },
                         onInterfaceClick = {
                             showSettingsScreen = false
-                            showLegacyContent = false
-                            selectedTab = AppTab.SERVICE
+                            technicalInfo = "Настройки интерфейса доступны в текущем профиле отображения TORQMAX."
                         },
                         onUnitsClick = {
                             showSettingsScreen = false
-                            showLegacyContent = false
-                            selectedTab = AppTab.OVERVIEW
-                            technicalInfo = "Единицы измерения и параметры отображения доступны в расширенных настройках приборной панели."
+                            technicalInfo = "Единицы измерения отображаются в исходных единицах, полученных от ЭБУ."
                         },
                         onVehicleClick = {
                             showSettingsScreen = false
-                            showLegacyContent = false
-                            selectedTab = AppTab.OVERVIEW
                             showAddVehicleDialog = true
                         },
                         onAboutClick = {
                             showSettingsScreen = false
-                            showLegacyContent = false
-                            selectedTab = AppTab.OVERVIEW
-                            technicalInfo = "Elm327Diagnostics • Универсальная диагностика OBD-II."
+                            technicalInfo = "TORQMAX • Универсальная диагностика OBD-II."
                         }
                     )
                     selectedTab == AppTab.OVERVIEW -> HomeScreen(
                         state = state,
-                        onSettingsClick = { showSettingsScreen = true },
+                        onSettingsClick = { settingsReturnTab = selectedTab; showSettingsScreen = true },
                         onGarageClick = { showAddVehicleDialog = true },
                         onLiveDataClick = { navigateToTab(AppTab.DATA) },
                         onErrorsClick = { navigateToTab(AppTab.FAULTS) },
@@ -3419,7 +3521,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onNavigateToReadiness = { navigateToTab(AppTab.OVERVIEW) },
                         onNavigateToOverview = { navigateToTab(AppTab.OVERVIEW) },
                         onAdapterClick = {
-                            showSettingsScreen = true
+                            settingsReturnTab = selectedTab
+                            connectionReturnToSettings = false
+                            showConnectionSettingsScreen = true
                             if (state.connected && !state.busy) viewModel.readAdapterDiagnostics()
                         }
                     )
@@ -3741,6 +3845,344 @@ private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdRea
                     }
                 }
                 if(row.size==1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+
+
+@Composable
+private fun ConnectionSettingsScreen(
+    state: ElmUiState,
+    selectedTransport: TransportChoice,
+    bluetoothDevices: List<BluetoothCandidate>,
+    selectedBluetooth: BluetoothCandidate?,
+    usbDevices: List<UsbDevice>,
+    selectedUsb: UsbDevice?,
+    scanActive: Boolean,
+    bluetoothEnabled: Boolean,
+    deviceMessage: String,
+    selectedDemoProfile: VirtualEcuProfile,
+    selectedDemoClone: VirtualElmCloneVersion,
+    selectedDemoFault: VirtualElmFaultMode,
+    onBack: () -> Unit,
+    onTransportSelected: (TransportChoice) -> Unit,
+    onBluetoothScan: () -> Unit,
+    onBluetoothStop: () -> Unit,
+    onBluetoothEnable: () -> Unit,
+    onBluetoothSelected: (BluetoothCandidate) -> Unit,
+    onUsbRefresh: () -> Unit,
+    onUsbSelected: (UsbDevice) -> Unit,
+    onDemoProfileSelected: (VirtualEcuProfile) -> Unit,
+    onDemoCloneSelected: (VirtualElmCloneVersion) -> Unit,
+    onDemoFaultSelected: (VirtualElmFaultMode) -> Unit,
+    onProtocolSelected: (String) -> Unit,
+    onResetDelayChanged: (String) -> Unit,
+    onCommandDelayChanged: (String) -> Unit,
+    onCompatibilityToggle: () -> Unit,
+    onIpChanged: (String) -> Unit,
+    onPortChanged: (String) -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onAdapterTest: () -> Unit
+) {
+    var protocolMenuExpanded by remember { mutableStateOf(false) }
+    val protocolOptions = listOf(
+        "0" to "Автоопределение",
+        "1" to "SAE J1850 PWM",
+        "2" to "SAE J1850 VPW",
+        "3" to "ISO 9141-2",
+        "4" to "ISO 14230 KWP • 5 baud",
+        "5" to "ISO 14230 KWP • Fast Init",
+        "6" to "CAN 11 bit • 500 kbit/s",
+        "7" to "CAN 29 bit • 500 kbit/s",
+        "8" to "CAN 11 bit • 250 kbit/s",
+        "9" to "CAN 29 bit • 250 kbit/s"
+    )
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .background(TorqmaxPalette.background)
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(62.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад", tint = TorqmaxPalette.ivory)
+            }
+            Text(
+                "Подключение адаптера",
+                color = TorqmaxPalette.ivory,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        LazyColumn(
+            modifier = Modifier.weight(1f).testTag("connection_settings_list"),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 20.dp)
+        ) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.border)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("ИНТЕРФЕЙС СВЯЗИ С АДАПТЕРОМ", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TransportChoice.entries.forEach { choice ->
+                                FilterChip(
+                                    selected = selectedTransport == choice,
+                                    onClick = { onTransportSelected(choice) },
+                                    enabled = !state.connected && !state.busy,
+                                    label = { Text(choice.title) }
+                                )
+                            }
+                        }
+                        Text(
+                            "Bluetooth, USB и Wi-Fi — это интерфейсы связи телефона с ELM327, а не протоколы автомобиля.",
+                            color = TorqmaxPalette.muted,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+            when (selectedTransport) {
+                TransportChoice.WIFI -> {
+                    item {
+                        OutlinedTextField(
+                            value = state.ip,
+                            onValueChange = onIpChanged,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("IP-адрес адаптера") },
+                            singleLine = true,
+                            enabled = !state.connected && !state.busy
+                        )
+                    }
+                    item {
+                        OutlinedTextField(
+                            value = state.port,
+                            onValueChange = onPortChanged,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("TCP-порт") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            enabled = !state.connected && !state.busy
+                        )
+                    }
+                }
+                TransportChoice.BLUETOOTH -> {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Button(onClick = onBluetoothScan, enabled = !scanActive && !state.connected && !state.busy) {
+                                Text(if (scanActive) "Поиск…" else "Найти адаптеры")
+                            }
+                            if (scanActive) TextButton(onClick = onBluetoothStop) { Text("Остановить") }
+                        }
+                        if (!bluetoothEnabled) {
+                            Text("Bluetooth выключен.", color = TorqmaxPalette.warning, fontSize = 12.sp)
+                            TextButton(onClick = onBluetoothEnable) { Text("Включить Bluetooth") }
+                        }
+                    }
+                    items(bluetoothDevices, key = { it.kind.toString() + "-" + it.device.address }) { candidate ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = !state.connected && !state.busy) { onBluetoothSelected(candidate) }.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = selectedBluetooth?.device?.address == candidate.device.address &&
+                                    selectedBluetooth?.kind == candidate.kind,
+                                onClick = { onBluetoothSelected(candidate) },
+                                enabled = !state.connected && !state.busy
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(candidate.displayName, color = TorqmaxPalette.ivory, fontSize = 13.sp)
+                                Text(candidate.device.address, color = TorqmaxPalette.muted, fontSize = 10.sp)
+                                candidate.profileHint?.let { Text(it, color = TorqmaxPalette.muted, fontSize = 10.sp) }
+                            }
+                        }
+                    }
+                    if (bluetoothDevices.isEmpty() && !scanActive) {
+                        item { Text("Нажмите «Найти адаптеры», чтобы обнаружить сопряжённые устройства и BLE.", color = TorqmaxPalette.muted, fontSize = 12.sp) }
+                    }
+                }
+                TransportChoice.USB -> {
+                    item {
+                        Button(onClick = onUsbRefresh, enabled = !state.connected && !state.busy) {
+                            Text("Обновить список USB-устройств")
+                        }
+                    }
+                    items(usbDevices, key = { it.deviceId }) { device ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = !state.connected && !state.busy) { onUsbSelected(device) }.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = selectedUsb?.deviceId == device.deviceId,
+                                onClick = { onUsbSelected(device) },
+                                enabled = !state.connected && !state.busy
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(device.productName ?: ("USB-устройство " + device.deviceId), color = TorqmaxPalette.ivory)
+                                Text("VID " + device.vendorId + " • PID " + device.productId, color = TorqmaxPalette.muted, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    if (usbDevices.isEmpty()) item { Text("Подключите USB-адаптер с поддержкой USB Host и обновите список.", color = TorqmaxPalette.muted, fontSize = 12.sp) }
+                }
+                TransportChoice.DEMO -> {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("ВИРТУАЛЬНЫЙ ЭБУ", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
+                            VirtualEcuProfile.entries.forEach { profile ->
+                                FilterChip(
+                                    selected = selectedDemoProfile == profile,
+                                    onClick = { onDemoProfileSelected(profile) },
+                                    enabled = !state.connected && !state.busy,
+                                    label = { Text(profile.title) }
+                                )
+                            }
+                            Text(selectedDemoProfile.description, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            Text("Версия клона ELM327", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                VirtualElmCloneVersion.entries.forEach { version ->
+                                    FilterChip(
+                                        selected = selectedDemoClone == version,
+                                        onClick = { onDemoCloneSelected(version) },
+                                        enabled = !state.connected && !state.busy,
+                                        label = { Text(version.title) }
+                                    )
+                                }
+                            }
+                            Text("Сценарий связи", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            VirtualElmFaultMode.entries.forEach { fault ->
+                                FilterChip(
+                                    selected = selectedDemoFault == fault,
+                                    onClick = { onDemoFaultSelected(fault) },
+                                    label = { Text(fault.title) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.border)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("ПРОТОКОЛ ЭБУ • ATSP", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
+                        Box {
+                            OutlinedButton(
+                                onClick = { protocolMenuExpanded = true },
+                                enabled = !state.connected && !state.busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                val current = protocolOptions.firstOrNull { it.first == state.elmProtocolSelection }
+                                Text("ATSP" + state.elmProtocolSelection + " — " + (current?.second ?: "Неизвестный протокол"))
+                            }
+                            DropdownMenu(
+                                expanded = protocolMenuExpanded,
+                                onDismissRequest = { protocolMenuExpanded = false }
+                            ) {
+                                protocolOptions.forEach { (number, title) ->
+                                    DropdownMenuItem(
+                                        text = { Text("ATSP" + number + " — " + title) },
+                                        onClick = { onProtocolSelected(number); protocolMenuExpanded = false }
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable(
+                                enabled = !state.connected && !state.busy,
+                                onClick = onCompatibilityToggle
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = state.elmCloneCompatibilityMode,
+                                onClick = onCompatibilityToggle,
+                                enabled = !state.connected && !state.busy
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Режим совместимости ELM327", color = TorqmaxPalette.ivory, fontSize = 12.sp)
+                                Text("Пауза между командами не менее 100 мс.", color = TorqmaxPalette.muted, fontSize = 10.sp)
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = state.elmResetDelayMs.toString(),
+                                onValueChange = onResetDelayChanged,
+                                modifier = Modifier.weight(1f),
+                                label = { Text("Пауза ATZ, мс") },
+                                singleLine = true,
+                                enabled = !state.connected && !state.busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                            OutlinedTextField(
+                                value = state.elmCommandDelayMs.toString(),
+                                onValueChange = onCommandDelayChanged,
+                                modifier = Modifier.weight(1f),
+                                label = { Text("Между командами, мс") },
+                                singleLine = true,
+                                enabled = !state.connected && !state.busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.border)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "АДАПТЕР НЕ ПОДКЛЮЧЁН",
+                            color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                        state.connectionLabel?.let { Text(it, color = TorqmaxPalette.ivory, fontSize = 12.sp) }
+                        if (deviceMessage.isNotBlank()) Text(deviceMessage, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                        state.adapterDiagnostics?.let { diagnostics ->
+                            Text("ELM327: " + diagnostics.elmVersion, color = TorqmaxPalette.ivory, fontSize = 12.sp)
+                            Text("Протокол: " + diagnostics.protocolDescription + " (" + diagnostics.protocolNumber + ")", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            Text("Напряжение ATRV: " + diagnostics.supplyVoltage, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            Text(diagnostics.protocolAssessment, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onConnect,
+                                enabled = !state.connected && !state.busy,
+                                modifier = Modifier.weight(1f)
+                            ) { Text(if (state.busy) "Подключение…" else "Подключить") }
+                            OutlinedButton(
+                                onClick = onDisconnect,
+                                enabled = state.connected && !state.busy,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Отключить") }
+                        }
+                        OutlinedButton(
+                            onClick = onAdapterTest,
+                            enabled = state.connected && !state.busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (state.busy) "Проверка…" else "Проверить ELM327")
+                        }
+                    }
+                }
             }
         }
     }
