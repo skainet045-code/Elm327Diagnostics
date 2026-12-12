@@ -285,8 +285,10 @@ class MainViewModel : ViewModel() {
             val savedSelection = garagePreferences?.getLong("active_vehicle_id", -1L)?.takeIf { id -> vehicles.any { it.id == id } }
             val selectedVin = vehicles.firstOrNull { it.id == savedSelection }?.vin?.takeIf { it.isNotBlank() }
             val profileKey = "diagnostic_profile_id_${savedSelection ?: "default"}"
-            val selectedProfileId = garagePreferences?.getString(profileKey, DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
-                ?.takeIf { id -> diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
+            val storedProfileId = garagePreferences?.getString(profileKey, null)
+                ?.takeIf { id -> id != DiagnosticProfileLoader.DEFAULT_PROFILE_ID && diagnosticProfiles.any { it.id == id } }
+            val selectedVehicle = vehicles.firstOrNull { it.id == savedSelection }
+            val selectedProfileId = storedProfileId ?: inferDiagnosticProfileId(selectedVehicle, diagnosticProfiles)
             _state.update {
                 it.copy(
                     savedVehicles = vehicles,
@@ -988,6 +990,8 @@ class MainViewModel : ViewModel() {
                         if (parsedReadings.isEmpty() && (explicitNegative || adapterNoData)) {
                             if (pid == "42") {
                                 useAtrvVoltageFallback = true
+                                pid42AtrvFallbackRequired = true
+                                activeProtocol.markPidUnsupported("42")
                                 log("PID 42 исключён из опроса: ЭБУ отклонил запрос; дальнейшее чтение напряжения только через ATRV (напряжение адаптера/бортсети)")
                             }
                             val reason = negative?.let { "NRC %02X".format(it.code) } ?: exchange.response.trim().ifBlank { "пустой ответ" }
