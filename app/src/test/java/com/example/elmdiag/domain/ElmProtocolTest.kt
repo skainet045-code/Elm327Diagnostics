@@ -105,6 +105,33 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun rejectedMode01PidIsBlacklistedForTheProtocolSession() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { if (it == "0142") "7F0112>" else "OK>" }
+        val protocol = ElmProtocol(fake)
+
+        assertEquals("7F0112", protocol.execute("0142").response)
+        assertTrue(protocol.isPidUnsupported("42"))
+        assertEquals("?", protocol.execute("0142").response)
+        assertEquals(listOf("0142"), fake.commands)
+    }
+
+    @Test
+    fun questionMarkBlacklistsMode01PidButNotTheBaseBitmap() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { if (it == "0101") "?>" else "4100FFFFFFFF>" }
+        val protocol = ElmProtocol(fake)
+
+        protocol.execute("0101")
+        protocol.execute("0100")
+
+        assertTrue(protocol.isPidUnsupported("01"))
+        assertEquals(listOf("0101", "0100"), fake.commands)
+    }
+
+    @Test
     fun executeSequenceRunsCleanupWithoutPollingInterleave() = runBlocking {
         val fake = FakeTransport()
         fake.connect()

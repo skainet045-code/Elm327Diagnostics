@@ -613,9 +613,6 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             onClick = {
                                                 selectedTab = tab
                                                 showAppMenu = false
-                                                if (tab == AppTab.FAULTS && state.connected && !state.busy &&
-                                                    state.troubleCodeModesRead.isEmpty() && state.ecuResponding != false
-                                                ) viewModel.runHealthCheck()
                                             }
                                         )
                                     }
@@ -689,10 +686,6 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 )
                                 .clickable {
                                     selectedTab = tab
-                                    if (tab == AppTab.FAULTS && state.connected && !state.busy &&
-                                        state.troubleCodeModesRead.isEmpty() &&
-                                        state.ecuResponding != false
-                                    ) viewModel.runHealthCheck()
                                 }
                                 .testTag(navigationTag)
                                 .padding(horizontal = 2.dp, vertical = 8.dp),
@@ -754,12 +747,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onMetricClick = {
                             when (selectedTab) {
                                 AppTab.DATA -> scope.launch { pageListState.animateScrollToItem(8); sensorListBringIntoViewRequester.bringIntoView() }
-                                AppTab.FAULTS -> {
-                                    if (state.connected && !state.busy && state.troubleCodeModesRead.isEmpty() &&
-                                        !state.dashboardMessage.contains("ЭБУ не отвечает", ignoreCase = true)
-                                    ) viewModel.runHealthCheck()
-                                    else scope.launch { pageListState.animateScrollToItem(1) }
-                                }
+                                AppTab.FAULTS -> scope.launch { pageListState.animateScrollToItem(1) }
                                 AppTab.SESSIONS -> scope.launch { sessionHistoryBringIntoViewRequester.bringIntoView() }
                                 AppTab.SERVICE -> scope.launch {
                                     // The service page has a long, fixed sequence of lazy items before the terminal.

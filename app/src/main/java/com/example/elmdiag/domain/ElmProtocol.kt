@@ -20,6 +20,24 @@ class ElmProtocol(
         require(resetDelayMs in 0L..10_000L)
     }
     private val commandMutex = Mutex()
+    /** Rejected Mode 01 PIDs are remembered for this protocol/session only. */
+    private val unsupportedPids = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    fun isPidUnsupported(pid: String): Boolean =
+        unsupportedPids.contains(pid.uppercase().padStart(2, '0'))
+
+    fun unsupportedPidsSnapshot(): Set<String> = unsupportedPids.toSet()
+
+    private fun pidFromMode01Command(command: String): String? =
+        Regex("""^01([0-9A-Fa-f]{2})$""").matchEntire(command.trim())
+            ?.groupValues?.get(1)?.uppercase()
+            ?.takeUnless { it == "00" }
+
+    private fun executePidCommand(command: String): ElmExchange {
+        val pid = pidFromMode01Command(command)
+        return if (pid != null && isPidUnsupported(pid)) ElmExchange(command, "?")
+        else ElmExchange(command, executeCommand(command))
+    }
 
     suspend fun initialize(): List<ElmExchange> = commandMutex.withLock {
         val commands = buildList {
@@ -61,7 +79,7 @@ class ElmProtocol(
             try {
                 commands.forEach { command ->
                     require(command.isNotBlank()) { "Command must not be blank" }
-                    exchanges += ElmExchange(command, executeCommand(command))
+                    exchanges += executePidCommand(command)
                 }
             } catch (error: Throwable) {
                 failure = error
@@ -85,12 +103,17 @@ class ElmProtocol(
     /** Executes an OBD/AT command through the same serialized command channel. */
     suspend fun execute(command: String): ElmExchange = commandMutex.withLock {
         require(command.isNotBlank()) { "Command must not be blank" }
-        ElmExchange(command, executeCommand(command))
+        executePidCommand(command)
     }
 
     private suspend fun executeCommand(command: String): String {
         check(transport.isConnected()) { "ELM327 is not connected" }
-        return cleanResponse(transport.sendCommand(command))
+        val response = cleanResponse(transport.sendCommand(command))
+        val pid = pidFromMode01Command(command)
+        if (pid != null && (response == "?" || response.startsWith("7F01"))) {
+            unsupportedPids.add(pid)
+        }
+        return response
     }
 
     internal fun cleanResponse(response: String): String =

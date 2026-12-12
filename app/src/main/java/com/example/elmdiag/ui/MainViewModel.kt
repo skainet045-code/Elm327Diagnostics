@@ -233,6 +233,7 @@ class MainViewModel : ViewModel() {
     @Volatile private var activeDiagnosticProfile: DiagnosticProfile? = null
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
+    private var healthScanJob: Job? = null
     private var connectionJob: Job? = null
     private var reconnectJob: Job? = null
     @Volatile private var connectingTransport: ElmTransport? = null
@@ -874,8 +875,7 @@ class MainViewModel : ViewModel() {
             var kLineInterCommandDelayMs = 40L
             // Keep raw ECU replies visible when the adapter is connected but parsing yields no readings.
             val lastUnparsedResponseLogAt = mutableMapOf<String, Long>()
-            // Stop repeatedly querying a PID after the ECU explicitly rejects its service/PID.
-            val rejectedPids = mutableSetOf<String>()
+            // Rejected PIDs are owned by ElmProtocol and live exactly as long as this session.
 
             while (transport?.isConnected() == true && !ecuLinkUnavailable) {
                 val pollingCycleStartedAtNanos = System.nanoTime()
@@ -889,10 +889,10 @@ class MainViewModel : ViewModel() {
                         preferredPollingPids +
                         listOfNotNull(_state.value.selectedChartPid) +
                         defaultFastPids
-                    ).distinct().filterNot { it in rejectedPids }.mapNotNull { definitionsByPid[it] }.take(5)
+                    ).distinct().filterNot { activeProtocol.isPidUnsupported(it) }.mapNotNull { definitionsByPid[it] }.take(5)
                 val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
-                    it.pid.uppercase().padStart(2, '0') in fastPidSet || it.pid.uppercase().padStart(2, '0') in rejectedPids
+                    it.pid.uppercase().padStart(2, '0') in fastPidSet || activeProtocol.isPidUnsupported(it.pid)
                 }
                 if (backgroundDefinitions.isNotEmpty()) {
                     backgroundCursor %= backgroundDefinitions.size
@@ -933,17 +933,15 @@ class MainViewModel : ViewModel() {
                                 useAtrvVoltageFallback = true
                                 log("PID 42 не поддержан/не ответил; дальнейшее чтение только через ATRV (напряжение адаптера/бортсети)")
                             }
-                            if (rejectedPids.add(pid)) {
-                                val reason = negative?.let { "NRC %02X".format(it.code) } ?: exchange.response.trim().ifBlank { "пустой ответ" }
-                                log("PID $pid исключён до переподключения: $reason")
-                            }
+                            val reason = negative?.let { "NRC %02X".format(it.code) } ?: exchange.response.trim().ifBlank { "пустой ответ" }
+                            log("PID $pid заблокирован менеджером ELM327 до разрыва соединения: $reason")
                             _state.update { old -> old.withoutLiveReading(pid) }
                             continue
                         }
                         if (parsedReadings.isEmpty()) {
                             if (pid == "42" && isElmNoDataResponse(exchange.response)) {
                                 useAtrvVoltageFallback = true
-                                rejectedPids.add(pid)
+                                log("PID $pid не поддержан; дальнейшее чтение напряжения выполняется через ATRV")
                                 log("PID 42 не вернул напряжение; PID исключён из опроса, переключение на ATRV")
                             }
                             val now = System.currentTimeMillis()
@@ -1739,12 +1737,13 @@ class MainViewModel : ViewModel() {
      * aborting the rest of the report.
      */
     fun runHealthCheck() {
+        if (healthScanJob?.isActive == true) return
         val activeProtocol = protocol
-        if (activeProtocol == null || _state.value.busy) {
-            log("Для комплексной диагностики подключите адаптер")
+        if (activeProtocol == null || !_state.value.connected || _state.value.busy) {
+            log("Для комплексной диагностики подключите адаптер и дождитесь завершения текущей операции")
             return
         }
-        viewModelScope.launch {
+        healthScanJob = viewModelScope.launch {
             val parser = ObdParser(catalog)
             var completed = 0
             val total = 7
