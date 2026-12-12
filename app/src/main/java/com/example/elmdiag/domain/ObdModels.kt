@@ -48,7 +48,7 @@ data class ReadinessStatus(val milOn: Boolean, val storedDtcCount: Int, val stat
                 }
             }
 
-            val diesel = (c and 0x08) != 0
+            val diesel = (b and 0x08) != 0
             val nonContinuous = if (diesel) {
                 listOf(
                     0 to "Катализатор NMHC",
