@@ -40,7 +40,7 @@ class EcuScanner(private val protocol: ElmProtocol) {
         val response = protocol.executeSequence(
             listOf("ATSH7DF", "0100"),
             cleanupCommands = listOf("ATAR")
-        ).last().response
+        ).getOrNull(1)?.response.orEmpty()
         val ids = Regex("""(?i)(7E[8-9A-F])""").findAll(response)
             .map { it.value.uppercase() }.distinct().toList()
         return ids.map { responseId ->
@@ -61,7 +61,7 @@ class EcuScanner(private val protocol: ElmProtocol) {
         val response = protocol.executeSequence(
             listOf("ATSH18DB33F1", "0100"),
             cleanupCommands = listOf("ATAR")
-        ).last().response
+        ).getOrNull(1)?.response.orEmpty()
         val ids = Regex("""(?i)(18DAF1[0-9A-F]{2})""").findAll(response)
             .map { it.value.uppercase() }.distinct().toList()
         return ids.map { responseId ->
@@ -91,7 +91,7 @@ class EcuScanner(private val protocol: ElmProtocol) {
                 val response = protocol.executeSequence(
                     listOf("ATSH$header", "0100"),
                     cleanupCommands = listOf("ATAR")
-                ).last().response
+                ).getOrNull(1)?.response.orEmpty()
                 val normalized = response.uppercase()
                 // A positive Mode 01 support response or an explicit negative ECU
                 // response proves that something answered; NO DATA/adapter errors do not.
