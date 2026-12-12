@@ -988,11 +988,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     latencyMillis = state.readingLatencyMillis,
                     pollingCycleDurationMillis = state.pollingCycleDurationMillis,
                     pollingCycleRequestCount = state.pollingCycleRequestCount,
-                    staleAfterMillis = if (state.detectedLinkProtocol in setOf(
-                        DetectedLinkProtocol.ISO9141_2,
-                        DetectedLinkProtocol.KWP2000_5_BAUD,
-                        DetectedLinkProtocol.KWP2000_FAST_INIT
-                    )) 8_000L else 5_000L,
+                    staleAfterMillis = 15_000L,
                     onReadingClick = { selectedSensorDetails = it },
                     onCountClick = { selectedTab = AppTab.DATA }
                 )
@@ -1880,6 +1876,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     latencyMillis = state.readingLatencyMillis,
                     pollingCycleDurationMillis = state.pollingCycleDurationMillis,
                     pollingCycleRequestCount = state.pollingCycleRequestCount,
+                    staleAfterMillis = 15_000L,
                     onReadingClick = { selectedSensorDetails = it },
                     onCountClick = { scope.launch { pageListState.animateScrollToItem(8); sensorListBringIntoViewRequester.bringIntoView() } }
                 )
@@ -2880,20 +2877,26 @@ fun ElmScreen(viewModel: MainViewModel) {
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text("02  /  FAULT MEMORY", color = TorqmaxPalette.warning,
-                                    style = MaterialTheme.typography.labelSmall, letterSpacing = 1.2.sp)
-                                Text(tr("ПАМЯТЬ ОШИБОК", language), style = MaterialTheme.typography.titleLarge,
-                                    color = TorqmaxPalette.ivory)
-                            }
-                            TextButton(onClick = { showClearCodesConfirmation = true },
-                                enabled = state.connected && !state.busy) {
-                                Text(tr("Сбросить сохранённые/ожидающие", language))
+                            Text("02  /  FAULT MEMORY", color = TorqmaxPalette.warning,
+                                style = MaterialTheme.typography.labelSmall, letterSpacing = 1.2.sp)
+                            Text(
+                                tr("ПАМЯТЬ ОШИБОК", language),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = TorqmaxPalette.ivory,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(
+                                onClick = { showClearCodesConfirmation = true },
+                                enabled = state.connected && !state.busy
+                            ) {
+                                Text("Сбросить ошибки")
                             }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
