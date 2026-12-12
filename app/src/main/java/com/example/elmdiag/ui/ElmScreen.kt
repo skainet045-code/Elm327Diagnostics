@@ -180,8 +180,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val onboardingPreferences = remember(context) { context.getSharedPreferences("onboarding", Context.MODE_PRIVATE) }
     var showWelcomeDialog by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
-    var showLegacyContent by remember { mutableStateOf(true) }
-    val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false; showLegacyContent = true }
+    var showLegacyContent by remember { mutableStateOf(false) }
+    val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false; showLegacyContent = false }
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
@@ -202,7 +202,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val navigateToTab: (AppTab) -> Unit = { tab ->
         selectedTab = tab
         showSettingsScreen = false
-        showLegacyContent = true
+        showLegacyContent = false
         showAppMenu = false
         showAddVehicleDialog = false
         showVehicleEcuCatalog = false
@@ -3361,29 +3361,29 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onBack = { navigateToTab(AppTab.OVERVIEW) },
                         onConnectionClick = {
                             showSettingsScreen = false
-                            showLegacyContent = true
+                            showLegacyContent = false
                             selectedTab = AppTab.SERVICE
                         },
                         onInterfaceClick = {
                             showSettingsScreen = false
-                            showLegacyContent = true
+                            showLegacyContent = false
                             selectedTab = AppTab.SERVICE
                         },
                         onUnitsClick = {
                             showSettingsScreen = false
-                            showLegacyContent = true
+                            showLegacyContent = false
                             selectedTab = AppTab.OVERVIEW
                             technicalInfo = "Единицы измерения и параметры отображения доступны в расширенных настройках приборной панели."
                         },
                         onVehicleClick = {
                             showSettingsScreen = false
-                            showLegacyContent = true
+                            showLegacyContent = false
                             selectedTab = AppTab.OVERVIEW
                             showAddVehicleDialog = true
                         },
                         onAboutClick = {
                             showSettingsScreen = false
-                            showLegacyContent = true
+                            showLegacyContent = false
                             selectedTab = AppTab.OVERVIEW
                             technicalInfo = "Elm327Diagnostics • Универсальная диагностика OBD-II."
                         }
