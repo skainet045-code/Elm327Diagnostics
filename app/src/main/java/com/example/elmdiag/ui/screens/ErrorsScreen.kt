@@ -105,6 +105,65 @@ fun ErrorsScreen(
                 }
             }
 
+            state.freezeFrame?.let { freezeFrame ->
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardSurface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "СТОП-КАДР • MODE 02",
+                                color = SecondaryText,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.1.sp
+                            )
+                            freezeFrame.triggerCode?.let { trigger ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Триггерный DTC", color = SecondaryText, fontSize = 12.sp)
+                                    Spacer(Modifier.weight(1f))
+                                    Text(trigger.code, color = StatusError, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (trigger.description.isNotBlank()) {
+                                    Text(trigger.description, color = SecondaryText, fontSize = 12.sp)
+                                }
+                            }
+                            if (freezeFrame.readings.isEmpty()) {
+                                Text(
+                                    "ЭБУ вернул запись стоп-кадра без декодированных параметров.",
+                                    color = SecondaryText,
+                                    fontSize = 13.sp
+                                )
+                            } else {
+                                freezeFrame.readings.forEach { reading ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(reading.name, color = PrimaryText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                            Text("PID ${reading.pid}", color = SecondaryText, fontSize = 10.sp)
+                                        }
+                                        Text(
+                                            "${String.format(Locale.getDefault(), "%.2f", reading.value)} ${reading.unit}".trim(),
+                                            color = PrimaryText,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (hasErrors) {
                 item {
                     Text(
