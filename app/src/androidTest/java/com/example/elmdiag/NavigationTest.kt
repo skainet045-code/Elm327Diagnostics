@@ -135,7 +135,20 @@ class NavigationTest {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
         composeRule.onNodeWithText("Адаптер").performClick()
+        composeRule.onNodeWithText("Подключение адаптера").assertIsDisplayed()
+        composeRule.onNodeWithTag("connection_settings_list").performScrollToIndex(4)
+        composeRule.onNodeWithText("Проверить ELM327").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
+        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsConnectionRowOpensConnectionScreenAndReturnsToSettings() {
+        openHomeDashboard()
+        composeRule.onNodeWithContentDescription("Настройки").performClick()
+        composeRule.onNodeWithText("Подключение").performClick()
+        composeRule.onNodeWithText("Подключение адаптера").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.onNodeWithText("Настройки").assertIsDisplayed()
-        composeRule.onNodeWithText("Подключение").assertIsDisplayed()
     }
 }
