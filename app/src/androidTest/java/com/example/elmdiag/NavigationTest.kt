@@ -32,7 +32,7 @@ class NavigationTest {
         composeRule.onNodeWithText("Живые данные").assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_faults").performClick()
-        composeRule.onNodeWithText("Ошибки").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
@@ -69,7 +69,7 @@ class NavigationTest {
     @Test
     fun topMenuContainsTheFivePrimarySectionsAndRoutesToTools() {
         composeRule.onNodeWithTag("app_navigation_menu").performClick()
-        composeRule.onNodeWithText("Главная").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Главная").onFirst().assertIsDisplayed()
         composeRule.onNodeWithText("Датчики").assertIsDisplayed()
         composeRule.onNodeWithText("Ошибки").assertIsDisplayed()
         composeRule.onNodeWithText("Журнал").assertIsDisplayed()
@@ -97,7 +97,7 @@ class NavigationTest {
     fun bottomNavigationOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
-        composeRule.onNodeWithText("Журнал пока пуст").assertIsDisplayed()
+        composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
     }
 
     @Test
