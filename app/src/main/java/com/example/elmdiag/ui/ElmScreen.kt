@@ -197,6 +197,12 @@ fun ElmScreen(viewModel: MainViewModel) {
     var selectedVehicleNode by remember { mutableStateOf("Двигатель") }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showAppMenu by remember { mutableStateOf(false) }
+    val navigateToTab: (AppTab) -> Unit = { tab ->
+        selectedTab = tab
+        showSettingsScreen = false
+        showLegacyContent = false
+        showAppMenu = false
+    }
     LaunchedEffect(selectedTab) {
         // Each tab has a different LazyColumn item set. Never carry a deep scroll
         // position from the previous tab into the newly selected page.
@@ -687,21 +693,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 ) {
                                     listOf(
                                         AppTab.OVERVIEW to "Главная",
-                                        AppTab.DATA to "Текущие параметры",
-                                        AppTab.FAULTS to "Ошибки (DTC)",
-                                        AppTab.SESSIONS to "История",
-                                        AppTab.SERVICE to "Сервисный терминал"
+                                        AppTab.DATA to "Датчики",
+                                        AppTab.FAULTS to "Ошибки",
+                                        AppTab.SESSIONS to "Журнал",
+                                        AppTab.SERVICE to "Ещё"
                                     ).forEach { (tab, label) ->
                                         DropdownMenuItem(
                                             text = { Text(label) },
-                                            onClick = {
-                                                selectedTab = tab
-                                    showSettingsScreen = false
-                                    showLegacyContent = false
-                                                showSettingsScreen = false
-                                                showLegacyContent = false
-                                                showAppMenu = false
-                                            }
+                                            onClick = { navigateToTab(tab) }
                                         )
                                     }
                                 }
@@ -772,9 +771,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         )
                                     ) else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
                                 )
-                                .clickable {
-                                    selectedTab = tab
-                                }
+                                .clickable { navigateToTab(tab) }
                                 .testTag(navigationTag)
                                 .padding(horizontal = 2.dp, vertical = 8.dp),
                             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
@@ -944,7 +941,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         CockpitVehicleVisualizer(
                             selectedNode = selectedVehicleNode,
-                            onNodeSelected = { node -> selectedVehicleNode = node; selectedTab = if (node == "Двигатель") AppTab.DATA else AppTab.FAULTS },
+                            onNodeSelected = { node ->
+                                selectedVehicleNode = node
+                                navigateToTab(if (node == "Двигатель") AppTab.DATA else AppTab.FAULTS)
+                            },
                             hasFaults = state.troubleCodes.isNotEmpty(),
                             connected = state.connected,
                             diagnosticsVerified = state.healthScanCompletedAtMillis != null
@@ -3352,7 +3352,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             ) {
                 when {
                     showSettingsScreen -> SettingsScreen(
-                        onBack = { showSettingsScreen = false; selectedTab = AppTab.OVERVIEW },
+                        onBack = { navigateToTab(AppTab.OVERVIEW) },
                         onConnectionClick = {
                             showSettingsScreen = false
                             showLegacyContent = true
@@ -3385,10 +3385,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                     selectedTab == AppTab.OVERVIEW -> HomeScreen(
                         state = state,
                         onSettingsClick = { showSettingsScreen = true },
-                        onLiveDataClick = { selectedTab = AppTab.DATA },
-                        onErrorsClick = { selectedTab = AppTab.FAULTS },
-                        onToolsClick = { selectedTab = AppTab.SERVICE },
-                        onRunHealthCheck = { viewModel.runHealthCheck() }
+                        onLiveDataClick = { navigateToTab(AppTab.DATA) },
+                        onErrorsClick = { navigateToTab(AppTab.FAULTS) },
+                        onToolsClick = { navigateToTab(AppTab.SERVICE) },
+                        onRunHealthCheck = { navigateToTab(AppTab.FAULTS); viewModel.runHealthCheck() }
                     )
                     selectedTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
