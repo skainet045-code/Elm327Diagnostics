@@ -28,6 +28,22 @@ class ElmProtocol(
 
     fun unsupportedPidsSnapshot(): Set<String> = unsupportedPids.toSet()
 
+    fun markPidUnsupported(pid: String) { unsupportedPids.add(pid.uppercase().padStart(2, '0')) }
+
+    /** Reopens KWP fast-init without dropping the transport connection. */
+    suspend fun reinitializeKwpSession(): List<ElmExchange> = commandMutex.withLock {
+        check(transport.isConnected()) { "ELM327 is not connected" }
+        val exchanges = mutableListOf<ElmExchange>()
+        exchanges += ElmExchange("ATPC", executeCommand("ATPC"))
+        delay(300L)
+        exchanges += ElmExchange("ATFI", executeCommand("ATFI"))
+        delay(300L)
+        val bitmap = executeCommand("0100")
+        exchanges += ElmExchange("0100", bitmap)
+        if (bitmap.uppercase().contains("4100") && !bitmap.uppercase().contains("NODATA")) unsupportedPids.clear()
+        exchanges
+    }
+
     private fun pidFromMode01Command(command: String): String? =
         Regex("""^01([0-9A-Fa-f]{2})$""").matchEntire(command.trim())
             ?.groupValues?.get(1)?.uppercase()

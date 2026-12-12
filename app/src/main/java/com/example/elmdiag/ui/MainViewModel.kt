@@ -236,6 +236,7 @@ class MainViewModel : ViewModel() {
     private var protocol: ElmProtocol? = null
     /** Immutable vehicle diagnostic profile snapshot for the active adapter session. */
     @Volatile private var activeDiagnosticProfile: DiagnosticProfile? = null
+    @Volatile private var pid42AtrvFallbackRequired: Boolean = false
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
     private var healthScanJob: Job? = null
@@ -314,16 +315,17 @@ class MainViewModel : ViewModel() {
             try {
                 val id = withContext(Dispatchers.IO) { store.saveVehicle(profile) }
                 val vehicles = withContext(Dispatchers.IO) { store.listVehicles() }
+                val inferredProfileId = inferDiagnosticProfileId(profile, _state.value.diagnosticProfiles)
                 garagePreferences?.edit {
                     putLong("active_vehicle_id", id)
-                    putString("diagnostic_profile_id_$id", DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
+                    putString("diagnostic_profile_id_$id", inferredProfileId)
                 }
                 _state.update {
                     it.copy(
                         savedVehicles = vehicles,
                         activeVehicleId = id,
                         vehicleVin = profile.vin.takeIf { it.isNotBlank() },
-                        selectedDiagnosticProfileId = DiagnosticProfileLoader.DEFAULT_PROFILE_ID,
+                        selectedDiagnosticProfileId = inferredProfileId,
                         isPureElectricVehicle = profile.isPureElectric,
                         hvBatterySnapshot = null
                     )
@@ -342,9 +344,10 @@ class MainViewModel : ViewModel() {
             if (vehicleId == null) remove("active_vehicle_id") else putLong("active_vehicle_id", vehicleId)
         }
         val profileKey = "diagnostic_profile_id_${vehicleId ?: "default"}"
-        val profileId = garagePreferences?.getString(profileKey, DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
-            ?.takeIf { id -> _state.value.diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
+        val storedProfileId = garagePreferences?.getString(profileKey, null)
+            ?.takeIf { id -> _state.value.diagnosticProfiles.any { it.id == id } }
         val vehicle = _state.value.savedVehicles.firstOrNull { it.id == vehicleId }
+        val profileId = storedProfileId ?: inferDiagnosticProfileId(vehicle, _state.value.diagnosticProfiles)
         _state.update {
             it.copy(activeVehicleId = vehicleId, vehicleVin = null, selectedDiagnosticProfileId = profileId,
                 isPureElectricVehicle = vehicle?.isPureElectric == true, hvBatterySnapshot = null)
@@ -354,6 +357,16 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    private fun inferDiagnosticProfileId(vehicle: VehicleProfile?, profiles: List<DiagnosticProfile>): String {
+        if (vehicle == null) return DiagnosticProfileLoader.DEFAULT_PROFILE_ID
+        val identity = listOf(vehicle.make, vehicle.model, vehicle.engine, vehicle.name).joinToString(" ").lowercase()
+        val candidate = when {
+            (identity.contains("lada") || identity.contains("ваз") || identity.contains("vaz")) &&
+                (identity.contains("kalina") || identity.contains("калина")) -> "lada-m74-kwp2000"
+            else -> DiagnosticProfileLoader.DEFAULT_PROFILE_ID
+        }
+        return candidate.takeIf { id -> profiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
+    }
     fun deleteVehicle(vehicleId: Long) {
         val store = sessionStore ?: return
         viewModelScope.launch {
@@ -900,8 +913,10 @@ class MainViewModel : ViewModel() {
             val lastCustomPidFailureLogAt = mutableMapOf<String, Long>()
             val lastFailureLogAt = mutableMapOf<String, Long>()
             var ecuLinkUnavailable = false
+            var consecutiveConfirmedNoData = 0
+            var recoveredThisCycle = false
             // PID 42 is ECU voltage; ATRV is only a clearly labelled adapter/battery fallback.
-            var useAtrvVoltageFallback = "42" !in definitionsByPid
+            var useAtrvVoltageFallback = pid42AtrvFallbackRequired || "42" !in definitionsByPid
             var lastAtrvVoltageReadAtMillis = 0L
             val usesSlowKLine = _state.value.detectedLinkProtocol in setOf(
                 DetectedLinkProtocol.ISO9141_2,
@@ -981,6 +996,8 @@ class MainViewModel : ViewModel() {
                         if (parsedReadings.isEmpty()) {
                             if (pid == "42" && isElmNoDataResponse(exchange.response)) {
                                 useAtrvVoltageFallback = true
+                                pid42AtrvFallbackRequired = true
+                                activeProtocol.markPidUnsupported("42")
                                 log("PID $pid не поддержан; дальнейшее чтение напряжения выполняется через ATRV")
                                 log("PID 42 исключён из опроса; переключение на ATRV после первого отрицательного ответа")
                             }
@@ -989,7 +1006,32 @@ class MainViewModel : ViewModel() {
                             val ecuHasNoData = isElmNoDataResponse(response)
                             receivedNoData = ecuHasNoData
                             if (ecuHasNoData) {
-                                if (isElmLinkFailureResponse(response)) {
+                                if (pid in _state.value.supportedPids && _state.value.detectedLinkProtocol == DetectedLinkProtocol.KWP2000_FAST_INIT) {
+                                    consecutiveConfirmedNoData++
+                                    if (consecutiveConfirmedNoData >= 3) {
+                                        log("Три подтверждённых PID подряд вернули NODATA: восстановление KWP2000 (ATPC, 300 мс, ATFI, 0100)")
+                                        try {
+                                            val recovery = activeProtocol.reinitializeKwpSession()
+                                            recovery.forEach(::logExchange)
+                                            val bitmap = recovery.lastOrNull { it.command == "0100" }?.response.orEmpty()
+                                            if (parser.hasSupportedPidBitmap(bitmap, "00")) {
+                                                val refreshed = parser.parseSupportedPids(bitmap, "00")
+                                                _state.update { it.copy(supportedPids = it.supportedPids + refreshed, ecuResponding = true, dashboardMessage = "Связь с ЭБУ восстановлена; продолжаем опрос подтверждённых PID") }
+                                                log("Сессия KWP2000 восстановлена. Подтверждённые PID сохранены, чёрный список сброшен.")
+                                                consecutiveConfirmedNoData = 0
+                                                recoveredThisCycle = true
+                                            } else {
+                                                log("После реинициализации не получена корректная карта 0100; прежняя карта PID сохранена.")
+                                                ecuLinkUnavailable = true
+                                            }
+                                        } catch (recoveryError: Exception) {
+                                            log("Ошибка восстановления KWP2000: " + (recoveryError.message ?: "ошибка адаптера"))
+                                            ecuLinkUnavailable = true
+                                        }
+                                        break
+                                    }
+                                }
+                                if (isElmLinkFailureResponse(response) && _state.value.detectedLinkProtocol != DetectedLinkProtocol.KWP2000_FAST_INIT) {
                                     ecuLinkUnavailable = true
                                     _state.update {
                                         it.copy(
@@ -1082,6 +1124,7 @@ class MainViewModel : ViewModel() {
                     }
                 }
 
+                if (recoveredThisCycle) continue
                 if (ecuLinkUnavailable) break
 
                 // ATRV fallback is refreshed at a bounded interval and never presented as ECU PID 42.
@@ -2121,12 +2164,17 @@ class MainViewModel : ViewModel() {
      * ElmProtocol session, never issue 0142 again; read adapter voltage via ATRV.
      */
     private suspend fun readSessionVoltage(activeProtocol: ElmProtocol): Pair<Double, String>? {
-        if (!activeProtocol.isPidUnsupported("42")) {
+        if (!pid42AtrvFallbackRequired && !activeProtocol.isPidUnsupported("42")) {
             val response = runCatching {
                 activeProtocol.execute("0142").also(::logExchange).response
             }.getOrNull()
             val ecuVoltage = response?.let(InspectionObdParser::voltagePid42)
             if (ecuVoltage != null) return ecuVoltage to "PID 42 (ЭБУ)"
+            if (response != null && isElmNoDataResponse(response)) {
+                pid42AtrvFallbackRequired = true
+                activeProtocol.markPidUnsupported("42")
+                log("PID 42 не отвечает; тест АКБ переключён на ATRV до конца сессии, повторный 0142 отключён.")
+            }
         }
         val atrv = runCatching {
             activeProtocol.execute("ATRV").also(::logExchange).response
