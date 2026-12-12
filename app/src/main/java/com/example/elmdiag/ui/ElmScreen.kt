@@ -721,10 +721,10 @@ fun ElmScreen(viewModel: MainViewModel) {
         bottomBar = {
             val tabItems = listOf(
                 AppTab.OVERVIEW to "Главная",
-                AppTab.DATA to "Параметры",
+                AppTab.DATA to "Датчики",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SESSIONS to "История",
-                AppTab.SERVICE to "Сервис"
+                AppTab.SESSIONS to "Журнал",
+                AppTab.SERVICE to "Еще"
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),

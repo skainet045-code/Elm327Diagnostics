@@ -16,8 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import com.example.elmdiag.ui.TorqmaxTheme
-import com.example.elmdiag.ui.ElmScreen
+import com.example.elmdiag.ui.theme.Elm327DiagnosticsTheme
+import com.example.elmdiag.ui.MainScreen
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.data.PidCatalogLoader
 import com.example.elmdiag.BuildConfig
@@ -48,8 +48,8 @@ class MainActivity : ComponentActivity() {
                     stopService(Intent(this@MainActivity, ConnectionKeepAliveService::class.java))
                 }
             }
-            TorqmaxTheme {
-                ElmScreen(viewModel)
+            Elm327DiagnosticsTheme {
+                MainScreen(viewModel)
             }
         }
     }

@@ -19,24 +19,23 @@ import androidx.compose.ui.unit.sp
  * cool white typography and luminous cyan accents. Status colors stay semantic.
  */
 object TorqmaxPalette {
-    // Deep navy surfaces with electric-blue highlights, matching the reference UI.
-    val background = Color(0xFF0B0D10)
-    val backgroundElevated = Color(0xFF10141A)
-    val surface = Color(0xFF151921)
-    val surfaceRaised = Color(0xFF1B222C)
-    val surfaceVariant = Color(0xFF202833)
-    val border = Color(0xFF252B36)
-    val borderSubtle = Color(0xFF202630)
-    val champagne = Color(0xFF00D68F)
-    val champagneBright = Color(0xFF55F0BC)
-    val bronze = Color(0xFF00A979)
-    val ivory = Color(0xFFE9F4F1)
-    val muted = Color(0xFFA0ADA9)
-    val subdued = Color(0xFF707C79)
-    val success = Color(0xFF00D68F)
-    val warning = Color(0xFFFFAA00)
-    val danger = Color(0xFFFF3D71)
-    val information = Color(0xFF58C9D8)
+    val background = Color(0xFF0A1019)
+    val backgroundElevated = Color(0xFF0A1019)
+    val surface = Color(0xFF131C2B)
+    val surfaceRaised = Color(0xFF182438)
+    val surfaceVariant = Color(0xFF1E2C42)
+    val border = Color(0xFF1E2C42)
+    val borderSubtle = Color(0xFF1E2C42)
+    val champagne = Color(0xFF2196F3)
+    val champagneBright = Color(0xFF00E5FF)
+    val bronze = Color(0xFF00E5FF)
+    val ivory = Color(0xFFFFFFFF)
+    val muted = Color(0xFF8A99AD)
+    val subdued = Color(0xFF8A99AD)
+    val success = Color(0xFF00E676)
+    val warning = Color(0xFFFF9100)
+    val danger = Color(0xFFFF3D00)
+    val information = Color(0xFF00E5FF)
 }
 
 @Composable
