@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CarRepair
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Info
@@ -63,8 +62,7 @@ private data class ToolAction(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
-    val tint: Color,
-    val enabled: Boolean = true
+    val tint: Color
 )
 
 @Composable
@@ -84,8 +82,7 @@ fun ToolsScreen(
         ToolAction("Готовность систем", "Мониторы OBD-II", Icons.Filled.Checklist, StatusSuccess),
         ToolAction("Идентификация ЭБУ", "VIN и данные блока", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
-        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
-        ToolAction("Тест исполнительных механизмов", "Недоступно без подтверждённой процедуры", Icons.Filled.Build, SecondaryText, enabled = false)
+        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue)
     )
 
     Column(
@@ -120,7 +117,7 @@ fun ToolsScreen(
             items(actions) { action ->
                 ToolCard(
                     action = action,
-                    enabled = action.enabled && !state.busy
+                    enabled = !state.busy
                 ) {
                     when (action.title) {
                         "Коды ошибок" -> {
