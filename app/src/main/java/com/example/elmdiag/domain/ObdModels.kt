@@ -9,7 +9,9 @@ data class ObdReading(
     /** Second standardized narrowband O2 channel: short-term fuel trim, when supplied. */
     val secondaryValue: Double? = null,
     val secondaryName: String? = null,
-    val secondaryUnit: String? = null
+    val secondaryUnit: String? = null,
+    /** Explicit ECU-declared unavailable state for an optional secondary channel. */
+    val secondaryUnavailableText: String? = null
 )
 data class TroubleCode(val code:String,val description:String="",val mode:Int=3)
 
