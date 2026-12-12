@@ -23,6 +23,41 @@ class ObdParserTest {
         assertEquals(null, parser.parseReadiness("41018207"))
     }
 
+    @Test fun decodesSparkIgnitionReadinessMonitors() {
+        val status = parser.parseReadiness("41 01 00 17 05 01")!!
+        assertEquals(false, status.compressionIgnition)
+        val monitors = status.monitors.associateBy { it.name }
+        assertEquals(5, monitors.size)
+        assertTrue(!monitors.getValue("Пропуски воспламенения").complete)
+        assertTrue(monitors.getValue("Топливная система").complete)
+        assertTrue(monitors.getValue("Компоненты двигателя").complete)
+        assertTrue(!monitors.getValue("Катализатор").complete)
+        assertTrue(monitors.getValue("Система EVAP").complete)
+        assertTrue(!monitors.containsKey("Кислородный датчик"))
+    }
+
+    @Test fun decodesCompressionIgnitionReadinessMonitors() {
+        val status = parser.parseReadiness("41 01 00 0F 5B 40")!!
+        assertEquals(true, status.compressionIgnition)
+        val monitors = status.monitors.associateBy { it.name }
+        assertEquals(8, monitors.size)
+        assertTrue(monitors.getValue("Катализатор NMHC").complete)
+        assertTrue(monitors.getValue("NOx / SCR").complete)
+        assertTrue(monitors.getValue("Давление наддува").complete)
+        assertTrue(monitors.getValue("Датчик выхлопа").complete)
+        assertTrue(monitors.getValue("Сажевый фильтр").complete)
+        assertTrue(!monitors.getValue("EGR / VVT").complete)
+        assertTrue(!monitors.containsKey("Катализатор"))
+    }
+
+    @Test fun omitsUnsupportedReadinessMonitorsAndRejectsMalformedStatusBytes() {
+        val status = parser.parseReadiness("41 01 00 00 00 00")!!
+        assertTrue(status.monitors.isEmpty())
+        val malformed = ReadinessStatus(false, 0, "GG 00 00")
+        assertEquals(null, malformed.compressionIgnition)
+        assertTrue(malformed.monitors.isEmpty())
+    }
+
     @Test fun parsesStandardMode09Vin() {
         assertEquals("1M8GDM9AXKP042788", parser.parseVinMode09("49 02 01 31 4D 38 47 44 4D 39 41 58 4B 50 30 34 32 37 38 38"))
         assertEquals(listOf("1M8GDM9AXKP042788"), parser.parseMode09Vins("49 02 01 31 4D 38 47 44 4D 39 41 58 4B 50 30 34 32 37 38 38"))

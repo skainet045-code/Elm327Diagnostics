@@ -13,7 +13,55 @@ data class ObdReading(
 )
 data class TroubleCode(val code:String,val description:String="",val mode:Int=3)
 
-data class ReadinessStatus(val milOn: Boolean, val storedDtcCount: Int, val statusBytes: String)
+data class ReadinessStatus(val milOn: Boolean, val storedDtcCount: Int, val statusBytes: String) {
+    private val readinessBytes: List<Int>?
+        get() {
+            val tokens = statusBytes.trim().split(Regex("\\s+"))
+            if (tokens.size != 3 || tokens.any { !it.matches(Regex("[0-9A-Fa-f]{2}")) }) return null
+            return tokens.map { it.toInt(16) }
+        }
+
+    /** Null means the raw status bytes are malformed or incomplete. */
+    val compressionIgnition: Boolean?
+        get() = readinessBytes?.get(0)?.let { (it and 0x08) != 0 }
+
+    /** Only monitors declared supported by the ECU are returned. */
+    val monitors: List<ReadinessMonitor>
+        get() {
+            val bytes = readinessBytes ?: return emptyList()
+            val (b, c, d) = bytes
+            val result = mutableListOf<ReadinessMonitor>()
+
+            // Continuous monitors: B0-B2 report support; B4-B6 report incomplete status.
+            listOf(
+                Triple("Пропуски воспламенения", 0, 4),
+                Triple("Топливная система", 1, 5),
+                Triple("Компоненты двигателя", 2, 6)
+            ).forEach { (name, supportBit, incompleteBit) ->
+                if ((b and (1 shl supportBit)) != 0) {
+                    result += ReadinessMonitor(name, (b and (1 shl incompleteBit)) == 0)
+                }
+            }
+
+            // Non-continuous monitor availability is in C; completion is in D.
+            val names = if ((b and 0x08) != 0) {
+                listOf("Катализатор NMHC", "NOx / SCR", null, "Давление наддува",
+                    "Датчик выхлопа", "Сажевый фильтр", "EGR / VVT", null)
+            } else {
+                listOf("Катализатор", "Катализатор с подогревом", "Система EVAP", "Вторичный воздух",
+                    "Монитор C4 (зависит от стандарта)", "Кислородный датчик",
+                    "Подогрев кислородного датчика", "EGR / VVT")
+            }
+            names.forEachIndexed { bit, name ->
+                if (name != null && (c and (1 shl bit)) != 0) {
+                    result += ReadinessMonitor(name, (d and (1 shl bit)) == 0)
+                }
+            }
+            return result
+        }
+}
+
+data class ReadinessMonitor(val name: String, val complete: Boolean)
 
 data class FreezeFrameSnapshot(val triggerCode: TroubleCode?, val readings: List<ObdReading>)
 
