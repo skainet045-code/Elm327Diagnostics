@@ -544,7 +544,7 @@ private fun ModuleTile(module: HomeModule, modifier: Modifier, state: ElmUiState
 private fun HomeModule.matchesEcu(displayName: String): Boolean {
     val name = displayName.lowercase()
     return when (code) {
-        "D" -> listOf("двиг", "engine", "ecm", "pcm", "мотор").any(name::contains)
+        "D" -> listOf("двиг", "engine", "ecm", "pcm", "мотор").any { token -> name.contains(token) }
         "T" -> listOf("трансм", "transmission", "tcm", "gear").any(name::contains)
         "A" -> listOf("abs", "торм", "brake", "esp").any(name::contains)
         "E" -> listOf("элект", "elect", "body", "bcm").any(name::contains)
