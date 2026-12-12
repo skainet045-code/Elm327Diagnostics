@@ -63,8 +63,7 @@ private data class ToolAction(
     val subtitle: String,
     val icon: ImageVector,
     val tint: Color,
-    val enabled: Boolean = true,
-    val requiresConnection: Boolean = true
+    val enabled: Boolean = true
 )
 
 @Composable
@@ -83,7 +82,7 @@ fun ToolsScreen(
         ToolAction("Готовность систем", "Мониторы OBD-II", Icons.Filled.Checklist, StatusSuccess),
         ToolAction("Идентификация ЭБУ", "VIN и данные блока", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
-        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue, requiresConnection = false),
+        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
         ToolAction("Тест исполнительных механизмов", "Недоступно без подтверждённой процедуры", Icons.Filled.Build, SecondaryText, enabled = false)
     )
 
@@ -119,8 +118,7 @@ fun ToolsScreen(
             items(actions) { action ->
                 ToolCard(
                     action = action,
-                    enabled = action.enabled && !state.busy &&
-                        (!action.requiresConnection || state.connected)
+                    enabled = action.enabled && !state.busy
                 ) {
                     when (action.title) {
                         "Коды ошибок" -> {
