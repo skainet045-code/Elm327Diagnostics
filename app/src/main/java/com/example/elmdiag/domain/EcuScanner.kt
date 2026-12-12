@@ -1,0 +1,120 @@
+package com.example.elmdiag.domain
+
+/**
+ * Read-only ECU discovery over ELM327 text transports.
+ *
+ * ECU roles inferred from common CAN response identifiers are hints only: OEM
+ * addressing is not universal and a responding identifier does not prove a module's
+ * actual function. K-Line probes use only the read-only OBD support query 0100.
+ */
+class EcuScanner(private val protocol: ElmProtocol) {
+
+    enum class Bus { CAN_11_BIT, CAN_29_BIT, K_LINE }
+
+    data class Ecu(
+        val bus: Bus,
+        val requestHeader: String,
+        val responseHeader: String?,
+        val label: String,
+        val response: String
+    )
+
+    /**
+     * Enables verbose headers and long messages, then probes the selected bus.
+     * This method intentionally does not start diagnostic/programming sessions,
+     * send TesterPresent, clear DTCs, or write ECU data.
+     */
+    suspend fun scan(protocolNumber: Int): List<Ecu> {
+        require(protocolNumber in 3..9) { "Supported discovery protocols are 3 through 9" }
+        protocol.executeSequence(listOf("ATH1", "ATS0", "ATAL"))
+
+        return when (protocolNumber) {
+            6, 8 -> scanCan11()
+            7, 9 -> scanCan29()
+            3, 4, 5 -> scanKLine()
+            else -> emptyList()
+        }
+    }
+
+    private suspend fun scanCan11(): List<Ecu> {
+        val response = protocol.executeSequence(
+            listOf("ATSH7DF", "0100"),
+            cleanupCommands = listOf("ATAR")
+        ).last().response
+        val ids = Regex("""(?i)(7E[8-9A-F])""").findAll(response)
+            .map { it.value.uppercase() }.distinct().toList()
+        return ids.map { responseId ->
+            val index = responseId.last().digitToInt(16) - 8
+            Ecu(
+                bus = Bus.CAN_11_BIT,
+                requestHeader = "7E" + index.toString(16).uppercase(),
+                responseHeader = responseId,
+                label = CAN_ROLE_HINTS[index],
+                response = response
+            )
+        }
+    }
+
+    private suspend fun scanCan29(): List<Ecu> {
+        // ISO 15765-4 functional request for 29-bit addressing. The responding
+        // physical address is learned from the ECU's 18DAF1xx response header.
+        val response = protocol.executeSequence(
+            listOf("ATSH18DB33F1", "0100"),
+            cleanupCommands = listOf("ATAR")
+        ).last().response
+        val ids = Regex("""(?i)(18DAF1[0-9A-F]{2})""").findAll(response)
+            .map { it.value.uppercase() }.distinct().toList()
+        return ids.map { responseId ->
+            val target = responseId.takeLast(2)
+            Ecu(
+                bus = Bus.CAN_29_BIT,
+                requestHeader = "18DA" + target + "F1",
+                responseHeader = responseId,
+                label = "ЭБУ (29-bit, адрес $target)",
+                response = response
+            )
+        }
+    }
+
+    private suspend fun scanKLine(): List<Ecu> {
+        val addresses = listOf(
+            "10" to "Двигатель",
+            "18" to "АКПП",
+            "28" to "ABS/ESP",
+            "40" to "Электропакет / BCM",
+            "58" to "SRS / подушки",
+            "60" to "Приборная панель"
+        )
+        return buildList {
+            for ((address, label) in addresses) {
+                val header = "81" + address + "F1"
+                val response = protocol.executeSequence(
+                    listOf("ATSH$header", "0100"),
+                    cleanupCommands = listOf("ATAR")
+                ).last().response
+                val normalized = response.uppercase()
+                // A positive Mode 01 support response or an explicit negative ECU
+                // response proves that something answered; NO DATA/adapter errors do not.
+                if (normalized.contains("4100") || normalized.startsWith("7F01")) {
+                    add(
+                        Ecu(
+                            bus = Bus.K_LINE,
+                            requestHeader = header,
+                            responseHeader = null,
+                            label = label,
+                            response = response
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private companion object {
+        val CAN_ROLE_HINTS = listOf(
+            "Двигатель", "АКПП", "ABS/ESP", "SRS / подушки",
+            "Приборная панель", "Кузовная электроника / BCM",
+            "Климат / ЭУР", "Гибрид / ВВБ"
+        )
+    }
+}
