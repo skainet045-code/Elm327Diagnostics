@@ -1199,13 +1199,14 @@ fun ElmScreen(viewModel: MainViewModel) {
 @Composable
 internal fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (String) -> Unit, hasFaults: Boolean, connected: Boolean, diagnosticsVerified: Boolean) {
     val nodes = listOf("Двигатель", "Трансмиссия", "Тормоза / ABS", "Электрика / АКБ")
-    val statusColor = if (hasFaults) TorqmaxPalette.danger else if (connected && diagnosticsVerified) TorqmaxPalette.success else TorqmaxPalette.warning
+    val engineStatusColor = if (hasFaults) TorqmaxPalette.danger else if (connected && diagnosticsVerified) TorqmaxPalette.success else TorqmaxPalette.warning
+    val unverifiedModuleColor = TorqmaxPalette.warning
     Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=TorqmaxPalette.surface),
         border=BorderStroke(1.dp,TorqmaxPalette.border), shape=RoundedCornerShape(20.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
                 Text("VEHICLE SYSTEM MAP", style=MaterialTheme.typography.labelSmall, color=TorqmaxPalette.champagne)
-                Text(if(hasFaults) "FAULTS DETECTED" else if(connected && diagnosticsVerified) "SYSTEM ONLINE" else "STANDBY / NOT VERIFIED", style=MaterialTheme.typography.labelSmall, color=statusColor)
+                Text(if (hasFaults) "ENGINE FAULTS" else if (connected && diagnosticsVerified) "ENGINE CHECKED • OTHER ECUS UNVERIFIED" else "MODULE STATUS NOT VERIFIED", style=MaterialTheme.typography.labelSmall, color=if (hasFaults) TorqmaxPalette.danger else if (connected && diagnosticsVerified) TorqmaxPalette.success else unverifiedModuleColor)
             }
             Box(Modifier.fillMaxWidth().height(150.dp)) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -1226,12 +1227,13 @@ internal fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (Str
                 )
                 hotspots.forEach { (node, alignment, offset) ->
                     val active = selectedNode == node
+                    val nodeColor = if (node == "Двигатель") engineStatusColor else unverifiedModuleColor
                     Surface(
                         modifier = Modifier.align(alignment).offset(x = offset.first, y = offset.second)
                             .size(34.dp).clickable { onNodeSelected(node) },
                         color = if (active) TorqmaxPalette.champagne else TorqmaxPalette.background.copy(alpha = .96f),
                         shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, statusColor)
+                        border = BorderStroke(1.dp, nodeColor)
                     ) {
                         Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                             Text(
@@ -1249,10 +1251,11 @@ internal fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (Str
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     pair.forEach { node ->
                         val active=selectedNode==node
+                        val nodeColor=if(node=="Двигатель") engineStatusColor else unverifiedModuleColor
                         Surface(Modifier.weight(1f).clickable { onNodeSelected(node) },color=if(active) TorqmaxPalette.champagne.copy(alpha=.14f) else TorqmaxPalette.background,
-                            shape=RoundedCornerShape(10.dp),border=BorderStroke(1.dp,if(active) TorqmaxPalette.champagne else statusColor.copy(alpha=.45f))) {
+                            shape=RoundedCornerShape(10.dp),border=BorderStroke(1.dp,if(active) TorqmaxPalette.champagne else nodeColor.copy(alpha=.45f))) {
                             Row(Modifier.padding(horizontal=9.dp,vertical=8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                                Canvas(Modifier.size(7.dp)){drawCircle(statusColor)}
+                                Canvas(Modifier.size(7.dp)){drawCircle(nodeColor)}
                                 Text(node,maxLines=1,softWrap=false,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall,color=if(active) TorqmaxPalette.champagne else TorqmaxPalette.ivory)
                             }
                         }
