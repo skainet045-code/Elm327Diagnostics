@@ -319,7 +319,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         val last = (visibleIndexes.maxOrNull()!! + 2).coerceAtMost(orderedPids.lastIndex)
                         orderedPids.subList(first, last + 1).take(6)
                     }
-                    viewModel.setPriorityPids(prioritized.toSet(), onlyPriority = true)
+                    viewModel.setPriorityPids(prioritized.toSet(), onlyPriority = false, backgroundIntervalMs = 8_000L)
                 }
             }
             else -> viewModel.setPriorityPids(emptySet(), onlyPriority = false)
