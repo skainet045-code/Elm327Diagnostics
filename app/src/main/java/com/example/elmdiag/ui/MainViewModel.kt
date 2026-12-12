@@ -111,6 +111,7 @@ data class ElmUiState(
     val kwpEcuIdentificationRaw: String? = null,
     val kwpEcuIdentificationAscii: String? = null,
     val kwpRawParameterResponse: String? = null,
+    val factoryProtocolDefinitions: List<ProtocolPidDefinition> = emptyList(),
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode05Results: List<Mode05OxygenSensorTestResult> = emptyList(),
@@ -284,7 +285,7 @@ class MainViewModel : ViewModel() {
         protocolPidCatalog = runCatching { ProtocolPidCatalogLoader(appContext).load() }
             .onFailure { error -> log("Не удалось загрузить каталог KWP/UDS: ${error.message ?: "ошибка формата"}") }
             .getOrDefault(emptyList())
-        _state.update { it.copy(customPids = customStore.load()) }
+        _state.update { it.copy(customPids = customStore.load(), factoryProtocolDefinitions = protocolPidCatalog) }
         garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
         val prefs = garagePreferences!!
         _state.update {
@@ -1281,7 +1282,7 @@ class MainViewModel : ViewModel() {
                 val updatedReadings = linkedMapOf<String, ObdReading>()
                 // Keep the core engine values at the head of every cycle.
                 // User favorites and chart selection follow the core engine values.
-                val requestedPriority = if (preferredPollingPids.isNotEmpty()) preferredPollingPids else defaultFastPids.take(4)
+                val requestedPriority = defaultFastPids.take(4) + preferredPollingPids
                 val fastPids = (requestedPriority + listOfNotNull(_state.value.selectedChartPid))
                     .distinct().filterNot { activeProtocol.isPidUnsupported(it) }
                     .mapNotNull { definitionsByPid[it] }.take(4)
