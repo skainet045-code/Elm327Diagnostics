@@ -3404,7 +3404,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                     )
                     selectedTab == AppTab.SERVICE -> ToolsScreen(
                         viewModel = viewModel,
-                        onBack = { selectedTab = AppTab.OVERVIEW }
+                        onBack = { navigateToTab(AppTab.OVERVIEW) },
+                        onNavigateToErrors = { navigateToTab(AppTab.FAULTS) },
+                        onNavigateToReadiness = { navigateToTab(AppTab.OVERVIEW) },
+                        onAdapterClick = {
+                            showSettingsScreen = true
+                            if (state.connected && !state.busy) viewModel.readAdapterDiagnostics()
+                        }
                     )
                 }
             }
@@ -3617,7 +3623,7 @@ fun ElmScreen(viewModel: MainViewModel) {
 }
 
 @Composable
-private fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (String) -> Unit, hasFaults: Boolean, connected: Boolean, diagnosticsVerified: Boolean) {
+internal fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (String) -> Unit, hasFaults: Boolean, connected: Boolean, diagnosticsVerified: Boolean) {
     val nodes = listOf("Двигатель", "Трансмиссия", "Тормоза / ABS", "Электрика / АКБ")
     val statusColor = if (hasFaults) TorqmaxPalette.danger else if (connected && diagnosticsVerified) TorqmaxPalette.success else TorqmaxPalette.warning
     Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=TorqmaxPalette.surface),
