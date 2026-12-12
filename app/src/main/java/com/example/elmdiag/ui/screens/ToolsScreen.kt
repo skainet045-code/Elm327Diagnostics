@@ -72,6 +72,7 @@ fun ToolsScreen(
     onBack: () -> Unit,
     onNavigateToErrors: () -> Unit = {},
     onNavigateToReadiness: () -> Unit = {},
+    onNavigateToOverview: () -> Unit = {},
     onAdapterClick: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
@@ -129,8 +130,14 @@ fun ToolsScreen(
                             viewModel.readReadiness()
                             onNavigateToReadiness()
                         }
-                        "Идентификация ЭБУ" -> viewModel.readVehicleInfo()
-                        "Стоп-кадр" -> viewModel.readFreezeFrame()
+                        "Идентификация ЭБУ" -> {
+                            onNavigateToOverview()
+                            viewModel.readVehicleInfo()
+                        }
+                        "Стоп-кадр" -> {
+                            onNavigateToErrors()
+                            viewModel.readFreezeFrame()
+                        }
                         "Адаптер" -> onAdapterClick()
                     }
                 }
