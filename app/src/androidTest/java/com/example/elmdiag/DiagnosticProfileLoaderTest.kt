@@ -23,7 +23,7 @@ class DiagnosticProfileLoaderTest {
         assertEquals("2103", m74.adcReadCommand)
         assertTrue(m74.capabilities.contains("adc-read"))
         assertTrue(!m74.verified)
-        assertEquals(9, profiles.size)
+        assertEquals(15, profiles.size)
         assertTrue(profiles.any { it.id == "lada-bosch-m797" })
         assertTrue(profiles.any { it.id == "lada-janvar72" })
         assertTrue(profiles.all { !it.verified && it.capabilities.none { capability ->

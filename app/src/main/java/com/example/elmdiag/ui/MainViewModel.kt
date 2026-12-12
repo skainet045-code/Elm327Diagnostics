@@ -178,6 +178,20 @@ internal fun parseAtrvVoltage(response: String): Double? {
     return match.groupValues[1].toDoubleOrNull()?.takeIf { it in 0.0..30.0 }
 }
 
+internal fun parseMode02SupportedPids(response: String): Set<String>? {
+    val compact = response.uppercase().filterNot(Char::isWhitespace)
+    val marker = compact.indexOf("4200")
+    if (marker < 0 || compact.length < marker + 12) return null
+    val bitmap = compact.substring(marker + 4, marker + 12).toLongOrNull(16) ?: return null
+    return buildSet {
+        for (bit in 0 until 32) {
+            if ((bitmap and (1L shl (31 - bit))) != 0L) {
+                add((bit + 1).toString(16).uppercase().padStart(2, '0'))
+            }
+        }
+    }
+}
+
 internal fun nextKLinePollingDelayMs(
     currentDelayMs: Long,
     responseLatencyMillis: Long?,
@@ -210,6 +224,8 @@ class MainViewModel : ViewModel() {
 
     private var transport: ElmTransport? = null
     private var protocol: ElmProtocol? = null
+    /** Immutable vehicle diagnostic profile snapshot for the active adapter session. */
+    @Volatile private var activeDiagnosticProfile: DiagnosticProfile? = null
     private var catalog: List<PidDefinition> = emptyList()
     private var pollingJob: Job? = null
     private var connectionJob: Job? = null
@@ -501,6 +517,7 @@ class MainViewModel : ViewModel() {
                 val selectedProfile = connectionSettings.diagnosticProfiles.firstOrNull {
                     it.id == connectionSettings.selectedDiagnosticProfileId
                 }
+                activeDiagnosticProfile = selectedProfile
                 val effectiveProtocol = protocolSelectionOverride ?: selectedProfile?.elmProtocolSelection
                     ?: connectionSettings.elmProtocolSelection
                 val effectiveCommandDelay = maxOf(connectionSettings.elmCommandDelayMs, selectedProfile?.commandDelayMs ?: 0)
@@ -535,6 +552,24 @@ class MainViewModel : ViewModel() {
                 logExchange(protocolNumberExchange)
                 val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
                 _state.update { it.copy(detectedLinkProtocol = detectedProtocol) }
+                if (selectedProfile?.protocol == "kwp2000" && detectedProtocol in setOf(
+                        DetectedLinkProtocol.KWP2000_5_BAUD,
+                        DetectedLinkProtocol.KWP2000_FAST_INIT
+                    )) {
+                    log("Активирован профиль ${selectedProfile.name}: выполняются профильные KWP2000 read-only запросы 21 01 и 21 80")
+                    listOf("2101", "2180").forEach { command ->
+                        val exchange = newProtocol.execute(command)
+                        logExchange(exchange)
+                        val response = exchange.response.uppercase().filterNot(Char::isWhitespace)
+                        if (response.startsWith("61" + command.takeLast(2))) {
+                            log("KWP2000 $command: положительный ответ получен")
+                        } else {
+                            log("KWP2000 $command: ЭБУ не подтвердил положительный ответ; запрос не повторяется в этой сессии")
+                        }
+                    }
+                } else if (selectedProfile?.protocol == "kwp2000") {
+                    log("Профиль ${selectedProfile.name} выбран, но физический протокол KWP2000 не подтверждён (${detectedProtocol}); заводские KWP-команды не отправлялись")
+                }
                 if (detectedProtocol == DetectedLinkProtocol.J1939_29BIT_250K) {
                     val dm1Exchanges = newProtocol.executeSequence(
                         commands = listOf("ATSH18EAFF00", "00FECA")
@@ -561,6 +596,23 @@ class MainViewModel : ViewModel() {
                     } else {
                         "Не удалось декодировать ответ J1939 DM1 (PGN 65226)"
                     })
+                } else if (selectedProfile?.protocol == "kwp2000" && detectedProtocol in setOf(
+                        DetectedLinkProtocol.KWP2000_5_BAUD,
+                        DetectedLinkProtocol.KWP2000_FAST_INIT
+                    )) {
+                    _state.update {
+                        it.copy(
+                            supportedPids = emptySet(),
+                            readings = emptyMap(),
+                            readingUpdatedAtMillis = emptyMap(),
+                            readingLatencyMillis = emptyMap(),
+                            dashboardMessage = "Активен профиль ${selectedProfile.name} • KWP2000; стандартный опрос Mode 01 отключён"
+                        )
+                    }
+                    log("Профиль KWP2000 привязан к текущей сессии; стандартный опрос PID 01xx не запускается")
+                    if (selectedProfile.parameters.isEmpty()) {
+                        log("Профиль не содержит проверенных формул датчиков; доступны только сырые read-only ответы 21 01 и 21 80")
+                    }
                 } else {
                 val parser = ObdParser(catalog)
                 val discovery = discoverSupportedPids(newProtocol, parser)
@@ -836,14 +888,17 @@ class MainViewModel : ViewModel() {
                         if (negative != null) {
                             _state.update { it.copy(ecuResponding = true) }
                         }
-                        if (negative?.rejectedService == 0x01 && negative.code in setOf(0x11, 0x12, 0x31)) {
+                        val compactResponse = exchange.response.uppercase().filterNot(Char::isWhitespace)
+                        val explicitNegative = negative != null
+                        val adapterNoData = compactResponse == "?" || compactResponse.contains("NODATA")
+                        if (parsedReadings.isEmpty() && (explicitNegative || adapterNoData)) {
                             if (pid == "42") {
                                 useAtrvVoltageFallback = true
-                                log("PID 42 не поддерживается ЭБУ; для карточки напряжения будет использован ATRV (напряжение адаптера/бортсети)")
+                                log("PID 42 не поддержан/не ответил; дальнейшее чтение только через ATRV (напряжение адаптера/бортсети)")
                             }
                             if (rejectedPids.add(pid)) {
-                                val nrc = "%02X".format(negative.code)
-                                log("PID $pid исключён из текущего опроса после явного отказа ЭБУ (NRC $nrc)")
+                                val reason = negative?.let { "NRC %02X".format(it.code) } ?: exchange.response.trim().ifBlank { "пустой ответ" }
+                                log("PID $pid исключён до переподключения: $reason")
                             }
                             _state.update { old -> old.withoutLiveReading(pid) }
                             continue
@@ -991,9 +1046,7 @@ class MainViewModel : ViewModel() {
                 // serialized ELM command channel with standard telemetry and avoids flooding
                 // slower adapters. ECU-specific headers remain excluded until safe restoration
                 // of the adapter's addressing state is implemented.
-                val selectedDiagnosticProfile = _state.value.diagnosticProfiles.firstOrNull {
-                    it.id == _state.value.selectedDiagnosticProfileId
-                }
+                val selectedDiagnosticProfile = activeDiagnosticProfile
                 val detected = _state.value.detectedLinkProtocol
                 val profileProtocolMatches = when (selectedDiagnosticProfile?.protocol) {
                     "kwp2000" -> detected in setOf(
@@ -1677,10 +1730,10 @@ class MainViewModel : ViewModel() {
             }
             try {
                 val linkProbe = request("0100")
-                val hasPositivePidBitmapResponse = linkProbe
-                    ?.uppercase()
-                    ?.filterNot(Char::isWhitespace)
-                    ?.contains("4100") == true
+                val hasPositivePidBitmapResponse = linkProbe?.let { parser.hasSupportedPidBitmap(it, "00") } == true
+                if (hasPositivePidBitmapResponse) {
+                    _state.update { it.copy(supportedPids = parser.parseSupportedPids(linkProbe.orEmpty(), "00")) }
+                }
                 val negativeProbe = linkProbe?.let(parser::parseNegativeResponse)
                 _state.update { current ->
                     current.copy(ecuResponding = when {
@@ -1735,24 +1788,43 @@ class MainViewModel : ViewModel() {
                     }
                 }
 
+                var skipMode09 = false
                 stage("стоп-кадр")
-                request("0202")?.let { response ->
-                    val trigger = parser.parseFreezeFrameDtc(response)?.let(DtcCatalog::enrich)
-                    val snapshotPids = setOf("04", "05", "0C", "0D", "0F", "11", "42")
-                    val definitions = catalog.filter {
-                        it.pid.uppercase().padStart(2, '0') in snapshotPids &&
-                            it.pid.uppercase().padStart(2, '0') in _state.value.supportedPids
-                    }
-                    val snapshotReadings = mutableListOf<ObdReading>()
-                    definitions.forEach { definition ->
-                        val pid = definition.pid.uppercase().padStart(2, '0')
-                        request("02" + pid + "00")?.let { readingResponse ->
-                            parser.parseMode02Reading(readingResponse, definition)?.let(snapshotReadings::add)
+                val hasStoredCodes = modeCodes[3]?.isNotEmpty() == true
+                if (!hasStoredCodes) {
+                    skipMode09 = true
+                    log("Mode 02 пропущен: Mode 03 не подтвердил сохранённые DTC")
+                    _state.update { it.copy(freezeFrame = null) }
+                } else {
+                    val mode02Map = request("0200")
+                    val mode02Bitmap = mode02Map?.let(::parseMode02SupportedPids)
+                    if (mode02Bitmap == null || "02" !in mode02Bitmap) {
+                        skipMode09 = true
+                        log("Mode 02 пропущен: карта 0200 отсутствует/неподдержана или PID 02 не заявлен")
+                        _state.update { it.copy(freezeFrame = null) }
+                    } else {
+                        val frameDtcResponse = request("0202")
+                        val trigger = frameDtcResponse?.let(parser::parseFreezeFrameDtc)?.let(DtcCatalog::enrich)
+                        if (trigger == null) {
+                            skipMode09 = true
+                            log("Стоп-кадр пуст или 0202 не вернул корректный ответ; остальные 02xx пропущены")
+                            _state.update { it.copy(freezeFrame = null) }
+                        } else {
+                            val snapshotPids = setOf("04", "05", "0C", "0D", "0F", "11", "42")
+                            val definitions = catalog.filter {
+                                val pid = it.pid.uppercase().padStart(2, '0')
+                                pid in snapshotPids && pid in mode02Bitmap && pid in _state.value.supportedPids
+                            }
+                            val snapshotReadings = mutableListOf<ObdReading>()
+                            definitions.forEach { definition ->
+                                val pid = definition.pid.uppercase().padStart(2, '0')
+                                request("02" + pid + "00")?.let { readingResponse ->
+                                    parser.parseMode02Reading(readingResponse, definition)?.let(snapshotReadings::add)
+                                }
+                            }
+                            _state.update { it.copy(freezeFrame = FreezeFrameSnapshot(trigger, snapshotReadings)) }
                         }
                     }
-                    val snapshot = if (trigger != null || snapshotReadings.isNotEmpty())
-                        FreezeFrameSnapshot(trigger, snapshotReadings) else null
-                    _state.update { it.copy(freezeFrame = snapshot) }
                 }
 
                 stage("бортовые тесты")
@@ -1760,8 +1832,14 @@ class MainViewModel : ViewModel() {
                 request("06")?.let { response -> _state.update { it.copy(mode06Results = parser.parseMode06(response)) } }
 
                 stage("идентификация автомобиля")
-                request("0902")?.let { response ->
-                    val candidates = parser.parseMode09Vins(response)
+                if (skipMode09) {
+                    log("Mode 09 пропущен: стоп-кадр Mode 02 не подтверждён; дополнительные 09xx запросы не отправляются")
+                } else {
+                    val vinResponse = request("0902")
+                    val candidates = vinResponse?.let(parser::parseMode09Vins).orEmpty()
+                    if (candidates.isEmpty()) {
+                        log("Mode 09: 0902 не вернул VIN; дополнительные 09xx запросы пропущены")
+                    } else {
                     val vin = candidates.singleOrNull()
                     val calibration = request("0904").orEmpty()
                     val cvn = request("0906").orEmpty()
@@ -1795,6 +1873,7 @@ class MainViewModel : ViewModel() {
                         } else if (selectedVehicle.vin != vin) {
                             log("VIN подключённого автомобиля не совпадает с активным профилем гаража")
                         }
+                    }
                     }
                 }
 
@@ -2399,6 +2478,7 @@ class MainViewModel : ViewModel() {
         val oldTransport = transport
         transport = null
         protocol = null
+        activeDiagnosticProfile = null
         val sessionId = activeSessionId
         activeSessionId = null
         viewModelScope.launch {
