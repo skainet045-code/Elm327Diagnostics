@@ -1,6 +1,36 @@
 package com.example.elmdiag.domain
 
-data class PidDefinition(val pid:String,val name:String,val unit:String,val description:String="",val formula:String)
+data class PidDefinition(
+    val pid: String,
+    val name: String,
+    val unit: String,
+    val description: String = "",
+    val formula: String,
+    val normalRangeText: String = PidReferenceGuidance.forPid(pid).normalRangeText,
+    val diagnosticHint: String = PidReferenceGuidance.forPid(pid).diagnosticHint
+)
+
+/** Generic warm-idle screening ranges, not OEM specifications. */
+data class PidReferenceGuidanceEntry(val normalRangeText: String, val diagnosticHint: String)
+
+object PidReferenceGuidance {
+    private val entries = mapOf(
+        "05" to PidReferenceGuidanceEntry("Обычно 85–105 °C после полного прогрева.", "Долгий прогрев может указывать на термостат или датчик ECT. При перегреве безопасно остановитесь и не открывайте горячую систему охлаждения."),
+        "06" to PidReferenceGuidanceEntry("STFT обычно колеблется около 0%; ориентир примерно −10…+10% на прогретом ХХ.", "Положительная коррекция означает добавление топлива, отрицательная — уменьшение. Сравните ХХ и нагрузку."),
+        "07" to PidReferenceGuidanceEntry("LTFT обычно близка к 0%; ориентир примерно −10…+10% на прогретом двигателе.", "Устойчивая положительная коррекция может быть связана с подсосом воздуха, MAF или подачей топлива. Сопоставьте со STFT."),
+        "0B" to PidReferenceGuidanceEntry("Для многих бензиновых атмосферных двигателей ориентир на прогретом ХХ около 25–45 kPa абсолютного давления.", "Высокое MAP на ХХ может сопровождать подсос воздуха, поздние фазы или низкое разрежение. Учитывайте высоту и барометрическое давление."),
+        "0C" to PidReferenceGuidanceEntry("Часто около 650–900 rpm на прогретом ХХ; целевое значение зависит от двигателя и нагрузки.", "Нестабильные или завышенные обороты могут быть связаны с подсосом воздуха, дросселем, нагрузкой или адаптацией."),
+        "0E" to PidReferenceGuidanceEntry("У многих бензиновых моторов на прогретом ХХ ориентир примерно 5–20° до ВМТ; стратегии ЭБУ различаются.", "Оценивайте вместе с оборотами, нагрузкой и коррекцией детонации. Одно значение не доказывает неисправность."),
+        "0F" to PidReferenceGuidanceEntry("На холодном двигателе IAT обычно близка к окружающей температуре; после прогрева может быть выше.", "Сравните IAT с окружающей температурой до запуска. Нереалистичный скачок может указывать на датчик или проводку."),
+        "10" to PidReferenceGuidanceEntry("Для многих бензиновых двигателей 1.5–2.0 л ориентир на прогретом ХХ порядка 2–7 g/s; объём и конструкция влияют.", "Слишком низкий MAF может быть связан с датчиком или ограничением потока; высокий — с нагрузкой или утечкой после MAF. Сверьте с MAP и RPM."),
+        "14" to PidReferenceGuidanceEntry("У узкополосного датчика до катализатора на прогретом ХХ сигнал обычно переключается примерно между 0.1 и 0.9 V.", "Постоянно низкий или высокий сигнал оценивайте вместе с STFT/LTFT, прогревом датчика и герметичностью выпуска."),
+        "15" to PidReferenceGuidanceEntry("У заднего узкополосного датчика сигнал часто меняется медленнее и стабильнее переднего; поведение зависит от системы.", "Сравнивайте сигнал с передним датчиком и учитывайте тип датчика. Некоторые комплектации не поддерживают этот PID."),
+        "42" to PidReferenceGuidanceEntry("При работающем двигателе часто около 13.5–14.8 V; интеллектуальные системы зарядки могут штатно выходить за диапазон.", "Низкое напряжение под нагрузкой может указывать на АКБ, генератор или соединения; высокое — на регулятор. Перепроверьте мультиметром.")
+    )
+
+    fun forPid(pid: String): PidReferenceGuidanceEntry =
+        entries[pid.uppercase().padStart(2, '0')] ?: PidReferenceGuidanceEntry("", "")
+}
 data class ObdReading(
     val pid: String,
     val name: String,
@@ -11,7 +41,9 @@ data class ObdReading(
     val secondaryName: String? = null,
     val secondaryUnit: String? = null,
     /** Explicit ECU-declared unavailable state for an optional secondary channel. */
-    val secondaryUnavailableText: String? = null
+    val secondaryUnavailableText: String? = null,
+    val normalRangeText: String = PidReferenceGuidance.forPid(pid).normalRangeText,
+    val diagnosticHint: String = PidReferenceGuidance.forPid(pid).diagnosticHint
 )
 data class TroubleCode(val code:String,val description:String="",val mode:Int=3)
 
