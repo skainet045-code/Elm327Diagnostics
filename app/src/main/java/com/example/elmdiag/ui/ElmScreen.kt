@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -413,6 +414,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     val bluetoothAdapter = remember(context) {
         (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
     }
+    var bluetoothEnabled by remember { mutableStateOf(runCatching { bluetoothAdapter?.isEnabled == true }.getOrDefault(false)) }
+    var searchAfterBluetoothEnable by remember { mutableStateOf(false) }
     val activeScanner = remember { mutableStateOf<BluetoothLeScanner?>(null) }
     val activeScanCallback = remember { mutableStateOf<ScanCallback?>(null) }
     val classicReceiver = remember { mutableStateOf<BroadcastReceiver?>(null) }
@@ -434,6 +437,18 @@ fun ElmScreen(viewModel: MainViewModel) {
 
     @SuppressLint("MissingPermission")
     fun startBluetoothDiscovery() {
+        val adapter = bluetoothAdapter
+        if (adapter == null) {
+            scanActive = false
+            deviceMessage = "Bluetooth на этом устройстве недоступен. Используйте USB или Wi-Fi."
+            return
+        }
+        bluetoothEnabled = runCatching { adapter.isEnabled }.getOrDefault(false)
+        if (!bluetoothEnabled) {
+            scanActive = false
+            deviceMessage = "Bluetooth выключен. Включите Bluetooth, чтобы найти адаптеры."
+            return
+        }
         bluetoothDevices.clear()
         selectedBluetooth = null
         try {
@@ -443,12 +458,6 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
         } catch (error: SecurityException) {
             deviceMessage = "Разрешите доступ к Bluetooth, чтобы увидеть сопряжённые адаптеры."
-            return
-        }
-        val adapter = bluetoothAdapter
-        if (adapter == null || !adapter.isEnabled) {
-            scanActive = false
-            deviceMessage = "Включите Bluetooth на телефоне и повторите поиск."
             return
         }
         // Classic discovery complements the paired list; BLE scan runs in the same user flow.
@@ -572,8 +581,44 @@ fun ElmScreen(viewModel: MainViewModel) {
         }
     }
 
-    DisposableEffect(Unit) {
-        onDispose { stopBleScan() }
+    val enableBluetoothLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        bluetoothEnabled = runCatching { bluetoothAdapter?.isEnabled == true }.getOrDefault(false)
+        if (result.resultCode == android.app.Activity.RESULT_OK && bluetoothEnabled) {
+            searchAfterBluetoothEnable = true
+            deviceMessage = "Bluetooth включён. Подготавливаем поиск адаптеров…"
+        } else {
+            searchAfterBluetoothEnable = false
+            deviceMessage = "Bluetooth не включён. Поиск адаптеров не запущен."
+        }
+    }
+
+    LaunchedEffect(searchAfterBluetoothEnable, bluetoothEnabled) {
+        if (searchAfterBluetoothEnable && bluetoothEnabled) {
+            searchAfterBluetoothEnable = false
+            requestTransportAccess()
+        }
+    }
+
+    DisposableEffect(context, bluetoothAdapter) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                if (intent?.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
+                val enabled = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR) == BluetoothAdapter.STATE_ON
+                bluetoothEnabled = enabled
+                if (!enabled) {
+                    searchAfterBluetoothEnable = false
+                    stopBleScan()
+                    deviceMessage = "Bluetooth выключен. Включите его, чтобы искать адаптеры."
+                }
+            }
+        }
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose {
+            runCatching { context.unregisterReceiver(receiver) }
+            stopBleScan()
+        }
     }
 
     Scaffold(
@@ -1142,7 +1187,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                 item {
                     Text(tr("Одно меню для Bluetooth-адаптеров. Сопряжённые устройства Classic и устройства BLE ищутся вместе.", language))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = ::requestTransportAccess, enabled = !scanActive && !state.connected && !state.busy) { Text(tr("Найти адаптеры", language)) }
+                        Button(
+                            onClick = ::requestTransportAccess,
+                            enabled = !scanActive && !state.connected && !state.busy
+                        ) {
+                            if (scanActive) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            else Text(tr("Найти адаптеры", language))
+                        }
                         if (scanActive) TextButton(onClick = ::stopBleScan) { Text(tr("Остановить", language)) }
                     }
                 }
@@ -1158,7 +1209,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                     }
                 }
-                if (bluetoothDevices.isEmpty() && !scanActive) item { Text(tr("Нажмите «Найти адаптеры», чтобы выполнить автоматический поиск.", language), style = MaterialTheme.typography.bodySmall) }
+                if (!bluetoothEnabled) item {
+                    Card(colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.danger.copy(alpha = 0.12f)), border = BorderStroke(1.dp, TorqmaxPalette.danger)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Bluetooth выключен", color = TorqmaxPalette.danger, style = MaterialTheme.typography.titleSmall)
+                            Text("Для поиска адаптеров включите Bluetooth на телефоне.")
+                            Button(onClick = { enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }) { Text("Включить Bluetooth") }
+                        }
+                    }
+                }
+                if (deviceMessage.isNotBlank()) item { Text(deviceMessage, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted) }
+                if (bluetoothDevices.isEmpty() && !scanActive && bluetoothEnabled) item { Text(tr("Нажмите «Найти адаптеры», чтобы выполнить автоматический поиск.", language), style = MaterialTheme.typography.bodySmall) }
             }
             if (selectedTransport == TransportChoice.USB) {
                 item {
@@ -2458,54 +2519,6 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
             }
             if (selectedTab == AppTab.FAULTS) {
-            if (state.detectedLinkProtocol == DetectedLinkProtocol.J1939_29BIT_250K) {
-                item {
-                    val dm1 = state.j1939Dm1Message
-                    Card(
-                        modifier = Modifier.fillMaxWidth().testTag("j1939_dm1_card"),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
-                        border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.30f))
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text("SAE J1939 / DM1 · PGN 65226",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TorqmaxPalette.champagne)
-                            Text(
-                                if (dm1 == null) "Ответ DM1 не получен" else "Активных кодов: ${dm1.dtcs.size}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = TorqmaxPalette.ivory
-                            )
-                            if (dm1 != null) {
-                                Text(
-                                    "MIL ${dm1.malfunctionIndicatorLamp} · Stop ${dm1.redStopLamp} · Warning ${dm1.amberWarningLamp} · Protect ${dm1.protectLamp}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TorqmaxPalette.muted
-                                )
-                                if (dm1.dtcs.isEmpty()) {
-                                    Text("Активные SPN/FMI не переданы", style = MaterialTheme.typography.bodySmall)
-                                } else {
-                                    dm1.dtcs.forEach { dtc ->
-                                        Text(
-                                            "SPN ${dtc.spn} / FMI ${dtc.fmi} · occurrence ${dtc.occurrenceCount}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = TorqmaxPalette.warning
-                                        )
-                                    }
-                                }
-                            }
-                            Text(
-                                "Получено запросом AT SH 18EAFF00 → PGN Request 00FECA. Это J1939 DM1, а не OBD-II Mode 03.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TorqmaxPalette.muted
-                            )
-                        }
-                    }
-                }
-            }
             item {
                 val storedCount = state.troubleCodes.count { it.mode != 7 && it.mode != 10 }
                 val pendingCount = state.troubleCodes.count { it.mode == 7 }
@@ -3454,7 +3467,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text("Политика конфиденциальности")
                         Text("Приложение использует данные автомобиля и диагностические ответы только для отображения диагностики и сохранения локальной истории сеансов. Не отправляйте отчёты и VIN третьим лицам без необходимости. Удалите сохранённые сеансы и профили в приложении, если больше не хотите хранить их на устройстве.")
                         Text("Техника безопасности")
-                        Text("Диагностику выполняйте только на безопасно припаркованном автомобиле. Не управляйте приложением во время движения. Не запускайте сервисные процедуры и не отсоединяйте адаптер при работающем двигателе, если это не предусмотрено руководством автомобиля.")
+                        Text("Диагностику выполняйте только на безопасно припаркованном автомобиле. Запрещено пользоваться приложением за рулём и запускать тесты исполнительных механизмов во время движения. Перед сервисными процедурами изучите руководство автомобиля.")
                         Text("Подтверждая продолжение, вы подтверждаете, что ознакомились с информацией о конфиденциальности и правилами безопасности.")
                     }
                 },
@@ -3462,10 +3475,17 @@ fun ElmScreen(viewModel: MainViewModel) {
                     TextButton(onClick = confirmWelcome) { Text("Согласен, продолжить") }
                 },
                 dismissButton = {
-                    TextButton(onClick = {
-                        confirmWelcome()
-                        viewModel.startDemoMode()
-                    }) { Text("Быстрый запуск демо") }
+                    Row {
+                        TextButton(onClick = {
+                            confirmWelcome()
+                            selectedTransport = TransportChoice.BLUETOOTH
+                            selectedTab = AppTab.OVERVIEW
+                        }) { Text("К подключению") }
+                        TextButton(onClick = {
+                            confirmWelcome()
+                            viewModel.startDemoMode()
+                        }) { Text("Демо-режим") }
+                    }
                 }
             )
         }
