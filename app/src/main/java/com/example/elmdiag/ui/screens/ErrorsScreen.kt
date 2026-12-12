@@ -41,6 +41,9 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.elmdiag.domain.DiagnosticOperatingPoint
+import com.example.elmdiag.domain.DiagnosticRuleEngine
+import com.example.elmdiag.domain.DiagnosticRuleInput
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AppBackground
@@ -65,6 +68,18 @@ fun ErrorsScreen(
     val hasCompletedScan = state.healthScanCompletedAtMillis != null
     val hasVerifiedResult = hasReadDtc || hasCompletedScan
     val hasErrors = state.troubleCodes.isNotEmpty()
+    val analysisNow = System.currentTimeMillis()
+    val freshReadings = state.readings.filter { (pid, _) ->
+        val updatedAt = state.readingUpdatedAtMillis[pid] ?: 0L
+        updatedAt > 0L && analysisNow - updatedAt in 0L..15_000L
+    }
+    val currentRpm = freshReadings["0C"]?.value
+    val currentIdlePoint = currentRpm?.takeIf { it in 400.0..1_200.0 }?.let {
+        DiagnosticOperatingPoint(readings = freshReadings, rpm = it)
+    }
+    val diagnosticInsights = DiagnosticRuleEngine.analyze(
+        DiagnosticRuleInput(troubleCodes = state.troubleCodes, idle = currentIdlePoint)
+    )
 
     Column(
         modifier = Modifier
@@ -105,6 +120,12 @@ fun ErrorsScreen(
                     ErrorSummaryCard(count = state.troubleCodes.size)
                 } else {
                     NotCheckedCard(connected = state.connected, busy = state.busy)
+                }
+            }
+
+            if (diagnosticInsights.isNotEmpty()) {
+                item {
+                    DiagnosticInsightsCard(insights = diagnosticInsights)
                 }
             }
 
@@ -334,6 +355,62 @@ fun ErrorsScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun DiagnosticInsightsCard(
+    insights: List<com.example.elmdiag.domain.DiagnosticRuleInsight>
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(
+                "ЭКСПЕРТНЫЙ АНАЛИЗ • ЛОКАЛЬНЫЕ ПРАВИЛА",
+                color = AccentBlue,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.7.sp
+            )
+            insights.forEachIndexed { index, insight ->
+                if (index > 0) {
+                    androidx.compose.material3.HorizontalDivider(color = CardBorder)
+                }
+                Text(insight.title, color = PrimaryText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Оценка совпадения признаков: ${insight.confidencePercent}% • не является вероятностью отказа",
+                    color = SecondaryText,
+                    fontSize = 11.sp
+                )
+                Text(insight.likelyCause, color = PrimaryText, fontSize = 13.sp)
+                if (insight.evidence.isNotEmpty()) {
+                    Text("ДАННЫЕ", color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    insight.evidence.forEach { Text("• $it", color = SecondaryText, fontSize = 12.sp) }
+                }
+                Text("ЧТО ПРОВЕРИТЬ", color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                insight.recommendedChecks.forEachIndexed { checkIndex, check ->
+                    Text("${checkIndex + 1}. $check", color = PrimaryText, fontSize = 12.sp)
+                }
+                Text(
+                    "Коды: ${insight.relatedCodes.joinToString()}",
+                    color = SecondaryText,
+                    fontSize = 11.sp
+                )
+            }
+            Text(
+                "Анализ использует только свежие показания. Для сравнения ХХ и нагрузки нужна запись обоих режимов; гипотеза требует проверки измерениями.",
+                color = SecondaryText,
+                fontSize = 11.sp
+            )
         }
     }
 }
