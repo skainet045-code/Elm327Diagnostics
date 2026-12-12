@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.CarRepair
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SettingsBluetooth
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
@@ -177,6 +178,54 @@ fun HomeScreen(
                             color = TorqmaxPalette.champagneBright
                         )
                     }
+                }
+            }
+        }
+
+        item {
+            Surface(
+                onClick = onSettingsClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = TorqmaxPalette.surfaceRaised,
+                border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.35f))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.size(42.dp).background(
+                            TorqmaxPalette.champagne.copy(alpha = 0.14f),
+                            RoundedCornerShape(13.dp)
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.SettingsBluetooth,
+                            contentDescription = null,
+                            tint = TorqmaxPalette.champagneBright
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            if (state.connected) "Настройки подключения" else "Подключить адаптер ELM327",
+                            color = TorqmaxPalette.ivory,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "Bluetooth · Wi-Fi · USB и параметры связи",
+                            color = TorqmaxPalette.muted,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Icon(
+                        Icons.Default.Tune,
+                        contentDescription = null,
+                        tint = TorqmaxPalette.champagneBright
+                    )
                 }
             }
         }
