@@ -327,9 +327,10 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>) {
 
 @Composable
 private fun FactoryProtocolDataCard(state: ElmUiState) {
-    val hasFactoryData = state.kwpRawParameterResponse != null ||
-        state.kwpEcuIdentificationRaw != null || state.udsRawResponse != null ||
-        state.udsDecodedPayload != null || state.vehicleEcuPassports.isNotEmpty()
+    val hasFactoryData = state.factoryProtocolDefinitions.isNotEmpty() ||
+        state.kwpRawParameterResponse != null || state.kwpEcuIdentificationRaw != null ||
+        state.udsRawResponse != null || state.udsDecodedPayload != null ||
+        state.vehicleEcuPassports.isNotEmpty()
     Column(
         modifier = Modifier.fillMaxWidth()
             .background(CardSurface, RoundedCornerShape(16.dp))
@@ -345,7 +346,33 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
                 fontSize = 12.sp
             )
         }
-        state.kwpRawParameterResponse?.let { RawProtocolValue("KWP2000 • 21 01", it) }
+        state.factoryProtocolDefinitions.forEach { definition ->
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    definition.name,
+                    color = PrimaryText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    "${definition.protocol} • ${definition.command} • ECU ${definition.ecuHeader}" +
+                        definition.unit.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty(),
+                    color = SecondaryText,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    when (definition.decoderStatus) {
+                        "implemented_in_app" -> "Декодер реализован; значение появится только после валидного ответа ЭБУ."
+                        "planned" -> "Ожидает проверки формулы на совместимом ЭБУ; значение не подменяется расчётом."
+                        else -> "Декодирование пока не реализовано."
+                    },
+                    color = SecondaryText,
+                    fontSize = 10.sp
+                )
+            }
+        }
+        state.kwpRawParameterResponse?.let { RawProtocolValue("KWP2000 • 21 01 • RAW HEX", it) }
         state.kwpEcuIdentificationRaw?.let { RawProtocolValue("KWP2000 • 21 80", it) }
         state.udsRawResponse?.let { RawProtocolValue("UDS • RAW", it) }
         state.udsDecodedPayload?.let { RawProtocolValue("UDS • DECODED", it) }
