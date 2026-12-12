@@ -44,6 +44,7 @@ class TelemetryBlackBox(
         val triggers: Set<AutoRecordTrigger>,
         val dtcs: Set<String>,
         val before: List<TelemetryFrame>,
+        val triggerFrame: TelemetryFrame,
         val after: MutableList<TelemetryFrame> = mutableListOf()
     )
 
@@ -115,7 +116,7 @@ class TelemetryBlackBox(
                 triggers = triggers,
                 dtcs = newDtcs,
                 before = before,
-                after = mutableListOf(normalized)
+                triggerFrame = normalized
             )
         }
 
@@ -127,7 +128,7 @@ class TelemetryBlackBox(
                 triggeredAtMillis = event.triggeredAt,
                 triggers = event.triggers,
                 triggerDtcCodes = event.dtcs,
-                samples = (event.before + event.after).distinctBy { it.timestampMillis }
+                samples = (event.before + event.triggerFrame + event.after).distinctBy { it.timestampMillis }
                     .sortedBy { it.timestampMillis },
                 preEventSampleCount = event.before.size,
                 postEventSampleCount = event.after.size
