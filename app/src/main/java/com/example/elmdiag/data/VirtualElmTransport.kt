@@ -2,6 +2,7 @@ package com.example.elmdiag.data
 
 import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.IsoTpFrameCodec
+import com.example.elmdiag.domain.HvBatterySnapshot
 import java.io.IOException
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -16,8 +17,8 @@ enum class VirtualEcuProfile(
         "K-Line, ISO 14230-4 Fast Init; OBD-II и демонстрационный запрос М74 2101."),
     MODERN_CAN_UDS("Иномарка · CAN / UDS", "6",
         "ISO 15765-4, 11 bit / 500 kbit/s; OBD-II, UDS DID и многокадровые ответы."),
-    HYBRID_EV_DEMO("Гибрид / электромобиль · HV DEMO", "6",
-        "Симулятор высоковольтной батареи: демонстрационные SOC/SOH, ячейки и температуры. Не данные реального автомобиля."),
+    HYBRID_EV_DEMO("Электромобиль · HV DEMO", "6",
+        "Симулятор BEV: демонстрационные SOC/SOH, напряжение, ток, температуры и скорость. Не данные реального автомобиля."),
     COMMERCIAL_J1939("Коммерческий транспорт · J1939", "A",
         "SAE J1939, 29 bit / 250 kbit/s; запросы PGN и DM1. ATSP0 имитирует автоопределение.")
 }
@@ -52,6 +53,20 @@ class VirtualElmTransport(
     private var ecuRequestCount = 0
     private val startedAtNanos = System.nanoTime()
 
+    /** Synthetic high-voltage values are exposed only by the explicit EV simulator profile. */
+    fun currentHvBatterySnapshot(): HvBatterySnapshot? {
+        if (!isEvDemo()) return null
+        val base = HvBatterySnapshot.simulatorFixture()
+        return base.copy(
+            socPercent = (72.0 + 1.8 * wave(0.08)).coerceIn(0.0, 100.0),
+            packVoltageVolts = 358.4 + 2.2 * wave(0.17),
+            packCurrentAmps = -8.5 + 6.0 * wave(0.31),
+            moduleTemperaturesCelsius = listOf(24.0 + wave(0.11), 25.0 + wave(0.13), 26.0 + wave(0.15), 25.0 + wave(0.09)),
+            isSimulatorData = true
+        )
+    }
+
+    private fun isEvDemo(): Boolean = profile == VirtualEcuProfile.HYBRID_EV_DEMO
     fun setFaultMode(mode: VirtualElmFaultMode) { faultMode = mode }
     fun currentFaultMode(): VirtualElmFaultMode = faultMode
 
@@ -142,14 +157,14 @@ class VirtualElmTransport(
             "0100" -> obdPidBitmap(0x00)
             "0120" -> obdPidBitmap(0x20)
             "0140" -> obdPidBitmap(0x40)
-            "0101" -> "4101" + if (engineRunning()) "84000000" else "44000000"
-            "0104" -> "4104%02X".format(((22 + 4.0 * wave(0.7)).roundToInt().coerceIn(0, 100) * 255 / 100))
-            "0105" -> "4105%02X".format((coolantCelsius() + 40).coerceIn(0, 215))
-            "010C" -> "410C%04X".format((engineRpm() * 4).roundToInt().coerceIn(0, 65535))
+            "0101" -> if (isEvDemo()) "7F0112" else "4101" + if (engineRunning()) "84000000" else "44000000"
+            "0104" -> if (isEvDemo()) "7F0112" else "4104%02X".format(((22 + 4.0 * wave(0.7)).roundToInt().coerceIn(0, 100) * 255 / 100))
+            "0105" -> if (isEvDemo()) "7F0112" else "4105%02X".format((coolantCelsius() + 40).coerceIn(0, 215))
+            "010C" -> if (isEvDemo()) "7F0112" else "410C%04X".format((engineRpm() * 4).roundToInt().coerceIn(0, 65535))
             "010D" -> "410D%02X".format((2 + 2 * wave(0.25)).roundToInt().coerceIn(0, 255))
-            "010F" -> "410F%02X".format((24 + 2 * wave(0.5) + 40).roundToInt().coerceIn(0, 255))
-            "0110" -> "4110%04X".format((45 + 5 * wave(0.6)).roundToInt().coerceIn(0, 65535))
-            "0111" -> "4111%02X".format((13 + 2 * wave(0.8)).roundToInt().coerceIn(0, 100) * 255 / 100)
+            "010F" -> if (isEvDemo()) "7F0112" else "410F%02X".format((24 + 2 * wave(0.5) + 40).roundToInt().coerceIn(0, 255))
+            "0110" -> if (isEvDemo()) "7F0112" else "4110%04X".format((45 + 5 * wave(0.6)).roundToInt().coerceIn(0, 65535))
+            "0111" -> if (isEvDemo()) "7F0112" else "4111%02X".format((13 + 2 * wave(0.8)).roundToInt().coerceIn(0, 100) * 255 / 100)
             "0142" -> "7F0112"
             "03" -> "4301330000"
             "04" -> "44"
@@ -173,7 +188,7 @@ class VirtualElmTransport(
     }
 
     private fun obdPidBitmap(base: Int): String {
-        val supported = setOf(0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x10, 0x11)
+        val supported = if (isEvDemo()) setOf(0x0D) else setOf(0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x10, 0x11)
         var mask = 0L
         supported.filter { it in (base + 1)..(base + 32) }.forEach { pid ->
             mask = mask or (1L shl (32 - (pid - base)))

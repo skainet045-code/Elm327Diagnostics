@@ -11,6 +11,8 @@ data class HvBatterySnapshot(
     val minimumCellVoltageMv: Int?,
     val maximumCellVoltageMv: Int?,
     val moduleTemperaturesCelsius: List<Double>,
+    val packVoltageVolts: Double? = null,
+    val packCurrentAmps: Double? = null,
     val isSimulatorData: Boolean = false
 ) {
     val cellImbalanceMv: Int?
@@ -25,6 +27,8 @@ data class HvBatterySnapshot(
         maximumCellVoltageMv != null && minimumCellVoltageMv != null &&
             maximumCellVoltageMv < minimumCellVoltageMv -> "Максимальное напряжение ниже минимального"
         moduleTemperaturesCelsius.any { it !in -50.0..150.0 } -> "Температура модуля вне допустимого диапазона"
+        packVoltageVolts != null && packVoltageVolts !in 0.0..2_000.0 -> "Напряжение HV-батареи вне допустимого диапазона"
+        packCurrentAmps != null && packCurrentAmps !in -2_000.0..2_000.0 -> "Ток HV-батареи вне допустимого диапазона"
         else -> null
     }
 
@@ -36,6 +40,8 @@ data class HvBatterySnapshot(
             minimumCellVoltageMv = 3612,
             maximumCellVoltageMv = 3628,
             moduleTemperaturesCelsius = listOf(24.0, 25.0, 26.0, 25.0),
+            packVoltageVolts = 358.4,
+            packCurrentAmps = -8.5,
             isSimulatorData = true
         )
     }

@@ -86,6 +86,23 @@ class VirtualElmTransportTest {
     }
 
     @Test
+    fun evDemoAdvertisesOnlySpeedAndProvidesExplicitSimulatorBatterySnapshot() = runBlocking {
+        val transport = VirtualElmTransport(VirtualEcuProfile.HYBRID_EV_DEMO)
+        transport.connect()
+        assertEquals("410000080000", transport.sendCommand("0100"))
+        assertTrue(transport.sendCommand("010D").startsWith("410D"))
+        assertEquals("7F0112", transport.sendCommand("010C"))
+        assertEquals("7F0112", transport.sendCommand("0111"))
+        val snapshot = transport.currentHvBatterySnapshot() ?: throw AssertionError("EV demo snapshot missing")
+        assertTrue(snapshot.isSimulatorData)
+        assertTrue(snapshot.socPercent in 0.0..100.0)
+        assertTrue(snapshot.sohPercent?.let { it in 0.0..100.0 } == true)
+        assertTrue(snapshot.packVoltageVolts != null)
+        assertTrue(snapshot.packCurrentAmps != null)
+        assertTrue(snapshot.moduleTemperaturesCelsius.isNotEmpty())
+        assertEquals(null, VirtualElmTransport(VirtualEcuProfile.MODERN_CAN_UDS).currentHvBatterySnapshot())
+    }
+    @Test
     fun missingPid42ReturnsNegativeResponseAndAdapterVoltageIsAvailableThroughAtrv() = runBlocking {
         val transport = VirtualElmTransport(VirtualEcuProfile.MODERN_CAN_UDS)
         transport.connect()

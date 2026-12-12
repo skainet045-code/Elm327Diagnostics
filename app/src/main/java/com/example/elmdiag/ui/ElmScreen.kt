@@ -2110,9 +2110,39 @@ fun ElmScreen(viewModel: MainViewModel) {
                     )
                 }
             }
+            if (state.isPureElectricVehicle) {
+                item(key = "hv_battery_dashboard") {
+                    val hv = state.hvBatterySnapshot
+                    val speed = state.readings["0D"]?.value
+                    val batteryTemperature = hv?.moduleTemperaturesCelsius?.takeIf { it.isNotEmpty() }?.average()
+                    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                        border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.28f))) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text("ВЫСОКОВОЛЬТНАЯ СИСТЕМА", style = MaterialTheme.typography.titleSmall, color = TorqmaxPalette.ivory)
+                                Text(if (hv?.isSimulatorData == true) "ДЕМО" else "BEV", style = MaterialTheme.typography.labelSmall, color = if (hv?.isSimulatorData == true) TorqmaxPalette.warning else TorqmaxPalette.champagne)
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f)) { Text("SOC", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted); Text(hv?.let { "%.1f%%".format(it.socPercent) } ?: "Нет данных", style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.champagne) }
+                                Column(Modifier.weight(1f)) { Text("SOH", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted); Text(hv?.sohPercent?.let { "%.1f%%".format(it) } ?: "Нет данных", style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory) }
+                                Column(Modifier.weight(1f)) { Text("Напряжение ВВБ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted); Text(hv?.packVoltageVolts?.let { "%.1f В".format(it) } ?: "Нет данных", style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory) }
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f)) { Text("Ток ВВБ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted); Text(hv?.packCurrentAmps?.let { "%.1f А".format(it) } ?: "Нет данных", style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory) }
+                                Column(Modifier.weight(1f)) { Text("Температура батареи", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted); Text(batteryTemperature?.let { "%.1f °C".format(it) } ?: "Нет данных", style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory) }
+                                Column(Modifier.weight(1f)) { Text("Скорость", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted); Text(speed?.let { "%.0f км/ч".format(it) } ?: "Нет данных", style = MaterialTheme.typography.titleLarge, color = TorqmaxPalette.ivory) }
+                            }
+                            Text(if (hv?.isSimulatorData == true) "Синтетические значения виртуального BEV-транспорта, не данные BYD или реального автомобиля." else "Для реального автомобиля HV-параметры появятся только после подключения проверенного OEM-декодера. Неизвестные DID и масштабы не подставляются.", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
+                        }
+                    }
+                }
+            }
+
             val filteredSensorReadings = state.readings.values
                 .filter { reading ->
-                    (!showFavoriteSensorsOnly || reading.pid in favoriteSensorPids) &&
+                    (!state.isPureElectricVehicle || reading.pid == "0D") &&
+                        (!showFavoriteSensorsOnly || reading.pid in favoriteSensorPids) &&
                         (sensorSearchQuery.isBlank() ||
                             reading.name.contains(sensorSearchQuery.trim(), ignoreCase = true) ||
                             reading.pid.contains(sensorSearchQuery.trim(), ignoreCase = true) ||

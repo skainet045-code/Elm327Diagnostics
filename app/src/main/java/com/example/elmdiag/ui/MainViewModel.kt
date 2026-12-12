@@ -31,6 +31,7 @@ import com.example.elmdiag.domain.Mode05OxygenSensorTestResult
 import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.domain.ReadinessStatus
 import com.example.elmdiag.domain.InspectionObdParser
+import com.example.elmdiag.domain.HvBatterySnapshot
 import com.example.elmdiag.domain.PrePurchaseInspection
 import com.example.elmdiag.domain.BatteryTestResult
 import com.example.elmdiag.domain.FreezeFrameSnapshot
@@ -92,6 +93,8 @@ data class ElmUiState(
     val busy: Boolean = false,
     val logs: List<TerminalLine> = emptyList(),
     val readings: Map<String, ObdReading> = emptyMap(),
+    val isPureElectricVehicle: Boolean = false,
+    val hvBatterySnapshot: HvBatterySnapshot? = null,
     val readingUpdatedAtMillis: Map<String, Long> = emptyMap(),
     /** Measured adapter round-trip time for the most recent response of each PID. */
     val readingLatencyMillis: Map<String, Long> = emptyMap(),
@@ -289,7 +292,9 @@ class MainViewModel : ViewModel() {
                     savedSessions = sessions,
                     activeVehicleId = savedSelection,
                     vehicleVin = selectedVin,
-                    selectedDiagnosticProfileId = selectedProfileId
+                    selectedDiagnosticProfileId = selectedProfileId,
+                    isPureElectricVehicle = vehicles.firstOrNull { it.id == savedSelection }?.isPureElectric == true,
+                    hvBatterySnapshot = null
                 )
             }
         }
@@ -318,7 +323,9 @@ class MainViewModel : ViewModel() {
                         savedVehicles = vehicles,
                         activeVehicleId = id,
                         vehicleVin = profile.vin.takeIf { it.isNotBlank() },
-                        selectedDiagnosticProfileId = DiagnosticProfileLoader.DEFAULT_PROFILE_ID
+                        selectedDiagnosticProfileId = DiagnosticProfileLoader.DEFAULT_PROFILE_ID,
+                        isPureElectricVehicle = profile.isPureElectric,
+                        hvBatterySnapshot = null
                     )
                 }
                 log("Профиль автомобиля сохранён: " + profile.displayName)
@@ -337,8 +344,11 @@ class MainViewModel : ViewModel() {
         val profileKey = "diagnostic_profile_id_${vehicleId ?: "default"}"
         val profileId = garagePreferences?.getString(profileKey, DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
             ?.takeIf { id -> _state.value.diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
-        _state.update { it.copy(activeVehicleId = vehicleId, vehicleVin = null, selectedDiagnosticProfileId = profileId) }
         val vehicle = _state.value.savedVehicles.firstOrNull { it.id == vehicleId }
+        _state.update {
+            it.copy(activeVehicleId = vehicleId, vehicleVin = null, selectedDiagnosticProfileId = profileId,
+                isPureElectricVehicle = vehicle?.isPureElectric == true, hvBatterySnapshot = null)
+        }
         if (vehicle?.vin?.isNotBlank() == true) {
             _state.update { it.copy(vehicleVin = vehicle.vin) }
         }
@@ -499,12 +509,16 @@ class MainViewModel : ViewModel() {
     /** Starts a clearly labelled software-only ELM/ECU demonstration session. */
     fun startDemoMode() {
         if (_state.value.busy || _state.value.connected) return
+        val selectedVehicle = _state.value.savedVehicles.firstOrNull { it.id == _state.value.activeVehicleId }
+        val evDemo = selectedVehicle?.isPureElectric == true
         val demo = com.example.elmdiag.data.VirtualElmTransport(
-            profile = com.example.elmdiag.data.VirtualEcuProfile.MODERN_CAN_UDS,
+            profile = if (evDemo) com.example.elmdiag.data.VirtualEcuProfile.HYBRID_EV_DEMO
+                else com.example.elmdiag.data.VirtualEcuProfile.MODERN_CAN_UDS,
             cloneVersion = com.example.elmdiag.data.VirtualElmCloneVersion.V1_5
         )
         updateElmProtocolSelection("6")
-        connectWithTransport(demo, "Демо • CAN / UDS • виртуальный адаптер", protocolSelectionOverride = "6")
+        val label = if (evDemo) "Демо • BEV / HV • виртуальный адаптер" else "Демо • CAN / UDS • виртуальный адаптер"
+        connectWithTransport(demo, label, protocolSelectionOverride = "6")
     }
 
     fun connect() {
@@ -536,6 +550,19 @@ class MainViewModel : ViewModel() {
                 selectedTransport.connect()
                 transport = selectedTransport
                 val connectionSettings = _state.value
+                val selectedVehicle = connectionSettings.savedVehicles.firstOrNull { it.id == connectionSettings.activeVehicleId }
+                val evDemoTransport = selectedTransport as? com.example.elmdiag.data.VirtualElmTransport
+                val isPureEvSession = selectedVehicle?.isPureElectric == true ||
+                    evDemoTransport?.profile == com.example.elmdiag.data.VirtualEcuProfile.HYBRID_EV_DEMO
+                _state.update {
+                    it.copy(
+                        isPureElectricVehicle = isPureEvSession,
+                        hvBatterySnapshot = evDemoTransport?.currentHvBatterySnapshot(),
+                        readings = emptyMap(),
+                        readingUpdatedAtMillis = emptyMap(),
+                        readingLatencyMillis = emptyMap()
+                    )
+                }
                 val selectedProfile = connectionSettings.diagnosticProfiles.firstOrNull {
                     it.id == connectionSettings.selectedDiagnosticProfileId
                 }
@@ -648,7 +675,8 @@ class MainViewModel : ViewModel() {
                 } else {
                 val parser = ObdParser(catalog)
                 val discovery = discoverSupportedPids(newProtocol, parser)
-                val supported = discovery.supportedPids
+                val supported = if (isPureEvSession) discovery.supportedPids.filter { it == "0D" }.toSet() else discovery.supportedPids
+                if (isPureEvSession) log("BEV-профиль: датчики ДВС исключены; разрешён только подтверждённый PID скорости 0D.")
                 _state.update {
                     val ecuResponse = when {
                         discovery.baseBitmapAvailable -> true
@@ -691,9 +719,10 @@ class MainViewModel : ViewModel() {
                     _state.update { it.copy(powertrainEcus = emptyList(), powertrainEcuScanMessage = "Поиск CAN-ответчиков пропущен: $reason") }
                     log("Поиск CAN-ответчиков пропущен: $reason")
                 }
-                val fallbackPids = setOf("0C", "0D", "05", "11", "04", "0F", "10")
+                val fallbackPids = if (isPureEvSession) setOf("0D") else setOf("0C", "0D", "05", "11", "04", "0F", "10")
                 val supportedPollable = catalog.filter {
-                    it.pid.uppercase().padStart(2, '0') in supported
+                    it.pid.uppercase().padStart(2, '0') in supported &&
+                        (!isPureEvSession || it.pid.equals("0D", ignoreCase = true))
                 }
                 // A failed 0100 probe is not a valid all-zero capability bitmap.
                 // Only in that case use a conservative one-time fallback probe set.
@@ -887,6 +916,9 @@ class MainViewModel : ViewModel() {
 
             while (transport?.isConnected() == true && !ecuLinkUnavailable) {
                 val pollingCycleStartedAtNanos = System.nanoTime()
+                (transport as? com.example.elmdiag.data.VirtualElmTransport)?.currentHvBatterySnapshot()?.let { snapshot ->
+                    _state.update { it.copy(hvBatterySnapshot = snapshot) }
+                }
                 var pollingCycleRequestCount = 0
                 val sampleValues = linkedMapOf<String, Double>()
                 val updatedReadings = linkedMapOf<String, ObdReading>()
@@ -1113,8 +1145,13 @@ class MainViewModel : ViewModel() {
                         profile.parameters.map { it.toCustomPidDefinition(profile.id) }
                     }.orEmpty()
                 } else emptyList()
-                val customDefinitions = _state.value.customPids.filter { it.header == null } +
-                    profileDefinitions.filter { it.header == null || selectedDiagnosticProfile?.restoreHeader != null }
+                val combustionPidSet = setOf("03", "04", "05", "06", "07", "08", "09", "0A", "0C", "0F", "10", "11") + (0x14..0x1B).map { "%02X".format(it) }
+                val customDefinitions = (_state.value.customPids.filter { it.header == null } +
+                    profileDefinitions.filter { it.header == null || selectedDiagnosticProfile?.restoreHeader != null })
+                    .filterNot { definition ->
+                        _state.value.isPureElectricVehicle && definition.request.startsWith("01", ignoreCase = true) &&
+                            definition.request.drop(2).uppercase() in combustionPidSet
+                    }
                 if (transport?.isConnected() == true && customDefinitions.isNotEmpty()) {
                     customPidCursor %= customDefinitions.size
                     val customDefinition = customDefinitions[customPidCursor]

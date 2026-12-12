@@ -18,6 +18,18 @@ data class VehicleProfile(
     val createdAtMillis: Long = System.currentTimeMillis()
 ) {
     val displayName: String get() = name.ifBlank { listOf(make, model).filter { it.isNotBlank() }.joinToString(" ") }
+    val isPureElectric: Boolean get() = VehiclePowertrainClassifier.isPureElectric(make, model, engine, name)
+}
+
+/** Explicit BEV markers select the EV dashboard; explicit HEV/PHEV/DM-i/DM-p stay hybrid. */
+object VehiclePowertrainClassifier {
+    fun isPureElectric(make: String, model: String, engine: String, name: String = ""): Boolean {
+        val text = listOf(make, model, engine, name).joinToString(" ").lowercase()
+        val explicitHybrid = Regex("""\b(phev|hev|dm[- ]?i|dm[- ]?p)\b|plug.?in hybrid|подключаемый гибрид""", RegexOption.IGNORE_CASE)
+        if (explicitHybrid.containsMatchIn(text)) return false
+        val explicitElectric = Regex("""\b(bev|ev)\b|battery electric|электромобил|полностью электрическ|чистый электрическ""", RegexOption.IGNORE_CASE)
+        return explicitElectric.containsMatchIn(text)
+    }
 }
 
 data class RecordedSession(
