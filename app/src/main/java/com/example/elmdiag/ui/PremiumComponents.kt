@@ -240,6 +240,7 @@ internal fun PremiumTelemetryPanel(
     onCountClick: () -> Unit = {},
     nowMillisOverride: Long? = null,
     staleAfterMillis: Long = 5_000L,
+    displayPids: Set<String>? = null,
 ) {
     val accent = TorqmaxPalette.champagne
     var nowMillis by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
@@ -250,7 +251,9 @@ internal fun PremiumTelemetryPanel(
             nowMillis = System.currentTimeMillis()
         }
     }
-    val orderedReadings = readings.values.sortedWith(
+    val orderedReadings = readings.values
+        .filter { displayPids == null || it.pid.uppercase().padStart(2, '0') in displayPids }
+        .sortedWith(
         compareBy<com.example.elmdiag.domain.ObdReading> {
             when (it.pid.uppercase().padStart(2, '0')) {
                 "0C" -> 0
