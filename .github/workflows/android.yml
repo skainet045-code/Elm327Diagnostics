@@ -28,8 +28,10 @@ jobs:
         uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
-      - name: Verify generated PID runtime asset
-        run: python scripts/generate_pid_asset.py --check
+      - name: Regenerate PID runtime assets
+        run: python scripts/generate_pid_asset.py
+      - name: Verify generated PID runtime assets
+        run: git diff --exit-code -- app/src/main/assets/pids.json app/src/main/assets/protocol-pids.json
       - name: Validate diagnostic reference library
         run: |
           python -m pip install --disable-pip-version-check -r requirements-dev.txt
