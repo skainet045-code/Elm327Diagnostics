@@ -26,7 +26,7 @@ class ProtocolPidCatalogLoaderTest {
         assertEquals("2101", uoz.command)
         assertEquals(18, uoz.byteOffset)
         assertEquals("planned", uoz.decoderStatus)
-        assertEquals(-0.5, uoz.decodeExpression("00".repeat(18) + "FF"), 0.0001)
+        assertEquals(-0.5, uoz.decodeExpression("00".repeat(18) + "FF") ?: error("expected decoded KWP value"), 0.0001)
 
         val passport = definitions.single { it.id == "vaz_kwp_ecu_id" }
         assertEquals("2180", passport.command)
