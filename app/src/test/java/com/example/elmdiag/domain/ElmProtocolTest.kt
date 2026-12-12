@@ -38,6 +38,33 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun m74PassportReadKeepsSessionAndRequestInOneSerializedSequence() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "1081") "5081" else "6180AABB" }
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+
+        val exchanges = protocol.readM74KwpEcuPassport()
+
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2180"), fake.commands)
+        assertEquals("5081", exchanges.first { it.command == "1081" }.response)
+        assertEquals("6180AABB", exchanges.last().response)
+    }
+
+    @Test
+    fun m74PassportReadDoesNotSendServiceWhenSessionIsRejected() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "1081") "7F1083" else "OK" }
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+
+        val exchanges = protocol.readM74KwpEcuPassport()
+
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081"), fake.commands)
+        assertTrue(exchanges.none { it.command == "2180" })
+    }
+
+    @Test
     fun m74FallbackRestoresAutomaticStandardObdWithoutDisconnect() = runBlocking {
         val fake = FakeTransport()
         fake.connect()
