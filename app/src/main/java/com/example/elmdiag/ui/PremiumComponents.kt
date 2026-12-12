@@ -379,7 +379,11 @@ internal fun PremiumTelemetryPanel(
                                     }
                                 }
                             }
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(
+                                modifier = Modifier.widthIn(min = 88.dp),
+                                horizontalAlignment = androidx.compose.ui.Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
                                 if (freshness == TelemetryFreshness.STALE) {
                                     Surface(
                                         modifier = Modifier.testTag("telemetry_stale_${reading.pid.uppercase().padStart(2, '0')}"),
@@ -400,19 +404,27 @@ internal fun PremiumTelemetryPanel(
                                     animationSpec = androidx.compose.animation.core.tween(durationMillis = 275),
                                     label = "telemetry-${reading.pid}"
                                 )
-                                Text(
-                                    "%.1f".format(animatedValue),
-                                    modifier = Modifier.testTag("telemetry_value_${reading.pid.uppercase().padStart(2, '0')}"),
-                                    color = TorqmaxPalette.champagneBright,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                                Text(
-                                    " ${reading.unit}",
-                                    color = accent,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
-                                )
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Text(
+                                        "%.1f".format(animatedValue),
+                                        modifier = Modifier.testTag("telemetry_value_${reading.pid.uppercase().padStart(2, '0')}"),
+                                        color = TorqmaxPalette.champagneBright,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontFamily = FontFamily.Monospace,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    if (reading.unit.isNotBlank()) {
+                                        Text(
+                                            reading.unit,
+                                            color = accent,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
                             }
                         }
                         if (index != orderedReadings.lastIndex) {
