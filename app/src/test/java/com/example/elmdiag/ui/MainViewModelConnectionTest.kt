@@ -105,6 +105,8 @@ class MainViewModelConnectionTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val viewModel = MainViewModel()
+            val store = ViewModelStore()
+            store.put("main", viewModel)
             viewModel.setPidCatalog(
                 listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
             )
@@ -739,6 +741,8 @@ class MainViewModelConnectionTest {
                 fake.connectCalls
             )
             assertFalse(fake.connected)
+            store.clear()
+            advanceUntilIdle()
         } finally {
             Dispatchers.resetMain()
         }
