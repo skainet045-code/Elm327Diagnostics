@@ -35,6 +35,26 @@ class ElmProtocol(
 
     /** Reopens the M74 KWP session without closing the transport connection. */
     suspend fun reinitializeM74KwpSession(): List<ElmExchange> = commandMutex.withLock {
+        reinitializeM74KwpSessionLocked()
+    }
+
+    /**
+     * Enters the M74 session and reads the ECU passport as one atomic operation.
+     * Polling and TesterPresent cannot interleave between 10 81 and 21 80.
+     * The passport request is sent only after a positive 50 81 session response.
+     */
+    suspend fun readM74KwpEcuPassport(): List<ElmExchange> = commandMutex.withLock {
+        val exchanges = reinitializeM74KwpSessionLocked().toMutableList()
+        val sessionResponse = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
+            .uppercase().filterNot(Char::isWhitespace)
+        if (!sessionResponse.startsWith("5081")) return@withLock exchanges
+
+        delay(commandDelayMs.coerceAtLeast(100L))
+        exchanges += ElmExchange("2180", executeCommand("2180"))
+        exchanges
+    }
+
+    private suspend fun reinitializeM74KwpSessionLocked(): List<ElmExchange> {
         check(transport.isConnected()) { "ELM327 is not connected" }
         val exchanges = mutableListOf<ElmExchange>()
         exchanges += ElmExchange("ATPC", executeCommand("ATPC"))
@@ -44,7 +64,7 @@ class ElmProtocol(
         exchanges += ElmExchange("ATSH8110F1", executeCommand("ATSH8110F1"))
         delay(commandDelayMs.coerceAtLeast(100L))
         exchanges += ElmExchange("1081", executeCommand("1081"))
-        exchanges
+        return exchanges
     }
 
     /** Returns the adapter to automatic standard OBD-II addressing without dropping transport. */
