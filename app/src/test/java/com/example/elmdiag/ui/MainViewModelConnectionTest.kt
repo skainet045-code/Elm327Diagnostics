@@ -701,8 +701,10 @@ class MainViewModelConnectionTest {
     @Test
     fun explicitDisconnectCancelsPendingAutomaticReconnect() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
         try {
             val viewModel = MainViewModel()
+            store.put("main", viewModel)
             viewModel.setPidCatalog(
                 listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
             )
@@ -741,9 +743,9 @@ class MainViewModelConnectionTest {
                 fake.connectCalls
             )
             assertFalse(fake.connected)
+        } finally {
             store.clear()
             advanceUntilIdle()
-        } finally {
             Dispatchers.resetMain()
         }
     }
