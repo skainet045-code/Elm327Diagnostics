@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.ui.MainViewModel
@@ -70,10 +71,10 @@ private data class ToolAction(
 fun ToolsScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit,
-    onNavigateToErrors: () -> Unit = {},
-    onNavigateToReadiness: () -> Unit = {},
-    onNavigateToOverview: () -> Unit = {},
-    onAdapterClick: () -> Unit = {}
+    onNavigateToErrors: () -> Unit,
+    onNavigateToReadiness: () -> Unit,
+    onNavigateToOverview: () -> Unit,
+    onAdapterClick: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     var showSafetyInfo by remember { mutableStateOf(false) }
@@ -160,7 +161,9 @@ fun ToolsScreen(
                 color = SecondaryText,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
-                modifier = Modifier.padding(start = 10.dp)
+                modifier = Modifier.weight(1f).padding(start = 10.dp),
+                maxLines = 3,
+                overflow = TextOverflow.Clip
             )
         }
     }
