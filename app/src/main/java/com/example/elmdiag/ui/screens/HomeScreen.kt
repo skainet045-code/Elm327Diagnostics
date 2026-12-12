@@ -126,7 +126,7 @@ fun HomeScreen(
                         )
                         Spacer(Modifier.size(10.dp))
                         Text(
-                            "СОСТОЯНИЕ СИСТЕМЫ",
+                            "СТАТУС ПОДКЛЮЧЕНИЯ",
                             color = TorqmaxPalette.muted,
                             fontSize = 10.sp,
                             letterSpacing = 1.2.sp,
