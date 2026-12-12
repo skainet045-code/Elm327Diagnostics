@@ -30,6 +30,35 @@ class ElmProtocol(
 
     fun markPidUnsupported(pid: String) { unsupportedPids.add(pid.uppercase().padStart(2, '0')) }
 
+    /** Enters the explicitly configured LADA M74 KWP fast-init diagnostic session. */
+    suspend fun startM74KwpSession(): ElmExchange = execute("1081")
+
+    /** Reopens the M74 KWP session without closing the transport connection. */
+    suspend fun reinitializeM74KwpSession(): List<ElmExchange> = commandMutex.withLock {
+        check(transport.isConnected()) { "ELM327 is not connected" }
+        val exchanges = mutableListOf<ElmExchange>()
+        exchanges += ElmExchange("ATPC", executeCommand("ATPC"))
+        delay(300L)
+        exchanges += ElmExchange("ATSP5", executeCommand("ATSP5"))
+        delay(commandDelayMs.coerceAtLeast(100L))
+        exchanges += ElmExchange("ATSH8110F1", executeCommand("ATSH8110F1"))
+        delay(commandDelayMs.coerceAtLeast(100L))
+        exchanges += ElmExchange("1081", executeCommand("1081"))
+        exchanges
+    }
+
+    /** Returns the adapter to automatic standard OBD-II addressing without dropping transport. */
+    suspend fun fallbackToStandardObd(): List<ElmExchange> = commandMutex.withLock {
+        check(transport.isConnected()) { "ELM327 is not connected" }
+        val commands = listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0")
+        buildList {
+            commands.forEachIndexed { index, command ->
+                add(ElmExchange(command, executeCommand(command)))
+                if (index < commands.lastIndex) delay(commandDelayMs.coerceAtLeast(50L))
+            }
+        }
+    }
+
     /** Reopens KWP fast-init without dropping the transport connection. */
     suspend fun reinitializeKwpSession(): List<ElmExchange> = commandMutex.withLock {
         check(transport.isConnected()) { "ELM327 is not connected" }

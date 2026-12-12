@@ -740,12 +740,13 @@ class MainViewModel : ViewModel() {
                         else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
                         val parameters = newProtocol.execute("2101")
                         logExchange(parameters)
-                        if (parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")) {
+                        val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
+                        if (parametersConfirmed) {
                             log("M74 21 01: получен положительный ответ; формулы параметров оставлены неподтверждёнными до анализа сырого HEX.")
                         } else {
                             log("M74 21 01: положительный ответ 61 01 не подтверждён.")
                         }
-                        startM74KwpPolling(newProtocol)
+                        startM74KwpPolling(newProtocol, parametersConfirmed)
                     } else if (selectedProfile.parameters.isEmpty()) {
                         log("Профиль не содержит проверенных формул датчиков; доступны только сырые read-only ответы 21 01 и 21 80")
                     }
@@ -964,10 +965,11 @@ class MainViewModel : ViewModel() {
     }
 
     /** Raw-only M74 acquisition loop. No unverified 61 01 byte offsets are interpreted. */
-    private fun startM74KwpPolling(activeProtocol: ElmProtocol) {
+    private fun startM74KwpPolling(activeProtocol: ElmProtocol, initiallyConfirmed: Boolean) {
         pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
             var consecutiveNoData = 0
+            var parameterConfirmed = initiallyConfirmed
             var lastKeepAliveAt = System.currentTimeMillis()
             while (transport?.isConnected() == true) {
                 try {
@@ -976,12 +978,17 @@ class MainViewModel : ViewModel() {
                     val response = sample.response.uppercase().filterNot(Char::isWhitespace)
                     when {
                         response.startsWith("6101") -> {
+                            parameterConfirmed = true
                             consecutiveNoData = 0
                             _state.update { it.copy(ecuResponding = true) }
                         }
                         isElmNoDataResponse(response) -> {
-                            consecutiveNoData++
-                            log("M74 21 01 вернул NODATA ($consecutiveNoData/3); подтверждённые параметры не удаляются.")
+                            if (parameterConfirmed) {
+                                consecutiveNoData++
+                                log("M74 21 01 вернул NODATA ($consecutiveNoData/3); подтверждённые параметры не удаляются.")
+                            } else {
+                                log("M74 21 01 вернул NODATA, но положительный 61 01 ещё не был подтверждён; автоматическое восстановление не запускается.")
+                            }
                         }
                         else -> consecutiveNoData = 0
                     }
