@@ -16,6 +16,8 @@ enum class VirtualEcuProfile(
         "K-Line, ISO 14230-4 Fast Init; OBD-II и демонстрационный запрос М74 2101."),
     MODERN_CAN_UDS("Иномарка · CAN / UDS", "6",
         "ISO 15765-4, 11 bit / 500 kbit/s; OBD-II, UDS DID и многокадровые ответы."),
+    HYBRID_EV_DEMO("Гибрид / электромобиль · HV DEMO", "6",
+        "Симулятор высоковольтной батареи: демонстрационные SOC/SOH, ячейки и температуры. Не данные реального автомобиля."),
     COMMERCIAL_J1939("Коммерческий транспорт · J1939", "A",
         "SAE J1939, 29 bit / 250 kbit/s; запросы PGN и DM1. ATSP0 имитирует автоопределение.")
 }
@@ -127,7 +129,7 @@ class VirtualElmTransport(
         command == "ATRV" -> adapterVoltage()
         command == "ATMA" -> if (profile == VirtualEcuProfile.COMMERCIAL_J1939) j1939Dm1Frame() else "NO DATA"
         command == "AT@1" -> "VIRTUAL ELM327 ADAPTER"
-        command == "AT@2" -> "OPENAI DEMO ECU"
+        command == "AT@2" -> if (profile == VirtualEcuProfile.HYBRID_EV_DEMO) "VIRTUAL HV BATTERY ECU • SIMULATED" else "OPENAI DEMO ECU"
         else -> "?"
     }
 

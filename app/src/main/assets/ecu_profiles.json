@@ -161,5 +161,119 @@
     ],
     "verified": false,
     "elmProtocolSelection": "0"
+  },
+  {
+    "id": "chery-uds-template",
+    "name": "Chery — UDS (шаблон)",
+    "protocol": "uds",
+    "description": "Непроверенный read-only шаблон ISO 15765-4 / UDS. Возможные системы для проверки: двигатель, DCT/РКПП, AWD, ABS/ESP, TPMS. Физические CAN-ID, адреса ответов, DID параметров и формулы не универсальны и не заданы без документации конкретной платформы. Выполняется только стандартная инициализация ATSP6; автоматический опрос этих ECU не обещается.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "commandDelayMs": 200,
+    "resetDelayMs": 1000
+  },
+  {
+    "id": "geely-uds-template",
+    "name": "Geely — UDS (шаблон)",
+    "protocol": "uds",
+    "description": "Непроверенный read-only шаблон ISO 15765-4 / UDS. Возможные системы для проверки: двигатель, DCT/РКПП, AWD, ABS/ESP, TPMS. Физические CAN-ID, адреса ответов, DID параметров и формулы не универсальны и не заданы без документации конкретной платформы. Выполняется только стандартная инициализация ATSP6; автоматический опрос этих ECU не обещается.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "commandDelayMs": 200,
+    "resetDelayMs": 1000
+  },
+  {
+    "id": "haval-uds-template",
+    "name": "Haval — UDS (шаблон)",
+    "protocol": "uds",
+    "description": "Непроверенный read-only шаблон ISO 15765-4 / UDS. Возможные системы для проверки: двигатель, DCT/РКПП, AWD, ABS/ESP, TPMS. Физические CAN-ID, адреса ответов, DID параметров и формулы не универсальны и не заданы без документации конкретной платформы. Выполняется только стандартная инициализация ATSP6; автоматический опрос этих ECU не обещается.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "commandDelayMs": 200,
+    "resetDelayMs": 1000
+  },
+  {
+    "id": "exeed-uds-template",
+    "name": "Exeed — UDS (шаблон)",
+    "protocol": "uds",
+    "description": "Непроверенный read-only шаблон ISO 15765-4 / UDS. Возможные системы для проверки: двигатель, DCT/РКПП, AWD, ABS/ESP, TPMS. Физические CAN-ID, адреса ответов, DID параметров и формулы не универсальны и не заданы без документации конкретной платформы. Выполняется только стандартная инициализация ATSP6; автоматический опрос этих ECU не обещается.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "commandDelayMs": 200,
+    "resetDelayMs": 1000
+  },
+  {
+    "id": "omoda-uds-template",
+    "name": "Omoda — UDS (шаблон)",
+    "protocol": "uds",
+    "description": "Непроверенный read-only шаблон ISO 15765-4 / UDS. Возможные системы для проверки: двигатель, DCT/РКПП, AWD, ABS/ESP, TPMS. Физические CAN-ID, адреса ответов, DID параметров и формулы не универсальны и не заданы без документации конкретной платформы. Выполняется только стандартная инициализация ATSP6; автоматический опрос этих ECU не обещается.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "commandDelayMs": 200,
+    "resetDelayMs": 1000
+  },
+  {
+    "id": "changan-uds-template",
+    "name": "Changan — UDS (шаблон)",
+    "protocol": "uds",
+    "description": "Непроверенный read-only шаблон ISO 15765-4 / UDS. Возможные системы для проверки: двигатель, DCT/РКПП, AWD, ABS/ESP, TPMS. Физические CAN-ID, адреса ответов, DID параметров и формулы не универсальны и не заданы без документации конкретной платформы. Выполняется только стандартная инициализация ATSP6; автоматический опрос этих ECU не обещается.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "commandDelayMs": 200,
+    "resetDelayMs": 1000
   }
 ]

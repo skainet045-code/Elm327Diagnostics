@@ -128,6 +128,7 @@ import com.example.elmdiag.data.VehicleSensorCatalog
 import com.example.elmdiag.data.SensorAccess
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.DtcCatalog
+import com.example.elmdiag.domain.VehicleSystemScan
 import com.example.elmdiag.domain.CustomPidDefinition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -2245,9 +2246,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                             val selectedSamples = state.selectedSessionSamples
                             val comparisonCandidates = state.savedSessions.filter { candidate -> candidate.id != session.id && candidate.endedAtMillis != null && ((session.vehicleId != null && candidate.vehicleId == session.vehicleId) || (!session.vin.isNullOrBlank() && candidate.vin == session.vin)) }
                             val comparisonSession = state.savedSessions.firstOrNull { it.id == state.comparisonSessionId }
-                            Text("СРАВНЕНИЕ С ДРУГИМ СЕАНСОМ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
+                            Text("ВЫБРАТЬ СОХРАНЁННЫЙ СЕАНС КАК ЭТАЛОН", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
                             if (comparisonCandidates.isEmpty()) {
-                                Text("Для сравнения нужен ещё один завершённый сеанс.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                                Text("Для эталона откройте другой завершённый сеанс с тем же VIN или профилем автомобиля.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                             } else {
                                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     comparisonCandidates.forEach { candidate ->
