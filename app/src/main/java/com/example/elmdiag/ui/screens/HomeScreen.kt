@@ -25,12 +25,19 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsBluetooth
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +45,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.elmdiag.data.DetectedLinkProtocol
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.TorqmaxPalette
 
@@ -52,8 +60,18 @@ fun HomeScreen(
     onLiveDataClick: () -> Unit,
     onErrorsClick: () -> Unit,
     onToolsClick: () -> Unit,
-    onRunHealthCheck: () -> Unit
+    onRunHealthCheck: () -> Unit,
+    onScanVehicleSystems: () -> Unit = {},
+    onReadVehicleEcuPassport: (String) -> Unit = {},
+    onReadM74EcuPassport: () -> Unit = {}
 ) {
+    var selectedModule by remember { mutableStateOf<HomeModule?>(null) }
+    val modules = listOf(
+        HomeModule("D", "Двигатель", "Параметры и ошибки двигателя"),
+        HomeModule("T", "Трансмиссия", "Диагностика коробки передач"),
+        HomeModule("A", "ABS", "Тормозная система"),
+        HomeModule("E", "Электрика", "Кузовная электроника")
+    )
     val troubleCodesKnown = state.troubleCodeModesRead.isNotEmpty()
     val readinessCount = state.readiness?.monitors?.size ?: 0
     val readinessComplete = state.readiness?.monitors?.count { it.complete } ?: 0
@@ -126,7 +144,7 @@ fun HomeScreen(
                         )
                         Spacer(Modifier.size(10.dp))
                         Text(
-                            "СТАТУС ПОДКЛЮЧЕНИЯ",
+                            "СОСТОЯНИЕ СИСТЕМЫ",
                             color = TorqmaxPalette.muted,
                             fontSize = 10.sp,
                             letterSpacing = 1.2.sp,
@@ -178,6 +196,37 @@ fun HomeScreen(
                             color = TorqmaxPalette.champagneBright
                         )
                     }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        modules.take(2).forEach { module ->
+                            ModuleTile(module, Modifier.weight(1f)) { selectedModule = module }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        modules.drop(2).forEach { module ->
+                            ModuleTile(module, Modifier.weight(1f)) { selectedModule = module }
+                        }
+                    }
+                    Text(
+                        "Нажмите блок для диагностики. Роль ECU подтверждается данными автомобиля, а не угадывается по CAN-адресу.",
+                        color = TorqmaxPalette.muted,
+                        fontSize = 11.sp
+                    )
                 }
             }
         }
@@ -322,6 +371,113 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+    selectedModule?.let { module ->
+        val isM74Kwp = module.code == "D" &&
+            state.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
+            state.detectedLinkProtocol in setOf(
+                DetectedLinkProtocol.KWP2000_FAST_INIT,
+                DetectedLinkProtocol.KWP2000_5_BAUD
+            )
+        val canScan = state.detectedLinkProtocol in setOf(
+            DetectedLinkProtocol.CAN_11BIT_500K,
+            DetectedLinkProtocol.CAN_11BIT_250K
+        )
+        AlertDialog(
+            onDismissRequest = { selectedModule = null },
+            title = { Text("${module.code}  /  ${module.title}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Выберите подтверждённый блок. Приложение не присваивает роль ECU только по номеру адреса.",
+                        color = TorqmaxPalette.muted,
+                        fontSize = 12.sp
+                    )
+                    if (isM74Kwp) {
+                        Button(
+                            onClick = onReadM74EcuPassport,
+                            enabled = state.connected && !state.busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Паспорт ЭБУ ВАЗ • KWP 21 80")
+                        }
+                        state.kwpEcuIdentificationAscii?.let {
+                            Text(it, color = TorqmaxPalette.success, fontSize = 12.sp)
+                        }
+                        state.kwpEcuIdentificationRaw?.let {
+                            Text(it, color = TorqmaxPalette.muted, fontSize = 10.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        }
+                    } else if (state.vehicleSystemScanResults.isNotEmpty()) {
+                        state.vehicleSystemScanResults.forEach { ecu ->
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(ecu.candidate.displayName, color = TorqmaxPalette.ivory, fontSize = 12.sp)
+                                    Text(
+                                        "0x${ecu.candidate.requestCanId} → 0x${ecu.candidate.responseCanId} • DTC: ${ecu.dtcs.size}",
+                                        color = TorqmaxPalette.champagne,
+                                        fontSize = 10.sp,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                                    )
+                                    ecu.dtcs.take(4).forEach { dtc ->
+                                        Text(dtc.code, color = TorqmaxPalette.warning, fontSize = 11.sp)
+                                    }
+                                    state.vehicleEcuPassports[ecu.candidate.requestCanId].orEmpty().forEach { (did, raw) ->
+                                        Text("$did: $raw", color = TorqmaxPalette.muted, fontSize = 10.sp)
+                                    }
+                                    TextButton(
+                                        onClick = { onReadVehicleEcuPassport(ecu.candidate.requestCanId) },
+                                        enabled = state.connected && !state.busy
+                                    ) { Text("Прочитать паспорт ECU") }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            if (canScan) "Подтверждённые ECU ещё не найдены. Выполните безопасное сканирование CAN 11 бит."
+                            else "Для этого протокола нет подтверждённой процедуры автоматического поиска этого блока.",
+                            color = TorqmaxPalette.muted,
+                            fontSize = 12.sp
+                        )
+                        if (canScan) {
+                            Button(
+                                onClick = onScanVehicleSystems,
+                                enabled = state.connected && !state.busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Сканировать ECU") }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedModule = null }) { Text("Закрыть") }
+            }
+        )
+    }
+}
+
+private data class HomeModule(val code: String, val title: String, val subtitle: String)
+
+@Composable
+private fun ModuleTile(module: HomeModule, modifier: Modifier, onClick: () -> Unit) {
+    Card(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(15.dp),
+        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
+        border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.28f))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(module.code, color = TorqmaxPalette.champagneBright, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(module.title, color = TorqmaxPalette.ivory, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(module.subtitle, color = TorqmaxPalette.muted, fontSize = 10.sp, maxLines = 2)
         }
     }
 }
