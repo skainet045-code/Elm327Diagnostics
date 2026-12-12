@@ -149,6 +149,7 @@ class VirtualElmTransport(
     }
 
     private fun handleEcuCommand(command: String): String {
+        if (supportsDemoEcu() && command.startsWith("22") && command.length == 6) return demoDid(command) ?: "7F2231"
         if (profile == VirtualEcuProfile.COMMERCIAL_J1939 &&
             (command.contains("00FECA") || command == "FECA" || command == "00FECB")
         ) return j1939Dm1Frame()
@@ -161,7 +162,28 @@ class VirtualElmTransport(
             "0104" -> if (isEvDemo()) "7F0112" else "4104%02X".format(((22 + 4.0 * wave(0.7)).roundToInt().coerceIn(0, 100) * 255 / 100))
             "0105" -> if (isEvDemo()) "7F0112" else "4105%02X".format((coolantCelsius() + 40).coerceIn(0, 215))
             "010C" -> if (isEvDemo()) "7F0112" else "410C%04X".format((engineRpm() * 4).roundToInt().coerceIn(0, 65535))
-            "010D" -> "410D%02X".format((2 + 2 * wave(0.25)).roundToInt().coerceIn(0, 255))
+            "010D" -> "410D%02X".format((42 + 8 * wave(0.25)).roundToInt().coerceIn(0, 255))
+            "010E" -> "410E48"
+            "0114" -> "41143C80"
+            "0115" -> "41153B7E"
+            "0116" -> "41163A7D"
+            "0117" -> "4117397C"
+            "011C" -> "411C06"
+            "011F" -> "411F0384"
+            "0121" -> "4121002A"
+            "0123" -> "412303E8"
+            "012F" -> "412F93"
+            "0133" -> "41330065"
+            "0143" -> "41430050"
+            "0144" -> "41448000"
+            "0145" -> "41454000"
+            "0146" -> "414632"
+            "0147" -> "41474000"
+            "0148" -> "41484000"
+            "0149" -> "41494A"
+            "014C" -> "414C55"
+            "015C" -> "415C0398"
+            "015E" -> "415E0014"
             "010F" -> if (isEvDemo()) "7F0112" else "410F%02X".format((24 + 2 * wave(0.5) + 40).roundToInt().coerceIn(0, 255))
             "0110" -> if (isEvDemo()) "7F0112" else "4110%04X".format((45 + 5 * wave(0.6)).roundToInt().coerceIn(0, 65535))
             "0111" -> if (isEvDemo()) "7F0112" else "4111%02X".format((13 + 2 * wave(0.8)).roundToInt().coerceIn(0, 100) * 255 / 100)
@@ -170,8 +192,8 @@ class VirtualElmTransport(
             "04" -> "44"
             "2101" -> if (profile == VirtualEcuProfile.LADA_KALINA_M74) kwpM74LiveData() else "7F2131"
             "22F40D" -> if (profile == VirtualEcuProfile.MODERN_CAN_UDS) "62F40D00%02X".format(coolantCelsius()) else "7F2231"
-            "22F190" -> if (profile == VirtualEcuProfile.MODERN_CAN_UDS) udsMultiFrame("62F190" + asciiHex("DEMO1234567890123")) else "7F2231"
-            "1902" -> if (profile == VirtualEcuProfile.MODERN_CAN_UDS) udsMultiFrame("5902FF010133000001") else "7F1911"
+            "22F190" -> if (supportsDemoEcu()) udsMultiFrame("62F190" + asciiHex("DEMO1234567890123")) else "7F2231"
+            "1902", "1902FF" -> if (supportsDemoEcu()) udsMultiFrame(demoDtcPayload()) else "7F1911"
             "3E00" -> "7E00"
             "1003" -> if (profile == VirtualEcuProfile.MODERN_CAN_UDS) "5003003201F4" else "7F1022"
             "2F", "2F0000", "2F000001" -> "7F2F22"
@@ -188,12 +210,41 @@ class VirtualElmTransport(
     }
 
     private fun obdPidBitmap(base: Int): String {
-        val supported = if (isEvDemo()) setOf(0x0D) else setOf(0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x10, 0x11)
+        val supported = if (isEvDemo()) setOf(0x0D) else setOf(0x04,0x05,0x06,0x07,0x08,0x09,0x0A,0x0B,0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x14,0x15,0x16,0x17,0x1C,0x1F,0x21,0x23,0x2F,0x33,0x42,0x43,0x44,0x46,0x49,0x4C,0x5C,0x5E)
         var mask = 0L
         supported.filter { it in (base + 1)..(base + 32) }.forEach { pid ->
             mask = mask or (1L shl (32 - (pid - base)))
         }
         return "41%02X%08X".format(base, mask)
+    }
+
+    private fun demoDid(command: String): String? {
+        val did = command.substring(2)
+        val role = when (requestHeader) { "7E0" -> "ENGINE"; "7E1" -> "TCM"; "7E2" -> "ABS"; "7E3" -> "CLIMATE"; else -> "SRS" }
+        val payload = when (did) {
+            "F187" -> asciiHex("DEMO-$role")
+            "F189" -> asciiHex("SIM-1.0")
+            "F190" -> asciiHex("DEMO1234567890123")
+            "F191" -> asciiHex("VIRTUAL-$role")
+            "D100" -> "48"; "D101" -> "3C"; "D102" -> "3D"; "D103" -> "3B"; "D104" -> "3C"; "D105" -> "0E"
+            else -> if (isEvDemo()) when (did) {
+                "D110" -> "48"; "D111" -> "5E"; "D112" -> "0E00"; "D113" -> "FFAA"
+                "D114" -> "00C8"; "D115" -> "42"; "D116" -> "40"; "D117" -> "0E1C"
+                "D118" -> "0E2C"; "D119" -> "2008"; "D11A" -> "3C"; "D11B" -> "44"
+                "D11C" -> "7C"; "D11D" -> "48"; "D11E" -> "60"; "D11F" -> "3F"
+                else -> return null
+            } else return null
+        }
+        return udsMultiFrame("62$did$payload")
+    }
+
+    private fun supportsDemoEcu(): Boolean =
+        (profile == VirtualEcuProfile.MODERN_CAN_UDS || isEvDemo()) &&
+            requestHeader in setOf("7E0", "7E1", "7E2", "7E3", "7E4")
+
+    private fun demoDtcPayload(): String = "5902FF" + when (requestHeader) {
+        "7E1" -> "010C21000001"; "7E2" -> "C00311000001"; "7E3" -> "B10021000001"
+        "7E4" -> "B00231000001"; else -> "010133000001"
     }
 
     private fun kwpM74LiveData(): String {
@@ -205,7 +256,11 @@ class VirtualElmTransport(
     private fun udsMultiFrame(payloadHex: String): String {
         val payload = payloadHex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         val frames = IsoTpFrameCodec.segment(payload)
-        val responseId = if (requestHeader.startsWith("18")) "18DAF110" else "7E8"
+        val responseId = when {
+            requestHeader.matches(Regex("7E[0-7]")) -> (requestHeader.toInt(16) + 8).toString(16).uppercase().padStart(3, '0')
+            requestHeader.startsWith("18") -> "18DAF110"
+            else -> "7E8"
+        }
         return frames.joinToString(separator = "\r\n") { frame ->
             val bytes = frame.joinToString("") { "%02X".format(it.toInt() and 0xFF) }
             if (headersEnabled) "$responseId " + frame.size.toString(16).uppercase().padStart(2, '0') + " $bytes"
