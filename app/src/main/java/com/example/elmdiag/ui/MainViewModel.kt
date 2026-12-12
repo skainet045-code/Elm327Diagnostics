@@ -1069,16 +1069,45 @@ class MainViewModel : ViewModel() {
         pollingJob = viewModelScope.launch {
             var consecutiveNoData = 0
             var parameterConfirmed = initiallyConfirmed
+            var sessionRecoveryAttempted = false
             var lastKeepAliveAt = System.currentTimeMillis()
             while (transport?.isConnected() == true) {
                 try {
-                    val sample = activeProtocol.execute("2101")
+                    var sample = activeProtocol.execute("2101")
                     logExchange(sample)
-                    val response = sample.response.uppercase().filterNot(Char::isWhitespace)
+                    var response = sample.response.uppercase().filterNot(Char::isWhitespace)
+                    if (response.startsWith("7F2111")) {
+                        if (sessionRecoveryAttempted) {
+                            log("ЭБУ повторно отклонил 21 01 (NRC 7F 21 11) после восстановления 10 81; опрос M74 остановлен.")
+                            _state.update { it.copy(ecuResponding = false, dashboardMessage = "ЭБУ отклоняет 21 01; KWP-опрос остановлен") }
+                            return@launch
+                        }
+                        sessionRecoveryAttempted = true
+                        log("ЭБУ вернул NRC 7F 21 11. Однократно восстанавливаем профильную сессию M74 и проверяем 50 81.")
+                        val recovery = activeProtocol.reinitializeM74KwpSession()
+                        recovery.forEach(::logExchange)
+                        val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                            .uppercase().filterNot(Char::isWhitespace)
+                        if (!sessionReply.startsWith("5081")) {
+                            log("Восстановление после 7F 21 11 не подтверждено ответом 50 81; KWP-опрос остановлен.")
+                            _state.update { it.copy(ecuResponding = false, dashboardMessage = "Не удалось восстановить сессию M74") }
+                            return@launch
+                        }
+                        lastKeepAliveAt = System.currentTimeMillis()
+                        sample = activeProtocol.execute("2101")
+                        logExchange(sample)
+                        response = sample.response.uppercase().filterNot(Char::isWhitespace)
+                        if (response.startsWith("7F2111")) {
+                            log("Повторный NRC 7F 21 11 после подтверждённой сессии 50 81; повторные попытки запрещены, опрос остановлен.")
+                            _state.update { it.copy(ecuResponding = false, dashboardMessage = "ЭБУ отклоняет 21 01 после входа в сессию") }
+                            return@launch
+                        }
+                    }
                     when {
                         response.startsWith("6101") -> {
                             parameterConfirmed = true
                             consecutiveNoData = 0
+                            sessionRecoveryAttempted = false
                             _state.update { it.copy(ecuResponding = true) }
                         }
                         isElmNoDataResponse(response) -> {
@@ -2060,9 +2089,11 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(busy = true, kwpEcuIdentificationRaw = null, dashboardMessage = "Вход в сессию KWP2000 10 81…") }
             try {
-                val session = activeProtocol.executeSequence(listOf("ATSH8110F1", "1081"))
+                // Re-enter the explicitly selected M74 session with the same paced,
+                // serialized initialization used by the automatic profile workflow.
+                val session = activeProtocol.reinitializeM74KwpSession()
                 session.forEach(::logExchange)
-                val sessionReply = session.lastOrNull()?.response.orEmpty()
+                val sessionReply = session.lastOrNull { it.command == "1081" }?.response.orEmpty()
                     .uppercase().filterNot(Char::isWhitespace)
                 if (!sessionReply.startsWith("5081")) {
                     log("Паспорт 21 80 не отправлен: ЭБУ не подтвердил сессию 10 81 ответом 50 81")
