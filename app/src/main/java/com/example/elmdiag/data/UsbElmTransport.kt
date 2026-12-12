@@ -24,12 +24,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 class UsbElmTransport(
     private val context: Context,
     private val selectedDevice: UsbDevice? = null,
-    private val baudRate: Int = 38400
+    private val baudRate: Int = 38400,
+    private val readTimeoutMs: Int = 8_000
 ) : ElmTransport {
     companion object {
         private const val ACTION = "com.example.elmdiag.USB_PERMISSION"
         private const val WRITE_TIMEOUT_MS = 2_000
-        private const val READ_TIMEOUT_MS = 8_000
         private const val READ_CHUNK_TIMEOUT_MS = 250
     }
 
@@ -146,7 +146,7 @@ class UsbElmTransport(
                 val startedAt = System.nanoTime()
                 val coroutineContext = currentCoroutineContext()
 
-                while (System.nanoTime() - startedAt < READ_TIMEOUT_MS * 1_000_000L) {
+                while (System.nanoTime() - startedAt < readTimeoutMs * 1_000_000L) {
                     val count = currentPort.read(buffer, READ_CHUNK_TIMEOUT_MS)
                     coroutineContext.ensureActive()
                     if (count <= 0) continue

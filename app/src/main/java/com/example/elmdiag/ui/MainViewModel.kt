@@ -8,6 +8,9 @@ import java.util.Date
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elmdiag.data.WifiElmTransport
+import com.example.elmdiag.data.AdapterTimeoutProfile
+import com.example.elmdiag.data.PollingRateProfile
+import com.example.elmdiag.data.isPollingGroupDue
 import com.example.elmdiag.data.AdapterProtocolClassifier
 import com.example.elmdiag.data.DetectedLinkProtocol
 import com.example.elmdiag.data.SessionStore
@@ -78,6 +81,8 @@ data class ElmUiState(
     val elmProtocolSelection: String = "0",
     val elmCommandDelayMs: Int = 200,
     val elmResetDelayMs: Int = 1_000,
+    val pollingRateProfile: PollingRateProfile = PollingRateProfile.RESPONSIVE,
+    val adapterTimeoutProfile: AdapterTimeoutProfile = AdapterTimeoutProfile.STANDARD,
     val elmCloneCompatibilityMode: Boolean = false,
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
@@ -254,6 +259,8 @@ class MainViewModel : ViewModel() {
                 elmProtocolSelection = prefs.getString("elm_protocol_selection", "0")?.takeIf { value -> value in "0".."9" } ?: "0",
                 elmCommandDelayMs = prefs.getInt("elm_command_delay_ms", 200).coerceIn(0, 5_000),
                 elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000),
+                pollingRateProfile = PollingRateProfile.values().firstOrNull { it.name == prefs.getString("polling_rate_profile", PollingRateProfile.RESPONSIVE.name) } ?: PollingRateProfile.RESPONSIVE,
+                adapterTimeoutProfile = AdapterTimeoutProfile.values().firstOrNull { it.name == prefs.getString("adapter_timeout_profile", AdapterTimeoutProfile.STANDARD.name) } ?: AdapterTimeoutProfile.STANDARD,
                 elmCloneCompatibilityMode = prefs.getBoolean("elm_clone_compatibility_mode", false),
                 diagnosticProfiles = diagnosticProfiles,
                 selectedDiagnosticProfileId = prefs.getString("diagnostic_profile_id", DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
@@ -456,6 +463,16 @@ class MainViewModel : ViewModel() {
         preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct()
     }
 
+    fun updatePollingRateProfile(profile: PollingRateProfile) {
+        garagePreferences?.edit { putString("polling_rate_profile", profile.name) }
+        _state.update { it.copy(pollingRateProfile = profile) }
+    }
+
+    fun updateAdapterTimeoutProfile(profile: AdapterTimeoutProfile) {
+        garagePreferences?.edit { putString("adapter_timeout_profile", profile.name) }
+        _state.update { it.copy(adapterTimeoutProfile = profile) }
+    }
+
     fun updateIp(value: String) = _state.update { it.copy(ip = value) }
     fun updatePort(value: String) = _state.update { it.copy(port = value) }
 
@@ -503,7 +520,7 @@ class MainViewModel : ViewModel() {
             return
         }
         connectWithTransport(
-            WifiElmTransport(current.ip.trim(), portNumber),
+            WifiElmTransport(current.ip.trim(), portNumber, readTimeoutMs = current.adapterTimeoutProfile.responseTimeoutMillis),
             "Wi-Fi TCP (${current.ip.trim()}:$portNumber)"
         )
     }
@@ -857,6 +874,9 @@ class MainViewModel : ViewModel() {
             var customPidCursor = 0
             val lastCustomPidFailureLogAt = mutableMapOf<String, Long>()
             val lastFailureLogAt = mutableMapOf<String, Long>()
+            var lastPriorityPollAtMillis: Long? = null
+            var lastBackgroundPollAtMillis: Long? = null
+            var lastCustomPollAtMillis: Long? = null
             var ecuLinkUnavailable = false
             // PID 42 is ECU voltage; ATRV is only a clearly labelled adapter/battery fallback.
             var useAtrvVoltageFallback = "42" !in definitionsByPid
@@ -874,17 +894,24 @@ class MainViewModel : ViewModel() {
             val rejectedPids = mutableSetOf<String>()
 
             while (transport?.isConnected() == true && !ecuLinkUnavailable) {
+                val cycleStartedAtMillis = System.nanoTime() / 1_000_000L
+                val pollingProfile = _state.value.pollingRateProfile
+                val pollPriorityGroup = isPollingGroupDue(
+                    cycleStartedAtMillis, lastPriorityPollAtMillis, pollingProfile.priorityIntervalMillis
+                )
+                if (pollPriorityGroup) lastPriorityPollAtMillis = cycleStartedAtMillis
                 val sampleValues = linkedMapOf<String, Double>()
                 val updatedReadings = linkedMapOf<String, ObdReading>()
                 // Keep the core engine values at the head of every cycle.
                 // User favorites and chart selection follow the core engine values.
-                val fastPids = (
+                val fastDefinitions = (
                     listOf("0C", "0D", "05") +
                         preferredPollingPids +
                         listOfNotNull(_state.value.selectedChartPid) +
                         defaultFastPids
                     ).distinct().filterNot { it in rejectedPids }.mapNotNull { definitionsByPid[it] }.take(5)
-                val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
+                val fastPids = if (pollPriorityGroup) fastDefinitions else emptyList()
+                val fastPidSet = fastDefinitions.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
                     it.pid.uppercase().padStart(2, '0') in fastPidSet || it.pid.uppercase().padStart(2, '0') in rejectedPids
                 }
@@ -892,7 +919,11 @@ class MainViewModel : ViewModel() {
                     backgroundCursor %= backgroundDefinitions.size
                 }
                 // One background PID per cycle keeps primary gauges fresher on slower adapters.
-                val backgroundCount = minOf(1, backgroundDefinitions.size)
+                val pollBackgroundGroup = backgroundDefinitions.isNotEmpty() && isPollingGroupDue(
+                    cycleStartedAtMillis, lastBackgroundPollAtMillis, pollingProfile.backgroundIntervalMillis
+                )
+                if (pollBackgroundGroup) lastBackgroundPollAtMillis = cycleStartedAtMillis
+                val backgroundCount = if (pollBackgroundGroup) minOf(1, backgroundDefinitions.size) else 0
                 val backgroundBatch = if (backgroundCount == 0) {
                     emptyList()
                 } else {
@@ -1101,7 +1132,11 @@ class MainViewModel : ViewModel() {
                 } else emptyList()
                 val customDefinitions = _state.value.customPids.filter { it.header == null } +
                     profileDefinitions.filter { it.header == null || selectedDiagnosticProfile?.restoreHeader != null }
-                if (transport?.isConnected() == true && customDefinitions.isNotEmpty()) {
+                val pollCustomGroup = customDefinitions.isNotEmpty() && isPollingGroupDue(
+                    cycleStartedAtMillis, lastCustomPollAtMillis, pollingProfile.customIntervalMillis
+                )
+                if (pollCustomGroup) lastCustomPollAtMillis = cycleStartedAtMillis
+                if (transport?.isConnected() == true && customDefinitions.isNotEmpty() && pollCustomGroup) {
                     customPidCursor %= customDefinitions.size
                     val customDefinition = customDefinitions[customPidCursor]
                     customPidCursor = (customPidCursor + 1) % customDefinitions.size
@@ -1192,9 +1227,20 @@ class MainViewModel : ViewModel() {
                     }
                 }
 
-                // The ECU response time is the natural pacing mechanism; keep only a short
-                // idle gap instead of sleeping after every PID and again after every full scan.
-                delay(if (_state.value.elmCloneCompatibilityMode) 100L else 25L)
+                // Respect the selected cadence for each polling group. Slow responses naturally
+                // overrun a target interval; the scheduler never queues catch-up requests.
+                val cycleFinishedAtMillis = System.nanoTime() / 1_000_000L
+                val activeRate = _state.value.pollingRateProfile
+                val nextDueAtMillis = listOfNotNull(
+                    lastPriorityPollAtMillis?.plus(activeRate.priorityIntervalMillis),
+                    lastBackgroundPollAtMillis?.plus(activeRate.backgroundIntervalMillis)
+                        .takeIf { backgroundDefinitions.isNotEmpty() },
+                    lastCustomPollAtMillis?.plus(activeRate.customIntervalMillis)
+                        .takeIf { customDefinitions.isNotEmpty() }
+                ).minOrNull() ?: cycleFinishedAtMillis
+                val waitUntilNextGroup = (nextDueAtMillis - cycleFinishedAtMillis).coerceAtLeast(0L)
+                val minimumIdleGap = if (_state.value.elmCloneCompatibilityMode) 100L else 25L
+                delay(maxOf(minimumIdleGap, waitUntilNextGroup))
             }
             val disconnectedTransport = transport
             if (disconnectedTransport != null && !disconnectedTransport.isConnected()) {

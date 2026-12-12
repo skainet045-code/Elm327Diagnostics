@@ -41,7 +41,8 @@ class BluetoothBleTransport(
     private val device: BluetoothDevice,
     private val serviceUuid: UUID = UUID.fromString("6E400001-B5A3-F393-E0A9-E50E24DCCA9E"),
     private val writeUuid: UUID = UUID.fromString("6E400002-B5A3-F393-E0A9-E50E24DCCA9E"),
-    private val notifyUuid: UUID = UUID.fromString("6E400003-B5A3-F393-E0A9-E50E24DCCA9E")
+    private val notifyUuid: UUID = UUID.fromString("6E400003-B5A3-F393-E0A9-E50E24DCCA9E"),
+    private val responseTimeoutMillis: Long = 8_000L
 ) : ElmTransport {
     @Volatile private var gatt: BluetoothGatt? = null
     @Volatile private var writer: BluetoothGattCharacteristic? = null
@@ -51,6 +52,10 @@ class BluetoothBleTransport(
     private companion object {
         const val CONNECT_TIMEOUT_MILLIS = 20_000L
     }
+    init {
+        require(responseTimeoutMillis in 1_000L..60_000L) { "BLE response timeout must be between 1 and 60 seconds" }
+    }
+
     private val responseLock = Object()
     private val response = StringBuilder()
     @Volatile private var promptReceived = false
@@ -366,7 +371,7 @@ class BluetoothBleTransport(
             }
             check(queued) { "BLE command write could not be queued" }
 
-            val deadline = System.nanoTime() + 8_000_000_000L
+            val deadline = System.nanoTime() + responseTimeoutMillis * 1_000_000L
             var failure: String? = null
             var result: String? = null
             var disconnected = false

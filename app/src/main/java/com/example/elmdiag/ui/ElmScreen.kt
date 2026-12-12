@@ -28,6 +28,8 @@ import android.graphics.Color as AndroidColor
 import java.text.DateFormat
 import java.util.Date
 import com.example.elmdiag.data.DetectedLinkProtocol
+import com.example.elmdiag.data.AdapterTimeoutProfile
+import com.example.elmdiag.data.PollingRateProfile
 import com.example.elmdiag.data.SessionAnalyzer
 import com.example.elmdiag.data.SessionComparisonAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1216,16 +1218,16 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     val candidate = selectedBluetooth
                                     if (candidate == null) deviceMessage = "Сначала найдите и выберите Bluetooth-адаптер."
                                     else if (candidate.kind == BluetoothKind.CLASSIC) viewModel.connectWithTransport(
-                                        BluetoothClassicTransport(candidate.device), "Bluetooth ${candidate.device.address}"
+                                        BluetoothClassicTransport(candidate.device, readTimeoutMs = state.adapterTimeoutProfile.responseTimeoutMillis), "Bluetooth ${candidate.device.address}"
                                     ) else viewModel.connectWithTransport(
-                                        BluetoothBleTransport(context, candidate.device), "Bluetooth ${candidate.device.address}"
+                                        BluetoothBleTransport(context, candidate.device, responseTimeoutMillis = state.adapterTimeoutProfile.responseTimeoutMillis.toLong()), "Bluetooth ${candidate.device.address}"
                                     )
                                 }
                                 TransportChoice.USB -> {
                                     val device = selectedUsb
                                     if (device == null) deviceMessage = "Обновите список USB-устройств и выберите адаптер."
                                     else viewModel.connectWithTransport(
-                                        UsbElmTransport(context, device),
+                                        UsbElmTransport(context, device, readTimeoutMs = state.adapterTimeoutProfile.responseTimeoutMillis),
                                         "USB-последовательный порт"
                                     )
                                 }
@@ -1790,6 +1792,40 @@ fun ElmScreen(viewModel: MainViewModel) {
                 )
             }
 
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = BorderStroke(1.dp, TorqmaxPalette.border)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        NightshiftSectionTitle("НАСТРОЙКИ ОБМЕНА С ЭБУ")
+                        Text("Частота опроса групп датчиков", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            PollingRateProfile.values().forEach { profile ->
+                                FilterChip(
+                                    selected = state.pollingRateProfile == profile,
+                                    onClick = { viewModel.updatePollingRateProfile(profile) },
+                                    label = { Text(profile.title) }
+                                )
+                            }
+                        }
+                        Text("Тайм-аут ответа адаптера", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AdapterTimeoutProfile.values().forEach { profile ->
+                                FilterChip(
+                                    selected = state.adapterTimeoutProfile == profile,
+                                    onClick = { viewModel.updateAdapterTimeoutProfile(profile) },
+                                    label = { Text(profile.title) }
+                                )
+                            }
+                        }
+                        Text("Новый тайм-аут применяется при следующем подключении. Медленный режим опроса уменьшает нагрузку на адаптер, но обновляет фоновые датчики реже.",
+                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
+                    }
+                }
+            }
             item {
                 if (state.adapterDiagnostics == null && state.connected) {
                     TextButton(onClick = viewModel::readAdapterDiagnostics, enabled = !state.busy) {
