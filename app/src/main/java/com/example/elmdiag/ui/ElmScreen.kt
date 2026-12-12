@@ -3346,6 +3346,69 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Text(tr("Elm327Diagnostics • Универсальный OBD-II • v0.3.0", language), style = MaterialTheme.typography.labelSmall)
             }
         }
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(contentPadding)
+            ) {
+                when {
+                    showSettingsScreen -> SettingsScreen(
+                        onBack = { showSettingsScreen = false; selectedTab = AppTab.OVERVIEW },
+                        onConnectionClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.SERVICE
+                        },
+                        onInterfaceClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.SERVICE
+                        },
+                        onUnitsClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.OVERVIEW
+                            technicalInfo = "Единицы измерения и параметры отображения доступны в расширенных настройках приборной панели."
+                        },
+                        onVehicleClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.OVERVIEW
+                            showAddVehicleDialog = true
+                        },
+                        onAboutClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.OVERVIEW
+                            technicalInfo = "Elm327Diagnostics • Универсальная диагностика OBD-II."
+                        }
+                    )
+                    selectedTab == AppTab.OVERVIEW -> HomeScreen(
+                        state = state,
+                        onSettingsClick = { showSettingsScreen = true },
+                        onLiveDataClick = { selectedTab = AppTab.DATA },
+                        onErrorsClick = { selectedTab = AppTab.FAULTS },
+                        onToolsClick = { selectedTab = AppTab.SERVICE },
+                        onRunHealthCheck = { viewModel.runHealthCheck() }
+                    )
+                    selectedTab == AppTab.DATA -> LiveDataScreen(
+                        viewModel = viewModel,
+                        onBack = { selectedTab = AppTab.OVERVIEW }
+                    )
+                    selectedTab == AppTab.FAULTS -> ErrorsScreen(
+                        viewModel = viewModel,
+                        onBack = { selectedTab = AppTab.OVERVIEW }
+                    )
+                    selectedTab == AppTab.SESSIONS -> LogScreen(
+                        viewModel = viewModel,
+                        onBack = { selectedTab = AppTab.OVERVIEW }
+                    )
+                    selectedTab == AppTab.SERVICE -> ToolsScreen(
+                        viewModel = viewModel,
+                        onBack = { selectedTab = AppTab.OVERVIEW }
+                    )
+                }
+            }
+        }
         technicalInfo?.let { details ->
             ModalBottomSheet(onDismissRequest = { technicalInfo = null }, containerColor = TorqmaxPalette.surface) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -3617,72 +3680,6 @@ private fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (Stri
                 }
             }
         }
-        } else {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(contentPadding)
-            ) {
-                when {
-                    showSettingsScreen -> SettingsScreen(
-                        onBack = { showSettingsScreen = false; selectedTab = AppTab.OVERVIEW },
-                        onConnectionClick = {
-                            showSettingsScreen = false
-                            showLegacyContent = true
-                            selectedTab = AppTab.SERVICE
-                        },
-                        onInterfaceClick = {
-                            showSettingsScreen = false
-                            showLegacyContent = true
-                            selectedTab = AppTab.SERVICE
-                        },
-                        onUnitsClick = {
-                            showSettingsScreen = false
-                            showLegacyContent = true
-                            selectedTab = AppTab.OVERVIEW
-                            technicalInfo = "Единицы измерения и параметры отображения доступны в расширенных настройках приборной панели."
-                        },
-                        onVehicleClick = {
-                            showSettingsScreen = false
-                            showLegacyContent = true
-                            selectedTab = AppTab.OVERVIEW
-                            showAddVehicleDialog = true
-                        },
-                        onAboutClick = {
-                            showSettingsScreen = false
-                            showLegacyContent = true
-                            selectedTab = AppTab.OVERVIEW
-                            technicalInfo = "Elm327Diagnostics • Универсальная диагностика OBD-II."
-                        }
-                    )
-                    selectedTab == AppTab.OVERVIEW -> HomeScreen(
-                        state = state,
-                        onSettingsClick = { showSettingsScreen = true },
-                        onLiveDataClick = { selectedTab = AppTab.DATA },
-                        onErrorsClick = { selectedTab = AppTab.FAULTS },
-                        onToolsClick = { selectedTab = AppTab.SERVICE },
-                        onRunHealthCheck = { viewModel.runHealthCheck() }
-                    )
-                    selectedTab == AppTab.DATA -> LiveDataScreen(
-                        viewModel = viewModel,
-                        onBack = { selectedTab = AppTab.OVERVIEW }
-                    )
-                    selectedTab == AppTab.FAULTS -> ErrorsScreen(
-                        viewModel = viewModel,
-                        onBack = { selectedTab = AppTab.OVERVIEW }
-                    )
-                    selectedTab == AppTab.SESSIONS -> LogScreen(
-                        viewModel = viewModel,
-                        onBack = { selectedTab = AppTab.OVERVIEW }
-                    )
-                    selectedTab == AppTab.SERVICE -> ToolsScreen(
-                        viewModel = viewModel,
-                        onBack = { selectedTab = AppTab.OVERVIEW }
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdReading>, history: List<LiveSample>) {
     val specs=listOf(Triple("ОБОРОТЫ","0C",8000.0),Triple("СКОРОСТЬ","0D",240.0),Triple("ОЖ","05",140.0),Triple("НАПРЯЖЕНИЕ","42",18.0),Triple("НАГРУЗКА","04",100.0))
