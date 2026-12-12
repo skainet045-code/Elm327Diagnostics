@@ -13,11 +13,16 @@ object Kwp2000PidDecoder {
      *
      * Only the formulas present in the reference catalogue are accepted. Unknown
      * expressions, malformed hex, negative offsets, truncated values, and
-     * non-finite results are rejected with null.
+     * non-finite results are rejected with null. ASCII whitespace may separate
+     * bytes; every other non-hexadecimal character is rejected.
      */
     fun decode(formula: String, response: String, byteOffset: Int): Double? {
         if (byteOffset < 0) return null
-        val bytes = response.uppercase().replace(Regex("[^0-9A-F]"), "")
+        if (response.any { !it.isWhitespace() && it !in '0'..'9' && it.uppercaseChar() !in 'A'..'F' }) {
+            return null
+        }
+
+        val bytes = response.filterNot { it.isWhitespace() }.uppercase()
         if (bytes.isEmpty() || bytes.length % 2 != 0) return null
 
         fun byteAt(index: Int): Int? {
