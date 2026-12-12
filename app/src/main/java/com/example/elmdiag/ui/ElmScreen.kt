@@ -1165,7 +1165,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         TextButton(onClick = {
                             confirmWelcome()
                             selectedTransport = TransportChoice.BLUETOOTH
-                            selectedTab = AppTab.OVERVIEW
+                            navigateToTab(AppTab.OVERVIEW)
                         }) { Text("К подключению") }
                         TextButton(onClick = {
                             confirmWelcome()
@@ -1194,7 +1194,6 @@ fun ElmScreen(viewModel: MainViewModel) {
             )
         }
     }
-}
 
 @Composable
 internal fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (String) -> Unit, hasFaults: Boolean, connected: Boolean, diagnosticsVerified: Boolean) {
