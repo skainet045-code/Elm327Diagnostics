@@ -952,7 +952,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     color = TorqmaxPalette.subdued, fontFamily = FontFamily.Monospace)
                             }
                         } else {
-                            TextButton(onClick = { selectedTab = AppTab.OVERVIEW; showAddVehicleDialog = true }) {
+                            TextButton(onClick = { navigateToTab(AppTab.OVERVIEW); showAddVehicleDialog = true }) {
                                 Text(tr("＋  ДОБАВИТЬ АВТОМОБИЛЬ", language), color = TorqmaxPalette.champagne)
                             }
                         }
@@ -1007,36 +1007,36 @@ fun ElmScreen(viewModel: MainViewModel) {
                     pollingCycleRequestCount = state.pollingCycleRequestCount,
                     staleAfterMillis = 15_000L,
                     onReadingClick = { selectedSensorDetails = it },
-                    onCountClick = { selectedTab = AppTab.DATA }
+                    onCountClick = { navigateToTab(AppTab.DATA) }
                 )
             }
             item {
                 Text(tr("БЫСТРЫЙ ДОСТУП", language), style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne, letterSpacing = 1.5.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.DATA to tr("Живые данные", language), AppTab.FAULTS to "Ошибки").forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, if (tab == AppTab.DATA) TorqmaxPalette.champagne.copy(alpha = 0.38f) else TorqmaxPalette.warning.copy(alpha = 0.34f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { navigateToTab(tab) }, shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, if (tab == AppTab.DATA) TorqmaxPalette.champagne.copy(alpha = 0.38f) else TorqmaxPalette.warning.copy(alpha = 0.34f))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.DATA) "⌁" else "⚠", color = if (tab == AppTab.DATA) TorqmaxPalette.champagne else TorqmaxPalette.warning, style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
-                                TextButton(onClick = { selectedTab = tab }) { Text("Открыть") }
+                                TextButton(onClick = { navigateToTab(tab) }) { Text("Открыть") }
                             }
                         }
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(AppTab.SESSIONS to tr("Журнал", language), AppTab.SERVICE to tr("Инструменты", language)).forEach { (tab, label) ->
-                        Card(modifier = Modifier.weight(1f).clickable { selectedTab = tab }, shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.22f))) {
+                        Card(modifier = Modifier.weight(1f).clickable { navigateToTab(tab) }, shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface), border = BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.22f))) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (tab == AppTab.SESSIONS) "▤" else "⌘", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.headlineMedium)
                                 Text(label, style = MaterialTheme.typography.titleSmall)
-                                TextButton(onClick = { selectedTab = tab }) { Text("Открыть") }
+                                TextButton(onClick = { navigateToTab(tab) }) { Text("Открыть") }
                             }
                         }
                     }
                 }
                 Button(
                     onClick = {
-                        selectedTab = AppTab.FAULTS
+                        navigateToTab(AppTab.FAULTS)
                         viewModel.runHealthCheck()
                     },
                     enabled = state.connected && !state.busy,
@@ -1941,7 +1941,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 NightshiftSectionTitle(tr("ТЕКУЩИЕ ПАРАМЕТРЫ", language))
                 TextButton(
-                    onClick = { selectedTab = AppTab.DATA },
+                    onClick = { navigateToTab(AppTab.DATA) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("ОТКРЫТЬ СПИСОК ВСЕХ ПАРАМЕТРОВ  ↓")
@@ -3346,7 +3346,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 connectionReturnToSettings = false
                                 showSettingsScreen = true
                             } else {
-                                selectedTab = settingsReturnTab
+                                navigateToTab(settingsReturnTab)
                             }
                         },
                         onTransportSelected = { choice ->
@@ -3432,7 +3432,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onAdapterTest = viewModel::readAdapterDiagnostics
                     )
                     showSettingsScreen -> SettingsScreen(
-                        onBack = { showSettingsScreen = false; selectedTab = settingsReturnTab },
+                        onBack = { showSettingsScreen = false; navigateToTab(settingsReturnTab) },
                         onConnectionClick = {
                             connectionReturnToSettings = true
                             showSettingsScreen = false
@@ -3469,15 +3469,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                     )
                     selectedTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
-                        onBack = { selectedTab = AppTab.OVERVIEW }
+                        onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
                     selectedTab == AppTab.FAULTS -> ErrorsScreen(
                         viewModel = viewModel,
-                        onBack = { selectedTab = AppTab.OVERVIEW }
+                        onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
                     selectedTab == AppTab.SESSIONS -> LogScreen(
                         viewModel = viewModel,
-                        onBack = { selectedTab = AppTab.OVERVIEW }
+                        onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
                     selectedTab == AppTab.SERVICE -> ToolsScreen(
                         viewModel = viewModel,
