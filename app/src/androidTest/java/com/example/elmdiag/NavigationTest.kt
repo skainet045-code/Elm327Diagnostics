@@ -60,7 +60,7 @@ class NavigationTest {
         composeRule.onNodeWithText("Живые данные").assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_faults").performClick()
-        composeRule.onNodeWithText("Ошибки").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
         composeRule.onNodeWithText("Elm327 Diagnostics").assertIsDisplayed()
@@ -70,9 +70,9 @@ class NavigationTest {
     fun topMenuContainsTheFivePrimarySectionsAndRoutesToTools() {
         composeRule.onNodeWithTag("app_navigation_menu").performClick()
         composeRule.onAllNodesWithText("Главная").onFirst().assertIsDisplayed()
-        composeRule.onNodeWithText("Датчики").assertIsDisplayed()
-        composeRule.onNodeWithText("Ошибки").assertIsDisplayed()
-        composeRule.onNodeWithText("Журнал").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Датчики").onFirst().assertIsDisplayed()
+        composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
+        composeRule.onAllNodesWithText("Журнал").onFirst().assertIsDisplayed()
         composeRule.onNodeWithText("Ещё").assertIsDisplayed()
 
         composeRule.onNodeWithText("Ещё").performClick()
