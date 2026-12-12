@@ -85,6 +85,20 @@ class TripComputerEngineTest {
     }
 
     @Test
+    fun doesNotEstimateFuelForIntervalWhenOneEndpointHasNoValidFuelRate() {
+        val engine = TripComputerEngine()
+        val first = engine.addSample(TripComputerInput(1_000, 0.0, 800.0))
+        assertEquals(0.0, first.fuelUsedLiters, 0.0)
+
+        val second = engine.addSample(TripComputerInput(2_000, 0.0, 800.0, mafGramsPerSecond = 1.0))
+        assertEquals(0.0, second.fuelUsedLiters, 0.0)
+
+        val third = engine.addSample(TripComputerInput(3_000, 0.0, 800.0, mafGramsPerSecond = 1.0))
+        val expectedFuel = (1.0 / 14.7 / 745.0 * 3_600.0) / 3_600.0
+        assertEquals(expectedFuel, third.fuelUsedLiters, 1e-12)
+    }
+
+    @Test
     fun ignoresLargeGapsAndOutOfOrderSamplesInsteadOfFabricatingTotals() {
         val engine = TripComputerEngine()
         engine.addSample(TripComputerInput(1_000, 40.0, 1_500.0, mafGramsPerSecond = 1.0))
