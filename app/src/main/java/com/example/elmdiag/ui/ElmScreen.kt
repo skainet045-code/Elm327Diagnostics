@@ -1531,9 +1531,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                         Text("Источник: ${state.batteryTest.voltageSource ?: "не определён"}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         Text("Покой: ${state.batteryTest.restingVoltage?.let { "%.2f В".format(it) } ?: "—"} • Пуск (min): ${state.batteryTest.crankingMinimumVoltage?.let { "%.2f В".format(it) } ?: "—"} • Холостой ход: ${state.batteryTest.chargingVoltage?.let { "%.2f В".format(it) } ?: "—"}")
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { viewModel.captureBatteryStage("rest") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("ПОКОЙ") }
-                            OutlinedButton(onClick = { viewModel.captureBatteryStage("crank") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("ПУСК • 10 С") }
-                            OutlinedButton(onClick = { viewModel.captureBatteryStage("idle") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("ЗАРЯДКА") }
+                            OutlinedButton(onClick = { viewModel.captureBatteryStage("rest") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Покой", maxLines = 1, softWrap = false) }
+                            OutlinedButton(onClick = { viewModel.captureBatteryStage("crank") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Запуск (10с)", maxLines = 1, softWrap = false) }
+                            OutlinedButton(onClick = { viewModel.captureBatteryStage("idle") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Зарядка", maxLines = 1, softWrap = false) }
                         }
                         Text(state.batteryTestMessage, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
                         Text("ATRV измеряет напряжение на стороне адаптера/бортсети, а не напрямую на клеммах АКБ. Вердикт ориентировочный и не заменяет нагрузочную проверку мультиметром/тестером.",
@@ -1573,6 +1573,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         style = MaterialTheme.typography.titleSmall,
                                         color = TorqmaxPalette.ivory
                                     )
+                                    Spacer(Modifier.width(8.dp))
                                     val (status, statusColor) = when (procedure.availability) {
                                         com.example.elmdiag.domain.ProcedureAvailability.CATALOG_ONLY ->
                                             "READ ONLY" to TorqmaxPalette.information
@@ -1693,10 +1694,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { importCustomPidLauncher.launch(arrayOf("application/json", "text/*")) },
-                                modifier = Modifier.weight(1f)) { Text("ИМПОРТ JSON") }
-                            OutlinedButton(onClick = { importTorqueCsvLauncher.launch(arrayOf("text/*", "application/*")) }, modifier = Modifier.weight(1f)) { Text("TORQUE CSV") }
+                                modifier = Modifier.weight(1f)) { Text("Импорт", maxLines = 1, softWrap = false) }
+                            OutlinedButton(onClick = { importTorqueCsvLauncher.launch(arrayOf("text/*", "application/*")) }, modifier = Modifier.weight(1f)) { Text("Torque CSV", maxLines = 1, softWrap = false) }
                             OutlinedButton(onClick = { exportCustomPidLauncher.launch("torqmax-custom-pids.json") },
-                                modifier = Modifier.weight(1f), enabled = state.customPids.isNotEmpty()) { Text("ЭКСПОРТ JSON") }
+                                modifier = Modifier.weight(1f), enabled = state.customPids.isNotEmpty()) { Text("Экспорт", maxLines = 1, softWrap = false) }
                         }
                         if (state.customPids.isEmpty()) {
                             Text("Сохранённых пользовательских PID пока нет.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
@@ -3218,7 +3219,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     enabled = state.logs.isNotEmpty(),
                                     modifier = Modifier.testTag("terminal_copy_button")
                                 ) { Text("Копировать") }
-                                TextButton(onClick = viewModel::clearLogs, enabled = state.logs.isNotEmpty()) { Text("Очистить") }
+                                TextButton(onClick = viewModel::clearLogs, enabled = state.logs.isNotEmpty()) { Text("Очистить", maxLines = 1, softWrap = false) }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

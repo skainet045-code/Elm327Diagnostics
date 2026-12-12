@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 data class TerminalLine(val text: String, val isCommand: Boolean = false, val timestampMillis: Long = System.currentTimeMillis())
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
@@ -239,6 +240,8 @@ class MainViewModel : ViewModel() {
     private val prePurchaseCheckRunning = AtomicBoolean(false)
     /** Prevents a second 7E0–7E7 sweep before the first coroutine has started. */
     private val vehicleSystemScanRunning = AtomicBoolean(false)
+    /** Enforces a one-second quiet window between consecutive UDS address sweeps. */
+    private val lastVehicleSystemScanStartedNanos = AtomicLong(0L)
     private var connectionJob: Job? = null
     private var reconnectJob: Job? = null
     @Volatile private var connectingTransport: ElmTransport? = null
@@ -2263,6 +2266,16 @@ class MainViewModel : ViewModel() {
             log(message)
             return
         }
+        val scanStartedAtNanos = System.nanoTime()
+        val previousScanStartedAtNanos = lastVehicleSystemScanStartedNanos.get()
+        if (previousScanStartedAtNanos != 0L &&
+            scanStartedAtNanos - previousScanStartedAtNanos < 1_000_000_000L
+        ) {
+            vehicleSystemScanRunning.set(false)
+            log("Повторное сканирование UDS пропущено: выдержите не менее 1 секунды между запусками")
+            return
+        }
+        lastVehicleSystemScanStartedNanos.set(scanStartedAtNanos)
         viewModelScope.launch {
             _state.update { it.copy(busy = true, vehicleSystemScanResults = emptyList(),
                 vehicleSystemScanMessage = "Проверка физических адресов 7E0–7E7…") }
