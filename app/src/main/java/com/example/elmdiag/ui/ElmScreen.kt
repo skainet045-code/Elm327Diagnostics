@@ -1,5 +1,12 @@
 package com.example.elmdiag.ui
 
+import com.example.elmdiag.ui.screens.HomeScreen
+import com.example.elmdiag.ui.screens.LiveDataScreen
+import com.example.elmdiag.ui.screens.ErrorsScreen
+import com.example.elmdiag.ui.screens.LogScreen
+import com.example.elmdiag.ui.screens.ToolsScreen
+import com.example.elmdiag.ui.screens.SettingsScreen
+
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -173,7 +180,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val onboardingPreferences = remember(context) { context.getSharedPreferences("onboarding", Context.MODE_PRIVATE) }
     var showWelcomeDialog by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
-    val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false }
+    var showLegacyContent by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
+    val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false; showLegacyContent = false }
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
@@ -184,6 +192,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val sessionHistoryBringIntoViewRequester = remember { BringIntoViewRequester() }
     val serviceTerminalBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
+    var showSettingsScreen by remember { mutableStateOf(false) }
     var technicalInfo by remember { mutableStateOf<String?>(null) }
     var selectedVehicleNode by remember { mutableStateOf("Двигатель") }
     var showLanguageMenu by remember { mutableStateOf(false) }
@@ -687,6 +696,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                                             text = { Text(label) },
                                             onClick = {
                                                 selectedTab = tab
+                                    showSettingsScreen = false
+                                    showLegacyContent = false
+                                                showSettingsScreen = false
+                                                showLegacyContent = false
                                                 showAppMenu = false
                                             }
                                         )
@@ -792,6 +805,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
         }
     ) { contentPadding ->
+        if (showLegacyContent) {
         LazyColumn(
             state = pageListState,
             modifier = Modifier.testTag("main_page_list").fillMaxSize().background(Brush.verticalGradient(listOf(TorqmaxPalette.backgroundElevated, TorqmaxPalette.background, TorqmaxPalette.backgroundElevated))).padding(contentPadding).padding(horizontal = 16.dp, vertical = 16.dp),
@@ -3600,6 +3614,69 @@ private fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (Stri
                             }
                         }
                     }
+                }
+            }
+        }
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(contentPadding)
+            ) {
+                when {
+                    showSettingsScreen -> SettingsScreen(
+                        onBack = { showSettingsScreen = false; selectedTab = AppTab.OVERVIEW },
+                        onConnectionClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.SERVICE
+                        },
+                        onInterfaceClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.SERVICE
+                        },
+                        onUnitsClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.OVERVIEW
+                            technicalInfo = "Единицы измерения и параметры отображения доступны в расширенных настройках приборной панели."
+                        },
+                        onVehicleClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.OVERVIEW
+                            showAddVehicleDialog = true
+                        },
+                        onAboutClick = {
+                            showSettingsScreen = false
+                            showLegacyContent = true
+                            selectedTab = AppTab.OVERVIEW
+                            technicalInfo = "Elm327Diagnostics • Универсальная диагностика OBD-II."
+                        }
+                    )
+                    selectedTab == AppTab.OVERVIEW -> HomeScreen(
+                        state = state,
+                        onSettingsClick = { showSettingsScreen = true },
+                        onLiveDataClick = { selectedTab = AppTab.DATA },
+                        onErrorsClick = { selectedTab = AppTab.FAULTS },
+                        onToolsClick = { selectedTab = AppTab.SERVICE },
+                        onRunHealthCheck = { viewModel.runHealthCheck() }
+                    )
+                    selectedTab == AppTab.DATA -> LiveDataScreen(
+                        viewModel = viewModel,
+                        onBack = { selectedTab = AppTab.OVERVIEW }
+                    )
+                    selectedTab == AppTab.FAULTS -> ErrorsScreen(
+                        viewModel = viewModel,
+                        onBack = { selectedTab = AppTab.OVERVIEW }
+                    )
+                    selectedTab == AppTab.SESSIONS -> LogScreen(
+                        viewModel = viewModel,
+                        onBack = { selectedTab = AppTab.OVERVIEW }
+                    )
+                    selectedTab == AppTab.SERVICE -> ToolsScreen(
+                        viewModel = viewModel,
+                        onBack = { selectedTab = AppTab.OVERVIEW }
+                    )
                 }
             }
         }
