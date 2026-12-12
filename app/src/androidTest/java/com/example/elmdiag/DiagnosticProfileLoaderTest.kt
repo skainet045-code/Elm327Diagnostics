@@ -20,9 +20,8 @@ class DiagnosticProfileLoaderTest {
         val m74 = profiles.single { it.id == "lada-m74-kwp2000" }
         assertEquals("kwp2000", m74.protocol)
         assertTrue(m74.parameters.isEmpty())
-        assertEquals(null, m74.adcReadCommand)
-        assertTrue(m74.capabilities.contains("read-only"))
-        assertTrue(!m74.capabilities.contains("adc-read"))
+        assertEquals("2103", m74.adcReadCommand)
+        assertTrue(m74.capabilities.contains("adc-read"))
         assertTrue(!m74.verified)
         assertEquals(15, profiles.size)
         assertTrue(profiles.any { it.id == "lada-bosch-m797" })

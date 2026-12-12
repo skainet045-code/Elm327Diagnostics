@@ -300,7 +300,8 @@ fun ElmScreen(viewModel: MainViewModel) {
         when (selectedTab) {
             AppTab.OVERVIEW -> viewModel.setPriorityPids(
                 favoriteSensorPids + dashboardPreset.pids.orEmpty(),
-                onlyPriority = true
+                onlyPriority = true,
+                backgroundIntervalMs = 0L
             )
             AppTab.DATA -> {
                 snapshotFlow {
@@ -331,7 +332,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                         val last = (visibleIndexes.maxOrNull()!! + 2).coerceAtMost(orderedPids.lastIndex)
                         orderedPids.subList(first, last + 1).take(6)
                     }
-                    viewModel.setPriorityPids(prioritized.toSet(), onlyPriority = true)
+                    viewModel.setPriorityPids(
+                        prioritized.toSet(),
+                        onlyPriority = true,
+                        backgroundIntervalMs = 8_000L
+                    )
                 }
             }
             else -> viewModel.setPriorityPids(emptySet(), onlyPriority = false)

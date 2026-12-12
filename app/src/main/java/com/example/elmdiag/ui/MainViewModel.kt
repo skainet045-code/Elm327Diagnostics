@@ -263,6 +263,7 @@ class MainViewModel : ViewModel() {
     @Volatile private var connectingTransport: ElmTransport? = null
     @Volatile private var preferredPollingPids: List<String> = emptyList()
     @Volatile private var priorityPollingOnly: Boolean = false
+    @Volatile private var backgroundPollingIntervalMs: Long = 0L
     private var sessionStore: SessionStore? = null
     private var customPidStore: CustomPidStore? = null
     private var garagePreferences: SharedPreferences? = null
@@ -607,9 +608,14 @@ class MainViewModel : ViewModel() {
         log("Загружено параметров PID: ${definitions.size}")
     }
 
-    fun setPriorityPids(pids: Set<String>, onlyPriority: Boolean = false) {
+    fun setPriorityPids(
+        pids: Set<String>,
+        onlyPriority: Boolean = false,
+        backgroundIntervalMs: Long = 0L
+    ) {
         preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct().take(6)
         priorityPollingOnly = onlyPriority
+        backgroundPollingIntervalMs = backgroundIntervalMs.coerceAtLeast(0L)
     }
 
     fun updateIp(value: String) = _state.update { it.copy(ip = value) }
@@ -1173,6 +1179,7 @@ class MainViewModel : ViewModel() {
             val defaultFastPids = listOf("0C", "0D", "05", "11", "04", "0F", "10")
             var backgroundCursor = 0
             var customPidCursor = 0
+            var lastBackgroundPollAtMillis = 0L
             val lastCustomPidFailureLogAt = mutableMapOf<String, Long>()
             val lastFailureLogAt = mutableMapOf<String, Long>()
             var ecuLinkUnavailable = false
@@ -1214,7 +1221,14 @@ class MainViewModel : ViewModel() {
                     backgroundCursor %= backgroundDefinitions.size
                 }
                 // One background PID per cycle keeps primary gauges fresher on slower adapters.
-                val backgroundCount = if (priorityPollingOnly) 0 else minOf(1, backgroundDefinitions.size)
+                val backgroundCount = when {
+                    backgroundDefinitions.isEmpty() -> 0
+                    !priorityPollingOnly -> 1
+                    backgroundPollingIntervalMs > 0L &&
+                        System.currentTimeMillis() - lastBackgroundPollAtMillis >= backgroundPollingIntervalMs -> 1
+                    else -> 0
+                }
+                if (backgroundCount > 0) lastBackgroundPollAtMillis = System.currentTimeMillis()
                 val backgroundBatch = if (backgroundCount == 0) {
                     emptyList()
                 } else {
