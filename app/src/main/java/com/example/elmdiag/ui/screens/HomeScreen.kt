@@ -81,7 +81,8 @@ fun HomeScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(TorqmaxPalette.background),
+            .background(TorqmaxPalette.background)
+            .testTag("home_dashboard_list"),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             start = 20.dp, top = 14.dp, end = 20.dp, bottom = 28.dp
         ),
