@@ -19,6 +19,7 @@ import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.data.SessionReportExporter
 import com.example.elmdiag.data.CustomPidStore
 import com.example.elmdiag.data.DiagnosticProfileLoader
+import com.example.elmdiag.data.ProtocolPidCatalogLoader
 import com.example.elmdiag.domain.DiagnosticProfile
 import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
@@ -36,6 +37,7 @@ import com.example.elmdiag.domain.PrePurchaseInspection
 import com.example.elmdiag.domain.BatteryTestResult
 import com.example.elmdiag.domain.FreezeFrameSnapshot
 import com.example.elmdiag.domain.PidDefinition
+import com.example.elmdiag.domain.ProtocolPidDefinition
 import com.example.elmdiag.domain.TroubleCode
 import com.example.elmdiag.domain.DtcCatalog
 import com.example.elmdiag.domain.UdsDiagnosticClient
@@ -250,6 +252,7 @@ class MainViewModel : ViewModel() {
     @Volatile private var activeDiagnosticProfile: DiagnosticProfile? = null
     @Volatile private var pid42AtrvFallbackRequired: Boolean = false
     private var catalog: List<PidDefinition> = emptyList()
+    @Volatile private var protocolPidCatalog: List<ProtocolPidDefinition> = emptyList()
     private var pollingJob: Job? = null
     private var healthScanJob: Job? = null
     /** Atomic guard is set synchronously before launching the one-shot pre-purchase scan. */
@@ -277,6 +280,9 @@ class MainViewModel : ViewModel() {
         val customStore = CustomPidStore(appContext)
         customPidStore = customStore
         val diagnosticProfiles = DiagnosticProfileLoader(appContext).load()
+        protocolPidCatalog = runCatching { ProtocolPidCatalogLoader(appContext).load() }
+            .onFailure { error -> log("Не удалось загрузить каталог KWP/UDS: ${error.message ?: "ошибка формата"}") }
+            .getOrDefault(emptyList())
         _state.update { it.copy(customPids = customStore.load()) }
         garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
         val prefs = garagePreferences!!
@@ -1070,6 +1076,7 @@ class MainViewModel : ViewModel() {
             var consecutiveNoData = 0
             var parameterConfirmed = initiallyConfirmed
             var sessionRecoveryAttempted = false
+            var catalogPreviewLogged = false
             var lastKeepAliveAt = System.currentTimeMillis()
             while (transport?.isConnected() == true) {
                 try {
@@ -1110,7 +1117,45 @@ class MainViewModel : ViewModel() {
                             // Recovery is limited to one attempt for this polling session.
                             // Do not reset the guard on a successful sample: repeated NRCs
                             // must not trigger an endless ATPC/ATSP5/session-reopen loop.
-                            _state.update { it.copy(ecuResponding = true) }
+                            val m74Definitions = protocolPidCatalog.filter {
+                                it.protocol == "KWP2000" &&
+                                    it.ecuHeader == "8110F1" &&
+                                    it.command == "2101" &&
+                                    it.decoderKind == "expression"
+                            }
+                            val liveDefinitions = m74Definitions.filter { it.decoderStatus == "implemented_in_app" }
+                            val liveReadings = liveDefinitions.mapNotNull { definition ->
+                                definition.decodeExpression(response)?.let { value ->
+                                    ObdReading(
+                                        pid = definition.id,
+                                        name = definition.name,
+                                        value = value,
+                                        unit = definition.unit
+                                    )
+                                }
+                            }
+                            if (liveReadings.isNotEmpty()) {
+                                val updatedAt = System.currentTimeMillis()
+                                _state.update { current ->
+                                    current.copy(
+                                        readings = current.readings + liveReadings.associateBy { it.pid },
+                                        readingUpdatedAtMillis = current.readingUpdatedAtMillis +
+                                            liveReadings.associate { it.pid to updatedAt }
+                                    )
+                                }
+                            } else {
+                                _state.update { it.copy(ecuResponding = true) }
+                            }
+                            if (!catalogPreviewLogged) {
+                                val decodableReferences = m74Definitions.count { it.decodeExpression(response) != null }
+                                log(
+                                    "Каталог M74 KWP: ${m74Definitions.size} формул 21 01, " +
+                                        "${decodableReferences} декодируются на текущем ответе, " +
+                                        "${liveDefinitions.size} разрешены для live-показаний. " +
+                                        "Записи со статусом planned не публикуются как датчики."
+                                )
+                                catalogPreviewLogged = true
+                            }
                         }
                         isElmNoDataResponse(response) -> {
                             if (parameterConfirmed) {
