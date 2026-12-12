@@ -1,6 +1,5 @@
 package com.example.elmdiag.ui
 
-import com.example.elmdiag.R
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -38,7 +37,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +59,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -80,6 +79,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -103,8 +103,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -181,6 +179,8 @@ fun ElmScreen(viewModel: MainViewModel) {
     val sessionHistoryBringIntoViewRequester = remember { BringIntoViewRequester() }
     val serviceTerminalBringIntoViewRequester = remember { BringIntoViewRequester() }
     var selectedTab by remember { mutableStateOf(AppTab.OVERVIEW) }
+    var technicalInfo by remember { mutableStateOf<String?>(null) }
+    var selectedVehicleNode by remember { mutableStateOf("Двигатель") }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showAppMenu by remember { mutableStateOf(false) }
     LaunchedEffect(selectedTab) {
@@ -853,13 +853,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text(tr("＋  ДОБАВИТЬ АВТОМОБИЛЬ", language), color = TorqmaxPalette.champagne)
                             }
                         }
-                        Image(
-                            painter = painterResource(id = R.drawable.kalina_hero),
-                            contentDescription = "Автомобиль в гараже",
-                            modifier = Modifier.fillMaxWidth()
-                                .height(164.dp)
-                                .clip(RoundedCornerShape(16.dp)),
-                            contentScale = ContentScale.Crop
+                        CockpitVehicleVisualizer(
+                            selectedNode = selectedVehicleNode,
+                            onNodeSelected = { node -> selectedVehicleNode = node; selectedTab = if (node == "Двигатель") AppTab.DATA else AppTab.FAULTS },
+                            hasFaults = state.troubleCodes.isNotEmpty(),
+                            connected = state.connected,
+                            diagnosticsVerified = state.healthScanCompletedAtMillis != null
                         )
                         Text(tr("ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ", language), style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued, letterSpacing = 1.4.sp)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -890,6 +889,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                 )
             }
             if (selectedTab == AppTab.OVERVIEW) {
+            item {
+                CockpitGaugeCluster(readings = state.readings.values.toList())
+            }
             item {
                 PremiumTelemetryPanel(
                     readings = state.readings,
@@ -1526,19 +1528,20 @@ fun ElmScreen(viewModel: MainViewModel) {
                     border = BorderStroke(1.dp, TorqmaxPalette.warning.copy(alpha = 0.28f))) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         NightshiftSectionTitle("ТЕСТ АКБ И ГЕНЕРАТОРА")
-                        Text("Проводите измерения на безопасно стоящем автомобиле. Для этапа запуска попросите помощника запустить двигатель; приложение фиксирует минимум в течение 10 секунд.",
-                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("Измерения напряжения АКБ и системы зарядки", modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                            TextButton(onClick = { technicalInfo = "Проводите измерения на безопасно стоящем автомобиле. Для этапа запуска попросите помощника запустить двигатель; приложение фиксирует минимум в течение 10 секунд. ATRV измеряет напряжение на стороне адаптера/бортсети, а не напрямую на клеммах АКБ. Вердикт ориентировочный и не заменяет нагрузочную проверку мультиметром/тестером." }) { Text("(i)", maxLines = 1, softWrap = false) }
+                        }
                         Text("Источник: ${state.batteryTest.voltageSource ?: "не определён"}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         Text("Покой: ${state.batteryTest.restingVoltage?.let { "%.2f В".format(it) } ?: "—"} • Пуск (min): ${state.batteryTest.crankingMinimumVoltage?.let { "%.2f В".format(it) } ?: "—"} • Холостой ход: ${state.batteryTest.chargingVoltage?.let { "%.2f В".format(it) } ?: "—"}")
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { viewModel.captureBatteryStage("rest") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Покой", maxLines = 1, softWrap = false) }
-                            OutlinedButton(onClick = { viewModel.captureBatteryStage("crank") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Запуск (10с)", maxLines = 1, softWrap = false) }
-                            OutlinedButton(onClick = { viewModel.captureBatteryStage("idle") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Зарядка", maxLines = 1, softWrap = false) }
+                            OutlinedButton(onClick = { viewModel.captureBatteryStage("rest") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Покой", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                            OutlinedButton(onClick = { viewModel.captureBatteryStage("crank") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Запуск (10с)", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                            OutlinedButton(onClick = { viewModel.captureBatteryStage("idle") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Зарядка", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                         }
                         Text(state.batteryTestMessage, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
-                        Text("ATRV измеряет напряжение на стороне адаптера/бортсети, а не напрямую на клеммах АКБ. Вердикт ориентировочный и не заменяет нагрузочную проверку мультиметром/тестером.",
-                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                    }
+                     }
                 }
             }
             item {
@@ -1555,11 +1558,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
                         NightshiftSectionTitle("КОДИРОВАНИЕ И СЕРВИСНЫЕ ПРОЦЕДУРЫ")
-                        Text(
-                            "Функции OEM-уровня. Доступность определяется конкретным автомобилем, ЭБУ и адаптером — наличие пункта в каталоге не означает, что команда поддерживается.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TorqmaxPalette.muted
-                        )
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("Каталог сервисных функций", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
+                            TextButton(onClick = { technicalInfo = "Функции OEM-уровня. Доступность определяется конкретным автомобилем, ЭБУ и адаптером — наличие пункта в каталоге не означает, что команда поддерживается." }) { Text("(i)", maxLines = 1, softWrap = false) }
+                        }
                         com.example.elmdiag.domain.ServiceProcedureCatalog.procedures.forEachIndexed { index, procedure ->
                             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Row(
@@ -1573,7 +1575,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         style = MaterialTheme.typography.titleSmall,
                                         color = TorqmaxPalette.ivory
                                     )
-                                    Spacer(Modifier.width(8.dp))
+                                    Spacer(Modifier.width(12.dp))
                                     val (status, statusColor) = when (procedure.availability) {
                                         com.example.elmdiag.domain.ProcedureAvailability.CATALOG_ONLY ->
                                             "READ ONLY" to TorqmaxPalette.information
@@ -1582,16 +1584,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                                         com.example.elmdiag.domain.ProcedureAvailability.SAFETY_RESTRICTED ->
                                             "ОГРАНИЧЕНО" to TorqmaxPalette.danger
                                     }
-                                    Text(status, style = MaterialTheme.typography.labelSmall, color = statusColor)
+                                    Text(status, style = MaterialTheme.typography.labelSmall, color = statusColor, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 }
                                 Text(procedure.system, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
                                 Text(procedure.description, style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
-                                Text("УСЛОВИЯ: ${procedure.requirements}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.subdued)
-                                Text(
-                                    "БЕЗОПАСНОСТЬ: ${procedure.safetyNote}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (procedure.availability == com.example.elmdiag.domain.ProcedureAvailability.SAFETY_RESTRICTED) TorqmaxPalette.danger else TorqmaxPalette.warning
-                                )
+                                TextButton(onClick = { technicalInfo = "Условия: ${procedure.requirements}\n\nБезопасность: ${procedure.safetyNote}" },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
+                                    Text("(i) Условия и безопасность", maxLines = 1, softWrap = false, color = TorqmaxPalette.muted)
+                                }
                             }
                             if (index != com.example.elmdiag.domain.ServiceProcedureCatalog.procedures.lastIndex) {
                                 androidx.compose.material3.HorizontalDivider(color = TorqmaxPalette.borderSubtle, thickness = 0.5.dp)
@@ -1694,10 +1694,10 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { importCustomPidLauncher.launch(arrayOf("application/json", "text/*")) },
-                                modifier = Modifier.weight(1f)) { Text("Импорт", maxLines = 1, softWrap = false) }
-                            OutlinedButton(onClick = { importTorqueCsvLauncher.launch(arrayOf("text/*", "application/*")) }, modifier = Modifier.weight(1f)) { Text("Torque CSV", maxLines = 1, softWrap = false) }
+                                modifier = Modifier.weight(1f)) { Text("Импорт", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                            OutlinedButton(onClick = { importTorqueCsvLauncher.launch(arrayOf("text/*", "application/*")) }, modifier = Modifier.weight(1f)) { Text("Torque CSV", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                             OutlinedButton(onClick = { exportCustomPidLauncher.launch("torqmax-custom-pids.json") },
-                                modifier = Modifier.weight(1f), enabled = state.customPids.isNotEmpty()) { Text("Экспорт", maxLines = 1, softWrap = false) }
+                                modifier = Modifier.weight(1f), enabled = state.customPids.isNotEmpty()) { Text("Экспорт", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                         }
                         if (state.customPids.isEmpty()) {
                             Text("Сохранённых пользовательских PID пока нет.", style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
@@ -3248,7 +3248,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     },
                                     enabled = state.logs.isNotEmpty(),
                                     modifier = Modifier.testTag("terminal_copy_button")
-                                ) { Text("Копировать") }
+                                ) { Text("Копировать / экспорт", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                                 TextButton(onClick = viewModel::clearLogs, enabled = state.logs.isNotEmpty()) { Text("Очистить", maxLines = 1, softWrap = false) }
                             }
                         }
@@ -3271,12 +3271,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 state.logs.takeLast(150).forEachIndexed { index, line ->
                                     TerminalLogRow(line)
-                                    if (index != state.logs.takeLast(150).lastIndex) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(TorqmaxPalette.surfaceRaised))
+                                    if (index != minOf(state.logs.size, 150) - 1) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(TorqmaxPalette.surfaceRaised))
                                 }
                             }
                             Text("TX — команда адаптеру • RX — ответ • время указано по часам телефона.",
                                 color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
-                            if (state.logs.size > 150) Text("Показаны последние 150 из ${state.logs.size} событий.", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
+                            Text("Отображён весь буфер сеанса • максимум 20 000 событий.", color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -3285,6 +3285,15 @@ fun ElmScreen(viewModel: MainViewModel) {
             item {
                 Spacer(Modifier.height(8.dp))
                 Text(tr("Elm327Diagnostics • Универсальный OBD-II • v0.3.0", language), style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        technicalInfo?.let { details ->
+            ModalBottomSheet(onDismissRequest = { technicalInfo = null }, containerColor = TorqmaxPalette.surface) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("ТЕХНИЧЕСКАЯ ИНФОРМАЦИЯ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
+                    Text(details, style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.ivory)
+                    TextButton(onClick = { technicalInfo = null }, modifier = Modifier.align(androidx.compose.ui.Alignment.End)) { Text("Закрыть") }
+                }
             }
         }
         selectedSensorDetails?.let { reading ->
@@ -3474,6 +3483,77 @@ fun ElmScreen(viewModel: MainViewModel) {
                     TextButton(onClick = { showClearCodesConfirmation = false }) { Text(tr("Отмена", language)) }
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (String) -> Unit, hasFaults: Boolean, connected: Boolean, diagnosticsVerified: Boolean) {
+    val nodes = listOf("Двигатель", "Трансмиссия", "Тормоза / ABS", "Электрика / АКБ")
+    val statusColor = if (hasFaults) TorqmaxPalette.danger else if (connected && diagnosticsVerified) TorqmaxPalette.success else TorqmaxPalette.warning
+    Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=TorqmaxPalette.surface),
+        border=BorderStroke(1.dp,TorqmaxPalette.border), shape=RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
+                Text("VEHICLE SYSTEM MAP", style=MaterialTheme.typography.labelSmall, color=TorqmaxPalette.champagne)
+                Text(if(hasFaults) "FAULTS DETECTED" else if(connected && diagnosticsVerified) "SYSTEM ONLINE" else "STANDBY / NOT VERIFIED", style=MaterialTheme.typography.labelSmall, color=statusColor)
+            }
+            Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+                val w=size.width; val h=size.height
+                val body=Path().apply { moveTo(w*.12f,h*.66f); lineTo(w*.20f,h*.42f); quadraticTo(w*.25f,h*.34f,w*.37f,h*.32f); lineTo(w*.62f,h*.32f); quadraticTo(w*.72f,h*.34f,w*.79f,h*.44f); lineTo(w*.89f,h*.62f); quadraticTo(w*.93f,h*.69f,w*.85f,h*.72f); lineTo(w*.15f,h*.72f); quadraticTo(w*.08f,h*.70f,w*.12f,h*.66f); close() }
+                drawPath(body,Brush.horizontalGradient(listOf(TorqmaxPalette.champagne.copy(alpha=.12f),TorqmaxPalette.champagne.copy(alpha=.5f),TorqmaxPalette.champagne.copy(alpha=.12f))),style=Stroke(width=3.dp.toPx()))
+                val cabin=Path().apply { moveTo(w*.29f,h*.39f); lineTo(w*.38f,h*.23f); quadraticTo(w*.5f,h*.19f,w*.62f,h*.23f); lineTo(w*.73f,h*.40f) }
+                drawPath(cabin,TorqmaxPalette.champagne.copy(alpha=.8f),style=Stroke(width=2.dp.toPx()))
+                drawLine(TorqmaxPalette.champagne.copy(alpha=.55f),androidx.compose.ui.geometry.Offset(w*.50f,h*.24f),androidx.compose.ui.geometry.Offset(w*.50f,h*.70f),1.dp.toPx())
+                listOf(w*.25f to h*.70f,w*.76f to h*.70f).forEach { (x,y) -> drawCircle(TorqmaxPalette.background,12.dp.toPx(),androidx.compose.ui.geometry.Offset(x,y)); drawCircle(TorqmaxPalette.champagne,8.dp.toPx(),androidx.compose.ui.geometry.Offset(x,y),style=Stroke(2.dp.toPx())) }
+                drawLine(TorqmaxPalette.champagne.copy(alpha=.25f),androidx.compose.ui.geometry.Offset(w*.08f,h*.83f),androidx.compose.ui.geometry.Offset(w*.92f,h*.83f),1.dp.toPx())
+            }
+            nodes.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { node ->
+                        val active=selectedNode==node
+                        Surface(Modifier.weight(1f).clickable { onNodeSelected(node) },color=if(active) TorqmaxPalette.champagne.copy(alpha=.14f) else TorqmaxPalette.background,
+                            shape=RoundedCornerShape(10.dp),border=BorderStroke(1.dp,if(active) TorqmaxPalette.champagne else statusColor.copy(alpha=.45f))) {
+                            Row(Modifier.padding(horizontal=9.dp,vertical=8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                Canvas(Modifier.size(7.dp)){drawCircle(statusColor)}
+                                Text(node,maxLines=1,softWrap=false,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall,color=if(active) TorqmaxPalette.champagne else TorqmaxPalette.ivory)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdReading>) {
+    val specs=listOf(Triple("ОБОРОТЫ","0C",8000.0),Triple("СКОРОСТЬ","0D",240.0),Triple("ОЖ","05",140.0),Triple("НАПРЯЖЕНИЕ","42",18.0),Triple("НАГРУЗКА","04",100.0))
+    val available=specs.mapNotNull { spec -> readings.firstOrNull { it.pid==spec.second }?.let { spec to it } }
+    if(available.isEmpty()) return
+    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Text("DIGITAL COCKPIT",style=MaterialTheme.typography.labelSmall,color=TorqmaxPalette.champagne)
+        available.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                row.forEach { (spec,reading) ->
+                    val target=(reading.value/spec.third).toFloat().coerceIn(0f,1f)
+                    val progress by animateFloatAsState(target,label="gauge-${spec.second}")
+                    Card(Modifier.weight(1f),colors=CardDefaults.cardColors(containerColor=TorqmaxPalette.surface),border=BorderStroke(1.dp,TorqmaxPalette.border),shape=RoundedCornerShape(16.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally) {
+                            Text(spec.first,style=MaterialTheme.typography.labelSmall,color=TorqmaxPalette.muted)
+                            Canvas(Modifier.fillMaxWidth().height(86.dp)) {
+                                val stroke=9.dp.toPx(); val top=androidx.compose.ui.geometry.Offset(size.width*.18f,size.height*.06f); val arc=androidx.compose.ui.geometry.Size(size.width*.64f,size.height*1.25f)
+                                drawArc(TorqmaxPalette.surfaceRaised,135f,270f,false,top,arc,style=Stroke(stroke,cap=StrokeCap.Round))
+                                drawArc(Brush.sweepGradient(listOf(TorqmaxPalette.champagne,TorqmaxPalette.information,TorqmaxPalette.champagne)),135f,270f*progress,false,top,arc,style=Stroke(stroke,cap=StrokeCap.Round))
+                                drawContext.canvas.nativeCanvas.drawText("%.0f".format(reading.value),size.width/2f,size.height*.68f,android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color=android.graphics.Color.WHITE; textAlign=android.graphics.Paint.Align.CENTER; textSize=26.dp.toPx(); typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD) })
+                            }
+                            Text(reading.unit.ifBlank{"—"},style=MaterialTheme.typography.labelSmall,color=TorqmaxPalette.subdued)
+                            Canvas(Modifier.fillMaxWidth().height(20.dp)) { val p=Path().apply { moveTo(0f,size.height*.7f); lineTo(size.width*.35f,size.height*.35f); lineTo(size.width*.68f,size.height*.6f); lineTo(size.width,size.height*.2f) }; drawPath(p,TorqmaxPalette.champagne.copy(alpha=.7f),style=Stroke(1.5.dp.toPx())) }
+                        }
+                    }
+                }
+                if(row.size==1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }

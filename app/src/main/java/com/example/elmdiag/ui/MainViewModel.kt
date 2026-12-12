@@ -2862,7 +2862,7 @@ class MainViewModel : ViewModel() {
 
     private fun log(message: String, command: Boolean = false) {
         _state.update {
-            it.copy(logs = (it.logs + TerminalLine(message, command)).takeLast(500))
+            it.copy(logs = (it.logs + TerminalLine(message, command)).takeLast(20_000))
         }
     }
 
