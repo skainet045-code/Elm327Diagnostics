@@ -3680,6 +3680,8 @@ private fun CockpitVehicleVisualizer(selectedNode: String, onNodeSelected: (Stri
                 }
             }
         }
+    }
+}
 @Composable
 private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdReading>, history: List<LiveSample>) {
     val specs=listOf(Triple("ОБОРОТЫ","0C",8000.0),Triple("СКОРОСТЬ","0D",240.0),Triple("ОЖ","05",140.0),Triple("НАПРЯЖЕНИЕ","42",18.0),Triple("НАГРУЗКА","04",100.0))
