@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -229,6 +230,7 @@ private fun ReadingCard(
     val voltageFormat = remember { DecimalFormat("0.0") }
     val isVoltage = reading.pid == "42" || reading.name.contains("напряж", ignoreCase = true)
     val formattedValue = (if (isVoltage) voltageFormat else numberFormat).format(reading.value)
+    var showReference by remember(reading.pid) { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -249,6 +251,11 @@ private fun ReadingCard(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f).padding(start = 11.dp)
             )
+            if (reading.normalRangeText.isNotBlank() || reading.diagnosticHint.isNotBlank()) {
+                TextButton(onClick = { showReference = true }) {
+                    Text("?", color = AccentBlue, fontWeight = FontWeight.Bold)
+                }
+            }
             Text(
                 text = formattedValue + reading.unit.let { if (it.isBlank()) "" else " $it" },
                 color = AccentCyan,
@@ -282,6 +289,25 @@ private fun ReadingCard(
                 }
             }
         }
+    }
+    if (showReference) {
+        AlertDialog(
+            onDismissRequest = { showReference = false },
+            title = { Text("Справка: ${reading.name}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Ориентир на прогретом холостом ходу", fontWeight = FontWeight.SemiBold)
+                    Text(reading.normalRangeText.ifBlank { "Для этого PID универсальный диапазон не задан." })
+                    Text("Как интерпретировать", fontWeight = FontWeight.SemiBold)
+                    Text(reading.diagnosticHint.ifBlank { "Сопоставляйте значение с другими датчиками и документацией автомобиля." })
+                    Text(
+                        "Это общие ориентиры, а не заводские допуски. Значения зависят от двигателя, температуры, высоты над уровнем моря, нагрузки и стратегии ЭБУ.",
+                        color = SecondaryText
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { showReference = false }) { Text("Понятно") } }
+        )
     }
 }
 
