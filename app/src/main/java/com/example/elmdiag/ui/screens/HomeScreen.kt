@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -93,7 +94,7 @@ fun HomeScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Elm327 Diagnostics",
+                        "TORQMAX",
                         color = TorqmaxPalette.ivory,
                         fontSize = 21.sp,
                         fontWeight = FontWeight.Bold
@@ -155,7 +156,7 @@ fun HomeScreen(
                         )
                         Spacer(Modifier.size(10.dp))
                         Text(
-                            "СОСТОЯНИЕ СИСТЕМЫ",
+                            "СТАТУС ПОДКЛЮЧЕНИЯ",
                             color = TorqmaxPalette.muted,
                             fontSize = 10.sp,
                             letterSpacing = 1.2.sp,
@@ -337,6 +338,44 @@ fun HomeScreen(
                     color = TorqmaxPalette.warning,
                     onClick = onToolsClick
                 )
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("ИДЕНТИФИКАЦИЯ ЭБУ", color = TorqmaxPalette.champagneBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    val identification = state.ecuIdentification
+                    val hasIdentity = state.vehicleVin != null || identification != null ||
+                        state.kwpEcuIdentificationAscii != null || state.kwpEcuIdentificationRaw != null
+                    if (!hasIdentity) {
+                        Text(
+                            "Идентификаторы ещё не считаны. Запустите «Идентификация ЭБУ» в Инструментах.",
+                            color = TorqmaxPalette.muted,
+                            fontSize = 12.sp
+                        )
+                    } else {
+                        state.vehicleVin?.let { Text("VIN: $it", color = TorqmaxPalette.ivory, fontSize = 12.sp) }
+                        identification?.ecuName?.let { Text("Имя ЭБУ: $it", color = TorqmaxPalette.ivory, fontSize = 12.sp) }
+                        identification?.calibrationIds?.forEach { Text("Calibration ID: $it", color = TorqmaxPalette.ivory, fontSize = 12.sp) }
+                        identification?.calibrationVerificationNumbers?.forEach { Text("CVN: $it", color = TorqmaxPalette.ivory, fontSize = 12.sp) }
+                        identification?.partNumbers?.forEach { Text("Номер блока: $it", color = TorqmaxPalette.ivory, fontSize = 12.sp) }
+                        identification?.softwareVersions?.forEach { Text("Версия ПО: $it", color = TorqmaxPalette.ivory, fontSize = 12.sp) }
+                        if (state.vehicleVin == null) {
+                            identification?.vinCandidates?.forEach { Text("Кандидат VIN: $it", color = TorqmaxPalette.muted, fontSize = 11.sp) }
+                        }
+                        state.kwpEcuIdentificationAscii?.let { Text("Паспорт ВАЗ KWP2000: $it", color = TorqmaxPalette.success, fontSize = 12.sp) }
+                        state.kwpEcuIdentificationRaw?.let {
+                            Text("HEX: $it", color = TorqmaxPalette.muted, fontSize = 10.sp,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        }
+                    }
+                }
             }
         }
 
