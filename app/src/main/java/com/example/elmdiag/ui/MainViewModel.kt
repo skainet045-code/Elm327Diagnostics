@@ -1777,7 +1777,7 @@ class MainViewModel : ViewModel() {
                 }
                 if (!hasPositivePidBitmapResponse) {
                     val message = if (linkProbe == null || isElmNoDataResponse(linkProbe)) {
-                        "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
+                        "ЭБУ не отвечает: адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
                     } else {
                         "Адаптер подключён, но ЭБУ не подтвердил корректный ответ на запрос 0100"
                     }
@@ -2299,7 +2299,8 @@ class MainViewModel : ViewModel() {
             return
         }
         val ecuLinkFailureMessage = _state.value.dashboardMessage.takeIf {
-            it.contains("ЭБУ не отвечает", ignoreCase = true)
+            it.contains("ЭБУ не отвечает", ignoreCase = true) ||
+                it.contains("блок управления двигателя не отвечает", ignoreCase = true)
         }
         viewModelScope.launch {
             _state.update {
