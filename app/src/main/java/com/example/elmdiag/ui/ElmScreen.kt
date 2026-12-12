@@ -1971,7 +1971,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 Text("ПОСЛЕДНИЙ  " + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(plotHistory.last().timestampMillis)),
                                     color = TorqmaxPalette.subdued, style = MaterialTheme.typography.labelSmall)
                             }
-                        }                        } else {
+                        } else {
                             Text(tr("Для записи подключитесь к адаптеру. График строится только по реальным данным ЭБУ.", language), color = TorqmaxPalette.muted, style = MaterialTheme.typography.bodySmall)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1985,19 +1985,19 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.background)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(tr("НЕСКОЛЬКО ГРАФИКОВ", language), style = MaterialTheme.typography.titleMedium, color = TorqmaxPalette.ivory)
-                        Text(tr("Выберите до трёх параметров. Каждый график имеет собственную шкалу — единицы измерения не смешиваются.", language),
+                        Text(tr("Выберите от двух до шести параметров. Каждый график имеет собственную шкалу — единицы измерения не смешиваются.", language),
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             availableChartPids.forEach { pid ->
                                 FilterChip(
                                     selected = pid in selectedGraphPids,
                                     onClick = { toggleGraphPid(pid) },
-                                    enabled = pid in selectedGraphPids || selectedGraphPids.size < 3,
+                                    enabled = pid in selectedGraphPids || selectedGraphPids.size < 6,
                                     label = { Text(state.readings[pid]?.name ?: state.customPids.firstOrNull { custom -> "CPID:" + custom.id == pid }?.name ?: "PID $pid") }
                                 )
                             }
                         }
-                        val activeGraphPids = selectedGraphPids.filter { it in availableChartPids }.take(3)
+                        val activeGraphPids = selectedGraphPids.filter { it in availableChartPids }.take(6)
                         if (activeGraphPids.isEmpty()) {
                             Text(tr("Отметьте параметры выше, чтобы сравнивать их динамику во время записи или просмотра сеанса.", language),
                                 style = MaterialTheme.typography.bodySmall)
@@ -2724,7 +2724,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         )
                         OutlinedTextField(
                             value = udsCanAddress,
-                            onValueChange = { value -> udsCanAddress = value.uppercase().filter { it in "0123456789ABCDEF" }.take(3) },
+                            onValueChange = { value -> udsCanAddress = value.uppercase().filter { it in "0123456789ABCDEF" }.take(6) },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Физический CAN ID") },
                             placeholder = { Text("Например, 7E0") },
@@ -2977,7 +2977,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         )
                         OutlinedTextField(
                             value = udsCanAddress,
-                            onValueChange = { value -> udsCanAddress = value.uppercase().filter { it in "0123456789ABCDEF" }.take(3) },
+                            onValueChange = { value -> udsCanAddress = value.uppercase().filter { it in "0123456789ABCDEF" }.take(6) },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Физический CAN ID (3 hex-символа)") },
                             placeholder = { Text("Например, 7E0") },
