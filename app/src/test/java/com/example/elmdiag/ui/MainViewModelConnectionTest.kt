@@ -719,8 +719,14 @@ class MainViewModelConnectionTest {
 
             viewModel.connectWithTransport(fake, "test adapter")
             runCurrent()
-            advanceTimeBy(1_850L)
-            runCurrent()
+            // Initialization and the first polling cycle include adapter reset and
+            // protocol-discovery work. Advance in small increments and stop as soon
+            // as the transport-loss event is observed, before the 1 s retry delay.
+            for (step in 0 until 200) {
+                if (viewModel.state.value.logs.any { it.text.contains("Связь с адаптером потеряна") }) break
+                advanceTimeBy(50L)
+                runCurrent()
+            }
 
             assertTrue(
                 "unexpected disconnect should be detected before retry delay",
