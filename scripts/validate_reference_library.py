@@ -111,6 +111,7 @@ def main() -> int:
         if isinstance(document, dict) and isinstance(document.get(collection), list):
             if not unique_values(document[collection], key, label):
                 errors += 1
+    pid_catalog = documents.get(LIBRARY / "obd2/pid-catalog.json")
     if isinstance(pid_catalog, dict):
         protocol_entries = pid_catalog.get("protocol_entries", [])
         if not isinstance(protocol_entries, list):
