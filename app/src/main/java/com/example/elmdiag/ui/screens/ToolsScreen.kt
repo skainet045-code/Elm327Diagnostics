@@ -93,6 +93,7 @@ fun ToolsScreen(
     var terminalCommand by remember { mutableStateOf("ATI") }
     var showBatteryTools by remember { mutableStateOf(false) }
     var showCustomPidTools by remember { mutableStateOf(false) }
+    var showDiagnosticProfiles by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val customPidImportJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
@@ -134,7 +135,8 @@ fun ToolsScreen(
         ToolAction("Проверка перед покупкой", "VIN, readiness, pending/permanent DTC", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Тест аккумулятора", "Напряжение покоя, пуск, зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
         ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue)
+        ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue),
+        ToolAction("Профили ЭБУ", "Выбор профиля и просмотр статуса проверки", Icons.Filled.Memory, AccentBlue)
     )
 
     Column(
@@ -206,6 +208,7 @@ fun ToolsScreen(
                         "Тест аккумулятора" -> showBatteryTools = true
                         "Сканирование ЭБУ" -> viewModel.scanPowertrainEcus()
                         "Пользовательские PID" -> showCustomPidTools = true
+                        "Профили ЭБУ" -> showDiagnosticProfiles = true
                     }
                 }
             }
@@ -286,6 +289,28 @@ fun ToolsScreen(
             dismissButton = {}
         )
     }
+
+    if (showDiagnosticProfiles) {
+        AlertDialog(
+            onDismissRequest = { showDiagnosticProfiles = false },
+            title = { Text("Профили диагностики • ${state.diagnosticProfiles.size}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Непроверенные профили доступны для выбора и просмотра. Автоматические OEM-запросы выполняются только для профилей с явно реализованной процедурой; статус проверки не скрывает карточки и сырые ответы.")
+                    state.diagnosticProfiles.forEach { profile ->
+                        Column(Modifier.fillMaxWidth().clickable { viewModel.selectDiagnosticProfile(profile.id) }.padding(vertical = 5.dp)) {
+                            Text("${if (profile.id == state.selectedDiagnosticProfileId) "✓ " else ""}${profile.name}", color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            Text("${profile.protocol.uppercase()} • ${if (profile.verified) "проверен" else "не проверен на физическом авто"} • ${profile.parameters.size} параметров", color = if (profile.verified) StatusSuccess else StatusWarning, fontSize = 10.sp)
+                            Text(profile.description, color = SecondaryText, fontSize = 10.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDiagnosticProfiles = false }) { Text("Закрыть") } },
+            dismissButton = {}
+        )
+    }
+
     if (showCustomPidTools) {
         AlertDialog(
             onDismissRequest = { showCustomPidTools = false },
