@@ -6,6 +6,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -76,7 +77,7 @@ class ElmProtocolTest {
                 else -> "OK"
             }
         }
-        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, recoveryDelay = {})
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
@@ -91,7 +92,7 @@ class ElmProtocolTest {
         val fake = FakeTransport()
         fake.connect()
         fake.responseFor = { command -> if (command == "1081") "7F1083" else "OK" }
-        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, recoveryDelay = {})
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
@@ -103,7 +104,7 @@ class ElmProtocolTest {
     fun m74FallbackRestoresAutomaticStandardObdWithoutDisconnect() = runBlocking {
         val fake = FakeTransport()
         fake.connect()
-        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, recoveryDelay = {})
 
         protocol.fallbackToStandardObd()
 
@@ -257,7 +258,7 @@ class ElmProtocolTest {
                 else -> "OK"
             }
         }
-        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, recoveryDelay = {})
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
