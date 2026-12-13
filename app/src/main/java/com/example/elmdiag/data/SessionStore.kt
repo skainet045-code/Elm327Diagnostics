@@ -143,16 +143,24 @@ class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQL
         db.execSQL("CREATE INDEX idx_adapter_logs_timestamp ON adapter_logs(timestamp)")
     }
 
-    fun appendAdapterLog(entry: StoredAdapterLog) {
+    fun appendAdapterLog(entry: StoredAdapterLog) = appendAdapterLogs(listOf(entry))
+
+    /** Persists a group of terminal events in one transaction to reduce SQLite write overhead. */
+    fun appendAdapterLogs(entries: List<StoredAdapterLog>) {
+        if (entries.isEmpty()) return
         val db = writableDatabase
         db.transaction {
-            val values = ContentValues().apply {
-                put("timestamp", entry.timestampMillis)
-                put("text", entry.text)
-                put("is_command", if (entry.isCommand) 1 else 0)
+            var lastInsertedId = 0L
+            entries.forEach { entry ->
+                val values = ContentValues().apply {
+                    put("timestamp", entry.timestampMillis)
+                    put("text", entry.text)
+                    put("is_command", if (entry.isCommand) 1 else 0)
+                }
+                lastInsertedId = insertOrThrow("adapter_logs", null, values)
             }
-            val id = insertOrThrow("adapter_logs", null, values)
-            if (id % 250L == 0L) {
+            // Prune after crossing a 250-row boundary, not once per event.
+            if (lastInsertedId % 250L < entries.size || lastInsertedId % 250L == 0L) {
                 execSQL("DELETE FROM adapter_logs WHERE _id NOT IN (SELECT _id FROM adapter_logs ORDER BY _id DESC LIMIT 50000)")
             }
         }
