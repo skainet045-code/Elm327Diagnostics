@@ -19,6 +19,7 @@ import com.example.elmdiag.data.SessionCsvExporter
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.data.SessionReportExporter
 import com.example.elmdiag.data.CustomPidStore
+import com.example.elmdiag.data.SecurePreferences
 import com.example.elmdiag.data.DiagnosticProfileLoader
 import com.example.elmdiag.data.ProtocolPidCatalogLoader
 import com.example.elmdiag.domain.DiagnosticProfile
@@ -26,6 +27,7 @@ import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
+import com.example.elmdiag.domain.AdapterTimingProfile
 import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.Mode06TestResult
@@ -85,6 +87,8 @@ data class ElmUiState(
     val elmCommandDelayMs: Int = 200,
     val elmResetDelayMs: Int = 1_000,
     val elmCloneCompatibilityMode: Boolean = false,
+    val adapterTimingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD,
+    val connectionFailureMessage: String? = null,
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
     val connectionLabel: String? = null,
@@ -287,7 +291,7 @@ class MainViewModel : ViewModel() {
             .onFailure { error -> log("Не удалось загрузить каталог KWP/UDS: ${error.message ?: "ошибка формата"}") }
             .getOrDefault(emptyList())
         _state.update { it.copy(customPids = customStore.load(), factoryProtocolDefinitions = protocolPidCatalog) }
-        garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
+        garagePreferences = SecurePreferences(appContext).preferences
         val prefs = garagePreferences!!
         _state.update {
             it.copy(
@@ -295,6 +299,10 @@ class MainViewModel : ViewModel() {
                 elmCommandDelayMs = prefs.getInt("elm_command_delay_ms", 200).coerceIn(0, 5_000),
                 elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000),
                 elmCloneCompatibilityMode = prefs.getBoolean("elm_clone_compatibility_mode", false),
+                adapterTimingProfile = prefs.getString("adapter_timing_profile", AdapterTimingProfile.STANDARD.name)
+                    ?.let { runCatching { AdapterTimingProfile.valueOf(it) }.getOrNull() } ?: AdapterTimingProfile.STANDARD,
+                elmCommandDelayMs = prefs.getString("adapter_timing_profile", AdapterTimingProfile.STANDARD.name)
+                    ?.let { runCatching { AdapterTimingProfile.valueOf(it).interRequestDelayMs.toInt() }.getOrNull() } ?: 0,
                 diagnosticProfiles = diagnosticProfiles,
                 selectedDiagnosticProfileId = prefs.getString("diagnostic_profile_id", DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
                     ?.takeIf { id -> diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
@@ -647,6 +655,15 @@ class MainViewModel : ViewModel() {
         _state.update { it.copy(elmResetDelayMs = parsed) }
     }
 
+    fun updateAdapterTimingProfile(profile: AdapterTimingProfile) {
+        if (_state.value.connected || _state.value.busy) return
+        garagePreferences?.edit {
+            putString("adapter_timing_profile", profile.name)
+            putInt("elm_command_delay_ms", profile.interRequestDelayMs.toInt())
+        }
+        _state.update { it.copy(adapterTimingProfile = profile, elmCommandDelayMs = profile.interRequestDelayMs.toInt()) }
+    }
+
     fun updateElmCloneCompatibilityMode(enabled: Boolean) {
         if (_state.value.connected || _state.value.busy) return
         garagePreferences?.edit { putBoolean("elm_clone_compatibility_mode", enabled) }
@@ -695,7 +712,7 @@ class MainViewModel : ViewModel() {
             var adapterResponded = false
             var m74KwpSessionActive = false
             var m74FallbackToObd = false
-            _state.update { it.copy(busy = true, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionLabel = label, ecuResponding = null, connectionFailureMessage = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -722,13 +739,15 @@ class MainViewModel : ViewModel() {
                 val compatibilityDelay = if (connectionSettings.elmCloneCompatibilityMode) 100 else 0
                 val effectiveCommandDelay = maxOf(connectionSettings.elmCommandDelayMs, selectedProfile?.commandDelayMs ?: 0, compatibilityDelay)
                 val effectiveResetDelay = maxOf(connectionSettings.elmResetDelayMs, selectedProfile?.resetDelayMs ?: 0)
+                val timingProfile = connectionSettings.adapterTimingProfile
                 val newProtocol = ElmProtocol(
                     selectedTransport,
                     protocolSelection = effectiveProtocol,
-                    commandDelayMs = effectiveCommandDelay.toLong(),
+                    commandDelayMs = maxOf(timingProfile.interRequestDelayMs, selectedProfile?.commandDelayMs?.toLong() ?: 0L),
                     resetDelayMs = effectiveResetDelay.toLong(),
                     profileInitializationCommands = selectedProfile?.initializationCommands.orEmpty(),
-                    defaultHeader = selectedProfile?.defaultHeader
+                    defaultHeader = selectedProfile?.defaultHeader,
+                    timeoutSetting = timingProfile.atst
                 )
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
@@ -778,6 +797,23 @@ class MainViewModel : ViewModel() {
                 logExchange(protocolNumberExchange)
                 val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
                 _state.update { it.copy(detectedLinkProtocol = detectedProtocol) }
+                val canProtocolsForFlowControl = setOf(
+                    DetectedLinkProtocol.CAN_11BIT_500K,
+                    DetectedLinkProtocol.CAN_29BIT_500K,
+                    DetectedLinkProtocol.CAN_11BIT_250K,
+                    DetectedLinkProtocol.CAN_29BIT_250K
+                )
+                if (detectedProtocol in canProtocolsForFlowControl && effectiveProtocol == "0") {
+                    val flowControl = newProtocol.enableCanFlowControl()
+                    logExchange(flowControl)
+                    if (flowControl.response == "?") {
+                        log("Адаптер не поддерживает ATCFC1; продолжаем без аппаратного Flow Control, соединение не прерывается.")
+                    } else {
+                        log("Аппаратный CAN Flow Control включён (ATCFC1).")
+                    }
+                } else if (detectedProtocol in canProtocolsForFlowControl && effectiveProtocol in setOf("6", "7", "8", "9")) {
+                    log("CAN Flow Control обработан при инициализации адаптера.")
+                }
                 if (selectedProfile?.protocol == "kwp2000" && selectedProfile.id != "lada-m74-kwp2000" && detectedProtocol in setOf(
                         DetectedLinkProtocol.KWP2000_5_BAUD,
                         DetectedLinkProtocol.KWP2000_FAST_INIT
@@ -879,7 +915,8 @@ class MainViewModel : ViewModel() {
                             readings = emptyMap(),
                             readingUpdatedAtMillis = emptyMap(),
                             readingLatencyMillis = emptyMap(),
-                            dashboardMessage = "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
+                            dashboardMessage = "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)",
+                            connectionFailureMessage = "NO DATA: ЭБУ не ответил на диагностический запрос"
                         )
                     }
                     log("ELM327 доступен, но ЭБУ не отвечает на запрос 0100; автоматический опрос PID не запускался")
@@ -987,6 +1024,7 @@ class MainViewModel : ViewModel() {
                         connected = transport?.isConnected() == true,
                         connectionLabel = null,
                         detectedLinkProtocol = null,
+                        connectionFailureMessage = error.message ?: error::class.simpleName ?: "Ошибка подключения",
                         dashboardMessage = if (adapterResponded) {
                             "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
                         } else {
