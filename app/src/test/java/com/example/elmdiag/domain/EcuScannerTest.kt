@@ -80,6 +80,22 @@ class EcuScannerTest {
     }
 
     @Test
+    fun can29IgnoresBareHeadersWithoutValidServiceReply() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command, _ ->
+            if (command == "0100") {
+                "18DAF110 06 00000000\\r\\n18DAF111 03 7F 01 11>"
+            } else "OK>"
+        }
+
+        val found = EcuScanner(ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)).scan(7)
+
+        assertEquals(listOf("18DA11F1"), found.map { it.requestHeader })
+        assertEquals(listOf("18DAF111"), found.map { it.responseHeader })
+    }
+
+    @Test
     fun klineChecksKnownAddressesSequentiallyWithoutStartingSessions() = runBlocking {
         val fake = FakeTransport()
         fake.connect()
