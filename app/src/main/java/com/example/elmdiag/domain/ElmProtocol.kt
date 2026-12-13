@@ -251,7 +251,13 @@ class ElmProtocol(
     }
 
     internal fun cleanResponse(response: String): String =
-        response.replace(">", "").filterNot(Char::isWhitespace).trim()
+        response
+            .replace(Regex("""(?i)BUS\s*INIT\s*:\s*(?:OK|\.{3})"""), "")
+            .replace(Regex("""(?i)SEARCHING\s*\.{3}"""), "")
+            .replace(Regex("""(?i)STOPPED"""), "")
+            .replace(">", "")
+            .filterNot(Char::isWhitespace)
+            .trim()
 }
 
 /**
