@@ -119,11 +119,15 @@ object EcuSystemCatalog {
     )
 
     private fun containsVehicleTerm(text: String, term: String): Boolean {
-        return if (term.length <= 4 && term.all { it.isLetterOrDigit() }) {
-            Regex("(^|[^a-z0-9])" + Regex.escape(term) + "([^a-z0-9]|$)").containsMatchIn(text)
-        } else {
-            text.contains(term)
-        }
+        // Match whole words/phrases using Unicode letter and digit boundaries.
+        // ASCII-only boundaries incorrectly treat Cyrillic letters as separators
+        // (for example, "газ" would match the start of "Газпром").
+        val normalizedTerm = term.trim()
+        if (normalizedTerm.isEmpty()) return false
+        val pattern = "(?<![\\p{L}\\p{N}])" +
+            Regex.escape(normalizedTerm) +
+            "(?![\\p{L}\\p{N}])"
+        return Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(text)
     }
 
     fun candidatesFor(vehicle: VehicleProfile): List<EcuSystemCandidate> {
