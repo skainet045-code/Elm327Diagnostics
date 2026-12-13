@@ -198,7 +198,7 @@ class MainViewModelConnectionTest {
     }
 
     @Test
-    fun mode04AcknowledgementClearsCachedMode05Results() = runTest {
+    fun mode04IsBlockedWhenFreshZeroRpmCannotBeConfirmed() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val viewModel = MainViewModel()
@@ -217,7 +217,9 @@ class MainViewModelConnectionTest {
 
             viewModel.clearStoredAndPendingCodes()
             advanceUntilIdle()
-            assertTrue(viewModel.state.value.mode05Results.isEmpty())
+            assertEquals(1, viewModel.state.value.mode05Results.size)
+            assertFalse(fake.commands.contains("04"))
+            assertTrue(viewModel.state.value.dashboardMessage.contains("обороты", ignoreCase = true))
         } finally {
             Dispatchers.resetMain()
         }
