@@ -26,7 +26,7 @@ object TorqmaxPalette {
     val surfaceVariant = Color(0xFF232B3A)
     val border = Color(0xFF1E2C42)
     val borderSubtle = Color(0xFF1E2C42)
-    val champagne = Color(0xFF2196F3)
+    val champagne = Color(0xFF00E5FF)
     val champagneBright = Color(0xFF00E5FF)
     val bronze = Color(0xFF00E5FF)
     val ivory = Color(0xFFFFFFFF)
