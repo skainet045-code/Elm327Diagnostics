@@ -81,10 +81,10 @@ object DiagnosticRuleEngine {
                         listOf("P0171") + if (mafRelated) codes.filter { it in MAF_CODES } else emptyList()
                     )
                 }
-                idleComparableTrim != null && idleComparableTrim >= POSITIVE_TRIM_THRESHOLD -> results += insight(
+                idleTrim != null && idleTrim >= POSITIVE_TRIM_THRESHOLD -> results += insight(
                     "Положительная коррекция на холостом ходу",
                     "На холостом ходу ЭБУ добавляет топливо. Без сопоставимого замера под нагрузкой нельзя уверенно отличить подсос воздуха от недостаточной подачи топлива или ошибки MAF.",
-                    50, comparableTrimEvidence,
+                    50, trimEvidence,
                     listOf("Снять коррекции на холостом ходу и при стабильной нагрузке.", "Проверить герметичность впуска и правдоподобие MAF.", "При сохранении положительной коррекции проверить давление топлива."),
                     listOf("P0171")
                 )
