@@ -120,6 +120,7 @@ class VirtualElmTransport(
         }
         command in setOf("ATE0", "ATE1", "ATL0", "ATL1", "ATS0", "ATS1",
             "ATAT0", "ATAT1", "ATCAF0", "ATCAF1", "ATCFC0", "ATCFC1") -> "OK"
+        command.startsWith("ATST") -> "OK"
         command == "ATH1" -> { headersEnabled = true; "OK" }
         command == "ATH0" -> { headersEnabled = false; "OK" }
         command.startsWith("ATSP") -> {
