@@ -889,12 +889,19 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 TransportChoice.WIFI -> viewModel.connect()
                                 TransportChoice.BLUETOOTH -> {
                                     val candidate = selectedBluetooth
-                                    if (candidate == null) deviceMessage = "Сначала найдите и выберите Bluetooth-адаптер."
-                                    else if (candidate.kind == BluetoothKind.CLASSIC) viewModel.connectWithTransport(
-                                        BluetoothClassicTransport(candidate.device), "Bluetooth " + candidate.device.address
-                                    ) else viewModel.connectWithTransport(
-                                        BluetoothBleTransport(context, candidate.device), "Bluetooth " + candidate.device.address
-                                    )
+                                    if (candidate == null) {
+                                        deviceMessage = "Сначала найдите и выберите Bluetooth-адаптер."
+                                    } else {
+                                        // Android recommends stopping discovery before opening an RFCOMM
+                                        // socket; ongoing Classic/BLE scans can delay or fail SPP setup.
+                                        stopBleScan()
+                                        runCatching { bluetoothAdapter?.cancelDiscovery() }
+                                        if (candidate.kind == BluetoothKind.CLASSIC) viewModel.connectWithTransport(
+                                            BluetoothClassicTransport(candidate.device), "Bluetooth " + candidate.device.address
+                                        ) else viewModel.connectWithTransport(
+                                            BluetoothBleTransport(context, candidate.device), "Bluetooth " + candidate.device.address
+                                        )
+                                    }
                                 }
                                 TransportChoice.USB -> {
                                     val device = selectedUsb
