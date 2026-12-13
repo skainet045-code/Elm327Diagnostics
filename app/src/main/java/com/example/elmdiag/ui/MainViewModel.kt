@@ -1194,7 +1194,7 @@ class MainViewModel : ViewModel() {
                 // Read adapter supply voltage automatically after a successful connection.
                 // The diagnostic routine runs in its own coroutine and shares the protocol mutex
                 // with live polling, so it cannot interleave ELM commands.
-                if (isConnected) readAdapterDiagnostics()
+                if (isConnected && activeDiagnosticProfile?.id != "lada-m74-kwp2000") readAdapterDiagnostics()
             }
         }
     }
@@ -3082,6 +3082,10 @@ class MainViewModel : ViewModel() {
     /** Reads adapter identity, reported settings and negotiated protocol without changing adapter state. */
     fun readAdapterDiagnostics() {
         val activeProtocol = protocol
+        if (activeDiagnosticProfile?.id == "lada-m74-kwp2000") {
+            log("Самодиагностика ELM (AT@1/ATPPS/ATDP) отключена в активной сессии М74, чтобы не засорять K-Line/буфер адаптера.")
+            return
+        }
         if (activeProtocol == null || _state.value.busy) {
             log("Для проверки адаптера подключите его")
             return
