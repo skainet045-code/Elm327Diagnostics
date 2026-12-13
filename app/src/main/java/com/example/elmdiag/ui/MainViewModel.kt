@@ -1,5 +1,7 @@
 package com.example.elmdiag.ui
 
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -294,11 +296,13 @@ class MainViewModel : ViewModel() {
     private var sessionStore: SessionStore? = null
     private var customPidStore: CustomPidStore? = null
     private var garagePreferences: SharedPreferences? = null
+    @Volatile private var toneGenerator: ToneGenerator? = null
     @Volatile private var activeSessionId: Long? = null
 
     fun initializeSessionStore(context: Context) {
         if (sessionStore != null) return
         val appContext = context.applicationContext
+        toneGenerator = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70) }.getOrNull()
         val store = SessionStore(appContext)
         sessionStore = store
         val customStore = CustomPidStore(appContext)
@@ -346,6 +350,17 @@ class MainViewModel : ViewModel() {
                 )
             }
         }
+    }
+
+    private fun playDiagnosticTone(success: Boolean) {
+        val tone = if (success) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_NACK
+        runCatching { toneGenerator?.startTone(tone, 120) }
+    }
+
+    override fun onCleared() {
+        runCatching { toneGenerator?.release() }
+        toneGenerator = null
+        super.onCleared()
     }
 
     fun selectDiagnosticProfile(profileId: String) {
@@ -399,6 +414,7 @@ class MainViewModel : ViewModel() {
                         if (sessionReply.startsWith("7F10")) fallbackM74ToStandardObd(activeProtocol)
                         return@launch
                     }
+                    playDiagnosticTone(success = true)
                     log("Смена профиля: получен 50 81, KWP-сессия M74 подтверждена.")
                     _state.update { it.copy(ecuResponding = true, dashboardMessage = "M74 KWP2000: сессия подтверждена") }
                     val passport = activeProtocol.execute("2180")
@@ -977,6 +993,7 @@ class MainViewModel : ViewModel() {
                 } else {
                 val parser = ObdParser(catalog)
                 val discovery = discoverSupportedPids(newProtocol, parser)
+                if (discovery.baseBitmapAvailable) playDiagnosticTone(success = true)
                 val supported = if (isPureEvSession) discovery.supportedPids.filter { it == "0D" }.toSet() else discovery.supportedPids
                 if (isPureEvSession) log("BEV-профиль: датчики ДВС исключены; разрешён только подтверждённый PID скорости 0D.")
                 _state.update {
@@ -1764,6 +1781,7 @@ class MainViewModel : ViewModel() {
                         dashboardMessage = "Связь потеряна. Запускаем восстановление подключения…"
                     )
                 }
+                playDiagnosticTone(success = false)
                 log("Связь с адаптером потеряна; опрос остановлен, сеанс закрыт. Запускаю переподключение")
                 refreshSavedSessions()
                 scheduleAutomaticReconnect(disconnectedTransport, lostLabel)
