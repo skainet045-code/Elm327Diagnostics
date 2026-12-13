@@ -20,6 +20,7 @@ import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.data.SessionSample
 import com.example.elmdiag.data.SessionCsvExporter
 import com.example.elmdiag.data.SessionReport
+import com.example.elmdiag.data.SessionDiagnosticSnapshot
 import com.example.elmdiag.data.SessionReportExporter
 import com.example.elmdiag.data.CustomPidStore
 import com.example.elmdiag.data.DiagnosticProfileLoader
@@ -2679,6 +2680,7 @@ class MainViewModel : ViewModel() {
                     )
                 }
                 log("Комплексная проверка OBD-II завершена; $dtcSummary")
+                persistActiveSessionDiagnosticSnapshot()
             } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
@@ -3263,6 +3265,7 @@ class MainViewModel : ViewModel() {
                         }
                     )
                 }
+                if (confirmedResponse) persistActiveSessionDiagnosticSnapshot()
             } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
@@ -3416,6 +3419,7 @@ class MainViewModel : ViewModel() {
                     activeSessionId = id
                     _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList(), minMaxReadings = emptyMap(), telemetryEventMarkers = emptyList()) }
                     log("Запись параметров начата • сеанс №" + id)
+                    persistActiveSessionDiagnosticSnapshot()
                     refreshSavedSessions()
                 } catch (error: CancellationException) {
                 throw error
@@ -3563,19 +3567,24 @@ class MainViewModel : ViewModel() {
         val vehicle = _state.value.savedVehicles.firstOrNull { it.id == session.vehicleId }
         viewModelScope.launch {
             try {
-                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                val snapshotState = _state.value
-                val correlation = com.example.elmdiag.domain.DtcCorrelationEngine.analyze(snapshotState.troubleCodes, snapshotState.readings).firstOrNull()
-                val snapshot = com.example.elmdiag.data.SessionDiagnosticSnapshot(
-                    vin = snapshotState.vehicleVin ?: session.vin,
-                    ecuPartNumber = snapshotState.ecuIdentification?.partNumbers?.firstOrNull(),
-                    ecuSoftwareVersion = snapshotState.ecuIdentification?.softwareVersions?.firstOrNull(), calibrationDate = null,
-                    dtcCodes = snapshotState.troubleCodes.map { it.code }.distinct().sorted(),
-                    mainConclusion = correlation?.summary ?: if (snapshotState.troubleCodes.isEmpty()) "В считанном списке OBD-II нет кодов; это не подтверждает проверку ABS, SRS или АКПП." else "Обнаружены коды: " + snapshotState.troubleCodes.joinToString { it.code } + ". Проверьте расшифровку и первичные причины.",
+                val (samples, savedSnapshot) = withContext(Dispatchers.IO) {
+                    store.loadSamples(sessionId) to store.loadDiagnosticSnapshot(sessionId)
+                }
+                // A historical report must describe the selected recording, never the current live screen.
+                val snapshot = savedSnapshot ?: SessionDiagnosticSnapshot(
+                    vin = session.vin,
+                    ecuPartNumber = null,
+                    ecuSoftwareVersion = null,
+                    calibrationDate = null,
+                    dtcCodes = emptyList(),
+                    mainConclusion = "Для этого сеанса диагностический результат DTC не был сохранён. Отсутствие записей не означает отсутствие неисправностей.",
                     moduleStatuses = mapOf(
-                        "Двигатель (OBD-II)" to if (snapshotState.troubleCodeModesRead.isNotEmpty()) "Проверен: режимы " + snapshotState.troubleCodeModesRead.sorted().joinToString() else "Не проверен",
-                        "АКПП" to "Не проверен отдельным запросом к TCM", "ABS" to "Не проверен", "SRS" to "Не проверен"
-                    ), capturedAtMillis = System.currentTimeMillis()
+                        "Двигатель (OBD-II)" to "Результат диагностики для этого сеанса не сохранён",
+                        "АКПП" to "Не проверена отдельным запросом к TCM",
+                        "ABS" to "Не проверен",
+                        "SRS" to "Не проверен"
+                    ),
+                    capturedAtMillis = session.endedAtMillis ?: session.startedAtMillis
                 )
                 onReady(SessionReportExporter.build(session, vehicle, samples, snapshot))
             } catch (error: CancellationException) {
@@ -3583,6 +3592,39 @@ class MainViewModel : ViewModel() {
             } catch (error: Exception) {
                 log("Не удалось подготовить PDF-отчёт: " + (error.message ?: "неизвестная ошибка"))
             }
+        }
+    }
+
+    /** Snapshot the diagnostic result into the active recording so later exports never borrow live screen state. */
+    private fun persistActiveSessionDiagnosticSnapshot() {
+        val sessionId = activeSessionId ?: return
+        val store = sessionStore ?: return
+        val snapshotState = _state.value
+        val checkedModes = snapshotState.troubleCodeModesRead.sorted()
+        val codes = snapshotState.troubleCodes.map { it.code }.distinct().sorted()
+        val conclusion = when {
+            checkedModes.isEmpty() -> "Коды неисправностей не проверены в этом сеансе. Пустой список не означает отсутствие неисправностей."
+            codes.isEmpty() -> "В успешно опрошенных режимах OBD-II коды не получены. Другие блоки автомобиля не проверены."
+            else -> "Обнаружены коды OBD-II: ${codes.joinToString()}. Требуется проверка причин и подтверждение по документации автомобиля."
+        }
+        val snapshot = SessionDiagnosticSnapshot(
+            vin = snapshotState.vehicleVin,
+            ecuPartNumber = snapshotState.ecuIdentification?.partNumbers?.firstOrNull(),
+            ecuSoftwareVersion = snapshotState.ecuIdentification?.softwareVersions?.firstOrNull(),
+            calibrationDate = null,
+            dtcCodes = codes,
+            mainConclusion = conclusion,
+            moduleStatuses = mapOf(
+                "Двигатель (OBD-II)" to if (checkedModes.isEmpty()) "Не проверен" else "Проверены режимы " + checkedModes.joinToString(),
+                "АКПП" to "Не проверена отдельным запросом к TCM",
+                "ABS" to "Не проверен",
+                "SRS" to "Не проверен"
+            ),
+            capturedAtMillis = System.currentTimeMillis()
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { store.saveDiagnosticSnapshot(sessionId, snapshot) }
+                .onFailure { log("Не удалось сохранить диагностический снимок сеанса: ${it.message}") }
         }
     }
 
