@@ -62,8 +62,14 @@ class UdsDiagnosticClient(
         require(recordNumber in 0x01..0xEF) {
             "Extended-data record number must be in 0x01..0xEF"
         }
-        val request = "191A" + recordNumber.toString(16).uppercase().padStart(2, '0')
-        return executeRead(request, 0x59, "591A")
+        val recordHex = recordNumber.toString(16).uppercase().padStart(2, '0')
+        val request = "191A$recordHex"
+        return executeRead(request, 0x59, "591A") { compact ->
+            val responseStart = compact.indexOf("591A")
+            responseStart >= 0 &&
+                compact.length >= responseStart + 8 &&
+                compact.substring(responseStart + 6, responseStart + 8) == recordHex
+        }
     }
 
     private fun normalizeDtc(dtc: String): String {
@@ -74,7 +80,12 @@ class UdsDiagnosticClient(
         return normalized
     }
 
-    private suspend fun executeRead(request: String, positiveService: Int, echoPrefix: String): UdsReadResult {
+    private suspend fun executeRead(
+        request: String,
+        positiveService: Int,
+        echoPrefix: String,
+        positiveResponseMatcher: ((String) -> Boolean)? = null
+    ): UdsReadResult {
         val exchanges = protocol.executeSequence(
             commands = listOf(
                 "ATSP$protocolSelection", // caller selects the detected 11-bit CAN speed
@@ -90,7 +101,8 @@ class UdsDiagnosticClient(
         val prefix = positiveHex + echoPrefix.uppercase().drop(2)
         // Payload bytes may legitimately contain 0x7F. Only treat a service-level
         // negative response as NRC, and never let payload data override a positive reply.
-        if (compact.contains(prefix)) return UdsReadResult(request, response, true)
+        val positiveResponseMatched = positiveResponseMatcher?.invoke(compact) ?: compact.contains(prefix)
+        if (positiveResponseMatched) return UdsReadResult(request, response, true)
         val negativePrefix = "7F" + request.take(2).uppercase()
         val negative = compact.indexOf(negativePrefix)
         if (negative >= 0 && compact.length >= negative + 6) {
