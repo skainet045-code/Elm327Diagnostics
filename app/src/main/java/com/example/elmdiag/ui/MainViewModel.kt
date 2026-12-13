@@ -2045,7 +2045,7 @@ class MainViewModel : ViewModel() {
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val message = when {
-                    support != null -> "ЭБУ сообщил DTC с поддержкой записи 0x${support.recordNumber.toString(16).uppercase().padStart(2, '0')}: ${support.dtcs.size}"
+                    support != null -> "ЭБУ сообщил DTC, поддерживающие запрошенную расширенную запись: ${support.dtcs.size}"
                     result.negativeResponseCode != null -> "Поиск расширенной записи: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')} (возможно, ЭБУ не поддерживает 19 1A)"
                     else -> "ЭБУ не вернул распознаваемый список поддерживаемых DTC"
                 }
