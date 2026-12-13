@@ -192,7 +192,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
     val udsCanTransportReady = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K
     val context = LocalContext.current
-    val onboardingPreferences = remember(context) { context.getSharedPreferences("onboarding", Context.MODE_PRIVATE) }
+    val onboardingPreferences = remember(context) { com.example.elmdiag.data.SecurePreferences.open(context, "onboarding") }
     var showWelcomeDialog by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
     val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false }
     val clipboardManager = LocalClipboardManager.current
@@ -271,7 +271,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         }
     }
     var showNavigationMenu by remember { mutableStateOf(false) }
-    var language by remember { mutableStateOf(runCatching { UiLanguage.valueOf(context.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("language", "RU") ?: "RU") }.getOrDefault(UiLanguage.RU)) }
+    var language by remember { mutableStateOf(runCatching { UiLanguage.valueOf(com.example.elmdiag.data.SecurePreferences.open(context, "ui").getString("language", "RU") ?: "RU") }.getOrDefault(UiLanguage.RU)) }
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
     var selectedBluetooth by remember { mutableStateOf<BluetoothCandidate?>(null) }
     var selectedUsb by remember { mutableStateOf<UsbDevice?>(null) }
@@ -296,7 +296,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     var selectedSensorDetails by remember { mutableStateOf<com.example.elmdiag.domain.ObdReading?>(null) }
     var dashboardPreset by remember {
         mutableStateOf(runCatching {
-            DashboardPreset.valueOf(context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+            DashboardPreset.valueOf(com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
                 .getString("preset", "DAILY") ?: "DAILY")
         }.getOrDefault(DashboardPreset.DAILY))
     }
