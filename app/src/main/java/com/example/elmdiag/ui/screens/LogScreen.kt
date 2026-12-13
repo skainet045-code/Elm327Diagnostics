@@ -24,6 +24,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -48,6 +51,9 @@ import com.example.elmdiag.ui.TerminalLogRow
 import com.example.elmdiag.ui.TorqmaxPalette
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
+import android.content.Intent
+import android.widget.Toast
 import kotlin.math.abs
 
 @Composable
@@ -60,6 +66,17 @@ fun LogScreen(
     val context = LocalContext.current
     var exportMessage by remember { mutableStateOf<String?>(null) }
     var pendingCsvContent by remember { mutableStateOf("") }
+    var pendingAdapterLogContent by remember { mutableStateOf("") }
+    val adapterLogTextLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingAdapterLogContent) }
+                ?: error("Не удалось открыть файл")
+        }.onSuccess {
+            Toast.makeText(context, "Журнал сохранён в TXT", Toast.LENGTH_SHORT).show()
+        }.onFailure { error ->
+            Toast.makeText(context, "Ошибка сохранения журнала: ${error.message}", Toast.LENGTH_LONG).show()
+        }
+    }
     var pendingPdfReport by remember { mutableStateOf<SessionReport?>(null) }
     val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsvContent) } }
@@ -365,8 +382,57 @@ fun LogScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("ЖУРНАЛ АДАПТЕРА", color = TorqmaxPalette.champagne, fontSize = 11.sp, letterSpacing = 1.2.sp)
-                Text("${state.logs.size} событий", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("ЖУРНАЛ АДАПТЕРА", color = TorqmaxPalette.champagne, fontSize = 11.sp, letterSpacing = 1.2.sp)
+                    Text("${state.logs.size} событий", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            val text = formatAdapterLogExport(state.logs)
+                            if (text.isBlank()) {
+                                Toast.makeText(context, "Журнал пуст", Toast.LENGTH_SHORT).show()
+                            } else {
+                                clipboard.setText(AnnotatedString(text))
+                                Toast.makeText(context, "Журнал скопирован в буфер обмена (${state.logs.size} строк)", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        enabled = state.logs.isNotEmpty(),
+                        modifier = Modifier.testTag("adapter_log_copy")
+                    ) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Копировать журнал", modifier = Modifier.padding(end = 4.dp))
+                        Text("Копировать")
+                    }
+                    TextButton(
+                        onClick = {
+                            val text = formatAdapterLogExport(state.logs)
+                            if (text.isBlank()) {
+                                Toast.makeText(context, "Журнал пуст", Toast.LENGTH_SHORT).show()
+                            } else {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "TORQMAX — журнал адаптера (${state.logs.size} строк)")
+                                    putExtra(Intent.EXTRA_TEXT, text)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Поделиться журналом адаптера"))
+                            }
+                        },
+                        enabled = state.logs.isNotEmpty(),
+                        modifier = Modifier.testTag("adapter_log_share")
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = "Поделиться журналом", modifier = Modifier.padding(end = 4.dp))
+                        Text("Поделиться")
+                    }
+                    TextButton(
+                        onClick = {
+                            pendingAdapterLogContent = formatAdapterLogExport(state.logs)
+                            if (pendingAdapterLogContent.isBlank()) Toast.makeText(context, "Журнал пуст", Toast.LENGTH_SHORT).show()
+                            else adapterLogTextLauncher.launch("torqmax-adapter-log.txt")
+                        },
+                        enabled = state.logs.isNotEmpty(),
+                        modifier = Modifier.testTag("adapter_log_save")
+                    ) { Text("TXT") }
+                }
             }
             if (state.logs.isEmpty()) {
                 Card(
