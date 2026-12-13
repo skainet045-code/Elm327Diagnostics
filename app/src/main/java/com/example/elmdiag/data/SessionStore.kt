@@ -50,9 +50,9 @@ data class SessionSample(
 )
 
 /** Local-only SQLite storage for garage profiles, recording sessions and actual ECU samples. */
-class SessionStore(context: Context) : SQLiteOpenHelper(
+class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQLiteOpenHelper(
     context.applicationContext,
-    DATABASE_NAME,
+    databaseName,
     null,
     DATABASE_VERSION
 ) {
