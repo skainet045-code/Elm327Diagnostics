@@ -1,5 +1,10 @@
 package com.example.elmdiag.ui
 
+import android.content.Intent
+import java.io.File
+import androidx.core.content.FileProvider
+import com.example.elmdiag.domain.AdapterTimingProfile
+
 import com.example.elmdiag.ui.screens.HomeScreen
 import com.example.elmdiag.ui.screens.LiveDataScreen
 import com.example.elmdiag.ui.screens.ErrorsScreen
@@ -881,6 +886,23 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onProtocolSelected = viewModel::updateElmProtocolSelection,
                         onResetDelayChanged = viewModel::updateElmResetDelay,
                         onCommandDelayChanged = viewModel::updateElmCommandDelay,
+                        onTimingProfileSelected = viewModel::updateAdapterTimingProfile,
+                        onShareConnectionLog = {
+                            runCatching {
+                                val logFile = File(context.cacheDir, "torqmax-connection-session.log")
+                                logFile.writeText(viewModel.connectionSupportLog())
+                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", logFile)
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "TORQMAX — журнал подключения")
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Поделиться логом сеанса"))
+                            }.onFailure { error ->
+                                Toast.makeText(context, "Не удалось подготовить лог: ${error.message}", Toast.LENGTH_LONG).show()
+                            }
+                        },
                         onCompatibilityToggle = { viewModel.updateElmCloneCompatibilityMode(!state.elmCloneCompatibilityMode) },
                         onIpChanged = viewModel::updateIp,
                         onPortChanged = viewModel::updatePort,
@@ -1360,6 +1382,8 @@ private fun ConnectionSettingsScreen(
     onProtocolSelected: (String) -> Unit,
     onResetDelayChanged: (String) -> Unit,
     onCommandDelayChanged: (String) -> Unit,
+    onTimingProfileSelected: (AdapterTimingProfile) -> Unit,
+    onShareConnectionLog: () -> Unit,
     onCompatibilityToggle: () -> Unit,
     onIpChanged: (String) -> Unit,
     onPortChanged: (String) -> Unit,
@@ -1582,6 +1606,30 @@ private fun ConnectionSettingsScreen(
                                 }
                             }
                         }
+                        Text("ПРОФИЛЬ ТАЙМИНГОВ ШИНЫ", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AdapterTimingProfile.entries.forEach { profile ->
+                                FilterChip(
+                                    selected = state.adapterTimingProfile == profile,
+                                    onClick = { onTimingProfileSelected(profile) },
+                                    enabled = !state.connected && !state.busy,
+                                    label = {
+                                        Column {
+                                            Text(profile.title)
+                                            Text(
+                                                "ATST ${profile.atst}" + when (profile.interRequestDelayMs) {
+                                                    40L -> " • пауза 40 мс"
+                                                    0L -> " • без дополнительной паузы"
+                                                    else -> " • штатный интервал"
+                                                },
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TorqmaxPalette.muted
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth().clickable(
                                 enabled = !state.connected && !state.busy,
@@ -1636,6 +1684,12 @@ private fun ConnectionSettingsScreen(
                         )
                         state.connectionLabel?.let { Text(it, color = TorqmaxPalette.ivory, fontSize = 12.sp) }
                         if (deviceMessage.isNotBlank()) Text(deviceMessage, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                        state.connectionFailure?.let { failure ->
+                            Text(failure, color = TorqmaxPalette.warning, fontSize = 12.sp)
+                            OutlinedButton(onClick = onShareConnectionLog, modifier = Modifier.fillMaxWidth()) {
+                                Text("Поделиться логом сеанса")
+                            }
+                        }
                         state.adapterDiagnostics?.let { diagnostics ->
                             Text("Идентификация: " + diagnostics.adapterIdentity, color = TorqmaxPalette.ivory, fontSize = 12.sp)
                             Text("ATI: " + diagnostics.elmVersion, color = TorqmaxPalette.muted, fontSize = 11.sp)
