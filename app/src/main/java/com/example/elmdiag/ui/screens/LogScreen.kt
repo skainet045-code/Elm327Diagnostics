@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +50,6 @@ import com.example.elmdiag.ui.TerminalLogRow
 import com.example.elmdiag.ui.TorqmaxPalette
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 import android.content.Intent
 import android.widget.Toast
 import kotlin.math.abs
