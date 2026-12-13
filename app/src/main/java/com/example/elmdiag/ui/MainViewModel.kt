@@ -159,6 +159,7 @@ data class ElmUiState(
     val selectedSessionId: Long? = null,
     val selectedChartPid: String? = null,
     val selectedSessionSamples: List<SessionSample> = emptyList(),
+    val selectedSessionDiagnosticSnapshot: SessionDiagnosticSnapshot? = null,
     val comparisonSessionId: Long? = null,
     val comparisonSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
@@ -3465,14 +3466,19 @@ class MainViewModel : ViewModel() {
         val store = sessionStore ?: return
         viewModelScope.launch {
             try {
-                val (samples, markers) = withContext(Dispatchers.IO) {
-                    store.loadSamples(sessionId) to store.loadEventMarkers(sessionId)
+                val (samples, markers, diagnosticSnapshot) = withContext(Dispatchers.IO) {
+                    Triple(
+                        store.loadSamples(sessionId),
+                        store.loadEventMarkers(sessionId),
+                        store.loadDiagnosticSnapshot(sessionId)
+                    )
                 }
                 _state.update {
                     it.copy(
                         selectedSessionId = sessionId,
                         selectedSessionSamples = samples,
                         selectedSessionEventMarkers = markers,
+                        selectedSessionDiagnosticSnapshot = diagnosticSnapshot,
                         comparisonSessionId = null,
                         comparisonSessionSamples = emptyList()
                     )
@@ -3511,7 +3517,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun closeSavedSession() = _state.update {
-        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(), selectedSessionEventMarkers = emptyList(),
+        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(), selectedSessionEventMarkers = emptyList(), selectedSessionDiagnosticSnapshot = null,
             comparisonSessionId = null, comparisonSessionSamples = emptyList())
     }
 
@@ -3531,6 +3537,7 @@ class MainViewModel : ViewModel() {
                         selectedSessionId = null,
                         selectedSessionSamples = emptyList(),
                         selectedSessionEventMarkers = emptyList(),
+                        selectedSessionDiagnosticSnapshot = null,
                         comparisonSessionId = null,
                         comparisonSessionSamples = emptyList()
                     ) else if (it.comparisonSessionId == sessionId) it.copy(
