@@ -421,6 +421,6 @@ class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQL
 
     companion object {
         private const val DATABASE_NAME = "elm_diagnostics_sessions.db"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 6
     }
 }
