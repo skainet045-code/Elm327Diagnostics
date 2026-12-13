@@ -731,7 +731,7 @@ class MainViewModel : ViewModel() {
             var adapterResponded = false
             var m74KwpSessionActive = false
             var m74FallbackToObd = false
-            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, readings = emptyMap(), readingUpdatedAtMillis = emptyMap(), readingLatencyMillis = emptyMap(), customPidValues = emptyMap(), liveHistory = emptyList(), hvBatterySnapshot = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
