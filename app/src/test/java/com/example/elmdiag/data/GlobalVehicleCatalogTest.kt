@@ -24,6 +24,8 @@ class GlobalVehicleCatalogTest {
 
     @Test fun returnsRepresentativeModelsAndKeepsManualEntryPossible() {
         assertTrue(GlobalVehicleCatalog.modelsFor("Toyota").contains("Land Cruiser"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("VW").contains("Golf"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("АвтоВАЗ").contains("Kalina"))
         assertTrue(GlobalVehicleCatalog.modelsFor("Mercedes-Benz").contains("Sprinter"))
         assertTrue(GlobalVehicleCatalog.modelsFor("BYD").contains("Seal"))
         assertTrue(GlobalVehicleCatalog.modelsFor("КАМАЗ").contains("54901 K5"))
