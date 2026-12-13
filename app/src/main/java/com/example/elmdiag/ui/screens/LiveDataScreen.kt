@@ -76,7 +76,7 @@ import com.example.elmdiag.ui.theme.PrimaryText
 import com.example.elmdiag.ui.theme.SecondaryText
 import java.text.DecimalFormat
 
-private enum class LiveDataViewMode(val title: String) { CARDS("Карточки"), TABLE("Инженерная таблица"), MULTI_CHART("Мульти-график") }
+private enum class LiveDataViewMode(val title: String) { CARDS("Карточки"), TABLE("Списком"), MULTI_CHART("Графики") }
 
 private enum class LiveDataTab(val title: String) {
     BASIC("Основные"),
@@ -305,9 +305,8 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
 @Composable
 private fun ReadingList(state: ElmUiState, advanced: Boolean) {
     val readings = remember(state.readings, advanced) {
-        state.readings.values
-            .filter { advanced || !it.pid.startsWith("vaz_kwp_", ignoreCase = true) }
-            .sortedWith(compareBy<ObdReading> { it.name.lowercase() }.thenBy { it.pid })
+        // OEM/factory readings remain visible in both modes; decoder status never hides a channel.
+        state.readings.values.sortedWith(compareBy<ObdReading> { it.name.lowercase() }.thenBy { it.pid })
     }
 
     LazyColumn(
