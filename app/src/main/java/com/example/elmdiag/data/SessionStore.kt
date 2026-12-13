@@ -38,7 +38,8 @@ data class RecordedSession(
     val endedAtMillis: Long?,
     val vin: String?,
     val sampleCount: Int,
-    val vehicleId: Long? = null
+    val vehicleId: Long? = null,
+    val dataSource: String = "REAL_ECU"
 )
 
 data class SessionSample(
@@ -70,6 +71,9 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE sessions ADD COLUMN vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL")
             db.execSQL("CREATE INDEX idx_sessions_vehicle ON sessions(vehicle_id)")
         }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE sessions ADD COLUMN data_source TEXT NOT NULL DEFAULT 'REAL_ECU'")
+        }
     }
 
     private fun createVehiclesTable(db: SQLiteDatabase) {
@@ -95,7 +99,8 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
                 ended_at INTEGER,
                 vin TEXT,
                 sample_count INTEGER NOT NULL DEFAULT 0,
-                vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL
+                vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL,
+                data_source TEXT NOT NULL DEFAULT 'REAL_ECU'
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX idx_sessions_vehicle ON sessions(vehicle_id)")
@@ -165,11 +170,12 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         writableDatabase.update("vehicles", values, "_id = ?", arrayOf(vehicleId.toString()))
     }
 
-    fun startSession(startedAtMillis: Long, vin: String?, vehicleId: Long?): Long {
+    fun startSession(startedAtMillis: Long, vin: String?, vehicleId: Long?, dataSource: String = "REAL_ECU"): Long {
         val values = ContentValues().apply {
             put("started_at", startedAtMillis)
             if (vin == null) putNull("vin") else put("vin", vin)
             if (vehicleId == null) putNull("vehicle_id") else put("vehicle_id", vehicleId)
+            put("data_source", dataSource.takeIf { it == "DEMO_SIMULATION" } ?: "REAL_ECU")
         }
         val db = writableDatabase
         val id = db.insertOrThrow("sessions", null, values)
@@ -206,7 +212,7 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         val result = mutableListOf<RecordedSession>()
         readableDatabase.query(
             "sessions",
-            arrayOf("_id", "started_at", "ended_at", "vin", "sample_count", "vehicle_id"),
+            arrayOf("_id", "started_at", "ended_at", "vin", "sample_count", "vehicle_id", "data_source"),
             null, null, null, null, "started_at DESC", "100"
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -216,7 +222,8 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
                     endedAtMillis = if (cursor.isNull(2)) null else cursor.getLong(2),
                     vin = if (cursor.isNull(3)) null else cursor.getString(3),
                     sampleCount = cursor.getInt(4),
-                    vehicleId = if (cursor.isNull(5)) null else cursor.getLong(5)
+                    vehicleId = if (cursor.isNull(5)) null else cursor.getLong(5),
+                    dataSource = cursor.getString(6) ?: "REAL_ECU"
                 )
             }
         }
@@ -252,6 +259,6 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
 
     companion object {
         private const val DATABASE_NAME = "elm_diagnostics_sessions.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
     }
 }
