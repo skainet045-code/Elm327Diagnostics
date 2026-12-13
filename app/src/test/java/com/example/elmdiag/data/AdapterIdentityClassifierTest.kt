@@ -34,7 +34,25 @@ class AdapterIdentityClassifierTest {
             assertEquals(identity, result.identity)
             assertTrue(result.warnings.any { it.contains("STN распознан") })
             assertTrue(result.warnings.any { it.contains("не проверялись") })
+            assertEquals(true, result.documentedProfile?.supportsElm327AtCommandSet)
+            assertEquals(true, result.documentedProfile?.supportsExtendedStCommandSet)
+            assertEquals(setOf("ISO 15765 CAN", "ISO 14230 KWP2000", "ISO 9141", "SAE J1850 VPW", "SAE J1850 PWM", "SAE J1939"), result.documentedProfile?.documentedProtocols)
+            assertTrue(result.documentedProfile?.evidence?.contains("IC-level") == true)
         }
+    }
+
+    @Test
+    fun vendorDocumentedStnProfilesDistinguishMsAndSwCanVariants() {
+        val stn1110 = AdapterIdentityClassifier.assess("STN1110", "").documentedProfile
+        val stn1170 = AdapterIdentityClassifier.assess("STN1170", "").documentedProfile
+        val stn2100 = AdapterIdentityClassifier.assess("STN2100", "").documentedProfile
+        val stn2120 = AdapterIdentityClassifier.assess("STN2120", "").documentedProfile
+
+        assertEquals(false, stn1110?.supportsMsCanAndSwCan)
+        assertEquals(true, stn1170?.supportsMsCanAndSwCan)
+        assertEquals(false, stn2100?.supportsMsCanAndSwCan)
+        assertEquals(true, stn2120?.supportsMsCanAndSwCan)
+        assertEquals(null, AdapterIdentityClassifier.assess("ELM327 v1.5", "").documentedProfile)
     }
 
     @Test
