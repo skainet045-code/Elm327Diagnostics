@@ -108,7 +108,7 @@ class ElmProtocolTest {
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
-        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081"), fake.commands)
+        assertEquals(listOf("ATPC") + List(3) { listOf("ATSP5", "ATSH8110F1", "1081") }.flatten(), fake.commands)
         assertTrue(exchanges.none { it.command == "2101" || it.command == "2180" })
     }
 
