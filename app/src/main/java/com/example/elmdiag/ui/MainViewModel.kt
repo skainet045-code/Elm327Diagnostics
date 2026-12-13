@@ -26,6 +26,9 @@ import com.example.elmdiag.domain.DiagnosticPreset
 import com.example.elmdiag.domain.MinMaxReading
 import com.example.elmdiag.domain.TelemetryEventMarker
 import com.example.elmdiag.domain.TelemetryMarkerKind
+import com.example.elmdiag.domain.DiagnosticSafetyGate
+import com.example.elmdiag.domain.SafetyCommandCategory
+import com.example.elmdiag.domain.SafetyGateResult
 import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
@@ -2991,6 +2994,18 @@ class MainViewModel : ViewModel() {
         if (activeProtocol == null || _state.value.busy) {
             log("Для сброса Mode 04 подключите адаптер")
             return
+        }
+        val snapshot = _state.value
+        val rpmTimestamp = snapshot.readingUpdatedAtMillis["0C"]
+        val rpmIsFresh = rpmTimestamp != null && System.currentTimeMillis() - rpmTimestamp in 0L..3_000L
+        val rpm = snapshot.readings["0C"]?.value.takeIf { rpmIsFresh }
+        when (val gate = DiagnosticSafetyGate.evaluate(SafetyCommandCategory.DTC_CLEAR, rpm)) {
+            SafetyGateResult.Allowed -> Unit
+            is SafetyGateResult.Blocked -> {
+                log(gate.reason)
+                _state.update { it.copy(dashboardMessage = gate.reason) }
+                return
+            }
         }
         viewModelScope.launch {
             _state.update { it.copy(busy = true, dashboardMessage = "Запрос сброса экологических ошибок…") }
