@@ -296,7 +296,6 @@ class MainViewModel : ViewModel() {
         _state.update {
             it.copy(
                 elmProtocolSelection = prefs.getString("elm_protocol_selection", "0")?.takeIf { value -> value in "0".."9" } ?: "0",
-                elmCommandDelayMs = prefs.getInt("elm_command_delay_ms", 200).coerceIn(0, 5_000),
                 elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000),
                 elmCloneCompatibilityMode = prefs.getBoolean("elm_clone_compatibility_mode", false),
                 adapterTimingProfile = prefs.getString("adapter_timing_profile", AdapterTimingProfile.STANDARD.name)
