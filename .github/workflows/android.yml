@@ -115,3 +115,10 @@ jobs:
           name: Elm327Diagnostics-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: ignore
+      - name: Upload unsigned Release APK
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Elm327Diagnostics-release-unsigned-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: ignore
