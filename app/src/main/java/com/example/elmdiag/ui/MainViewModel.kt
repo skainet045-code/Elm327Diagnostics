@@ -412,6 +412,7 @@ class MainViewModel : ViewModel() {
                     playDiagnosticTone(success = true)
                     log("Смена профиля: получен 50 81, KWP-сессия M74 подтверждена.")
                     _state.update { it.copy(ecuResponding = true, dashboardMessage = "M74 KWP2000: сессия подтверждена") }
+                    delay(250L)
                     val passport = activeProtocol.execute("2180")
                     logExchange(passport)
                     // M74 K-Line profile requires at least 250 ms between OEM service requests.
