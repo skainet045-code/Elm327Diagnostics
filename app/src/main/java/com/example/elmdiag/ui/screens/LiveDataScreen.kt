@@ -38,6 +38,8 @@ import androidx.compose.material3.Text
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,6 +86,11 @@ fun LiveDataScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    val hostView = LocalView.current
+    DisposableEffect(hostView, state.connected) {
+        hostView.keepScreenOn = state.connected
+        onDispose { hostView.keepScreenOn = false }
+    }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     val selectedTab = LiveDataTab.values()[selectedTabIndex]
 
