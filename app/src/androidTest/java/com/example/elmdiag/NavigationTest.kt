@@ -57,6 +57,24 @@ class NavigationTest {
     }
 
     @Test
+    fun liveDataExposesPresetAndEngineeringTableControls() {
+        composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
+        composeRule.onNodeWithTag("live_diagnostic_presets").assertIsDisplayed()
+        composeRule.onNodeWithTag("live_data_view_modes").assertIsDisplayed()
+        composeRule.onNodeWithText("Инженерная таблица").performClick()
+        composeRule.onNodeWithTag("live_engineering_table").assertIsDisplayed()
+        composeRule.onNodeWithText("Сбросить Min/Max").assertIsDisplayed()
+    }
+
+    @Test
+    fun learningAndAdaptationCardExplainsSafePreconditions() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithText("Обучение и адаптации").performClick()
+        composeRule.onNodeWithText("Подготовка автомобиля").assertIsDisplayed()
+        composeRule.onNodeWithText("RPM = 0").assertIsDisplayed()
+    }
+
+    @Test
     fun switchingBottomTabsDoesNotLeaveAStaleScreen() {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
         composeRule.onNodeWithText("Живые данные").assertIsDisplayed()
