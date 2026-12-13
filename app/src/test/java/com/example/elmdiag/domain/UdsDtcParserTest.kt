@@ -86,14 +86,11 @@ class UdsDtcParserTest {
 
     @Test
     fun parsesSupportedExtendedDataRecordAndStatusBits() {
-        val emptySupport = UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90")
-        assertEquals(0xFF, emptySupport?.statusAvailabilityMask)
-        assertEquals(0x90, emptySupport?.recordNumber)
+        // 0x1A response contains only DTC/status tuples; request record number is not echoed.
+        val emptySupport = UdsDtcParser.parseSupportedExtendedDataRecord("591A")
         assertTrue(emptySupport?.dtcs?.isEmpty() == true)
 
-        val support = UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90000001FF0123452D")
-        assertEquals(0xFF, support?.statusAvailabilityMask)
-        assertEquals(0x90, support?.recordNumber)
+        val support = UdsDtcParser.parseSupportedExtendedDataRecord("591A000001FF0123452D")
         assertEquals(2, support?.dtcs?.size)
         assertEquals("P000001", support?.dtcs?.get(0)?.code)
         assertTrue(support?.dtcs?.get(0)?.confirmed == true)
@@ -102,7 +99,7 @@ class UdsDtcParserTest {
 
     @Test
     fun rejectsMalformedSupportedExtendedDataRecord() {
-        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90AA"))
+        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591AAA"))
     }
 
     @Test
