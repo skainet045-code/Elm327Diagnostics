@@ -40,15 +40,17 @@ class ElmProtocol(
     }
 
     /**
-     * Enters the M74 session and reads the ECU passport as one atomic operation.
-     * Polling and TesterPresent cannot interleave between 10 81 and 21 80.
-     * The passport request is sent only after a positive 50 81 session response.
+     * Enters the M74 session, then reads raw 21 01 data and the 21 80 ECU passport atomically.
+     * The two OEM requests are separated by the M74 K-Line minimum 250 ms interval.
+     * Neither request is sent unless 10 81 receives a positive 50 81 response.
      */
     suspend fun readM74KwpEcuPassport(): List<ElmExchange> = commandMutex.withLock {
         val exchanges = reinitializeM74KwpSessionLocked().toMutableList()
         val sessionResponse = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
         if (!isM74KwpSessionEstablished(sessionResponse)) return@withLock exchanges
 
+        delay(250L)
+        exchanges += ElmExchange("2101", executeCommand("2101"))
         delay(250L)
         exchanges += ElmExchange("2180", executeCommand("2180"))
         exchanges
