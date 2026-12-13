@@ -24,6 +24,26 @@ class ElmCommandEncoderTest {
     }
 
     @Test
+    fun rejectsEmbeddedCommandTerminators() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ElmCommandEncoder.encode("0100\rATZ")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ElmCommandEncoder.encode("0100\nATZ")
+        }
+    }
+
+    @Test
+    fun rejectsNonAsciiAndControlCharacters() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ElmCommandEncoder.encode("0100\u0000")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ElmCommandEncoder.encode("ATЖ")
+        }
+    }
+
+    @Test
     fun rejectsBlankCommand() {
         assertThrows(IllegalArgumentException::class.java) {
             ElmCommandEncoder.encode("  \t ")
