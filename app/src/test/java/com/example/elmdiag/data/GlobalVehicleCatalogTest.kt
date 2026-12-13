@@ -11,7 +11,7 @@ class GlobalVehicleCatalogTest {
         assertTrue(GlobalVehicleCatalog.makes.size >= 90)
         val regions = GlobalVehicleCatalog.makes.map { it.region }.toSet()
         assertTrue(regions.containsAll(setOf("Европа", "Азия", "Северная Америка", "Океания", "Южная Америка")))
-        listOf("Toyota", "BMW", "Ford", "BYD", "Hyundai", "LADA / ВАЗ", "Tata", "VinFast")
+        listOf("Toyota", "BMW", "Ford", "BYD", "Hyundai", "LADA / ВАЗ", "Tata", "VinFast", "Exeed", "Omoda", "Lifan", "Ravon", "КАМАЗ", "ЯМЗ", "Cummins")
             .forEach { make -> assertNotNull("Missing make: $make", GlobalVehicleCatalog.makes.firstOrNull { it.name == make }) }
     }
 
@@ -26,6 +26,8 @@ class GlobalVehicleCatalogTest {
         assertTrue(GlobalVehicleCatalog.modelsFor("Toyota").contains("Land Cruiser"))
         assertTrue(GlobalVehicleCatalog.modelsFor("Mercedes-Benz").contains("Sprinter"))
         assertTrue(GlobalVehicleCatalog.modelsFor("BYD").contains("Seal"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("КАМАЗ").contains("54901 K5"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("Lifan").contains("Solano"))
         assertTrue(GlobalVehicleCatalog.modelsFor("Unknown manufacturer").isEmpty())
     }
 
