@@ -193,7 +193,7 @@ fun ElmScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val onboardingPreferences = remember(context) { com.example.elmdiag.data.SecurePreferences.open(context, "onboarding") }
     var showWelcomeDialog by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
-    val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false }
+    val confirmWelcome = { onboardingPreferences.edit { putBoolean("privacy_safety_confirmed", true) }; showWelcomeDialog = false }
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
