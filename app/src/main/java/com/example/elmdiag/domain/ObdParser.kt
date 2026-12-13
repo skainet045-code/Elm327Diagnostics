@@ -140,6 +140,8 @@ class ObdParser(private val definitions: List<PidDefinition>) {
                 name = name,
                 value = value,
                 unit = unit,
+                secondaryName = "Краткосрочная топливная коррекция датчика",
+                secondaryUnit = "%",
                 secondaryUnavailableText = "Н/Д (Евро-2)",
                 normalRangeText = normalRangeText,
                 diagnosticHint = diagnosticHint
