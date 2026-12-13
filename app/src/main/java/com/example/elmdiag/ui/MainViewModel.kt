@@ -35,6 +35,7 @@ import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
+import com.example.elmdiag.domain.isM74KwpSessionEstablished
 import com.example.elmdiag.domain.AdapterTimingProfile
 import com.example.elmdiag.data.SecurePreferences
 import com.example.elmdiag.domain.ElmTransport
@@ -402,7 +403,7 @@ class MainViewModel : ViewModel() {
                     setup.forEach(::logExchange)
                     val sessionReply = setup.lastOrNull { it.command == "1081" }?.response.orEmpty()
                         .uppercase().filterNot(Char::isWhitespace)
-                    if (!sessionReply.startsWith("5081")) {
+                    if (!isM74KwpSessionEstablished(sessionReply)) {
                         log("Сессия M74 не подтверждена ответом 50 81; запросы 21 80 и 21 01 не отправлены.")
                         _state.update { it.copy(ecuResponding = false, dashboardMessage = "Сессия M74 не подтверждена ответом 50 81") }
                         if (sessionReply.startsWith("7F10")) fallbackM74ToStandardObd(activeProtocol)
@@ -413,6 +414,8 @@ class MainViewModel : ViewModel() {
                     _state.update { it.copy(ecuResponding = true, dashboardMessage = "M74 KWP2000: сессия подтверждена") }
                     val passport = activeProtocol.execute("2180")
                     logExchange(passport)
+                    // M74 K-Line profile requires at least 250 ms between OEM service requests.
+                    delay(250L)
                     val passportResponse = passport.response.uppercase().filterNot(Char::isWhitespace)
                     val passportRaw = passportResponse.takeIf { it.contains("6180") }
                         ?.chunked(2)?.joinToString(" ")
@@ -875,7 +878,7 @@ class MainViewModel : ViewModel() {
                     val sessionExchange = newProtocol.startM74KwpSession()
                     logExchange(sessionExchange)
                     val sessionResponse = sessionExchange.response.uppercase().filterNot(Char::isWhitespace)
-                    m74KwpSessionActive = sessionResponse.startsWith("5081")
+                    m74KwpSessionActive = isM74KwpSessionEstablished(sessionResponse)
                     if (m74KwpSessionActive) {
                         log("KWP2000 StartDiagnosticSession подтверждена положительным ответом 50 81.")
                     } else if (sessionResponse.startsWith("7F10")) {
@@ -966,6 +969,8 @@ class MainViewModel : ViewModel() {
                     if (selectedProfile.id == "lada-m74-kwp2000" && m74KwpSessionActive) {
                         val passport = newProtocol.execute("2180")
                         logExchange(passport)
+                        // Respect the M74 K-Line inter-request interval before 21 01.
+                        delay(250L)
                         val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                             .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                         val passportAscii = decodeKwpPassportAscii(passport.response)
@@ -1229,7 +1234,7 @@ class MainViewModel : ViewModel() {
                         recovery.forEach(::logExchange)
                         val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
                             .uppercase().filterNot(Char::isWhitespace)
-                        if (!sessionReply.startsWith("5081")) {
+                        if (!isM74KwpSessionEstablished(sessionReply)) {
                             log("Восстановление после 7F 21 11 не подтверждено ответом 50 81; KWP-опрос остановлен.")
                             _state.update { it.copy(ecuResponding = false, dashboardMessage = "Не удалось восстановить сессию M74") }
                             return@launch
@@ -1309,7 +1314,7 @@ class MainViewModel : ViewModel() {
                         recovery.forEach(::logExchange)
                         val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
                             .uppercase().filterNot(Char::isWhitespace)
-                        if (sessionReply.startsWith("5081")) {
+                        if (isM74KwpSessionEstablished(sessionReply)) {
                             consecutiveNoData = 0
                             lastKeepAliveAt = System.currentTimeMillis()
                             log("Сессия M74 восстановлена; продолжаем чтение 21 01 без удаления списка параметров.")
@@ -2212,7 +2217,7 @@ class MainViewModel : ViewModel() {
                     val sessionReply = passportExchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
                         .uppercase().filterNot(Char::isWhitespace)
                     val passport = passportExchanges.firstOrNull { it.command == "2180" }
-                    if (sessionReply.startsWith("5081") && passport != null) {
+                    if (isM74KwpSessionEstablished(sessionReply) && passport != null) {
                         val compact = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                         val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                         val ascii = decodeKwpPassportAscii(passport.response)
@@ -2260,7 +2265,7 @@ class MainViewModel : ViewModel() {
                 exchanges.forEach(::logExchange)
                 val sessionReply = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
                     .uppercase().filterNot(Char::isWhitespace)
-                if (!sessionReply.startsWith("5081")) {
+                if (!isM74KwpSessionEstablished(sessionReply)) {
                     log("Паспорт 21 80 не отправлен: ЭБУ не подтвердил сессию 10 81 ответом 50 81")
                     _state.update { it.copy(dashboardMessage = "Сессия ВАЗ KWP2000 не подтверждена; паспорт не запрашивался") }
                     return@launch
