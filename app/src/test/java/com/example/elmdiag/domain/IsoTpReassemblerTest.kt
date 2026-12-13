@@ -37,12 +37,12 @@ class IsoTpReassemblerTest {
 
         val started = reassembler.accept(bytes("10 14 49 02 01 31 47 31"))
         assertTrue(started is IsoTpReassembler.Event.Started)
-        val first = reassembler.accept(bytes("21 4A 43 35 34 34 52"))
+        val first = reassembler.accept(bytes("21 4A 43 35 34 34 34 52"))
         assertTrue(first is IsoTpReassembler.Event.Progress)
         val complete = reassembler.accept(bytes("22 37 32 35 32 33 36 37"))
         assertTrue(complete is IsoTpReassembler.Event.Complete)
         assertArrayEquals(
-            bytes("49 02 01 31 47 31 4A 43 35 34 34 52 37 32 35 32 33 36 37"),
+            bytes("49 02 01 31 47 31 4A 43 35 34 34 34 52 37 32 35 32 33 36 37"),
             (complete as IsoTpReassembler.Event.Complete).payload
         )
     }
