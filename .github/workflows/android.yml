@@ -50,9 +50,9 @@ jobs:
         with:
           gradle-version: "9.9.4"
       - name: Prepare optional RuStore signing key
-        if: ${{ secrets.RUSTORE_KEYSTORE_BASE64 != '' }}
         env:
           RUSTORE_KEYSTORE_BASE64: ${{ secrets.RUSTORE_KEYSTORE_BASE64 }}
+        if: ${{ env.RUSTORE_KEYSTORE_BASE64 != '' }}
         run: |
           echo "$RUSTORE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rustore-release.jks"
           echo "RUSTORE_KEYSTORE_PATH=$RUNNER_TEMP/rustore-release.jks" >> "$GITHUB_ENV"
