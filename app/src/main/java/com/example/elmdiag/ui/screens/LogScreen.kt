@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.data.RecordedSession
+import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.TelemetryEventMarker
 import com.example.elmdiag.ui.components.TorqmaxChartSeries
 import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
@@ -53,6 +57,50 @@ fun LogScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    var pendingCsvContent by remember { mutableStateOf("") }
+    var pendingPdfReport by remember { mutableStateOf<SessionReport?>(null) }
+    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsvContent) } }
+            .onFailure { exportMessage = "Ошибка сохранения CSV: ${it.message}" }
+    }
+    val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val report = pendingPdfReport
+        if (uri != null && report != null) runCatching {
+            val pdf = android.graphics.pdf.PdfDocument()
+            try {
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 11f }
+                val bold = android.graphics.Paint(paint).apply { typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD); textSize = 15f }
+                val lines = buildList {
+                    add("TORQMAX • ОТЧЁТ ДИАГНОСТИКИ" to true)
+                    add("Сеанс #${report.session.id} • ${DateFormat.getDateTimeInstance().format(Date(report.session.startedAtMillis))}" to false)
+                    add("Автомобиль: ${report.vehicle?.displayName ?: "не привязан"}" to false)
+                    add("VIN: ${report.session.vin ?: "не указан"}" to false)
+                    add("Отсчётов: ${report.session.sampleCount}" to false)
+                    add("СВОДКА PID" to true)
+                    report.metrics.forEach { add("PID ${it.pid}: N=${it.sampleCount}, min=${it.minimum}, avg=${it.average}, max=${it.maximum}" to false) }
+                    report.diagnosticSnapshot?.let { snap ->
+                        add("ДИАГНОСТИКА" to true)
+                        add("DTC: ${snap.dtcCodes.joinToString().ifBlank { "нет в считанных режимах" }}" to false)
+                        add(snap.mainConclusion to false)
+                        snap.moduleStatuses.forEach { (name, status) -> add("$name: $status" to false) }
+                    }
+                    add("Создано: ${DateFormat.getDateTimeInstance().format(Date())}" to false)
+                    add("Показаны только измеренные значения; отсутствие записи не означает отсутствие неисправности." to false)
+                }
+                var pageNo = 1
+                var page = pdf.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, pageNo).create())
+                var y = 48f
+                lines.forEach { (line, heading) ->
+                    if (y > 790f) { pdf.finishPage(page); pageNo++; page = pdf.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, pageNo).create()); y = 48f }
+                    page.canvas.drawText(line.take(105), 40f, y, if (heading) bold else paint)
+                    y += if (heading) 28f else 19f
+                }
+                pdf.finishPage(page)
+                context.contentResolver.openOutputStream(uri)?.use { pdf.writeTo(it) } ?: error("Не удалось открыть файл PDF")
+            } finally { pdf.close() }
+        }.onSuccess { exportMessage = "PDF-отчёт сохранён" }.onFailure { exportMessage = "Ошибка сохранения PDF: ${it.message}" }
+    }
     var pendingDelete by remember { mutableStateOf<RecordedSession?>(null) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     var selectedMarker by remember { mutableStateOf<TelemetryEventMarker?>(null) }
@@ -154,12 +202,50 @@ fun LogScreen(
                     onOpen = { viewModel.openSavedSession(session.id) },
                     onExport = {
                         viewModel.exportSessionCsv(session.id) { csv ->
+                            pendingCsvContent = csv
+                            csvLauncher.launch("torqmax-session-${session.id}.csv")
                             clipboard.setText(AnnotatedString(csv))
-                            exportMessage = "CSV сеанса скопирован"
                         }
                     },
+                    onExportPdf = {
+                        viewModel.exportSessionReport(session.id) { report ->
+                            pendingPdfReport = report
+                            pdfLauncher.launch("torqmax-session-${session.id}.pdf")
+                        }
+                    },
+                    onCompare = { viewModel.compareSavedSessions(session.id) },
+                    canCompare = state.selectedSessionId != null && state.selectedSessionId != session.id,
                     onDelete = { pendingDelete = session }
                 )
+            }
+        }
+
+
+        if (state.comparisonSessionId != null) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("session_comparison_details"),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.35f))
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("СРАВНЕНИЕ СЕАНСОВ", color = TorqmaxPalette.champagne, fontSize = 10.sp)
+                        Text("Основной: #${state.selectedSessionId} • сравнение: #${state.comparisonSessionId}", color = TorqmaxPalette.ivory)
+                        Text("Отсчётов: ${state.selectedSessionSamples.size} / ${state.comparisonSessionSamples.size}", color = TorqmaxPalette.muted, fontSize = 12.sp)
+                        val primary = state.selectedSessionSamples.lastOrNull()?.values.orEmpty()
+                        val secondary = state.comparisonSessionSamples.lastOrNull()?.values.orEmpty()
+                        (primary.keys intersect secondary.keys).sorted().take(12).forEach { pid ->
+                            val a = primary[pid] ?: return@forEach
+                            val b = secondary[pid] ?: return@forEach
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("PID $pid", color = TorqmaxPalette.muted, fontSize = 12.sp)
+                                Text("%.2f → %.2f (Δ %.2f)".format(b, a, a - b), color = TorqmaxPalette.ivory, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                            }
+                        }
+                        TextButton(onClick = viewModel::clearSessionComparison) { Text("Закрыть сравнение") }
+                    }
+                }
             }
         }
 
@@ -319,6 +405,9 @@ private fun SessionCard(
     selected: Boolean,
     onOpen: () -> Unit,
     onExport: () -> Unit,
+    onExportPdf: () -> Unit,
+    onCompare: () -> Unit,
+    canCompare: Boolean,
     onDelete: () -> Unit
 ) {
     Card(
@@ -363,6 +452,8 @@ private fun SessionCard(
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Button(onClick = onOpen) { Text(if (selected) "Открыт" else "Открыть") }
                 TextButton(onClick = onExport) { Text("CSV") }
+                TextButton(onClick = onExportPdf) { Text("PDF") }
+                if (canCompare) TextButton(onClick = onCompare) { Text("Сравнить") }
                 TextButton(onClick = onDelete) { Text("Удалить") }
             }
         }
