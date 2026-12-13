@@ -305,6 +305,11 @@ class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQL
         writableDatabase.update("sessions", values, "_id = ?", arrayOf(sessionId.toString()))
     }
 
+    fun clearDiagnosticSnapshot(sessionId: Long) {
+        val values = ContentValues().apply { putNull("diagnostic_snapshot_json") }
+        writableDatabase.update("sessions", values, "_id = ?", arrayOf(sessionId.toString()))
+    }
+
     fun loadDiagnosticSnapshot(sessionId: Long): SessionDiagnosticSnapshot? {
         readableDatabase.query(
             "sessions", arrayOf("diagnostic_snapshot_json"),
