@@ -24,6 +24,8 @@ class ElmProtocol(
     /** Rejected Mode 01 PIDs are remembered for this protocol/session only. */
     private val unsupportedPids = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
+    internal fun isTransportConnected(): Boolean = transport.isConnected()
+
     fun isPidUnsupported(pid: String): Boolean =
         unsupportedPids.contains(pid.uppercase().padStart(2, '0'))
 
