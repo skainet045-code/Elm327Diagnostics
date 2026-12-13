@@ -182,7 +182,9 @@ class ElmProtocolTest {
             "BUSINIT:OK83F111508106" to "83F111508106"
         )
 
+        val protocol = ElmProtocol(FakeTransport())
         samples.forEach { (raw, expectedHex) ->
+            assertEquals(expectedHex, protocol.cleanResponse(raw))
             assertEquals(expectedHex, normalizeKwpResponseHex(raw))
             assertTrue("Expected positive M74 session in: $raw", isM74KwpSessionEstablished(raw))
         }
