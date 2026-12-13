@@ -27,10 +27,11 @@ class J1939Dm1ReferenceVectorTest {
                     """\{\s*"spn":\s*(\d+),\s*"fmi":\s*(\d+),\s*"conversion_method":\s*(\d+),\s*"occurrence_count":\s*(\d+)\s*\}"""
                 ).findAll(expected).map { match ->
                     J1939Dtc(
-                        match.groupValues[1].toInt(),
-                        match.groupValues[2].toInt(),
+                        match.groupValues[1].takeUnless { it == "null" }?.toInt(),
+                        match.groupValues[2].takeUnless { it == "null" }?.toInt(),
                         match.groupValues[3].toInt(),
-                        match.groupValues[4].toInt()
+                        match.groupValues[4].toInt(),
+                        match.groupValues[5]
                     )
                 }.toList()
                 val expectedMessage = J1939Dm1Message(
