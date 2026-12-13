@@ -21,13 +21,13 @@ object SessionCsvExporter {
 
     /** CSV export for a saved diagnostic-only journal entry (no fabricated PID samples). */
     fun toDiagnosticCsv(snapshot: SessionDiagnosticSnapshot): String = buildString {
-        append("# source=DIAGNOSTIC_ONLY\\n")
+        append("# source=DIAGNOSTIC_ONLY\n")
         val header = listOf(
             "record_type", "captured_at_epoch_ms", "vin", "ecu_part_number",
             "ecu_software_version", "dtc_code", "conclusion", "module", "status"
         )
         append(header.joinToString(",") { escape(it) })
-        append('\\n')
+        append('\n')
         val common = listOf(
             snapshot.capturedAtMillis.toString(),
             snapshot.vin.orEmpty(),
@@ -38,12 +38,12 @@ object SessionCsvExporter {
         records.forEach { code ->
             val fields = listOf("diagnostic") + common + listOf(code, snapshot.mainConclusion, "", "")
             append(fields.joinToString(",") { escape(it) })
-            append('\\n')
+            append('\n')
         }
         snapshot.moduleStatuses.forEach { (module, status) ->
             val fields = listOf("module_status") + common + listOf("", snapshot.mainConclusion, module, status)
             append(fields.joinToString(",") { escape(it) })
-            append('\\n')
+            append('\n')
         }
     }
 
