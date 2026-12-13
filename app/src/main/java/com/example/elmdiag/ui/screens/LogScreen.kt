@@ -102,6 +102,7 @@ fun LogScreen(
             } finally { pdf.close() }
         }.onSuccess { exportMessage = "PDF-отчёт сохранён" }.onFailure { exportMessage = "Ошибка сохранения PDF: ${it.message}" }
     }
+    var visibleAdapterLogCount by remember { mutableStateOf(100) }
     var pendingDelete by remember { mutableStateOf<RecordedSession?>(null) }
     var selectedMarker by remember { mutableStateOf<TelemetryEventMarker?>(null) }
 
@@ -385,10 +386,15 @@ fun LogScreen(
                     modifier = Modifier.fillMaxWidth().background(TorqmaxPalette.surface, RoundedCornerShape(16.dp)).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    state.logs.takeLast(20).asReversed().forEachIndexed { index, line ->
+                    state.logs.takeLast(visibleAdapterLogCount).asReversed().forEachIndexed { index, line ->
                         TerminalLogRow(line)
-                        if (index != minOf(state.logs.size, 20) - 1) {
+                        if (index != minOf(state.logs.size, visibleAdapterLogCount) - 1) {
                             HorizontalDivider(color = TorqmaxPalette.border)
+                        }
+                    }
+                    if (state.logs.size > visibleAdapterLogCount) {
+                        TextButton(onClick = { visibleAdapterLogCount += 100 }) {
+                            Text("Показать ещё 100 (${state.logs.size - visibleAdapterLogCount} осталось)")
                         }
                     }
                     TextButton(onClick = viewModel::clearLogs) {
