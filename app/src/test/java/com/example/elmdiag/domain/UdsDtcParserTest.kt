@@ -35,6 +35,31 @@ class UdsDtcParserTest {
     }
 
     @Test
+    fun decodesThreeByteSaEJ2012DtcOnlyWhenEcuFormatWasReported() {
+        val format00 = UdsDtcParser.parse(
+            "5902FF92341108",
+            UdsDtcFormatIdentifier.SAE_J2012_DA_00
+        ).single()
+        assertEquals("B1234-11", format00.code)
+        assertEquals("923411", format00.rawCode)
+
+        val format04 = UdsDtcParser.parse(
+            "5902FF92341108",
+            UdsDtcFormatIdentifier.SAE_J2012_DA_04
+        ).single()
+        assertEquals("B1234-11", format04.code)
+
+        val iso14229 = UdsDtcParser.parse(
+            "5902FF92341108",
+            UdsDtcFormatIdentifier.ISO_14229_1
+        ).single()
+        assertEquals("923411", iso14229.code)
+
+        val unknownFormat = UdsDtcParser.parse("5902FF92341108")
+        assertEquals("923411", unknownFormat.single().code)
+    }
+
+    @Test
     fun parsesMultipleDtcRecordsAndAllStatusBits() {
         val records = UdsDtcParser.parse("5902FF000001FF0123452D")
         assertEquals(2, records.size)
