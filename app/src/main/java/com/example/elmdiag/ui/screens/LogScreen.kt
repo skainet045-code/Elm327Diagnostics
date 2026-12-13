@@ -335,6 +335,31 @@ fun LogScreen(
         }
 
         item {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("session_recording_controls"),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (state.isRecording) "ЗАПИСЬ ТЕЛЕМЕТРИИ АКТИВНА" else "ЗАПИСЬ ДИАГНОСТИЧЕСКОЙ СЕССИИ", color = if (state.isRecording) TorqmaxPalette.success else TorqmaxPalette.champagne, fontSize = 10.sp)
+                    Text("Параметры сохраняются локально в историю сессий. События DTC и ручные метки привязываются ко времени.", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { viewModel.setRecording(!state.isRecording) },
+                            enabled = !state.busy && (state.isRecording || state.connected),
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (state.isRecording) "Остановить запись" else "Начать запись") }
+                        TextButton(
+                            onClick = { viewModel.addTelemetryEventMarker() },
+                            enabled = state.isRecording && !state.busy,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Метка события") }
+                    }
+                }
+            }
+        }
+
+        item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
