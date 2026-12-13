@@ -1,5 +1,6 @@
 package com.example.elmdiag.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +45,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -208,6 +215,53 @@ fun HomeScreen(
                             text = "${state.readings.size} параметров",
                             color = TorqmaxPalette.champagneBright
                         )
+                    }
+                }
+            }
+        }
+
+        item {
+            val rpm = state.readings["0C"]?.value
+            val speed = state.readings["0D"]?.value
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OptitronGauge(
+                    title = "ОБОРОТЫ",
+                    value = rpm?.let { "%.0f".format(it) } ?: "—",
+                    unit = "об/мин",
+                    fraction = (rpm?.div(7000.0) ?: 0.0).toFloat().coerceIn(0f, 1f),
+                    modifier = Modifier.weight(1f)
+                )
+                OptitronGauge(
+                    title = "СКОРОСТЬ",
+                    value = speed?.let { "%.0f".format(it) } ?: "—",
+                    unit = "км/ч",
+                    fraction = (speed?.div(240.0) ?: 0.0).toFloat().coerceIn(0f, 1f),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    Triple("РАСХОД", state.readings["5E"]?.let { "%.1f".format(it.value) } ?: "—", "л/ч"),
+                    Triple("КОРРЕКЦИЯ", state.readings["06"]?.let { "%.1f".format(it.value) } ?: "—", "%"),
+                    Triple("ОШИБКИ", state.troubleCodeModesRead.size.toString(), "режимы")
+                ).forEach { tile ->
+                    Card(
+                        modifier = Modifier.weight(1f).clickable(onClick = onLiveDataClick),
+                        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(tile.first, color = TorqmaxPalette.muted, fontSize = 9.sp, maxLines = 1)
+                            Text(tile.second, color = TorqmaxPalette.champagneBright, fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            Text(tile.third, color = TorqmaxPalette.muted, fontSize = 9.sp)
+                        }
                     }
                 }
             }
@@ -598,6 +652,70 @@ private fun DashboardTile(
                 fontSize = 11.sp,
                 maxLines = 2
             )
+        }
+    }
+}
+
+
+@Composable
+private fun OptitronGauge(
+    title: String,
+    value: String,
+    unit: String,
+    fraction: Float,
+    modifier: Modifier = Modifier
+) {
+    val animated by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 180f),
+        label = "optitron-gauge"
+    )
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border),
+        shape = RoundedCornerShape(20.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(title, color = TorqmaxPalette.muted, fontSize = 9.sp, letterSpacing = 1.sp)
+            Box(Modifier.fillMaxWidth().aspectRatio(1.35f), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize().padding(5.dp)) {
+                    val stroke = 7.dp.toPx()
+                    val diameter = size.minDimension - stroke
+                    val topLeft = androidx.compose.ui.geometry.Offset(
+                        (size.width - diameter) / 2f,
+                        (size.height - diameter) / 2f
+                    )
+                    val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
+                    drawArc(
+                        color = TorqmaxPalette.border,
+                        startAngle = 135f,
+                        sweepAngle = 270f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(stroke, cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = TorqmaxPalette.champagneBright,
+                        startAngle = 135f,
+                        sweepAngle = 270f * animated,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(stroke, cap = StrokeCap.Round)
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(value, color = TorqmaxPalette.ivory, fontSize = 25.sp,
+                        fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(unit, color = TorqmaxPalette.muted, fontSize = 9.sp)
+                }
+            }
         }
     }
 }
