@@ -119,6 +119,15 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun cleanResponseRemovesConcatenatedBusInitAndSearchingPrefixes() {
+        val protocol = ElmProtocol(FakeTransport())
+        assertEquals("5081", protocol.cleanResponse("BUSINIT:OK5081"))
+        assertEquals("5081", protocol.cleanResponse("BUS INIT: OK 50 81>"))
+        assertEquals("5081", protocol.cleanResponse("SEARCHING...BUSINIT:OK 50 81>"))
+        assertEquals("BUSINIT:ERROR", protocol.cleanResponse("BUSINIT:ERROR"))
+    }
+
+    @Test
     fun normalizesConcatenatedElmStatusPrefixToExactKwpBytes() {
         val normalized = normalizeKwpResponseHex("BUSINIT:OK5081")
         assertEquals("5081", normalized)
