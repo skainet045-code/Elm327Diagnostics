@@ -44,7 +44,7 @@ class SessionStoreEventMarkerTest {
         val first = SessionStore(context, databaseName = "elm_diagnostics_adapter_log_test.db")
         try {
             val entries = listOf(StoredAdapterLog(1_000L, "> 0100", true), StoredAdapterLog(1_050L, "< 4100BE1FA813", false))
-            entries.forEach(first::appendAdapterLog)
+            first.appendAdapterLogs(entries)
         } finally { first.close() }
         val reopened = SessionStore(context, databaseName = "elm_diagnostics_adapter_log_test.db")
         try {
