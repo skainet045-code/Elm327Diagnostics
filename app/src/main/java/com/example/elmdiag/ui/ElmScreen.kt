@@ -574,7 +574,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         val candidate = BluetoothCandidate(device, BluetoothKind.BLE, name, profileHint)
                         bluetoothDevices.add(candidate)
-                        if (selectedBluetooth == null && isLikelyElmAdapterName(name)) selectedBluetooth = candidate
+                        if (selectedBluetooth == null && com.example.elmdiag.data.BluetoothAdapterNameClassifier.isLikelyObdAdapter(name)) selectedBluetooth = candidate
                     }
                 }
             }
