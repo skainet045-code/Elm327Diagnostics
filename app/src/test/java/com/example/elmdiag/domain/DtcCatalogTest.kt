@@ -17,6 +17,17 @@ class DtcCatalogTest {
         assertTrue(DtcCatalog.enrich(TroubleCode("P0420")).description.contains("каталитического нейтрализатора"))
     }
 
+    @Test fun includesAdditionalStandardGenericPowertrainAndNetworkCodes() {
+        listOf("P0128", "P0135", "P0563", "U0100", "C0035").forEach { code ->
+            val definition = DtcCatalog.definition(code)
+            assertTrue("Missing curated entry for $code", definition != null)
+            assertTrue("Missing title for $code", definition!!.title.isNotBlank())
+            assertTrue("Missing explanation for $code", definition.explanation.isNotBlank())
+            assertTrue("Missing causes for $code", definition.commonCauses.isNotBlank())
+            assertTrue("Missing checks for $code", definition.recommendedChecks.isNotBlank())
+        }
+    }
+
     @Test fun unknownCodesArePreservedWithoutInventedMeaning() {
         val original = TroubleCode("U3000", mode = 7)
         val enriched = DtcCatalog.enrich(original)

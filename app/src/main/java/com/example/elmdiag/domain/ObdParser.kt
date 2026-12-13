@@ -114,7 +114,7 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         val marker = bytes.indexOf("41$pid")
         val data = bytes.substring(marker + 4)
         val value = decodeFormula(definition.formula, data) ?: return emptyList()
-        return listOf(buildReading(pid, definition.name, value, definition.unit, data, definition.formula))
+        return listOf(buildReading(pid, definition.name, value, definition.unit, data, definition.formula, definition.normalRangeText, definition.diagnosticHint))
     }
 
     /** Preserve both standardized channels of narrowband O2 PIDs 14-1B. */
@@ -124,17 +124,27 @@ class ObdParser(private val definitions: List<PidDefinition>) {
         value: Double,
         unit: String,
         data: String,
-        formula: String
+        formula: String,
+        normalRangeText: String = PidReferenceGuidance.forPid(pid).normalRangeText,
+        diagnosticHint: String = PidReferenceGuidance.forPid(pid).diagnosticHint
     ): ObdReading {
-        if (formula != "o2_voltage") return ObdReading(pid, name, value, unit)
-        val trimByte = data.byteAt(2) ?: return ObdReading(pid, name, value, unit)
+        if (formula != "o2_voltage") return ObdReading(
+            pid, name, value, unit, normalRangeText = normalRangeText, diagnosticHint = diagnosticHint
+        )
+        val trimByte = data.byteAt(2) ?: return ObdReading(
+            pid, name, value, unit, normalRangeText = normalRangeText, diagnosticHint = diagnosticHint
+        )
         if (trimByte == 0xFF) {
             return ObdReading(
                 pid = pid,
                 name = name,
                 value = value,
                 unit = unit,
-                secondaryUnavailableText = "Н/Д (Евро-2)"
+                secondaryName = "Краткосрочная топливная коррекция датчика",
+                secondaryUnit = "%",
+                secondaryUnavailableText = "Н/Д (Евро-2)",
+                normalRangeText = normalRangeText,
+                diagnosticHint = diagnosticHint
             )
         }
         val trim = (trimByte * 100.0 / 128.0) - 100.0
@@ -145,7 +155,9 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             unit = unit,
             secondaryValue = trim,
             secondaryName = "Краткосрочная топливная коррекция датчика",
-            secondaryUnit = "%"
+            secondaryUnit = "%",
+            normalRangeText = normalRangeText,
+            diagnosticHint = diagnosticHint
         )
     }
 

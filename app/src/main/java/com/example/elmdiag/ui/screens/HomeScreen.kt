@@ -227,12 +227,12 @@ fun HomeScreen(
                     Text("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         modules.take(2).forEach { module ->
-                            ModuleTile(module, Modifier.weight(1f)) { selectedModule = module }
+                            ModuleTile(module, Modifier.weight(1f), state) { selectedModule = module }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         modules.drop(2).forEach { module ->
-                            ModuleTile(module, Modifier.weight(1f)) { selectedModule = module }
+                            ModuleTile(module, Modifier.weight(1f), state) { selectedModule = module }
                         }
                     }
                     Text(
@@ -430,6 +430,7 @@ fun HomeScreen(
             state.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
             (state.detectedLinkProtocol == DetectedLinkProtocol.KWP2000_FAST_INIT ||
                 state.detectedLinkProtocol == DetectedLinkProtocol.KWP2000_5_BAUD)
+        val moduleEcus = state.vehicleSystemScanResults.filter { module.matchesEcu(it.candidate.displayName) }
         val canScan = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K ||
             state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_250K
         AlertDialog(
@@ -456,8 +457,8 @@ fun HomeScreen(
                         state.kwpEcuIdentificationRaw?.let {
                             Text(it, color = TorqmaxPalette.muted, fontSize = 10.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                         }
-                    } else if (state.vehicleSystemScanResults.isNotEmpty()) {
-                        state.vehicleSystemScanResults.forEach { ecu ->
+                    } else if (moduleEcus.isNotEmpty()) {
+                        moduleEcus.forEach { ecu ->
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
@@ -510,21 +511,44 @@ fun HomeScreen(
 private data class HomeModule(val code: String, val title: String, val subtitle: String)
 
 @Composable
-private fun ModuleTile(module: HomeModule, modifier: Modifier, onClick: () -> Unit) {
+private fun ModuleTile(module: HomeModule, modifier: Modifier, state: ElmUiState, onClick: () -> Unit) {
+    val discovered = state.vehicleSystemScanResults.any { module.matchesEcu(it.candidate.displayName) }
+    val (status, statusColor) = when {
+        module.code == "D" && state.ecuResponding == true -> "ЭБУ ОТВЕЧАЕТ" to TorqmaxPalette.success
+        module.code == "D" && state.ecuResponding == false -> "НЕТ ОТВЕТА" to TorqmaxPalette.danger
+        discovered -> "ЭБУ ОБНАРУЖЕН" to TorqmaxPalette.success
+        !state.connected -> "АДАПТЕР OFFLINE" to TorqmaxPalette.muted
+        else -> "НЕ ПРОВЕРЕН" to TorqmaxPalette.warning
+    }
     Card(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(15.dp),
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
-        border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.28f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, statusColor.copy(alpha = 0.45f))
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(module.code, color = TorqmaxPalette.champagneBright, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(module.code, color = TorqmaxPalette.champagneBright, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.size(7.dp).background(statusColor, CircleShape))
+            }
             Text(module.title, color = TorqmaxPalette.ivory, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text(module.subtitle, color = TorqmaxPalette.muted, fontSize = 10.sp, maxLines = 2)
+            StatusChip(status, statusColor)
         }
+    }
+}
+
+private fun HomeModule.matchesEcu(displayName: String): Boolean {
+    val name = displayName.lowercase()
+    return when (code) {
+        "D" -> listOf("двиг", "engine", "ecm", "pcm", "мотор").any { token -> name.contains(token) }
+        "T" -> listOf("трансм", "transmission", "tcm", "gear").any { token -> name.contains(token) }
+        "A" -> listOf("abs", "торм", "brake", "esp").any { token -> name.contains(token) }
+        "E" -> listOf("элект", "elect", "body", "bcm").any { token -> name.contains(token) }
+        else -> false
     }
 }
 

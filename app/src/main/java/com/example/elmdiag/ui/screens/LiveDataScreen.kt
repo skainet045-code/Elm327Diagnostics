@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,15 +35,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -52,6 +59,8 @@ import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
+import com.example.elmdiag.ui.components.TorqmaxChartSeries
+import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AccentCyan
 import com.example.elmdiag.ui.theme.AppBackground
@@ -221,6 +230,7 @@ private fun ReadingCard(
     val voltageFormat = remember { DecimalFormat("0.0") }
     val isVoltage = reading.pid == "42" || reading.name.contains("напряж", ignoreCase = true)
     val formattedValue = (if (isVoltage) voltageFormat else numberFormat).format(reading.value)
+    var showReference by remember(reading.pid) { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -241,6 +251,11 @@ private fun ReadingCard(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f).padding(start = 11.dp)
             )
+            if (reading.normalRangeText.isNotBlank() || reading.diagnosticHint.isNotBlank()) {
+                TextButton(onClick = { showReference = true }) {
+                    Text("?", color = AccentBlue, fontWeight = FontWeight.Bold)
+                }
+            }
             Text(
                 text = formattedValue + reading.unit.let { if (it.isBlank()) "" else " $it" },
                 color = AccentCyan,
@@ -275,52 +290,129 @@ private fun ReadingCard(
             }
         }
     }
+    if (showReference) {
+        AlertDialog(
+            onDismissRequest = { showReference = false },
+            title = { Text("Справка: ${reading.name}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Ориентир на прогретом холостом ходу", fontWeight = FontWeight.SemiBold)
+                    Text(reading.normalRangeText.ifBlank { "Для этого PID универсальный диапазон не задан." })
+                    Text("Как интерпретировать", fontWeight = FontWeight.SemiBold)
+                    Text(reading.diagnosticHint.ifBlank { "Сопоставляйте значение с другими датчиками и документацией автомобиля." })
+                    Text(
+                        "Это общие ориентиры, а не заводские допуски. Значения зависят от двигателя, температуры, высоты над уровнем моря, нагрузки и стратегии ЭБУ.",
+                        color = SecondaryText
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { showReference = false }) { Text("Понятно") } }
+        )
+    }
 }
 
 @Composable
 private fun DigitalCockpitPanel(readings: List<ObdReading>) {
     val specs = listOf(
-        "0C" to "ОБОРОТЫ",
-        "0D" to "СКОРОСТЬ",
-        "05" to "ОЖ",
-        "42" to "НАПРЯЖЕНИЕ",
-        "04" to "НАГРУЗКА"
+        Triple("ОБОРОТЫ", "0C", 8_000.0),
+        Triple("СКОРОСТЬ", "0D", 240.0),
+        Triple("ОЖ", "05", 140.0),
+        Triple("НАПРЯЖЕНИЕ", "42", 18.0),
+        Triple("НАГРУЗКА", "04", 100.0),
     )
-    val available = specs.mapNotNull { (pid, label) -> readings.firstOrNull { it.pid == pid }?.let { label to it } }
+    val available = specs.mapNotNull { spec ->
+        readings.firstOrNull { it.pid == spec.second }?.let { spec to it }
+    }
     if (available.isEmpty()) return
-    val integerFormat = remember { DecimalFormat("#,##0") }
-    val voltageFormat = remember { DecimalFormat("0.0") }
     Column(
         modifier = Modifier.fillMaxWidth()
             .background(CardSurface, RoundedCornerShape(16.dp))
             .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text("DIGITAL COCKPIT", color = AccentBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            available.forEach { (label, reading) ->
-                Surface(
-                    color = AppBackground,
-                    shape = RoundedCornerShape(10.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
-                ) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(label, color = SecondaryText, fontSize = 9.sp, maxLines = 1)
-                        Text(
-                            (if (reading.pid == "42" || label == "НАПРЯЖЕНИЕ") voltageFormat else integerFormat).format(reading.value),
-                            color = PrimaryText,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                        Text(reading.unit, color = SecondaryText, fontSize = 10.sp)
+            available.forEach { (spec, reading) ->
+                CircularGaugeCard(
+                    label = spec.first,
+                    reading = reading,
+                    maximum = spec.third,
+                )
+            }
+        }
+        Text(
+            "КРАСНАЯ ЗОНА: ОЖ >105 °C • НАПРЯЖЕНИЕ <11,8 V ИЛИ >15,0 V",
+            color = SecondaryText,
+            fontSize = 9.sp,
+        )
+    }
+}
+
+@Composable
+private fun CircularGaugeCard(
+    label: String,
+    reading: ObdReading,
+    maximum: Double,
+) {
+    val critical = when (reading.pid) {
+        "05" -> reading.value > 105.0
+        "42" -> reading.value < 11.8 || reading.value > 15.0
+        else -> false
+    }
+    val valueColor = if (critical) StatusRed else AccentCyan
+    val progress by animateFloatAsState(
+        targetValue = (reading.value / maximum).toFloat().coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 350),
+        label = "cockpit-${reading.pid}",
+    )
+    val valueText = if (reading.pid == "42") "%.1f".format(reading.value) else "%.0f".format(reading.value)
+    Surface(
+        modifier = Modifier.size(width = 126.dp, height = 156.dp),
+        color = AppBackground,
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(label, color = SecondaryText, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val inset = 8.dp.toPx()
+                    val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+                    val topLeft = Offset(inset, inset)
+                    val stroke = 9.dp.toPx()
+                    drawArc(CardBorder, 135f, 270f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                    if (reading.pid == "05") {
+                        drawArc(StatusRed.copy(alpha = .55f), 337.5f, 67.5f, false, topLeft, arcSize,
+                            style = Stroke(stroke, cap = StrokeCap.Round))
+                    } else if (reading.pid == "42") {
+                        drawArc(StatusRed.copy(alpha = .55f), 135f, 177f, false, topLeft, arcSize,
+                            style = Stroke(stroke, cap = StrokeCap.Round))
+                        drawArc(StatusRed.copy(alpha = .55f), 360f, 45f, false, topLeft, arcSize,
+                            style = Stroke(stroke, cap = StrokeCap.Round))
                     }
+                    drawArc(valueColor, 135f, 270f * progress, false, topLeft, arcSize,
+                        style = Stroke(stroke, cap = StrokeCap.Round))
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(valueText, color = PrimaryText, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(reading.unit, color = SecondaryText, fontSize = 9.sp, maxLines = 1)
                 }
             }
+            Text(
+                if (critical) "КРИТИЧЕСКОЕ ЗНАЧЕНИЕ" else if (reading.pid == "05" || reading.pid == "42") "ВНЕ КРАСНОЙ ЗОНЫ" else "ПОРОГ НЕ ЗАДАН",
+                color = valueColor,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -409,6 +501,7 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
             .background(CardSurface, RoundedCornerShape(16.dp))
             .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
             .padding(16.dp)
+            .verticalScroll(rememberScrollState())
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -449,33 +542,56 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
             val values = points.map { it.second }
             val minValue = values.minOrNull() ?: 0.0
             val maxValue = values.maxOrNull() ?: 0.0
-            Canvas(
-                modifier = Modifier.fillMaxWidth().height(170.dp)
-            ) {
-                val range = (maxValue - minValue).takeIf { it > 0.0 } ?: 1.0
-                val path = Path()
-                values.forEachIndexed { index, value ->
-                    val x = size.width * index / (values.size - 1).toFloat()
-                    val y = size.height - (((value - minValue) / range).toFloat() * size.height)
-                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                drawPath(
-                    path = path,
-                    color = AccentCyan,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawLine(
-                    color = CardBorder,
-                    start = Offset(0f, size.height - 1.dp.toPx()),
-                    end = Offset(size.width, size.height - 1.dp.toPx()),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
+            TorqmaxTelemetryChart(
+                chartSeries = listOf(TorqmaxChartSeries(pid ?: "telemetry", points)),
+                chartHeight = 170.dp,
+            )
             Text(
                 text = "Мин. ${formatNumber(minValue)}  •  Макс. ${formatNumber(maxValue)}",
                 color = SecondaryText,
                 fontSize = 11.sp
             )
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("НЕСКОЛЬКО ГРАФИКОВ", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Выберите до шести параметров. Каждый график получает собственную шкалу значений.",
+            color = SecondaryText, fontSize = 12.sp)
+        val availablePids = state.readings.keys.sorted()
+        var selectedPids by remember { mutableStateOf(emptySet<String>()) }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            availablePids.forEach { availablePid ->
+                val reading = state.readings[availablePid]
+                FilterChip(
+                    selected = availablePid in selectedPids,
+                    onClick = {
+                        selectedPids = if (availablePid in selectedPids) selectedPids - availablePid
+                        else if (selectedPids.size < 6) selectedPids + availablePid else selectedPids
+                    },
+                    enabled = availablePid in selectedPids || selectedPids.size < 6,
+                    label = { Text(reading?.name ?: "PID $availablePid", maxLines = 1) },
+                )
+            }
+        }
+        selectedPids.forEach { selectedPid ->
+            val reading = state.readings[selectedPid]
+            val samples = state.liveHistory.mapNotNull { sample ->
+                sample.values[selectedPid]?.let { sample.timestampMillis to it }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    (reading?.name ?: "PID $selectedPid") + " • " + reading?.unit.orEmpty(),
+                    color = PrimaryText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                TorqmaxTelemetryChart(
+                    chartSeries = listOf(TorqmaxChartSeries(selectedPid, samples)),
+                    chartHeight = 145.dp,
+                )
+            }
         }
     }
 }

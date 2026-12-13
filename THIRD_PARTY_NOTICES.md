@@ -46,3 +46,19 @@ TORQMAX should obtain useful behavior without copying GPL implementation code:
 - [vehicle-db legal notes](https://github.com/driveforgelabs/vehicle-db/blob/main/LEGAL.md)
 - [vehicle-db third-party notices](https://github.com/driveforgelabs/vehicle-db/blob/main/THIRD_PARTY_NOTICES.md)
 - [USB Serial for Android](https://github.com/mik3y/usb-serial-for-android)
+
+## Runtime dependencies reviewed for commercial distribution
+
+The following direct runtime dependencies are used by the Android app. The listed project licenses were checked against the upstream repositories at the time of this update. Preserve the corresponding license texts and notices in distributed source/binary packages as required by each license.
+
+| Dependency | Version in app | Upstream license | Upstream source |
+|---|---:|---|---|
+| [Vico Compose Material 3](https://github.com/patrykandpatrick/vico) | 3.4.0 | Apache-2.0 | [LICENSE](https://github.com/patrykandpatrick/vico/blob/v3.4.0/LICENSE) |
+| [AndroidX Navigation Compose](https://github.com/androidx/androidx) | 2.9.6 | Apache-2.0 | [AndroidX LICENSE](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt) |
+| [Jetpack Compose, Material 3, Activity and Core](https://github.com/androidx/androidx) | Compose BOM 2026.12.00; versions resolved by BOM | Apache-2.0 | [AndroidX LICENSE](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt) |
+| [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) | 1.11.0 | Apache-2.0 | [LICENSE.txt](https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt) |
+| [usb-serial-for-android](https://github.com/mik3y/usb-serial-for-android) | 3.12.0 | MIT | [LICENSE.txt](https://github.com/mik3y/usb-serial-for-android/blob/master/LICENSE.txt) |
+
+Vico's published Android artifact is 'com.patrykandpatrick.vico:compose-m3'. Its upstream project is licensed under Apache-2.0; this dependency does not introduce GPL-licensed source into the application.
+
+**Release check still required:** this table records the direct dependencies whose upstream project licenses were reviewed. Before publishing an APK to RuStore, generate and inspect the complete resolved runtime dependency/license report (including transitive artifacts), retain the required license texts/NOTICE files, and verify that no unreviewed dependency or packaged data is included. This document is not a substitute for that final artifact-level audit.
