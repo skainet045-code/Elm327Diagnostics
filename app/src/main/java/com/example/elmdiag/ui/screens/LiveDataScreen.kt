@@ -210,14 +210,26 @@ fun LiveDataScreen(
         Spacer(Modifier.height(12.dp))
 
         if (state.isRecording) {
-            Button(
-                onClick = { viewModel.setRecording(false) },
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CardSurface, contentColor = StatusRed),
-                shape = RoundedCornerShape(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Filled.Stop, contentDescription = null)
-                Text("Остановить запись", modifier = Modifier.padding(start = 8.dp))
+                OutlinedButton(
+                    onClick = viewModel::addTelemetryEventMarker,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Метка события", fontSize = 12.sp)
+                }
+                Button(
+                    onClick = { viewModel.setRecording(false) },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = CardSurface, contentColor = StatusRed),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Filled.Stop, contentDescription = null)
+                    Text("Остановить", modifier = Modifier.padding(start = 6.dp), fontSize = 12.sp)
+                }
             }
         } else {
             OutlinedButton(
@@ -676,7 +688,7 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
             val maxValue = values.maxOrNull() ?: 0.0
             TorqmaxTelemetryChart(
                 chartSeries = listOf(TorqmaxChartSeries(pid ?: "telemetry", points)),
-                chartHeight = 170.dp,
+                chartHeight = 170.dp,\n                eventMarkers = state.telemetryEventMarkers,
             )
             Text(
                 text = "Мин. ${formatNumber(minValue)}  •  Макс. ${formatNumber(maxValue)}",
@@ -721,7 +733,7 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
                 )
                 TorqmaxTelemetryChart(
                     chartSeries = listOf(TorqmaxChartSeries(selectedPid, samples)),
-                    chartHeight = 145.dp,
+                    chartHeight = 145.dp,\n                    eventMarkers = state.telemetryEventMarkers,
                 )
             }
         }
