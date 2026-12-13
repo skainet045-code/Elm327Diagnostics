@@ -57,19 +57,14 @@ class UdsDiagnosticClient(
         return executeRead(request, 0x59, "5906$code")
     }
 
-    /** ReadDTCInformation 0x1A (ISO 14229-1:2020): list DTCs supporting one record. */
+    /** ReadDTCInformation 0x1A: list DTCs supporting the requested extended-data record. */
     suspend fun readSupportedDtcExtendedDataRecord(recordNumber: Int): UdsReadResult {
         require(recordNumber in 0x01..0xEF) {
             "Extended-data record number must be in 0x01..0xEF"
         }
         val recordHex = recordNumber.toString(16).uppercase().padStart(2, '0')
         val request = "191A$recordHex"
-        return executeRead(request, 0x59, "591A") { compact ->
-            val responseStart = compact.indexOf("591A")
-            responseStart >= 0 &&
-                compact.length >= responseStart + 8 &&
-                compact.substring(responseStart + 6, responseStart + 8) == recordHex
-        }
+        return executeRead(request, 0x59, "591A")
     }
 
     private fun normalizeDtc(dtc: String): String {
