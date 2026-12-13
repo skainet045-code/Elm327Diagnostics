@@ -276,6 +276,7 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
             Text("Значение", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.9f))
             Text("Ед.", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.55f))
             Text("Min", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.65f))
+            Text("Max", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.65f))
         }
         androidx.compose.material3.HorizontalDivider(color = CardBorder)
         if (readings.isEmpty()) {
