@@ -84,7 +84,7 @@ data class ElmUiState(
     val ip: String = WifiElmTransport.DEFAULT_HOST,
     val port: String = WifiElmTransport.DEFAULT_PORT.toString(),
     val elmProtocolSelection: String = "0",
-    val elmCommandDelayMs: Int = 200,
+    val elmCommandDelayMs: Int = 0,
     val elmResetDelayMs: Int = 1_000,
     val elmCloneCompatibilityMode: Boolean = false,
     val adapterTimingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD,
@@ -742,7 +742,7 @@ class MainViewModel : ViewModel() {
                 val newProtocol = ElmProtocol(
                     selectedTransport,
                     protocolSelection = effectiveProtocol,
-                    commandDelayMs = maxOf(timingProfile.interRequestDelayMs, selectedProfile?.commandDelayMs?.toLong() ?: 0L),
+                    commandDelayMs = maxOf(timingProfile.interRequestDelayMs, connectionSettings.elmCommandDelayMs.toLong(), selectedProfile?.commandDelayMs?.toLong() ?: 0L, compatibilityDelay.toLong()),
                     resetDelayMs = effectiveResetDelay.toLong(),
                     profileInitializationCommands = selectedProfile?.initializationCommands.orEmpty(),
                     defaultHeader = selectedProfile?.defaultHeader,
@@ -759,7 +759,9 @@ class MainViewModel : ViewModel() {
                     } == true
                 initializationExchanges.forEach { exchange ->
                     logExchange(exchange)
-                    if (com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
+                    if (exchange.command == "ATCFC1" && exchange.response == "?") {
+                        log("ATCFC1 не поддерживается этим адаптером; безопасно продолжаем без аппаратного Flow Control.")
+                    } else if (com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
                         log("Необязательная команда ${exchange.command} вернула «${exchange.response}»; подключение продолжается.")
                     }
                 }
