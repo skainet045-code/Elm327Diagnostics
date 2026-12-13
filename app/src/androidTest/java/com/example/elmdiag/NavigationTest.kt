@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Before
@@ -69,7 +70,7 @@ class NavigationTest {
     @Test
     fun learningAndAdaptationCardExplainsSafePreconditions() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Обучение и адаптации").performClick()
+        composeRule.onNodeWithText("Обучение и адаптации").performScrollTo().performClick()
         composeRule.onNodeWithText("Подготовка автомобиля").assertIsDisplayed()
         composeRule.onNodeWithText("RPM = 0", substring = true).assertIsDisplayed()
     }
