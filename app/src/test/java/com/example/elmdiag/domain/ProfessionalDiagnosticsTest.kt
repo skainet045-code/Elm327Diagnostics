@@ -15,6 +15,27 @@ class ProfessionalDiagnosticsTest {
         assertEquals(listOf("05", "0C"), DiagnosticPreset.ALL_ACTIVE.prioritize(setOf("05", "0C")))
     }
 
+    @Test fun professionalPresetsUseOnlySupportedStandardPidKeys() {
+        assertEquals(
+            listOf("0C", "42", "05", "0A"),
+            DiagnosticPreset.ENGINE_START.prioritize(setOf("0A", "05", "42", "0C", "11"))
+        )
+        assertEquals(
+            listOf("06", "07", "14", "15", "1F", "04"),
+            DiagnosticPreset.FUEL_TRIM.prioritize(setOf("06", "07", "14", "15", "1F", "04", "0C"))
+        )
+        assertEquals(
+            listOf("10", "0B", "11", "0F"),
+            DiagnosticPreset.INTAKE_AIR.prioritize(setOf("10", "0B", "11", "0F", "0C"))
+        )
+        assertEquals(
+            listOf("0E"),
+            DiagnosticPreset.IGNITION.prioritize(setOf("0E", "0C"))
+        )
+        assertFalse(DiagnosticPreset.ENGINE_START.readingKeys.any { it.contains("immobilizer") })
+        assertFalse(DiagnosticPreset.IGNITION.readingKeys.any { it.contains("cylinder") })
+    }
+
     @Test fun minMaxTracksFiniteValuesAndCanReset() {
         val tracker = SessionMinMaxTracker()
         tracker.record("rpm", 900.0)
