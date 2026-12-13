@@ -36,6 +36,16 @@ class ProfessionalDiagnosticsTest {
         assertFalse(DiagnosticPreset.IGNITION.readingKeys.any { it.contains("cylinder") })
     }
 
+    @Test fun passportPrefixClassifierReturnsOnlyCandidateFamily() {
+        assertEquals(EcuPassportFamily.LADA_M74, EcuPassportFamilyClassifier.classify("I48-123456"))
+        assertEquals(EcuPassportFamily.BOSCH_M797_OR_ME1797, EcuPassportFamilyClassifier.classify("B5AA001"))
+        assertEquals(EcuPassportFamily.JANVAR_72, EcuPassportFamilyClassifier.classify("A2XX"))
+        assertEquals(EcuPassportFamily.M86, EcuPassportFamilyClassifier.classify("I7-REV"))
+        assertEquals(EcuPassportFamily.MIKAS, EcuPassportFamilyClassifier.classify("M12.3"))
+        assertEquals(EcuPassportFamily.UNKNOWN, EcuPassportFamilyClassifier.classify("UNKNOWN"))
+        assertEquals(EcuPassportFamily.UNKNOWN, EcuPassportFamilyClassifier.classify(null))
+    }
+
     @Test fun minMaxTracksFiniteValuesAndCanReset() {
         val tracker = SessionMinMaxTracker()
         tracker.record("rpm", 900.0)
