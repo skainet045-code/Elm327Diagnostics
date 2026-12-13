@@ -399,6 +399,15 @@ fun ErrorsScreen(
             }
         }
     }
+    if (showClearConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirmation = false },
+            title = { Text("Подтвердить сброс Mode 04") },
+            text = { Text("Будут очищены сохранённые и ожидающие emissions DTC и данные стоп-кадра; readiness-мониторы будут сброшены. Постоянные коды Mode 0A не очищаются. Сохраните нужные данные заранее. Выполняйте только при включённом зажигании, заглушённом двигателе и неподвижном автомобиле.") },
+            confirmButton = { TextButton(onClick = { showClearConfirmation = false; viewModel.clearStoredAndPendingCodes() }, enabled = state.connected && !state.busy) { Text("Выполнить сброс") } },
+            dismissButton = { TextButton(onClick = { showClearConfirmation = false }) { Text("Отмена") } }
+        )
+    }
 }
 
 
