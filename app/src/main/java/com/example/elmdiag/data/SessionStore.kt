@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
 import org.json.JSONObject
+import com.example.elmdiag.domain.TelemetryEventMarker
+import com.example.elmdiag.domain.TelemetryMarkerKind
 
 data class VehicleProfile(
     val id: Long = 0,
@@ -63,6 +65,7 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         createVehiclesTable(db)
         createSessionsTable(db)
         createSamplesTable(db)
+        createEventMarkersTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -74,6 +77,7 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         if (oldVersion < 3) {
             db.execSQL("ALTER TABLE sessions ADD COLUMN data_source TEXT NOT NULL DEFAULT 'REAL_ECU'")
         }
+        if (oldVersion < 4) createEventMarkersTable(db)
     }
 
     private fun createVehiclesTable(db: SQLiteDatabase) {
@@ -117,6 +121,21 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX idx_samples_session_time ON samples(session_id, timestamp)")
+    }
+
+    private fun createEventMarkersTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE event_markers (
+                _id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id INTEGER NOT NULL,
+                timestamp INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                label TEXT NOT NULL,
+                dtc_code TEXT,
+                FOREIGN KEY(session_id) REFERENCES sessions(_id) ON DELETE CASCADE
+            )""".trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_event_markers_session_time ON event_markers(session_id, timestamp)")
     }
 
     fun saveVehicle(vehicle: VehicleProfile): Long {
@@ -253,12 +272,43 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         return result
     }
 
+    fun appendEventMarker(sessionId: Long, marker: TelemetryEventMarker) {
+        val values = ContentValues().apply {
+            put("session_id", sessionId)
+            put("timestamp", marker.timestampMillis)
+            put("kind", marker.kind.name)
+            put("label", marker.label)
+            if (marker.dtcCode == null) putNull("dtc_code") else put("dtc_code", marker.dtcCode)
+        }
+        writableDatabase.insertOrThrow("event_markers", null, values)
+    }
+
+    fun loadEventMarkers(sessionId: Long): List<TelemetryEventMarker> {
+        val result = mutableListOf<TelemetryEventMarker>()
+        readableDatabase.query(
+            "event_markers",
+            arrayOf("timestamp", "kind", "label", "dtc_code"),
+            "session_id = ?", arrayOf(sessionId.toString()),
+            null, null, "timestamp ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val kind = runCatching { TelemetryMarkerKind.valueOf(cursor.getString(1)) }.getOrNull() ?: continue
+                val dtcCode = if (cursor.isNull(3)) null else cursor.getString(3)
+                val marker = runCatching {
+                    TelemetryEventMarker(cursor.getLong(0), kind, cursor.getString(2), dtcCode)
+                }.getOrNull() ?: continue
+                result += marker
+            }
+        }
+        return result
+    }
+
     fun deleteSession(sessionId: Long) {
         writableDatabase.delete("sessions", "_id = ?", arrayOf(sessionId.toString()))
     }
 
     companion object {
         private const val DATABASE_NAME = "elm_diagnostics_sessions.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
     }
 }
