@@ -73,6 +73,11 @@ import java.util.concurrent.atomic.AtomicLong
 data class TerminalLine(val text: String, val isCommand: Boolean = false, val timestampMillis: Long = System.currentTimeMillis())
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
 
+enum class TelemetryDataSource(val csvTag: String) {
+    REAL_ECU("REAL_ECU"),
+    DEMO_SIMULATION("DEMO_SIMULATION")
+}
+
 private data class PidSupportDiscoveryResult(
     val supportedPids: Set<String>,
     val baseBitmapAvailable: Boolean,
@@ -89,6 +94,7 @@ data class ElmUiState(
     val elmCloneCompatibilityMode: Boolean = false,
     val adapterTimingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD,
     val connectionFailure: String? = null,
+    val dataSource: TelemetryDataSource = TelemetryDataSource.REAL_ECU,
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
     val connectionLabel: String? = null,
@@ -676,7 +682,7 @@ class MainViewModel : ViewModel() {
         )
         updateElmProtocolSelection("6")
         val label = if (evDemo) "Демо • BEV / HV • виртуальный адаптер" else "Демо • CAN / UDS • виртуальный адаптер"
-        connectWithTransport(demo, label, protocolSelectionOverride = "6")
+        connectWithTransport(demo, label, protocolSelectionOverride = "6", explicitDemoMode = true)
     }
 
     fun connect() {
@@ -697,16 +703,23 @@ class MainViewModel : ViewModel() {
     fun connectWithTransport(
         selectedTransport: ElmTransport,
         label: String,
-        protocolSelectionOverride: String? = null
+        protocolSelectionOverride: String? = null,
+        explicitDemoMode: Boolean = false
     ) {
         if (_state.value.busy || _state.value.connected) return
+        val isVirtualTransport = selectedTransport is com.example.elmdiag.data.VirtualElmTransport
+        if (isVirtualTransport != explicitDemoMode) {
+            log(if (isVirtualTransport) "Симулятор заблокирован: виртуальный адаптер доступен только после явного выбора Демо-режима" else "Демо-режим требует виртуальный адаптер; реальный транспорт не может запускать симуляцию")
+            return
+        }
+        val sessionDataSource = if (explicitDemoMode) TelemetryDataSource.DEMO_SIMULATION else TelemetryDataSource.REAL_ECU
         pid42AtrvFallbackRequired = false
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
             var adapterResponded = false
             var m74KwpSessionActive = false
             var m74FallbackToObd = false
-            _state.update { it.copy(busy = true, connectionFailure = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -1293,7 +1306,7 @@ class MainViewModel : ViewModel() {
 
             while (transport?.isConnected() == true && !ecuLinkUnavailable) {
                 val pollingCycleStartedAtNanos = System.nanoTime()
-                (transport as? com.example.elmdiag.data.VirtualElmTransport)?.currentHvBatterySnapshot()?.let { snapshot ->
+                (transport as? com.example.elmdiag.data.VirtualElmTransport)?.takeIf { _state.value.dataSource == TelemetryDataSource.DEMO_SIMULATION }?.currentHvBatterySnapshot()?.let { snapshot ->
                     _state.update { it.copy(hvBatterySnapshot = snapshot) }
                 }
                 var pollingCycleRequestCount = 0
@@ -3167,7 +3180,7 @@ class MainViewModel : ViewModel() {
                     val vehicleMatches = selectedVehicle == null || selectedVehicle.vin.isBlank() ||
                         current.vehicleVin.isNullOrBlank() || selectedVehicle.vin == current.vehicleVin
                     val sessionVehicleId = current.activeVehicleId.takeIf { vehicleMatches }
-                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, sessionVehicleId) }
+                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, sessionVehicleId, current.dataSource.csvTag) }
                     activeSessionId = id
                     _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList()) }
                     log("Запись параметров начата • сеанс №" + id)
@@ -3290,7 +3303,8 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                val csv = SessionCsvExporter.toCsv(samples)
+                val source = _state.value.savedSessions.firstOrNull { it.id == sessionId }?.dataSource ?: TelemetryDataSource.REAL_ECU.csvTag
+                val csv = SessionCsvExporter.toCsv(samples, source)
                 onReady(csv)
             } catch (error: CancellationException) {
                 throw error
