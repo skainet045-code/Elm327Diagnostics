@@ -114,6 +114,20 @@ class EcuScannerTest {
     }
 
     @Test
+    fun klineAcceptsNegativeServiceReplyAfterResponseHeader() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command, header ->
+            if (command == "0100" && header == "8110F1") "818110F1 03 7F 01 11>"
+            else "NO DATA>"
+        }
+
+        val found = EcuScanner(ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)).scan(5)
+
+        assertEquals(listOf("8110F1"), found.map { it.requestHeader })
+    }
+
+    @Test
     fun rejectsUnsupportedProtocolNumbers() {
         val fake = FakeTransport()
         assertThrows(IllegalArgumentException::class.java) {
