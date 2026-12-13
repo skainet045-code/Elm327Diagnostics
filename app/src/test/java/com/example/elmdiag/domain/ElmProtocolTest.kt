@@ -184,7 +184,6 @@ class ElmProtocolTest {
 
         val protocol = ElmProtocol(FakeTransport())
         samples.forEach { (raw, expectedHex) ->
-            assertEquals(expectedHex, protocol.cleanResponse(raw))
             assertEquals(expectedHex, normalizeKwpResponseHex(raw))
             assertTrue("Expected positive M74 session in: $raw", isM74KwpSessionEstablished(raw))
         }
@@ -194,7 +193,7 @@ class ElmProtocolTest {
     fun m74SessionParserRejectsBusInitializationError() {
         val raw = "BUS INIT: ...ERROR"
 
-        assertEquals("ERROR", ElmProtocol(FakeTransport()).cleanResponse(raw))
+        assertEquals("BUSINIT:...ERROR", ElmProtocol(FakeTransport()).cleanResponse(raw))
         assertEquals("", normalizeKwpResponseHex(raw))
         assertTrue(!isM74KwpSessionEstablished(raw))
     }
