@@ -7,6 +7,34 @@ import org.junit.Test
 
 class UdsDtcParserTest {
     @Test
+    fun parsesDtcCountAndAllStandardFormatIdentifiers() {
+        val cases = listOf(
+            0x00 to UdsDtcFormatIdentifier.SAE_J2012_DA_00,
+            0x01 to UdsDtcFormatIdentifier.ISO_14229_1,
+            0x02 to UdsDtcFormatIdentifier.SAE_J1939_73,
+            0x03 to UdsDtcFormatIdentifier.ISO_11992_4,
+            0x04 to UdsDtcFormatIdentifier.SAE_J2012_DA_04
+        )
+        cases.forEach { (format, expected) ->
+            val response = "5901FF" + format.toString(16).uppercase().padStart(2, '0') + "0123"
+            val parsed = UdsDtcParser.parseNumberOfDtcByStatusMask(response)
+            assertEquals(0xFF, parsed?.statusAvailabilityMask)
+            assertEquals(expected, parsed?.formatIdentifier)
+            assertEquals(0x0123, parsed?.count)
+        }
+    }
+
+    @Test
+    fun preservesUnknownFormatIdentifierAndRejectsMalformedCountResponses() {
+        val unknown = UdsDtcParser.parseNumberOfDtcByStatusMask("5901FF7E0001")
+        assertEquals(0x7E, unknown?.rawFormatIdentifier)
+        assertEquals(null, unknown?.formatIdentifier)
+        assertEquals(null, UdsDtcParser.parseNumberOfDtcByStatusMask("5901FF01"))
+        assertEquals(null, UdsDtcParser.parseNumberOfDtcByStatusMask("5901FF01000100"))
+        assertEquals(null, UdsDtcParser.parseNumberOfDtcByStatusMask("7F1911"))
+    }
+
+    @Test
     fun parsesMultipleDtcRecordsAndAllStatusBits() {
         val records = UdsDtcParser.parse("5902FF000001FF0123452D")
         assertEquals(2, records.size)
