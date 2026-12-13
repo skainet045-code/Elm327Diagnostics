@@ -182,6 +182,18 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun m74SessionParserRemovesGenericBusInitAndAdapterNoise() {
+        val samples = listOf(
+            "BUS INIT: ... 50 81" to "5081",
+            "searching...BUSINIT:OK5081>" to "5081",
+            "BUS INIT: ERROR" to ""
+        )
+        samples.forEach { (raw, expected) ->
+            assertEquals(expected, normalizeKwpResponseHex(raw))
+        }
+    }
+
+    @Test
     fun m74SessionParserRemovesElmBusInitStatusBeforeReadingHexBytes() {
         val samples = listOf(
             "BUSINIT:OK5081" to "5081",
