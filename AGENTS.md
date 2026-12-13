@@ -63,3 +63,12 @@
    - `./gradlew :app:assembleDebug :app:testDebugUnitTest`
    If compilation or tests fail, inspect the actionable error/stack trace, fix the root cause, and rerun the checks. Do not report a green status unless the commands actually pass. If a terminal is unavailable, use the repository's configured CI workflow and verify the completed run on the final commit SHA; explicitly report any checks that could not be run.
 4. **Concise final report:** Once the task is complete, provide only a short list of changed files and the verified build/test status, including any checks not run or remaining blockers.
+
+
+## Mandatory rules for every future task
+
+1. **Small, precise changes:** Modify only files directly required by the current task. Do not rewrite neighboring modules, perform opportunistic refactors, or change unrelated behavior unless explicitly requested.
+2. **No hidden UI functionality:** Never hide or gate implemented screens, tabs, buttons, or sensors behind `isVerified`, `isDebug`, or placeholder/stub conditions. Implemented functionality must remain discoverable and accessible in the UI. Represent unavailable, unverified, loading, or unsupported data with explicit status/empty/error states; do not fabricate readings or claim unsupported functionality works.
+3. **KWP2000 / M74 protocol isolation:** Never mix background standard OBD-II polling with an active M74 session (including `10 81` / `21 01` exchanges). Keep session ownership and command sequencing isolated so background polling cannot interleave with M74 traffic. Before parsing ELM327 hexadecimal responses, remove the `BUSINIT:OK` prefix wherever present and strip whitespace; then validate and parse the remaining hex payload. Preserve distinct error and negative-response handling.
+4. **Required build and unit-test check:** Before completing every task, run exactly `./gradlew :app:assembleDebug :app:testDebugUnitTest`. Fix compilation and test failures before reporting completion, then rerun the command. Never claim success without an actual successful result. If the terminal/build environment is unavailable, report that explicitly and use CI on the final commit as a fallback; do not represent CI as having run the local command.
+5. **Concise completion report:** Report only (a) the list of changed files, (b) the actual build/test status and any checks not run, and (c) where in the UI the functionality was added or changed, when applicable.
