@@ -31,6 +31,15 @@ class GlobalVehicleCatalogTest {
         assertTrue(GlobalVehicleCatalog.modelsFor("Unknown manufacturer").isEmpty())
     }
 
+
+    @Test fun duplicateManufacturerEntriesMergeTheirModelListsAndAliases() {
+        val buick = GlobalVehicleCatalog.makes.first { it.name == "Buick" }
+        assertTrue(buick.models.containsAll(listOf("Encore", "Envision", "Enclave", "Encore GX", "Envista")))
+
+        val mahindra = GlobalVehicleCatalog.makes.first { it.name == "Mahindra" }
+        assertTrue(mahindra.models.containsAll(listOf("Thar", "Scorpio", "Bolero", "Scorpio N", "XUV 3XO")))
+    }
+
     @Test fun makeNamesAreUniqueAndModelListsAreNotEmpty() {
         assertEquals(GlobalVehicleCatalog.makes.size, GlobalVehicleCatalog.makes.map { it.name.lowercase() }.toSet().size)
         assertFalse(GlobalVehicleCatalog.makes.any { it.models.isEmpty() })
