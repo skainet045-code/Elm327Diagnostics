@@ -203,17 +203,23 @@ class ElmProtocol(
  * from a response that merely lacks the usual whitespace.
  */
 internal fun normalizeKwpResponseHex(response: String): String {
-    val withoutStatus = response
-        .replace(Regex("""(?i)BUS\s*INIT\s*:\s*OK"""), "")
-        .replace(Regex("""(?i)BUS\s*INIT\s*:\s*\.{3}"""), "")
-        .replace(Regex("""(?i)SEARCHING\s*\.{3}"""), "")
-        .replace(Regex("""(?i)STOPPED"""), "")
-        .replace(">", "")
-    val upper = withoutStatus.uppercase()
-    if (upper.contains("ERROR") || upper.contains("UNABLE TO CONNECT") ||
-        upper.contains("UNABLETOCONNECT") || upper.contains("NODATA")
+    // Check failures before removing adapter chatter: an error must never become
+    // a false-positive hex payload (for example BUS INIT: ...ERROR).
+    val original = response.uppercase()
+    if (original.contains("ERROR") || original.contains("UNABLE TO CONNECT") ||
+        original.contains("UNABLETOCONNECT") || original.contains("NO DATA") ||
+        original.contains("NODATA")
     ) return ""
-    return upper.filter { it in '0'..'9' || it in 'A'..'F' }
+
+    val withoutStatus = response
+        // ATS0 may concatenate the positive ECU response directly to BUSINIT:OK.
+        .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*(?:OK|\\.{3}|[A-Z ]+)?"""), "")
+        .replace(Regex("""(?i)SEARCHING\\s*\\.{3}"""), "")
+        .replace(Regex("""(?i)STOPPED"""), "")
+        .replace("?", "")
+        .replace(">", "")
+    return withoutStatus.uppercase()
+        .filter { it in '0'..'9' || it in 'A'..'F' }
 }
 
 /** True only when a cleaned positive 10 81 response contains 50 81, not ELM error text. */
