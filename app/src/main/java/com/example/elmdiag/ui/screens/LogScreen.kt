@@ -29,9 +29,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,7 +47,7 @@ fun LogScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     var pendingDelete by remember { mutableStateOf<RecordedSession?>(null) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
 
@@ -146,8 +145,18 @@ fun LogScreen(
                     onOpen = { viewModel.openSavedSession(session.id) },
                     onExport = {
                         viewModel.exportSessionCsv(session.id) { csv ->
-                            clipboard.setText(AnnotatedString(csv))
-                            exportMessage = "CSV сеанса скопирован"
+                            runCatching {
+                                com.example.elmdiag.data.ReportFileSharer.shareBytes(
+                                    context = context,
+                                    fileName = "torqmax-session-${session.id}.csv",
+                                    mimeType = "text/csv",
+                                    content = csv.toByteArray(Charsets.UTF_8)
+                                )
+                            }.onSuccess {
+                                exportMessage = "CSV подготовлен для отправки"
+                            }.onFailure { error ->
+                                exportMessage = "Ошибка экспорта CSV: ${error.message}"
+                            }
                         }
                     },
                     onDelete = { pendingDelete = session }
