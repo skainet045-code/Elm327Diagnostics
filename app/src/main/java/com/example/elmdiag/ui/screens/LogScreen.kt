@@ -143,6 +143,22 @@ fun LogScreen(
                     session = session,
                     selected = state.selectedSessionId == session.id,
                     onOpen = { viewModel.openSavedSession(session.id) },
+                    onExportPdf = {
+                        viewModel.exportSessionReport(session.id) { report ->
+                            runCatching {
+                                com.example.elmdiag.data.ReportFileSharer.shareBytes(
+                                    context = context,
+                                    fileName = "torqmax-session-${session.id}.pdf",
+                                    mimeType = "application/pdf",
+                                    content = com.example.elmdiag.data.SessionPdfExporter.toPdf(report)
+                                )
+                            }.onSuccess {
+                                exportMessage = "PDF подготовлен для отправки"
+                            }.onFailure { error ->
+                                exportMessage = "Ошибка PDF: ${error.message}"
+                            }
+                        }
+                    },
                     onExport = {
                         viewModel.exportSessionCsv(session.id) { csv ->
                             runCatching {
@@ -270,6 +286,7 @@ private fun SessionCard(
     selected: Boolean,
     onOpen: () -> Unit,
     onExport: () -> Unit,
+    onExportPdf: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
@@ -314,6 +331,7 @@ private fun SessionCard(
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Button(onClick = onOpen) { Text(if (selected) "Открыт" else "Открыть") }
                 TextButton(onClick = onExport) { Text("CSV") }
+                TextButton(onClick = onExportPdf) { Text("PDF") }
                 TextButton(onClick = onDelete) { Text("Удалить") }
             }
         }
