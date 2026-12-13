@@ -14,6 +14,8 @@ dependencyResolutionManagement {
             content {
                 includeGroup("com.google.errorprone")
                 includeGroup("com.google.code.findbugs")
+                includeGroup("org.sonatype.oss")
+                includeGroup("com.google.crypto.tink")
             }
         }
         mavenCentral()
