@@ -102,7 +102,7 @@ class NavigationTest {
     @Test
     fun homeDataTileOpensLiveDataPage() {
         openHomeDashboard()
-        composeRule.onNodeWithTag("home_dashboard_list").performScrollToIndex(4)
+        composeRule.onNodeWithTag("home_dashboard_list").performScrollToIndex(6)
         composeRule.onNodeWithText("Данные").performClick()
         composeRule.onNodeWithText("Живые данные").assertIsDisplayed()
     }
@@ -114,10 +114,10 @@ class NavigationTest {
         val homeList = composeRule.onNodeWithTag("home_dashboard_list")
         homeList.performScrollToIndex(4)
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
-        homeList.performScrollToIndex(7)
+        homeList.performScrollToIndex(9)
         composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
-        homeList.performScrollToIndex(2)
+        homeList.performScrollToIndex(4)
         composeRule.onNodeWithText("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ").assertIsDisplayed()
         composeRule.onNodeWithText("Двигатель").assertIsDisplayed()
         composeRule.onNodeWithText("Трансмиссия").assertIsDisplayed()
