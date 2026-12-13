@@ -194,9 +194,9 @@ class ElmProtocol(
     internal fun cleanResponse(response: String): String =
         response
             // ATS0 removes separators, so ELM status text can be glued directly to ECU bytes.
-            .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*OK"""), "")
-            .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*\\.{3}"""), "")
-            .replace(Regex("""(?i)SEARCHING\\s*\\.{3}"""), "")
+            .replace(Regex("""(?i)BUS\s*INIT\s*:\s*OK"""), "")
+            .replace(Regex("""(?i)BUS\s*INIT\s*:\s*\.{3}"""), "")
+            .replace(Regex("""(?i)SEARCHING\s*\.{3}"""), "")
             .replace(Regex("""(?i)STOPPED"""), "")
             .replace(">", "")
             .filterNot(Char::isWhitespace)
@@ -210,9 +210,9 @@ class ElmProtocol(
  */
 internal fun normalizeKwpResponseHex(response: String): String {
     val withoutStatus = response
-        .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*OK"""), "")
-        .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*\\.{3}"""), "")
-        .replace(Regex("""(?i)SEARCHING\\s*\\.{3}"""), "")
+        .replace(Regex("""(?i)BUS\s*INIT\s*:\s*OK"""), "")
+        .replace(Regex("""(?i)BUS\s*INIT\s*:\s*\.{3}"""), "")
+        .replace(Regex("""(?i)SEARCHING\s*\.{3}"""), "")
         .replace(Regex("""(?i)STOPPED"""), "")
         .replace(">", "")
     return withoutStatus.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
