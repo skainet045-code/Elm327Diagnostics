@@ -62,3 +62,12 @@ The following direct runtime dependencies are used by the Android app. The liste
 Vico's published Android artifact is 'com.patrykandpatrick.vico:compose-m3'. Its upstream project is licensed under Apache-2.0; this dependency does not introduce GPL-licensed source into the application.
 
 **Release check still required:** this table records the direct dependencies whose upstream project licenses were reviewed. Before publishing an APK to RuStore, generate and inspect the complete resolved runtime dependency/license report (including transitive artifacts), retain the required license texts/NOTICE files, and verify that no unreviewed dependency or packaged data is included. This document is not a substitute for that final artifact-level audit.
+
+
+## RuStore Pay SDK
+
+| Dependency | Version | Distribution / licensing note |
+|---|---:|---|
+| RuStore Pay SDK (ru.rustore.sdk:pay) | 10.3.1 | Vendor-provided binary SDK resolved from the official RuStore Maven repository. No SDK source code is copied into TORQMAX. This SDK is not represented as an open-source component; review and retain the current RuStore SDK license/terms and required notices before commercial distribution. |
+
+The repository is configured as https://artifactory-external.vkpartner.ru/artifactory/maven. The optional console_app_id is read from the ignored local.properties file or RUSTORE_CONSOLE_APP_ID environment variable and is not committed. Product and subscription identifiers must be configured separately. The billing contract reports an unavailable state until a concrete SDK-backed adapter is configured; it must never grant Pro access based only on local configuration.
