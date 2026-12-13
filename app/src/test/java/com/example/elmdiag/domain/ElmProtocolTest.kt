@@ -174,6 +174,50 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun m74SessionParserRemovesElmBusInitStatusBeforeReadingHexBytes() {
+        val samples = listOf(
+            "BUSINIT:OK5081" to "5081",
+            "BUS INIT: OK 50 81" to "5081",
+            "BUS INIT: OK\\r50 81\\r>" to "5081",
+            "BUSINIT:OK83F111508106" to "83F111508106"
+        )
+
+        samples.forEach { (raw, expectedHex) ->
+            assertEquals(expectedHex, normalizeKwpResponseHex(raw))
+            assertTrue("Expected positive M74 session in: $raw", isM74KwpSessionEstablished(raw))
+        }
+    }
+
+    @Test
+    fun m74SessionParserRejectsBusInitializationError() {
+        val raw = "BUS INIT: ...ERROR"
+
+        assertEquals("ERROR", ElmProtocol(FakeTransport()).cleanResponse(raw))
+        assertTrue(normalizeKwpResponseHex(raw).isNotEmpty())
+        assertTrue(!isM74KwpSessionEstablished(raw))
+    }
+
+    @Test
+    fun m74PassportRequestIsSentAfterConcatenatedBusInitAndPositiveSessionReply() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command ->
+            when (command) {
+                "1081" -> "BUSINIT:OK5081"
+                "2180" -> "6180AABB"
+                else -> "OK"
+            }
+        }
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+
+        val exchanges = protocol.readM74KwpEcuPassport()
+
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2180"), fake.commands)
+        assertTrue(isM74KwpSessionEstablished(exchanges.first { it.command == "1081" }.response))
+        assertEquals("6180AABB", exchanges.last().response)
+    }
+
+    @Test
     fun timingProfilesExposeRequestedAtstAndPacingValues() {
         assertEquals("32", AdapterTimingProfile.COMPATIBLE.atst)
         assertEquals(40L, AdapterTimingProfile.COMPATIBLE.interRequestDelayMs)
