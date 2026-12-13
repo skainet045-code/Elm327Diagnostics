@@ -33,6 +33,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -79,6 +81,13 @@ fun ToolsScreen(
     val state by viewModel.state.collectAsState()
     var showSafetyInfo by remember { mutableStateOf(false) }
     var showAdaptationInfo by remember { mutableStateOf(false) }
+    var showResetConfirmation by remember { mutableStateOf(false) }
+    var showUdsTools by remember { mutableStateOf(false) }
+    var showTerminal by remember { mutableStateOf(false) }
+    var showProtocolNotes by remember { mutableStateOf<String?>(null) }
+    var udsCanId by remember { mutableStateOf("7E0") }
+    var udsDid by remember { mutableStateOf("F190") }
+    var terminalCommand by remember { mutableStateOf("ATI") }
 
     val actions = listOf(
         ToolAction("Коды ошибок", "Чтение сохранённых DTC", Icons.Filled.WarningAmber, StatusError),
@@ -87,7 +96,18 @@ fun ToolsScreen(
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
         ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
         ToolAction("Обучение и адаптации", "Условия выполнения и поддержка ЭБУ", Icons.Filled.Checklist, StatusWarning),
-        ToolAction("Журнал диагностики", "История сеансов, метки и чёрный ящик", Icons.Filled.Info, AccentBlue)
+        ToolAction("Журнал диагностики", "История сеансов, сравнение и отчёты", Icons.Filled.Info, AccentBlue),
+        ToolAction("Ожидающие ошибки • Mode 07", "Отдельный запрос pending DTC", Icons.Filled.WarningAmber, StatusWarning),
+        ToolAction("Постоянные ошибки • Mode 0A", "Отдельный запрос permanent DTC", Icons.Filled.WarningAmber, StatusError),
+        ToolAction("Тесты O₂ • Mode 05", "Результаты кислородных датчиков", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Тесты мониторов • Mode 06", "Бортовые тесты и сырые значения", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Информация авто • Mode 09", "VIN, CALID, CVN и имя ЭБУ", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Профиль ВАЗ M74", "KWP2000 • 21 01 / 21 80", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Лаборатория UDS", "DID, VIN, DTC и стоп-кадры", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Терминал AT / OBD", "Ручные read-only команды", Icons.Filled.Info, AccentBlue),
+        ToolAction("J1939 • эксперимент", "DM1 / SPN / FMI • статус протокола", Icons.Filled.Info, StatusWarning),
+        ToolAction("ISO-TP • эксперимент", "Кадры и сборка многокадровых сообщений", Icons.Filled.Info, StatusWarning),
+        ToolAction("Сброс ошибок • Mode 04", "Только после отдельного подтверждения", Icons.Filled.WarningAmber, StatusWarning)
     )
 
     Column(
@@ -144,6 +164,17 @@ fun ToolsScreen(
                         "Адаптер" -> onAdapterClick()
                         "Обучение и адаптации" -> showAdaptationInfo = true
                         "Журнал диагностики" -> onNavigateToSessions()
+                        "Ожидающие ошибки • Mode 07" -> { onNavigateToErrors(); viewModel.readPendingTroubleCodes() }
+                        "Постоянные ошибки • Mode 0A" -> { onNavigateToErrors(); viewModel.readPermanentTroubleCodes() }
+                        "Тесты O₂ • Mode 05" -> { onNavigateToErrors(); viewModel.readMode05() }
+                        "Тесты мониторов • Mode 06" -> { onNavigateToErrors(); viewModel.readMode06() }
+                        "Информация авто • Mode 09" -> { onNavigateToOverview(); viewModel.readVehicleInfo() }
+                        "Профиль ВАЗ M74" -> { onNavigateToOverview(); viewModel.readKwpEcuPassport() }
+                        "Лаборатория UDS" -> showUdsTools = true
+                        "Терминал AT / OBD" -> showTerminal = true
+                        "J1939 • эксперимент" -> showProtocolNotes = "J1939 DM1: при обнаружении 29-bit CAN / 250 кбит/с приложение выполняет read-only запрос DM1 и декодирует SPN/FMI. Полноценный J1939 TP/управляющий интерфейс не реализован — режим помечен экспериментальным."
+                        "ISO-TP • эксперимент" -> showProtocolNotes = "ISO-TP: в проекте реализованы codec, reassembler, receive router/session и transmit session. Отдельный пользовательский CAN-транспорт и исполнительный экран пока не подключены; доступны только инженерные компоненты и их unit-тесты."
+                        "Сброс ошибок • Mode 04" -> showResetConfirmation = true
                     }
                 }
             }
@@ -170,6 +201,64 @@ fun ToolsScreen(
                 overflow = TextOverflow.Clip
             )
         }
+    }
+
+
+    if (showResetConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirmation = false },
+            title = { Text("Сбросить ошибки Mode 04?") },
+            text = { Text("Команда удаляет сохранённые и ожидающие emissions DTC, может удалить стоп-кадр и сбросить readiness-мониторы. Постоянные Mode 0A коды не очищаются. Сохраните отчёт до сброса. Выполняйте только на неподвижном автомобиле при включённом зажигании и заглушённом двигателе.") },
+            confirmButton = { TextButton(onClick = { showResetConfirmation = false; viewModel.clearStoredAndPendingCodes() }, enabled = state.connected && !state.busy) { Text("Подтвердить Mode 04") } },
+            dismissButton = { TextButton(onClick = { showResetConfirmation = false }) { Text("Отмена") } }
+        )
+    }
+    if (showUdsTools) {
+        AlertDialog(
+            onDismissRequest = { showUdsTools = false },
+            title = { Text("UDS • лаборатория read-only") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Только CAN 11 бит. Укажите физический CAN ID ЭБУ из документации; адрес не подбирается автоматически.")
+                    OutlinedTextField(value = udsCanId, onValueChange = { udsCanId = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(3) }, label = { Text("CAN ID запроса (например, 7E0)") }, singleLine = true)
+                    OutlinedTextField(value = udsDid, onValueChange = { udsDid = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(4) }, label = { Text("DID (например, F190)") }, singleLine = true)
+                    Text(state.udsDiagnosticMessage ?: "Ответы появятся в карточке заводских параметров на экране «Датчики».")
+                    state.udsVin?.let { Text("VIN: $it") }
+                    state.udsDtcRecords.forEach { Text(it.toString(), fontSize = 11.sp) }
+                }
+            },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = { viewModel.readUdsVin(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Прочитать VIN F190") }
+                    TextButton(onClick = { viewModel.readUdsTroubleCodes(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Прочитать DTC 19 02") }
+                    TextButton(onClick = { viewModel.readUdsDataIdentifier(udsCanId, udsDid) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3 && udsDid.length == 4) { Text("Прочитать DID $udsDid") }
+                    TextButton(onClick = { viewModel.readUdsSnapshotIdentification(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Список стоп-кадров 19 03") }
+                    TextButton(onClick = { viewModel.scanVehicleSystems() }, enabled = state.connected && !state.busy) { Text("Сканировать стандартные адреса") }
+                    TextButton(onClick = { showUdsTools = false }) { Text("Закрыть") }
+                }
+            },
+            dismissButton = {}
+        )
+    }
+    if (showTerminal) {
+        AlertDialog(
+            onDismissRequest = { showTerminal = false },
+            title = { Text("Терминал AT / OBD • read-only") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = terminalCommand, onValueChange = { terminalCommand = it.uppercase().filter { ch -> ch in "0123456789ABCDEFAT@ " }.take(12) }, label = { Text("Команда, например ATI или 010C") }, singleLine = true)
+                    Text("Разрешены только AT-настройки и запросы чтения OBD-II/KWP/UDS. Сбросы и команды управления отклоняются.")
+                    Text("Последние ответы находятся в журнале диагностики.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.executeManualReadOnlyCommand(terminalCommand); showTerminal = false }, enabled = state.connected && !state.busy && terminalCommand.isNotBlank()) { Text("Отправить") }
+            },
+            dismissButton = { TextButton(onClick = { showTerminal = false }) { Text("Закрыть") } }
+        )
+    }
+    showProtocolNotes?.let { note ->
+        AlertDialog(onDismissRequest = { showProtocolNotes = null }, title = { Text("Экспериментальный режим") }, text = { Text(note) }, confirmButton = { TextButton(onClick = { showProtocolNotes = null }) { Text("Понятно") } })
     }
 
     if (showAdaptationInfo) {
