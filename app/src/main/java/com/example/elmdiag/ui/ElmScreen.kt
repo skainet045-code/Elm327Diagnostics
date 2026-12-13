@@ -1,6 +1,5 @@
 package com.example.elmdiag.ui
 
-import android.content.Intent
 import java.io.File
 import androidx.core.content.FileProvider
 import com.example.elmdiag.domain.AdapterTimingProfile
