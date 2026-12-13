@@ -120,6 +120,15 @@ data class ElmUiState(
     val adapterDiagnostics: AdapterDiagnostics? = null,
     val savedSessions: List<RecordedSession> = emptyList(),
     val savedVehicles: List<VehicleProfile> = emptyList(),
+    val reportServiceName: String = "",
+    val reportDiagnosticianName: String = "",
+    val healthyEngineReference: com.example.elmdiag.data.HealthyEngineReference? = null,
+    val engineReferenceComparison: List<com.example.elmdiag.data.EngineReferenceDelta> = emptyList(),
+    val ecuOdometerKm: Long? = null,
+    val observedEngineHours: Double? = null,
+    val lastEcuBatteryVoltage: Double? = null,
+    val maintenanceRemainingKm: Map<String, Long> = emptyMap(),
+    val maintenanceRemainingHours: Map<String, Double> = emptyMap(),
     val customPids: List<CustomPidDefinition> = emptyList(),
     val customPidValues: Map<String, Double> = emptyMap(),
     val activeVehicleId: Long? = null,
@@ -273,11 +282,13 @@ class MainViewModel : ViewModel() {
     private var sessionStore: SessionStore? = null
     private var customPidStore: CustomPidStore? = null
     private var garagePreferences: SharedPreferences? = null
+    private var widgetContext: Context? = null
     @Volatile private var activeSessionId: Long? = null
 
     fun initializeSessionStore(context: Context) {
         if (sessionStore != null) return
         val appContext = context.applicationContext
+        widgetContext = appContext
         val store = SessionStore(appContext)
         sessionStore = store
         val customStore = CustomPidStore(appContext)
@@ -295,6 +306,11 @@ class MainViewModel : ViewModel() {
                 elmCommandDelayMs = prefs.getInt("elm_command_delay_ms", 200).coerceIn(0, 5_000),
                 elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000),
                 elmCloneCompatibilityMode = prefs.getBoolean("elm_clone_compatibility_mode", false),
+                reportServiceName = prefs.getString("report_service_name", "").orEmpty(),
+                reportDiagnosticianName = prefs.getString("report_diagnostician_name", "").orEmpty(),
+                ecuOdometerKm = null,
+                observedEngineHours = null,
+                lastEcuBatteryVoltage = prefs.getFloat("ecu_battery_voltage", Float.NaN).takeIf { it.isFinite() }?.toDouble(),
                 diagnosticProfiles = diagnosticProfiles,
                 selectedDiagnosticProfileId = prefs.getString("diagnostic_profile_id", DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
                     ?.takeIf { id -> diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
@@ -312,6 +328,9 @@ class MainViewModel : ViewModel() {
                 ?.takeIf { id -> id != DiagnosticProfileLoader.DEFAULT_PROFILE_ID && diagnosticProfiles.any { it.id == id } }
             val selectedVehicle = vehicles.firstOrNull { it.id == savedSelection }
             val selectedProfileId = storedProfileId ?: inferDiagnosticProfileId(selectedVehicle, diagnosticProfiles)
+            val reference = selectedVehicle?.id?.let(::loadHealthyEngineReference)
+            val runtime = loadObservedEngineRuntime(savedSelection)
+            val odometer = savedSelection?.let { prefs.getLong("ecu_odometer_km_$it", -1L).takeIf { value -> value >= 0L } }
             _state.update {
                 it.copy(
                     savedVehicles = vehicles,
@@ -320,8 +339,205 @@ class MainViewModel : ViewModel() {
                     vehicleVin = selectedVin,
                     selectedDiagnosticProfileId = selectedProfileId,
                     isPureElectricVehicle = vehicles.firstOrNull { it.id == savedSelection }?.isPureElectric == true,
-                    hvBatterySnapshot = null
+                    hvBatterySnapshot = null,
+                    healthyEngineReference = reference,
+                    engineReferenceComparison = emptyList(),
+                    observedEngineHours = runtime.totalObservedSeconds / 3600.0,
+                    ecuOdometerKm = odometer
                 )
+            }
+            refreshMaintenanceState()
+        }
+    }
+
+    private fun loadObservedEngineRuntime(vehicleId: Long?): com.example.elmdiag.data.ObservedEngineRuntime {
+        if (vehicleId == null) return com.example.elmdiag.data.ObservedEngineRuntime()
+        val prefs = garagePreferences ?: return com.example.elmdiag.data.ObservedEngineRuntime()
+        return com.example.elmdiag.data.ObservedEngineRuntime(
+            previousSinceStartSeconds = prefs.getLong("engine_runtime_previous_seconds_$vehicleId", -1L).takeIf { it >= 0L },
+            totalObservedSeconds = prefs.getLong("engine_runtime_total_seconds_$vehicleId", 0L).coerceAtLeast(0L)
+        )
+    }
+
+    private fun loadHealthyEngineReference(vehicleId: Long): com.example.elmdiag.data.HealthyEngineReference? {
+        val raw = garagePreferences?.getString("healthy_engine_reference_$vehicleId", null) ?: return null
+        return runCatching {
+            val json = org.json.JSONObject(raw)
+            val valuesJson = json.getJSONObject("values")
+            val unitsJson = json.getJSONObject("units")
+            val values = buildMap { valuesJson.keys().forEach { key -> put(key, valuesJson.getDouble(key)) } }
+            val units = buildMap { unitsJson.keys().forEach { key -> put(key, unitsJson.getString(key)) } }
+            com.example.elmdiag.data.HealthyEngineReference(vehicleId, json.getLong("capturedAtMillis"), values, units)
+        }.getOrNull()
+    }
+
+    fun captureHealthyEngineReference() {
+        val current = _state.value
+        val vehicleId = current.activeVehicleId
+        if (!current.connected || current.ecuResponding != true || vehicleId == null) {
+            log("Для эталона выберите автомобиль и дождитесь подтверждённого ответа ЭБУ.")
+            return
+        }
+        val now = System.currentTimeMillis()
+        val fresh = current.readings.filterKeys { pid ->
+            current.readingUpdatedAtMillis[pid]?.let { now - it >= 0L && now - it <= 10_000L } == true
+        }
+        val values = fresh.mapValues { it.value.value }
+        val units = fresh.mapValues { it.value.unit }
+        val reference = com.example.elmdiag.data.HealthyEngineReferenceAnalyzer.capture(
+            vehicleId, System.currentTimeMillis(), values, units, current.readings["0D"]?.value
+        )
+        if (reference == null) {
+            log("Эталон не сохранён: нужны реальные PID 05, 0C, 06, 07, 42 и MAF/MAP на прогретом неподвижном автомобиле (ОЖ ≥70 °C, 500–1200 rpm).")
+            return
+        }
+        val json = org.json.JSONObject()
+            .put("capturedAtMillis", reference.capturedAtMillis)
+            .put("values", org.json.JSONObject(reference.values))
+            .put("units", org.json.JSONObject(reference.units))
+            .toString()
+        garagePreferences?.edit { putString("healthy_engine_reference_$vehicleId", json) }
+        _state.update { it.copy(healthyEngineReference = reference, engineReferenceComparison = emptyList()) }
+        log("Эталон исправного двигателя сохранён из ${reference.values.size} фактических PID.")
+    }
+
+    fun compareWithHealthyEngineReference() {
+        val current = _state.value
+        val reference = current.healthyEngineReference ?: run {
+            log("Сначала зафиксируйте эталон исправного двигателя.")
+            return
+        }
+        if (reference.vehicleId != current.activeVehicleId) {
+            log("Эталон относится к другому автомобилю.")
+            return
+        }
+        val now = System.currentTimeMillis()
+        val fresh = current.readings.filterKeys { pid ->
+            current.readingUpdatedAtMillis[pid]?.let { now - it >= 0L && now - it <= 10_000L } == true
+        }
+        val deltas = com.example.elmdiag.data.HealthyEngineReferenceAnalyzer.compare(
+            reference, fresh.mapValues { it.value.value }, fresh.mapValues { it.value.unit }
+        )
+        _state.update { it.copy(engineReferenceComparison = deltas) }
+        log("С эталоном сопоставлено параметров: ${deltas.size}. Отсутствующие PID не подменялись.")
+    }
+
+    private fun recordMaintenanceTelemetry(readings: List<ObdReading>) {
+        val prefs = garagePreferences ?: return
+        var changed = false
+        val vehicleId = _state.value.activeVehicleId
+        readings.firstOrNull { it.pid == "1F" }?.value?.takeIf { it.isFinite() && it >= 0.0 }?.let { raw ->
+            if (vehicleId != null) {
+                val seconds = raw.toLong().coerceIn(0L, 65_535L)
+                val updated = com.example.elmdiag.data.EngineRuntimeAccumulator.update(loadObservedEngineRuntime(vehicleId), seconds)
+                prefs.edit {
+                    putLong("engine_runtime_previous_seconds_$vehicleId", seconds)
+                    putLong("engine_runtime_total_seconds_$vehicleId", updated.totalObservedSeconds)
+                }
+                _state.update { it.copy(observedEngineHours = updated.totalObservedSeconds / 3600.0) }
+                changed = true
+            }
+        }
+        readings.firstOrNull { it.pid == "A6" }?.value?.takeIf { it.isFinite() && it >= 0.0 }?.let { raw ->
+            if (vehicleId != null) {
+                val km = raw.toLong()
+                prefs.edit { putLong("ecu_odometer_km_$vehicleId", km) }
+                _state.update { it.copy(ecuOdometerKm = km) }
+                changed = true
+            }
+        }
+        readings.firstOrNull { it.pid == "42" && !it.name.contains("ATRV", ignoreCase = true) }
+            ?.value?.takeIf { it.isFinite() && it in 5.0..20.0 }?.let { voltage ->
+                prefs.edit { putFloat("ecu_battery_voltage", voltage.toFloat()) }
+                _state.update { it.copy(lastEcuBatteryVoltage = voltage) }
+                changed = true
+            }
+        if (changed) refreshMaintenanceState()
+    }
+
+    fun updateMaintenanceReminder(itemId: String, remainingKmText: String, remainingHoursText: String) {
+        val allowed = setOf("engine-oil", "transmission-oil", "spark-plugs", "filters")
+        if (itemId !in allowed) return
+        val km = remainingKmText.trim().takeIf { it.isNotEmpty() }?.toLongOrNull()?.takeIf { it >= 0L }
+        val hours = remainingHoursText.trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+        val prefs = garagePreferences ?: return
+        val current = _state.value
+        val vehicleId = current.activeVehicleId ?: return
+        prefs.edit {
+            if (km == null) remove("maintenance_km_" + vehicleId + "_" + itemId) else {
+                putLong("maintenance_km_" + vehicleId + "_" + itemId, km)
+                putLong("maintenance_km_baseline_" + vehicleId + "_" + itemId, current.ecuOdometerKm ?: -1L)
+            }
+            if (hours == null) remove("maintenance_hours_" + vehicleId + "_" + itemId) else {
+                putFloat("maintenance_hours_" + vehicleId + "_" + itemId, hours.toFloat())
+                putFloat("maintenance_hours_baseline_" + vehicleId + "_" + itemId, (current.observedEngineHours ?: -1.0).toFloat())
+            }
+        }
+        refreshMaintenanceState()
+    }
+
+    private fun refreshMaintenanceState() {
+        val prefs = garagePreferences ?: return
+        val ids = listOf("engine-oil", "transmission-oil", "spark-plugs", "filters")
+        val current = _state.value
+        val vehicleId = current.activeVehicleId
+        val kmNow = current.ecuOdometerKm
+        val hoursNow = current.observedEngineHours
+        val statuses = if (vehicleId == null) emptyList() else com.example.elmdiag.data.MaintenanceTracker.evaluate(
+            ids.map { id ->
+                com.example.elmdiag.data.ServiceInterval(
+                    itemId = id,
+                    title = id,
+                    intervalKilometers = prefs.getLong("maintenance_km_" + vehicleId + "_" + id, -1L).takeIf { it >= 0L },
+                    intervalEngineHours = prefs.getFloat("maintenance_hours_" + vehicleId + "_" + id, -1f).toDouble().takeIf { it >= 0.0 },
+                    lastServiceOdometerKm = prefs.getLong("maintenance_km_baseline_" + vehicleId + "_" + id, -1L).takeIf { it >= 0L },
+                    lastServiceEngineHours = prefs.getFloat("maintenance_hours_baseline_" + vehicleId + "_" + id, -1f).toDouble().takeIf { it >= 0.0 }
+                )
+            },
+            kmNow,
+            hoursNow
+        )
+        val kmRemaining = statuses.mapNotNull { status -> status.remainingKilometers?.let { status.itemId to it } }.toMap()
+        val hoursRemaining = statuses.mapNotNull { status -> status.remainingEngineHours?.let { status.itemId to it } }.toMap()
+        _state.update { it.copy(maintenanceRemainingKm = kmRemaining, maintenanceRemainingHours = hoursRemaining) }
+        val remaining = hoursRemaining.values.minOrNull()?.let { String.format("%.1f ч", it) }
+            ?: kmRemaining.values.minOrNull()?.let { it.toString() + " км" }
+            ?: "не настроено"
+        val context = widgetContext ?: return
+        viewModelScope.launch {
+            runCatching {
+                com.example.elmdiag.widget.TorqmaxHomeWidget.publish(
+                    context,
+                    com.example.elmdiag.widget.TorqmaxWidgetSnapshot(
+                        vehicleStatus = if (_state.value.connected && _state.value.ecuResponding == true) "ЭБУ ОТВЕЧАЕТ" else if (_state.value.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "НЕТ ПОДКЛЮЧЕНИЯ",
+                        serviceHoursRemaining = remaining,
+                        batteryVoltage = _state.value.lastEcuBatteryVoltage?.let { String.format("%.1f V", it) } ?: "нет данных"
+                    )
+                )
+            }
+        }
+    }
+    fun updateReportBranding(serviceName: String, diagnosticianName: String) {
+        val service = serviceName.trim().take(120)
+        val diagnostician = diagnosticianName.trim().take(120)
+        garagePreferences?.edit {
+            putString("report_service_name", service)
+            putString("report_diagnostician_name", diagnostician)
+        }
+        _state.update { it.copy(reportServiceName = service, reportDiagnosticianName = diagnostician) }
+    }
+
+    fun updateSessionCustomerCard(sessionId: Long, card: com.example.elmdiag.data.SessionCustomerCard) {
+        val store = sessionStore ?: return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { store.updateSessionCustomerCard(sessionId, card) }
+                refreshSavedSessions()
+                log("Карточка клиента сохранена в сеансе №$sessionId")
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                log("Не удалось сохранить карточку клиента: ${error.message ?: "ошибка"}")
             }
         }
     }
@@ -428,6 +644,8 @@ class MainViewModel : ViewModel() {
                     putLong("active_vehicle_id", id)
                     putString("diagnostic_profile_id_$id", inferredProfileId)
                 }
+                val runtime = loadObservedEngineRuntime(id)
+                val odometer = garagePreferences?.getLong("ecu_odometer_km_" + id, -1L)?.takeIf { it >= 0L }
                 _state.update {
                     it.copy(
                         savedVehicles = vehicles,
@@ -435,9 +653,16 @@ class MainViewModel : ViewModel() {
                         vehicleVin = profile.vin.takeIf { it.isNotBlank() },
                         selectedDiagnosticProfileId = inferredProfileId,
                         isPureElectricVehicle = profile.isPureElectric,
-                        hvBatterySnapshot = null
+                        hvBatterySnapshot = null,
+                        healthyEngineReference = loadHealthyEngineReference(id),
+                        engineReferenceComparison = emptyList(),
+                        observedEngineHours = runtime.totalObservedSeconds / 3600.0,
+                        ecuOdometerKm = odometer,
+                        maintenanceRemainingKm = emptyMap(),
+                        maintenanceRemainingHours = emptyMap()
                     )
                 }
+                refreshMaintenanceState()
                 log("Профиль автомобиля сохранён: " + profile.displayName)
                 if (_state.value.connected && inferredProfileId != activeDiagnosticProfile?.id) {
                     val selectedProfile = _state.value.diagnosticProfiles.firstOrNull { it.id == inferredProfileId }
@@ -461,9 +686,20 @@ class MainViewModel : ViewModel() {
         val vehicle = _state.value.savedVehicles.firstOrNull { it.id == vehicleId }
         val profileId = storedProfileId ?: inferDiagnosticProfileId(vehicle, _state.value.diagnosticProfiles)
         _state.update {
+            val runtime = loadObservedEngineRuntime(vehicleId)
+            val odometer = vehicleId?.let { id ->
+                garagePreferences?.getLong("ecu_odometer_km_$id", -1L)?.takeIf { value -> value >= 0L }
+            }
             it.copy(activeVehicleId = vehicleId, vehicleVin = null, selectedDiagnosticProfileId = profileId,
-                isPureElectricVehicle = vehicle?.isPureElectric == true, hvBatterySnapshot = null)
+                isPureElectricVehicle = vehicle?.isPureElectric == true, hvBatterySnapshot = null,
+                healthyEngineReference = vehicle?.id?.let(::loadHealthyEngineReference),
+                engineReferenceComparison = emptyList(),
+                observedEngineHours = runtime.totalObservedSeconds / 3600.0,
+                ecuOdometerKm = odometer,
+                maintenanceRemainingKm = emptyMap(),
+                maintenanceRemainingHours = emptyMap())
         }
+        refreshMaintenanceState()
         if (vehicle?.vin?.isNotBlank() == true) {
             _state.update { it.copy(vehicleVin = vehicle.vin) }
         }
@@ -514,9 +750,16 @@ class MainViewModel : ViewModel() {
                         savedVehicles = vehicles,
                         activeVehicleId = if (wasActive) null else it.activeVehicleId,
                         vehicleVin = if (wasActive) null else it.vehicleVin,
-                        selectedDiagnosticProfileId = if (wasActive) DiagnosticProfileLoader.DEFAULT_PROFILE_ID else it.selectedDiagnosticProfileId
+                        selectedDiagnosticProfileId = if (wasActive) DiagnosticProfileLoader.DEFAULT_PROFILE_ID else it.selectedDiagnosticProfileId,
+                        healthyEngineReference = if (wasActive) null else it.healthyEngineReference,
+                        engineReferenceComparison = if (wasActive) emptyList() else it.engineReferenceComparison,
+                        observedEngineHours = if (wasActive) null else it.observedEngineHours,
+                        ecuOdometerKm = if (wasActive) null else it.ecuOdometerKm,
+                        maintenanceRemainingKm = if (wasActive) emptyMap() else it.maintenanceRemainingKm,
+                        maintenanceRemainingHours = if (wasActive) emptyMap() else it.maintenanceRemainingHours
                     )
                 }
+                if (wasActive) refreshMaintenanceState()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -738,6 +981,7 @@ class MainViewModel : ViewModel() {
                 )
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
+                refreshMaintenanceState()
                 log("Подключено через $label")
                 val initializationExchanges = newProtocol.initialize()
                 adapterResponded = initializationExchanges.firstOrNull { it.command == "ATZ" }?.response
@@ -1289,10 +1533,11 @@ class MainViewModel : ViewModel() {
                 val updatedReadings = linkedMapOf<String, ObdReading>()
                 // Keep the core engine values at the head of every cycle.
                 // User favorites and chart selection follow the core engine values.
-                val requestedPriority = defaultFastPids.take(4) + preferredPollingPids
+                val maintenancePids = listOf("1F", "A6").filter { it in _state.value.supportedPids }
+                val requestedPriority = defaultFastPids.take(4) + maintenancePids + preferredPollingPids
                 val fastPids = (requestedPriority + listOfNotNull(_state.value.selectedChartPid))
                     .distinct().filterNot { activeProtocol.isPidUnsupported(it) }
-                    .mapNotNull { definitionsByPid[it] }.take(4)
+                    .mapNotNull { definitionsByPid[it] }.take(6)
                 val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
                     it.pid.uppercase().padStart(2, '0') in fastPidSet || activeProtocol.isPidUnsupported(it.pid)
@@ -1443,6 +1688,7 @@ class MainViewModel : ViewModel() {
                         // for the entire multi-PID polling batch to finish. A real 0 RPM value
                         // is displayed as zero; it must not suppress unrelated valid readings.
                         if (parsedReadings.isNotEmpty()) {
+                            recordMaintenanceTelemetry(parsedReadings)
                             _state.update { old ->
                                 val selectedPid = old.selectedChartPid
                                     ?: parsedReadings.firstOrNull()?.pid
@@ -1695,6 +1941,7 @@ class MainViewModel : ViewModel() {
                     )
                 }
                 log("Связь с адаптером потеряна; опрос остановлен, сеанс закрыт. Запускаю переподключение")
+                refreshMaintenanceState()
                 refreshSavedSessions()
                 scheduleAutomaticReconnect(disconnectedTransport, lostLabel)
             } else {
@@ -3139,6 +3386,7 @@ class MainViewModel : ViewModel() {
                         dashboardMessage = "Адаптер отключён"
                     )
                 }
+                refreshMaintenanceState()
             }
             refreshSavedSessions()
         }
@@ -3314,7 +3562,15 @@ class MainViewModel : ViewModel() {
                         "АКПП" to "Не проверен отдельным запросом к TCM", "ABS" to "Не проверен", "SRS" to "Не проверен"
                     ), capturedAtMillis = System.currentTimeMillis()
                 )
-                onReady(SessionReportExporter.build(session, vehicle, samples, snapshot))
+                onReady(
+                    SessionReportExporter.build(
+                        session, vehicle, samples, snapshot,
+                        com.example.elmdiag.data.ReportBranding(
+                            serviceName = snapshotState.reportServiceName,
+                            diagnosticianName = snapshotState.reportDiagnosticianName
+                        )
+                    )
+                )
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
