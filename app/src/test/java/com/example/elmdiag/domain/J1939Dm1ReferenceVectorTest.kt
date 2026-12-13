@@ -16,7 +16,7 @@ class J1939Dm1ReferenceVectorTest {
             ?: error("Canonical library/j1939/dm1-test-vectors.json was not added to test resources")
         val json = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         val cases = extractObjectsFromArray(json, "cases")
-        assertEquals("All canonical DM1 cases must be executed", 6, cases.size)
+        assertEquals("All canonical DM1 cases must be executed", 7, cases.size)
 
         cases.forEach { case ->
             val id = stringField(case, "id")
