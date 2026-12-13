@@ -44,7 +44,7 @@ class EcuScanner(private val protocol: ElmProtocol) {
         // A CAN response header alone is not proof of an ECU reply. Require
         // either positive Mode 01 PID support (41 00) or a service-level
         // negative response (7F 01) after the optional ISO-TP length byte.
-        val ids = Regex("""(?i)(7E[8-9A-F])\\s*(?:[0-9A-F]{2}\\s*)?(?:41\\s*00|7F\\s*01)""")
+        val ids = Regex("""(?i)(7E[8-9A-F])\s*(?:[0-9A-F]{2}\s*)?(?:41\s*00|7F\s*01)""")
             .findAll(response)
             .map { it.groupValues[1].uppercase() }.distinct().toList()
         return ids.map { responseId ->
@@ -68,7 +68,7 @@ class EcuScanner(private val protocol: ElmProtocol) {
         ).getOrNull(1)?.response.orEmpty()
         // Require an actual OBD service response after the responder's
         // physical address; a stray header/frame is not an ECU discovery.
-        val ids = Regex("""(?i)(18DAF1[0-9A-F]{2})\\s*(?:[0-9A-F]{2}\\s*)?(?:41\\s*00|7F\\s*01)""")
+        val ids = Regex("""(?i)(18DAF1[0-9A-F]{2})\s*(?:[0-9A-F]{2}\s*)?(?:41\s*00|7F\s*01)""")
             .findAll(response)
             .map { it.groupValues[1].uppercase() }.distinct().toList()
         return ids.map { responseId ->
