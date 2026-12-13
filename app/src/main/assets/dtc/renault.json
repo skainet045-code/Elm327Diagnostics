@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "scope": "renault-oem",
+  "entries": [],
+  "notes": "DF-коды требуют точной привязки к ECU и версии ПО."
+}
