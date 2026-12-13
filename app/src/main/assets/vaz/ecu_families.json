@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "families": [
+    {
+      "id": "vaz-janvar-51",
+      "name": "Январь 5.1",
+      "protocol": "kwp2000",
+      "transport": "k-line",
+      "verified": false,
+      "initialization": [],
+      "mode21": {
+        "pid": "01",
+        "responsePrefix": "6101",
+        "layoutVerified": false,
+        "fields": [
+          {
+            "id": "rpm",
+            "offset": 0,
+            "length": 1,
+            "formula": "A * 40",
+            "unit": "об/мин",
+            "verified": false
+          },
+          {
+            "id": "iac_steps",
+            "offset": null,
+            "length": null,
+            "formula": null,
+            "unit": "шаг",
+            "verified": false
+          },
+          {
+            "id": "maf_adc",
+            "offset": null,
+            "length": null,
+            "formula": null,
+            "unit": "АЦП",
+            "verified": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "vaz-janvar-72",
+      "name": "Январь 7.2",
+      "protocol": "kwp2000",
+      "transport": "k-line",
+      "verified": false,
+      "initialization": [],
+      "mode21": {
+        "pid": "01",
+        "responsePrefix": "6101",
+        "layoutVerified": false,
+        "fields": [
+          {
+            "id": "rpm",
+            "offset": 0,
+            "length": 1,
+            "formula": "A * 40",
+            "unit": "об/мин",
+            "verified": false
+          },
+          {
+            "id": "iac_steps",
+            "offset": null,
+            "length": null,
+            "formula": null,
+            "unit": "шаг",
+            "verified": false
+          },
+          {
+            "id": "maf_adc",
+            "offset": null,
+            "length": null,
+            "formula": null,
+            "unit": "АЦП",
+            "verified": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "vaz-bosch-m797",
+      "name": "Bosch M7.9.7 / M7.9.7+",
+      "protocol": "kwp2000",
+      "transport": "k-line",
+      "verified": false,
+      "initialization": [],
+      "session": {
+        "request": "1081",
+        "positiveResponse": "5081",
+        "verified": false,
+        "autoExecute": false
+      },
+      "mode21": {
+        "pid": "01",
+        "responsePrefix": "6101",
+        "layoutVerified": false,
+        "fields": []
+      }
+    },
+    {
+      "id": "vaz-itelma-m73-m74",
+      "name": "Итэлма / АВТЭЛ М73 / М74 / М74.5",
+      "protocol": "kwp2000",
+      "transport": "k-line",
+      "verified": false,
+      "initialization": [],
+      "mode21": {
+        "pid": "01",
+        "responsePrefix": "6101",
+        "layoutVerified": false,
+        "fields": [
+          {
+            "id": "rpm",
+            "offset": 0,
+            "length": 2,
+            "formula": "((A * 256) + B)",
+            "unit": "об/мин",
+            "verified": false
+          },
+          {
+            "id": "coolant",
+            "offset": null,
+            "length": null,
+            "formula": null,
+            "unit": "°C",
+            "verified": false
+          }
+        ]
+      },
+      "mode21_03": {
+        "pid": "03",
+        "responsePrefix": "6103",
+        "label": "Счётчики пропусков",
+        "layoutVerified": false,
+        "fields": []
+      }
+    },
+    {
+      "id": "vaz-itelma-m86-me1797",
+      "name": "Итэлма М86 / Bosch ME17.9.7",
+      "vehicles": [
+        "Lada Vesta",
+        "Lada Largus",
+        "Lada XRAY",
+        "Lada Niva"
+      ],
+      "protocols": [
+        "can",
+        "uds",
+        "kwp2000"
+      ],
+      "verified": false,
+      "initialization": [],
+      "uds": {
+        "readService": "22",
+        "didList": [],
+        "layoutVerified": false
+      },
+      "kwp2000": {
+        "readService": "21",
+        "pidList": [],
+        "layoutVerified": false
+      }
+    }
+  ],
+  "activationPolicy": {
+    "autoApplyOnlyVerified": true,
+    "unverifiedProfileBehavior": "candidate only; standard OBD-II remains active",
+    "allowSessionCommands": false
+  }
+}

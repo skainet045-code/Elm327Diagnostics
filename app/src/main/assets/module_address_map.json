@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "buses": {
+    "can11": {
+      "functionalRequest": "7DF",
+      "responsePattern": "7E[8-9A-F]",
+      "standard": true
+    },
+    "can29": {
+      "functionalRequest": "18DB33F1",
+      "responsePattern": "18DAF1xx",
+      "standard": true
+    },
+    "kline": {
+      "addressPolicy": "Только адреса, подтверждённые профилем конкретного автомобиля",
+      "standard": false
+    }
+  },
+  "roles": [
+    {
+      "id": "ECM",
+      "label": "Двигатель",
+      "priority": 10
+    },
+    {
+      "id": "TCM",
+      "label": "АКПП",
+      "priority": 20
+    },
+    {
+      "id": "ABS",
+      "label": "ABS/ESP",
+      "priority": 30
+    },
+    {
+      "id": "SRS",
+      "label": "SRS/Airbag",
+      "priority": 40
+    },
+    {
+      "id": "IPC",
+      "label": "Приборная панель",
+      "priority": 50
+    },
+    {
+      "id": "BCM",
+      "label": "Кузов",
+      "priority": 60
+    },
+    {
+      "id": "EPS",
+      "label": "ЭУР",
+      "priority": 70
+    },
+    {
+      "id": "HVAC",
+      "label": "Климат",
+      "priority": 80
+    }
+  ],
+  "manufacturers": [
+    {
+      "make": "LADA",
+      "aliases": [
+        "ВАЗ",
+        "VAZ",
+        "Лада"
+      ],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "IPC",
+        "BCM",
+        "SRS",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "GAZ",
+      "aliases": [
+        "ГАЗ"
+      ],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "BCM",
+        "IPC",
+        "SRS",
+        "HVAC",
+        "EPS"
+      ]
+    },
+    {
+      "make": "UAZ",
+      "aliases": [
+        "УАЗ"
+      ],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "BCM",
+        "IPC",
+        "SRS",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "VAG",
+      "aliases": [
+        "Volkswagen",
+        "Audi",
+        "Skoda",
+        "SEAT"
+      ],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "BCM",
+        "IPC",
+        "SRS",
+        "HVAC",
+        "EPS"
+      ]
+    },
+    {
+      "make": "TOYOTA",
+      "aliases": [
+        "Lexus"
+      ],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "SRS",
+        "BCM",
+        "IPC",
+        "HVAC",
+        "EPS"
+      ]
+    },
+    {
+      "make": "HYUNDAI_KIA",
+      "aliases": [
+        "Hyundai",
+        "Kia"
+      ],
+      "priority": [
+        "ECM",
+        "TCM",
+        "ABS",
+        "SRS",
+        "BCM",
+        "IPC",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "RENAULT",
+      "aliases": [
+        "Dacia"
+      ],
+      "priority": [
+        "ECM",
+        "ABS",
+        "BCM",
+        "TCM",
+        "IPC",
+        "SRS",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "FORD",
+      "aliases": [
+        "Lincoln"
+      ],
+      "priority": [
+        "ECM",
+        "TCM",
+        "ABS",
+        "BCM",
+        "IPC",
+        "SRS",
+        "HVAC",
+        "EPS"
+      ]
+    },
+    {
+      "make": "GENERIC",
+      "aliases": [],
+      "priority": [
+        "ECM",
+        "TCM",
+        "ABS",
+        "SRS",
+        "IPC",
+        "BCM",
+        "EPS",
+        "HVAC"
+      ]
+    }
+  ],
+  "addressPolicy": {
+    "onlyProbeVerified": true,
+    "neverInferOemAddressFromMakeAlone": true,
+    "unknownAddressBehavior": "standard functional OBD-II only; other systems remain candidates"
+  }
+}
