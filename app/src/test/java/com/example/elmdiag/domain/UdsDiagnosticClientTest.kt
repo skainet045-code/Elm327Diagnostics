@@ -39,6 +39,23 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
+    fun acceptsStandardPositiveReadDtcByStatusMaskResponse() = runBlocking {
+        // ISO 14229 response: 59 02 + status-availability mask + DTC format/count.
+        // The request's FF status mask is not echoed in the positive response.
+        val transport = FakeTransport { command ->
+            if (command == "1902FF") "7E8 07 59 02 FF 01 00 00 00>"
+            else "OK>"
+        }
+        transport.connect()
+
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0").readTroubleCodes()
+
+        assertTrue(result.positiveResponse)
+        assertNull(result.negativeResponseService)
+        assertNull(result.negativeResponseCode)
+    }
+
+    @Test
     fun parsesNegativeResponseAndNrc() = runBlocking {
         val transport = FakeTransport { command ->
             if (command == "1902FF") "7E8 03 7F 19 11>" else "OK>"
