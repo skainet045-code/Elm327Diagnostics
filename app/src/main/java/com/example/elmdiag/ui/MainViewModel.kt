@@ -3247,24 +3247,30 @@ class MainViewModel : ViewModel() {
                     10 -> parser.parseMode0A(exchange.response)
                     else -> emptyList()
                 }.map(DtcCatalog::enrich)
-                recordNewDtcEvents(codes)
                 val confirmedResponse = codes.isNotEmpty() || parser.hasPositiveDtcResponse(exchange.response, mode)
-                _state.update { current ->
-                    val retained = current.troubleCodes.filterNot { it.mode == mode }
-                    current.copy(
-                        troubleCodes = retained + codes,
-                        troubleCodeModesRead = if (confirmedResponse) current.troubleCodeModesRead + mode else current.troubleCodeModesRead,
-                        dashboardMessage = if (codes.isEmpty()) {
-                            "ЭБУ не вернул общие коды ошибок Mode $mode; это не исключает другие неисправности"
-                        } else {
-                            "Получено общих кодов ошибок Mode $mode: ${codes.size}"
-                        }
-                    )
+                if (confirmedResponse) {
+                    recordNewDtcEvents(codes)
+                    _state.update { current ->
+                        val retained = current.troubleCodes.filterNot { it.mode == mode }
+                        current.copy(
+                            troubleCodes = retained + codes,
+                            troubleCodeModesRead = current.troubleCodeModesRead + mode,
+                            dashboardMessage = if (codes.isEmpty()) {
+                                "Mode $mode прочитан: ЭБУ подтвердил пустой список DTC. Это не исключает неисправности в других системах."
+                            } else {
+                                "Получено кодов Mode $mode: ${codes.size}"
+                            }
+                        )
+                    }
+                    persistActiveSessionDiagnosticSnapshot()
+                } else {
+                    _state.update { it.copy(dashboardMessage = "ЭБУ не подтвердил корректный ответ Mode $mode. Предыдущие сохранённые результаты оставлены без изменений.") }
+                    log("Ответ Mode $mode не подтверждён; предыдущие результаты DTC не изменены")
                 }
-                if (confirmedResponse) persistActiveSessionDiagnosticSnapshot()
             } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(dashboardMessage = "Не удалось прочитать коды Mode $mode: ${error.message ?: "ошибка адаптера"}") }
                 log("Ошибка чтения кодов Mode $mode: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false) }
