@@ -1502,11 +1502,15 @@ class MainViewModel : ViewModel() {
                         }
                     } finally {
                         if (usesSlowKLine) {
-                            kLineInterCommandDelayMs = nextKLinePollingDelayMs(
-                                kLineInterCommandDelayMs,
-                                measuredResponseLatencyMillis,
-                                receivedNoData
-                            )
+                            kLineInterCommandDelayMs = if (_state.value.adapterTimingProfile == AdapterTimingProfile.COMPATIBLE) {
+                                AdapterTimingProfile.COMPATIBLE.interRequestDelayMs
+                            } else {
+                                nextKLinePollingDelayMs(
+                                    kLineInterCommandDelayMs,
+                                    measuredResponseLatencyMillis,
+                                    receivedNoData
+                                )
+                            }
                             delay(maxOf(
                                 kLineInterCommandDelayMs,
                                 if (_state.value.elmCloneCompatibilityMode) 100L else 0L
