@@ -30,6 +30,7 @@ class M74TelemetryDecoderTest {
         val extended = realTrace + "0000"
         assertEquals(62, M74TelemetryDecoder.decode(extended)!!.responseLength)
         assertNull(M74TelemetryDecoder.decode(realTrace.dropLast(2)))
+        assertNull(M74TelemetryDecoder.decode(realTrace + "00"))
         assertNull(M74TelemetryDecoder.decode("6201" + realTrace.drop(4)))
         assertNull(M74TelemetryDecoder.decode("61 01 GG"))
     }
