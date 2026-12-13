@@ -75,9 +75,9 @@ internal fun GarageWizardDialog(
                         }.map { it.make }
                         (catalogMakes + GlobalVehicleCatalog.search(search).map { it.name }).distinct().take(36).forEach { candidate ->
                             FilterChip(
-                                selected = make == candidate.name,
-                                onClick = { make = candidate.name; model = ""; ecu = "" },
-                                label = { Text(candidate.name) }
+                                selected = make == candidate,
+                                onClick = { make = candidate; model = ""; ecu = "" },
+                                label = { Text(candidate) }
                             )
                         }
                         OutlinedTextField(make, { make = it; model = "" }, label = { Text("Марка (можно ввести вручную)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
