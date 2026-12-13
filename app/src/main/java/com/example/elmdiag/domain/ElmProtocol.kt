@@ -13,7 +13,8 @@ class ElmProtocol(
     private val resetDelayMs: Long = 1_000L,
     private val profileInitializationCommands: List<String> = emptyList(),
     private val defaultHeader: String? = null,
-    private val timingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD
+    private val timingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD,
+    private val recoveryDelay: suspend (Long) -> Unit = { delay(it) }
 ) {
     init {
         require(protocolSelection in "0".."9") { "ELM protocol must be ATSP0 through ATSP9" }
@@ -66,13 +67,13 @@ class ElmProtocol(
         // quiet period before another Fast Init; shorter ELM command pacing is
         // not a substitute for this ECU-side timeout.
         exchanges += ElmExchange("ATPC", executeCommand("ATPC"))
-        delay(M74_KLINE_P3_MAX_MS)
+        recoveryDelay(M74_KLINE_P3_MAX_MS)
 
         // Bound recovery: one initial attempt and at most two retries. Do not
         // probe 21 01/02 02 or adapter-identification commands between attempts.
         repeat(M74_SESSION_RECOVERY_DELAYS_MS.size + 1) { attempt ->
             check(transport.isConnected()) { "ELM327 is not connected" }
-            if (attempt > 0) delay(M74_SESSION_RECOVERY_DELAYS_MS[attempt - 1])
+            if (attempt > 0) recoveryDelay(M74_SESSION_RECOVERY_DELAYS_MS[attempt - 1])
 
             exchanges += ElmExchange("ATSP5", executeCommand("ATSP5"))
             delay(commandDelayMs.coerceAtLeast(100L))
