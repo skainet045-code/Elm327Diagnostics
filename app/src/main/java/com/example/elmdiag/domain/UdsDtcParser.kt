@@ -17,7 +17,8 @@ object UdsDtcParser {
      * Parses the payload portion of a positive 59 02 response.
      * ELM327 CAF mode should be enabled so ISO-TP framing is removed by the adapter.
      */
-    fun parse(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): List<UdsDtcRecord> =\n        parseDtcRecords(rawResponse, "5902", formatIdentifier)
+    fun parse(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): List<UdsDtcRecord> =
+        parseDtcRecords(rawResponse, "5902", formatIdentifier)
 
     /** ReadDTCInformation subfunction 0x03: report DTC snapshot identification records. */
     fun parseSnapshotIdentification(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): List<UdsDtcSnapshotIdentification> {
@@ -174,7 +175,7 @@ object UdsDtcParser {
         val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
         if (payload.length == 12) {
             return UdsDtcExtendedData(
-                code = decodeDtc(rawDtc),
+                code = decodeDtc(rawDtc, formatIdentifier),
                 rawCode = rawDtc,
                 statusByte = status,
                 recordNumber = null,
