@@ -195,7 +195,7 @@ class ElmProtocolTest {
         val raw = "BUS INIT: ...ERROR"
 
         assertEquals("ERROR", ElmProtocol(FakeTransport()).cleanResponse(raw))
-        assertTrue(normalizeKwpResponseHex(raw).isNotEmpty())
+        assertEquals("", normalizeKwpResponseHex(raw))
         assertTrue(!isM74KwpSessionEstablished(raw))
     }
 
