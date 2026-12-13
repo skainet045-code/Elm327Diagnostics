@@ -118,7 +118,8 @@ class NavigationTest {
     fun openingAndClosingGarageModalKeepsHomeDestination() {
         openHomeDashboard()
         composeRule.onNodeWithContentDescription("Гараж").performClick()
-        composeRule.onNodeWithText("Добавить автомобиль в гараж").assertIsDisplayed()
+        composeRule.onNodeWithText("Гараж • шаг 1 из 3").assertIsDisplayed()
+        composeRule.onNodeWithText("ВЫБЕРИТЕ МАРКУ").assertIsDisplayed()
         composeRule.onNodeWithText("Отмена").performClick()
         composeRule.onNodeWithText("TORQMAX").assertIsDisplayed()
     }
