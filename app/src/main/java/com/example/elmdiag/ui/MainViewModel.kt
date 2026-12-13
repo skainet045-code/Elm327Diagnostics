@@ -1368,14 +1368,6 @@ class MainViewModel : ViewModel() {
                                 catalogPreviewLogged = true
                             }
                         }
-                        isElmNoDataResponse(response) -> {
-                            if (parameterConfirmed) {
-                                consecutiveNoData++
-                                log("M74 21 01 вернул NODATA ($consecutiveNoData/3); подтверждённые параметры не удаляются.")
-                            } else {
-                                log("M74 21 01 вернул NODATA, но положительный 61 01 ещё не был подтверждён; автоматическое восстановление не запускается.")
-                            }
-                        }
                         response.contains("BUSINIT") && response.contains("ERROR") -> {
                             log("M74 BUSINIT:ERROR: прекращаем OEM-запросы и ждём P3max перед восстановлением 10 81.")
                             parameterConfirmed = false
@@ -1391,6 +1383,14 @@ class MainViewModel : ViewModel() {
                             consecutiveNoData = 0
                             lastKeepAliveAt = System.currentTimeMillis()
                             log("Сессия М74 восстановлена (50 81); опрос 21 01 можно продолжить.")
+                        }
+                        isElmNoDataResponse(response) -> {
+                            if (parameterConfirmed) {
+                                consecutiveNoData++
+                                log("M74 21 01 вернул NODATA ($consecutiveNoData/3); подтверждённые параметры не удаляются.")
+                            } else {
+                                log("M74 21 01 вернул NODATA, но положительный 61 01 ещё не был подтверждён; автоматическое восстановление не запускается.")
+                            }
                         }
                         else -> consecutiveNoData = 0
                     }
