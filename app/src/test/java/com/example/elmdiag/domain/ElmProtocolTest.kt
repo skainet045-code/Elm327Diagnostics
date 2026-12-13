@@ -83,8 +83,8 @@ class ElmProtocolTest {
 
         val exchanges = ElmProtocol(fake).initialize()
 
-        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP0"), fake.commands)
-        assertEquals(5, exchanges.size)
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP0", "ATST19", "ATCFC1"), fake.commands)
+        assertEquals(7, exchanges.size)
         assertEquals("ELM327v1.5", exchanges.first().response)
     }
 
@@ -103,8 +103,8 @@ class ElmProtocolTest {
             }
         }
         val exchanges = ElmProtocol(fake, protocolSelection = "3", commandDelayMs = 0, resetDelayMs = 0).initialize()
-        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP3"), fake.commands)
-        assertEquals(5, exchanges.size)
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP3", "ATST19"), fake.commands)
+        assertEquals(6, exchanges.size)
         assertEquals("?", exchanges[1].response)
         assertEquals("NODATA", exchanges[3].response)
         assertTrue(isElmSoftResponse(exchanges[1].response))
@@ -132,10 +132,54 @@ class ElmProtocolTest {
             profileInitializationCommands = listOf("ATH1")
         ).initialize()
 
-        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH1", "ATSP0"), fake.commands)
-        assertEquals(6, exchanges.size)
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH1", "ATSP0", "ATST19", "ATCFC1"), fake.commands)
+        assertEquals(8, exchanges.size)
         assertTrue(isElmSoftResponse("ERROR"))
         assertTrue(fake.isConnected())
+    }
+
+    @Test
+    fun canInitializationEnablesHardwareFlowControlAndContinuesWhenUnsupported() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "ATCFC1") "?>" else "OK>" }
+
+        val exchanges = ElmProtocol(
+            fake,
+            protocolSelection = "6",
+            commandDelayMs = 0,
+            resetDelayMs = 0
+        ).initialize()
+
+        assertTrue(fake.commands.contains("ATCFC1"))
+        assertEquals("?", exchanges.first { it.command == "ATCFC1" }.response)
+        assertTrue(fake.isConnected())
+        assertTrue(isElmSoftResponse(exchanges.first { it.command == "ATCFC1" }.response))
+    }
+
+    @Test
+    fun explicitKLineInitializationDoesNotEnableCanFlowControl() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+
+        val exchanges = ElmProtocol(
+            fake,
+            protocolSelection = "3",
+            commandDelayMs = 0,
+            resetDelayMs = 0
+        ).initialize()
+
+        assertTrue(!fake.commands.contains("ATCFC1"))
+        assertEquals("ATST19", exchanges.first { it.command.startsWith("ATST") }.command)
+    }
+
+    @Test
+    fun timingProfilesExposeRequestedAtstAndPacingValues() {
+        assertEquals("32", AdapterTimingProfile.COMPATIBLE.atst)
+        assertEquals(40L, AdapterTimingProfile.COMPATIBLE.interRequestDelayMs)
+        assertEquals("19", AdapterTimingProfile.STANDARD.atst)
+        assertEquals("0A", AdapterTimingProfile.TURBO.atst)
+        assertEquals(0L, AdapterTimingProfile.TURBO.interRequestDelayMs)
     }
 
     @Test
