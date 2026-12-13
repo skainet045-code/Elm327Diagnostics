@@ -36,6 +36,8 @@ android {
         versionCode = 3
         versionName = "0.3.0"
         buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", "\"${escapedRuStoreConsoleAppId}\"")
+        manifestPlaceholders["consoleAppIdValue"] = ruStoreConsoleAppId
+        manifestPlaceholders["sdkPaySchemeValue"] = "com.example.elmdiag.rustore"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -91,7 +93,7 @@ dependencies {
     implementation("com.patrykandpatrick.vico:compose-m3:3.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("com.github.mik3y:usb-serial-for-android:3.12.0")
-    implementation("ru.rustore.sdk:pay:10.3.1")
+    implementation("ru.rustore.sdk:pay:11.1.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
