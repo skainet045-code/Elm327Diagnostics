@@ -1831,7 +1831,7 @@ class MainViewModel : ViewModel() {
     private fun scheduleAutomaticReconnect(lostTransport: ElmTransport, label: String) {
         if (reconnectJob?.isActive == true) return
         reconnectJob = viewModelScope.launch {
-            val retryDelays = listOf(1_000L, 2_000L, 4_000L)
+            val retryDelays = listOf(1_000L, 2_000L, 4_000L, 8_000L, 16_000L)
             for ((index, waitMillis) in retryDelays.withIndex()) {
                 delay(waitMillis)
                 if (_state.value.connected || transport != null) {
@@ -1844,10 +1844,10 @@ class MainViewModel : ViewModel() {
                         reconnecting = true,
                         reconnectAttempt = attempt,
                         connectionLabel = label,
-                        dashboardMessage = "Повторное подключение ($attempt/3) через $label…"
+                        dashboardMessage = "Повторное подключение ($attempt/5) через $label…"
                     )
                 }
-                log("Попытка переподключения $attempt/3 через $label")
+                log("Попытка переподключения $attempt/5 через $label")
                 connectWithTransport(lostTransport, label)
                 connectionJob?.join()
                 if (_state.value.connected && lostTransport.isConnected()) {
@@ -1870,7 +1870,7 @@ class MainViewModel : ViewModel() {
                     dashboardMessage = "Не удалось восстановить связь. Проверьте адаптер и подключитесь вручную."
                 )
             }
-            log("Автоматическое переподключение не удалось после 3 попыток")
+            log("Автоматическое переподключение не удалось после 5 попыток")
         }
     }
 
