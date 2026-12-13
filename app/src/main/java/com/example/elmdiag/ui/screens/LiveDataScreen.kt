@@ -275,7 +275,7 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
             Text("Название", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(1.5f))
             Text("Значение", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.9f))
             Text("Ед.", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.55f))
-            Text("Min / Max", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(1.2f))
+            Text("Min", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.65f))
         }
         androidx.compose.material3.HorizontalDivider(color = CardBorder)
         if (readings.isEmpty()) {
@@ -293,11 +293,12 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.weight(1.5f)) {
                             Text(reading.name, color = PrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                            Text("PID ${reading.pid} • ${reading.unit}", color = SecondaryText, fontSize = 9.sp)
+                            Text("PID ${reading.pid}", color = SecondaryText, fontSize = 9.sp)
                         }
-                        Text(number.format(reading.value), color = AccentCyan, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(extrema?.let { number.format(it.minimum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
-                        Text(extrema?.let { number.format(it.maximum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
+                        Text(number.format(reading.value), color = AccentCyan, fontSize = 11.sp, modifier = Modifier.weight(.9f))
+                        Text(reading.unit.ifBlank { "—" }, color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.55f))
+                        Text(extrema?.let { number.format(it.minimum) } ?: "—", color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(.65f))
+                        Text(extrema?.let { number.format(it.maximum) } ?: "—", color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(.65f))
                     }
                     androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
                 }
