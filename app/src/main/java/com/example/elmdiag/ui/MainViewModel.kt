@@ -3157,6 +3157,41 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Manual terminal entry is intentionally read-only: adapter queries and
+     * diagnostic read services are accepted; ECU writes, resets and actuator
+     * routines are rejected even when entered manually.
+     */
+    fun executeManualReadOnlyCommand(rawCommand: String) {
+        val command = rawCommand.uppercase().filterNot(Char::isWhitespace)
+        val adapterQuery = command in setOf("ATI", "ATZ", "ATDP", "ATDPN", "ATRV", "AT@1", "AT@2")
+        val adapterSetting = Regex("AT(?:SP[0-9A-C]|H[01]|S[01]|E[01]|L[01]|CAF[01]|CFC[01])").matches(command)
+        val obdRead = Regex("(?:01[0-9A-F]{2}|02[0-9A-F]{4}|03|05|06|07|09[0-9A-F]{2}|0A|21(?:01|80)|22[0-9A-F]{4}|19(?:02|03|04|06|1A))").matches(command)
+        if (!(adapterQuery || adapterSetting || obdRead)) {
+            log("Терминал: команда отклонена — разрешены только AT-настройки и read-only OBD/KWP/UDS запросы")
+            return
+        }
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Терминал: подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            try {
+                val exchange = activeProtocol.execute(command)
+                logExchange(exchange)
+                _state.update { it.copy(dashboardMessage = "Терминал: получен ответ на $command") }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                log("Терминал $command: ${error.message ?: error::class.simpleName}")
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
     fun testAtz() {
         if (_state.value.busy) return
         val activeProtocol = protocol
