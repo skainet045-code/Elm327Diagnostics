@@ -329,10 +329,32 @@ class MainViewModel : ViewModel() {
                     }
                 }
             }
+
+            // Drain adjacent append events together. A Clear command is a strict
+            // ordering barrier: persist preceding appends, clear, then process later appends.
             for (write in adapterLogWrites) {
                 when (write) {
-                    is AdapterLogWrite.Append -> runCatching { store.appendAdapterLog(write.entry) }
-                        .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to persist adapter log", error) }
+                    is AdapterLogWrite.Append -> {
+                        val batch = ArrayList<StoredAdapterLog>(100)
+                        batch += write.entry
+                        var clearAfterBatch = false
+                        while (batch.size < 100) {
+                            val next = adapterLogWrites.tryReceive().getOrNull() ?: break
+                            when (next) {
+                                is AdapterLogWrite.Append -> batch += next.entry
+                                AdapterLogWrite.Clear -> {
+                                    clearAfterBatch = true
+                                    break
+                                }
+                            }
+                        }
+                        runCatching { store.appendAdapterLogs(batch) }
+                            .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to persist adapter log batch", error) }
+                        if (clearAfterBatch) {
+                            runCatching { store.clearAdapterLogs() }
+                                .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to clear adapter log", error) }
+                        }
+                    }
                     AdapterLogWrite.Clear -> runCatching { store.clearAdapterLogs() }
                         .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to clear adapter log", error) }
                 }
