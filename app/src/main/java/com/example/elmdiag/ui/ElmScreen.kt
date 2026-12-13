@@ -211,7 +211,6 @@ fun ElmScreen(viewModel: MainViewModel) {
     var technicalInfo by remember { mutableStateOf<String?>(null) }
     var selectedVehicleNode by remember { mutableStateOf("Двигатель") }
     var showLanguageMenu by remember { mutableStateOf(false) }
-    var showAppMenu by remember { mutableStateOf(false) }
     var showAddVehicleDialog by remember { mutableStateOf(false) }
     var showVehicleEcuCatalog by remember { mutableStateOf(false) }
     val navigateToTab: (AppTab) -> Unit = { tab ->
@@ -219,7 +218,6 @@ fun ElmScreen(viewModel: MainViewModel) {
         showSettingsScreen = false
         showConnectionSettingsScreen = false
         connectionReturnToSettings = false
-        showAppMenu = false
         showAddVehicleDialog = false
         showVehicleEcuCatalog = false
         technicalInfo = null
