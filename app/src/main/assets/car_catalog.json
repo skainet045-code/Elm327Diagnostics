@@ -1,0 +1,496 @@
+{
+  "schemaVersion": 1,
+  "market": "RU",
+  "defaultProtocolProfile": "obd2-standard-auto-detect",
+  "protocolProfiles": [
+    {
+      "id": "obd2-standard-auto-detect",
+      "description": "Автоопределение стандартного OBD-II; профиль не утверждает поддержку OEM-систем."
+    }
+  ],
+  "makes": [
+    {
+      "make": "LADA",
+      "aliases": [
+        "ВАЗ",
+        "VAZ"
+      ],
+      "models": [
+        {
+          "name": "Granta",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Vesta",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "XRAY",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Largus",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Niva",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Kalina",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Priora",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Samara",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "VAG",
+      "aliases": [
+        "Volkswagen",
+        "Audi",
+        "Skoda",
+        "SEAT"
+      ],
+      "models": [
+        {
+          "name": "Polo",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Golf",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Passat",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Tiguan",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Octavia",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Rapid",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Fabia",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "A3",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "A4",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Toyota",
+      "aliases": [
+        "Lexus"
+      ],
+      "models": [
+        {
+          "name": "Camry",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Corolla",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "RAV4",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Land Cruiser",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Avensis",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Hyundai",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Solaris",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Creta",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Tucson",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Santa Fe",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Elantra",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "KIA",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Rio",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Ceed",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Sportage",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Sorento",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Cerato",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Renault",
+      "aliases": [
+        "Dacia"
+      ],
+      "models": [
+        {
+          "name": "Logan",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Sandero",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Duster",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Kaptur",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Megane",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Ford",
+      "aliases": [
+        "Lincoln"
+      ],
+      "models": [
+        {
+          "name": "Focus",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Mondeo",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Kuga",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Fiesta",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Nissan",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Almera",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Qashqai",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "X-Trail",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Juke",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Terrano",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Mitsubishi",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Lancer",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Outlander",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "ASX",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Pajero",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Mazda",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Mazda 3",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Mazda 6",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "CX-5",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "CX-7",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Honda",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Civic",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Accord",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "CR-V",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Jazz",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Chevrolet",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Niva",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Cruze",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Lacetti",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Aveo",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Captiva",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Geely",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Coolray",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Atlas",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Emgrand",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Monjaro",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Chery",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Tiggo 4",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Tiggo 7",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Tiggo 8",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Arrizo 8",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    },
+    {
+      "make": "Haval",
+      "aliases": [],
+      "models": [
+        {
+          "name": "Jolion",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "F7",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "Dargo",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        },
+        {
+          "name": "H6",
+          "protocolProfile": "obd2-standard-auto-detect",
+          "oemProfileStatus": "not-verified"
+        }
+      ]
+    }
+  ],
+  "policy": {
+    "manufacturerSpecificProtocolMustBeDiscoveredOrVerified": true,
+    "doNotInferEcuAddressesFromMakeOrModel": true
+  }
+}
