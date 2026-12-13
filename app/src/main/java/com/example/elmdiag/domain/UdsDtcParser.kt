@@ -11,12 +11,12 @@ object UdsDtcParser {
     /** ReadDTCInformation subfunction 0x03: report DTC snapshot identification records. */
     fun parseSnapshotIdentification(rawResponse: String): List<UdsDtcSnapshotIdentification> {
         val payload = responsePayload(rawResponse, "5903") ?: return emptyList()
-        if (payload.length < 4) return emptyList()
-        val recordsHex = payload.length - 4
-        if (recordsHex % 8 != 0) return emptyList()
+        // Unlike subfunctions 0x02 and 0x0A, 0x03 has no status-availability
+        // mask: the response is a sequence of 3-byte DTC + 1-byte record number.
+        if (payload.length % 8 != 0) return emptyList()
 
         val records = mutableListOf<UdsDtcSnapshotIdentification>()
-        var offset = 4
+        var offset = 0
         while (offset < payload.length) {
             val rawDtc = payload.substring(offset, offset + 6)
             val recordNumber = payload.substring(offset + 6, offset + 8).toIntOrNull(16)
