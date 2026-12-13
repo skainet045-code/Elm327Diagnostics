@@ -3645,7 +3645,7 @@ class MainViewModel : ViewModel() {
         val codes = snapshotState.troubleCodes.map { it.code }.distinct().sorted()
         val conclusion = when {
             checkedModes.isEmpty() -> "Коды неисправностей не проверены. Пустой список не означает отсутствие неисправностей."
-            codes.isEmpty() -> "В успешно опрошенных режимах OBD-II коды не получены. Другие блоки автомобиля не проверены."
+            codes.isEmpty() -> "В подтверждённо прочитанных режимах OBD-II DTC не обнаружены. Другие блоки автомобиля не проверены."
             else -> "Обнаружены коды OBD-II: ${codes.joinToString()}. Требуется проверка причин и подтверждение по документации автомобиля."
         }
         return SessionDiagnosticSnapshot(
