@@ -53,7 +53,7 @@ class EcuScannerTest {
         fake.connect()
         fake.responseFor = { command, _ ->
             if (command == "0100") {
-                "7E8 06 00000000\\r\\n7EA 03 7F 01 11>"
+                "7E8 06 00000000\r\n7EA 03 7F 01 11>"
             } else "OK>"
         }
 
