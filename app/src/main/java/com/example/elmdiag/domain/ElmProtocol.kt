@@ -42,9 +42,8 @@ class ElmProtocol(
 
     /** Enters the explicitly configured LADA M74 KWP fast-init diagnostic session. */
     suspend fun startM74KwpSession(): ElmExchange = commandMutex.withLock {
-        val exchange = ElmExchange("1081", executeCommand("1081"))
-        m74SessionActive = isM74KwpSessionEstablished(exchange.response)
-        exchange
+        reinitializeM74KwpSessionLocked().lastOrNull { it.command == "1081" }
+            ?: ElmExchange("1081", "")
     }
 
     /** Reopens the M74 KWP session without closing the transport connection. */
