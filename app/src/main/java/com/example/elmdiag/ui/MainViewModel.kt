@@ -725,6 +725,7 @@ class MainViewModel : ViewModel() {
             return
         }
         val sessionDataSource = if (explicitDemoMode) TelemetryDataSource.DEMO_SIMULATION else TelemetryDataSource.REAL_ECU
+        pid42AtrvFallbackRequired = false
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
             var adapterResponded = false
