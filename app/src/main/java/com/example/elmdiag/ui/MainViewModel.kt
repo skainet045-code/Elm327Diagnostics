@@ -3336,6 +3336,7 @@ class MainViewModel : ViewModel() {
                         savedSessions = remaining,
                         selectedSessionId = null,
                         selectedSessionSamples = emptyList(),
+                        selectedSessionEventMarkers = emptyList(),
                         comparisonSessionId = null,
                         comparisonSessionSamples = emptyList()
                     ) else if (it.comparisonSessionId == sessionId) it.copy(
