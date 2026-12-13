@@ -737,11 +737,11 @@ fun ElmScreen(viewModel: MainViewModel) {
         bottomBar = {
             // Five permanent workshop sections. Sessions is a first-class destination.
             val tabItems = listOf(
-                AppTab.OVERVIEW to ("Блок" to "Б"),
-                AppTab.DATA to ("Параметры" to "П"),
-                AppTab.FAULTS to ("Ошибки" to "D"),
-                AppTab.SERVICE to ("Тесты" to "Т"),
-                AppTab.SESSIONS to ("Журнал" to "Ж")
+                AppTab.OVERVIEW to ("Блок" to "▣"),
+                AppTab.DATA to ("Параметры" to "◉"),
+                AppTab.FAULTS to ("Ошибки" to "!"),
+                AppTab.SERVICE to ("Тесты" to "⚒"),
+                AppTab.SESSIONS to ("Журнал" to "≡")
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
