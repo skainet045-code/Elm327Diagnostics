@@ -8,7 +8,7 @@ import org.junit.Test
 class UdsDtcParserTest {
     @Test
     fun parsesMultipleDtcRecordsAndAllStatusBits() {
-        val records = UdsDtcParser.parse("5902FF000001FF0123452D")
+        val records = UdsDtcParser.parse("5902FF010002000001FF0123452D")
         assertEquals(2, records.size)
         assertEquals("P000001", records[0].code)
         assertTrue(records[0].testFailed)
@@ -27,14 +27,14 @@ class UdsDtcParserTest {
 
     @Test
     fun acceptsAValidResponseWithNoDtcRecords() {
-        assertTrue(UdsDtcParser.parse("5902FF").isEmpty())
-        assertTrue(UdsDtcParser.parse("5902FF00000000").isEmpty())
+        assertTrue(UdsDtcParser.parse("5902FF010000").isEmpty())
+        assertTrue(UdsDtcParser.parse("5902FF010000").isEmpty())
     }
 
     @Test
     fun rejectsTruncatedRecordsInsteadOfReturningPartialResults() {
-        assertTrue(UdsDtcParser.parse("5902FF0000010").isEmpty())
-        assertTrue(UdsDtcParser.parse("5902FF000001").isEmpty())
+        assertTrue(UdsDtcParser.parse("5902FF0100010000010").isEmpty())
+        assertTrue(UdsDtcParser.parse("5902FF010001000001").isEmpty())
     }
 
     @Test
@@ -101,7 +101,7 @@ class UdsDtcParserTest {
 
     @Test
     fun parsesSupportedDtcResponseWithAvailabilityMask() {
-        val records = UdsDtcParser.parseSupportedDtc("590AFF0000010801234504")
+        val records = UdsDtcParser.parseSupportedDtc("590AFF0100020000010801234504")
         assertEquals(2, records.size)
         assertEquals("P000001", records[0].code)
         assertEquals("P012345", records[1].code)
