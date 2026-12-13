@@ -11,10 +11,10 @@ class M74TelemetryDecoderTest {
 
         val bytes = M74TelemetryDecoder.parseRawResponse(vector)
 
-        assertEquals(62, bytes?.size)
+        assertEquals(60, bytes?.size)
         assertEquals(M74TelemetryByte(0, "61", 0x61), bytes?.first())
         assertEquals(M74TelemetryByte(1, "01", 0x01), bytes?.get(1))
-        assertEquals(M74TelemetryByte(61, "67", 0x67), bytes?.last())
+        assertEquals(M74TelemetryByte(59, "67", 0x67), bytes?.last())
         assertEquals(vector, bytes?.joinToString("") { it.hex })
     }
 
@@ -22,7 +22,7 @@ class M74TelemetryDecoderTest {
     fun stripsElmStatusNoiseBeforeParsingM74Vector() {
         val vector = "BUSINIT:OK6101008B009D0E18001302030055000002650050807C4EFF7B584122016521000001B76615000000005B0264002EFCD40038A10022011D0802D73A67>"
 
-        assertEquals(62, M74TelemetryDecoder.parseRawResponse(vector)?.size)
+        assertEquals(60, M74TelemetryDecoder.parseRawResponse(vector)?.size)
     }
 
     @Test
