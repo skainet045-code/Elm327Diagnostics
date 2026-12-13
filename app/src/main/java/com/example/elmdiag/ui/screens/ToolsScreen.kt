@@ -387,6 +387,9 @@ fun ToolsScreen(
                     OutlinedTextField(value = udsDid, onValueChange = { udsDid = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(4) }, label = { Text("DID (например, F190)") }, singleLine = true)
                     Text(state.udsDiagnosticMessage ?: "Ответы появятся в карточке заводских параметров на экране «Датчики».")
                     state.udsVin?.let { Text("VIN: $it") }
+                    state.udsDtcCount?.let { info ->
+                        Text("DTC format: ${info.formatIdentifier?.label ?: "неизвестный"} (0x${info.rawFormatIdentifier.toString(16).uppercase().padStart(2, '0')}) • количество: ${info.count} • status mask: 0x${info.statusAvailabilityMask.toString(16).uppercase().padStart(2, '0')}")
+                    }
                     state.udsDtcRecords.forEach { Text(it.toString(), fontSize = 11.sp) }
                     OutlinedTextField(value = udsRawDtc, onValueChange = { udsRawDtc = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(6) }, label = { Text("Raw DTC (6 HEX)") }, singleLine = true)
                     OutlinedTextField(value = udsRecordNumber, onValueChange = { udsRecordNumber = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(2) }, label = { Text("Номер записи (HEX)") }, singleLine = true)
@@ -401,6 +404,7 @@ fun ToolsScreen(
             confirmButton = {
                 Column {
                     TextButton(onClick = { viewModel.readUdsVin(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Прочитать VIN F190") }
+                    TextButton(onClick = { viewModel.readUdsDtcCount(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length == 3) { Text("Формат и количество DTC 19 01") }
                     TextButton(onClick = { viewModel.readUdsTroubleCodes(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Прочитать DTC 19 02") }
                     TextButton(onClick = { viewModel.readUdsDataIdentifier(udsCanId, udsDid) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3 && udsDid.length == 4) { Text("Прочитать DID $udsDid") }
                     TextButton(onClick = { viewModel.readUdsSnapshotIdentification(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length == 3) { Text("Список стоп-кадров 19 03") }
