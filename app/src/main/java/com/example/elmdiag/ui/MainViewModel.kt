@@ -1419,6 +1419,23 @@ class MainViewModel : ViewModel() {
                         val keepAlive = activeProtocol.execute("3E00")
                         logExchange(keepAlive)
                         lastKeepAliveAt = now
+                        val keepAliveResponse = keepAlive.response.uppercase().filterNot(Char::isWhitespace)
+                        if (keepAliveResponse.contains("BUSINIT") && keepAliveResponse.contains("ERROR")) {
+                            log("M74 TesterPresent 3E 00 получил BUSINIT:ERROR; прекращаем OEM-запросы и восстанавливаем сессию после P3max.")
+                            parameterConfirmed = false
+                            val recovery = activeProtocol.reinitializeM74KwpSession()
+                            recovery.forEach(::logExchange)
+                            val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                            if (!isM74KwpSessionEstablished(sessionReply)) {
+                                log("Восстановление после BUSINIT:ERROR на 3E 00 не подтвердило 50 81; 21 01/3E 00 заблокированы.")
+                                _state.update { it.copy(ecuResponding = false, dashboardMessage = "Сессия M74 не восстановлена после TesterPresent") }
+                                return@launch
+                            }
+                            parameterConfirmed = true
+                            consecutiveNoData = 0
+                            lastKeepAliveAt = System.currentTimeMillis()
+                            log("Сессия M74 восстановлена после ошибки TesterPresent; продолжаем только после 50 81.")
+                        }
                     }
                     delay(1_000L)
                 } catch (error: CancellationException) {
