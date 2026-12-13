@@ -1,5 +1,6 @@
 package com.example.elmdiag.widget
 import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.graphics.Color
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -11,7 +12,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.state.PreferencesGlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
 import androidx.glance.currentState
@@ -24,8 +25,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.glance.unit.dp
-import androidx.glance.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.elmdiag.MainActivity
 private val statusKey = stringPreferencesKey("vehicle_status")
 private val serviceHoursKey = stringPreferencesKey("service_hours")
@@ -44,7 +45,7 @@ class TorqmaxHomeWidget : GlanceAppWidget() {
     Text("До ТО: ${prefs[serviceHoursKey] ?: "не настроено"}", style = TextStyle(color = ColorProvider(Color(0xFFE7C98B)), fontSize = 11.sp))
     Text("АКБ: ${prefs[batteryKey] ?: "нет данных"}", style = TextStyle(color = ColorProvider(Color(0xFFB8B4AA)), fontSize = 11.sp))
     Spacer(GlanceModifier.height(8.dp))
-    Button(text = "Открыть диагностику", onClick = actionStartActivity<MainActivity>())
+    Button(text = "Открыть диагностику", onClick = actionStartActivity(Intent(context, MainActivity::class.java)))
    }
   }
  }
