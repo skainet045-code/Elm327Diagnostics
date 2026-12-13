@@ -88,4 +88,52 @@ class SessionStoreEventMarkerTest {
         }
     }
 
+
+    @Test
+    fun versionFiveDatabaseMigratesDiagnosticSnapshotColumnWithoutLosingSessions() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "elm_diagnostics_v5_migration_test.db"
+        context.deleteDatabase(databaseName)
+
+        // Recreate the schema as it existed immediately before schema version 6.
+        val legacyDb = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(
+            context.getDatabasePath(databaseName),
+            null
+        )
+        try {
+            legacyDb.execSQL(
+                """CREATE TABLE sessions (
+                    _id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    started_at INTEGER NOT NULL,
+                    ended_at INTEGER,
+                    vin TEXT,
+                    sample_count INTEGER NOT NULL DEFAULT 0,
+                    vehicle_id INTEGER,
+                    data_source TEXT NOT NULL DEFAULT 'REAL_ECU'
+                )""".trimIndent()
+            )
+            legacyDb.execSQL(
+                "INSERT INTO sessions (_id, started_at, ended_at, vin, sample_count, vehicle_id, data_source) " +
+                    "VALUES (41, 1000, 2000, 'XTA00000000000000', 3, NULL, 'REAL_ECU')"
+            )
+            legacyDb.version = 5
+        } finally {
+            legacyDb.close()
+        }
+
+        val migrated = SessionStore(context, databaseName = databaseName)
+        try {
+            val sessions = migrated.listSessions()
+            assertEquals(1, sessions.size)
+            assertEquals(41L, sessions.single().id)
+            assertEquals("XTA00000000000000", sessions.single().vin)
+            assertEquals(3, sessions.single().sampleCount)
+            assertEquals("REAL_ECU", sessions.single().dataSource)
+            assertEquals(null, migrated.loadDiagnosticSnapshot(41L))
+        } finally {
+            migrated.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
 }
