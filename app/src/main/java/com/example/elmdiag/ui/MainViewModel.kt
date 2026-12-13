@@ -149,7 +149,9 @@ data class ElmUiState(
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode05Results: List<Mode05OxygenSensorTestResult> = emptyList(),
+    val mode05StatusMessage: String = "Проверка Mode 05 ещё не проводилась",
     val mode06Results: List<Mode06TestResult> = emptyList(),
+    val mode06StatusMessage: String = "Проверка Mode 06 ещё не проводилась",
     val adapterDiagnostics: AdapterDiagnostics? = null,
     val savedSessions: List<RecordedSession> = emptyList(),
     val savedVehicles: List<VehicleProfile> = emptyList(),
@@ -2839,22 +2841,27 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, mode05Results = emptyList(), dashboardMessage = "Чтение тестов кислородных датчиков…") }
+            _state.update { it.copy(busy = true, mode05StatusMessage = "Чтение Mode 05…", dashboardMessage = "Чтение тестов кислородных датчиков…") }
             try {
                 val exchange = activeProtocol.execute("05")
                 logExchange(exchange)
                 val results = ObdParser(catalog).parseMode05(exchange.response)
-                _state.update {
-                    it.copy(
-                        mode05Results = results,
-                        dashboardMessage = if (results.isEmpty()) "ЭБУ не вернул записи Mode 05 (для многих CAN ЭБУ это ожидаемо)" else "Получено тестов кислородных датчиков: ${results.size}"
+                _state.update { current ->
+                    current.copy(
+                        mode05Results = if (results.isEmpty()) current.mode05Results else results,
+                        mode05StatusMessage = if (results.isEmpty()) {
+                            "Корректные записи Mode 05 не получены. Это не подтверждает успешное прохождение теста."
+                        } else {
+                            "Получено записей Mode 05: ${results.size}"
+                        },
+                        dashboardMessage = if (results.isEmpty()) "ЭБУ не вернул корректные записи Mode 05; проверьте поддержку режима и журнал адаптера" else "Получено тестов кислородных датчиков: ${results.size}"
                     )
                 }
             } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
                 log("Ошибка чтения Mode 05: ${error.message ?: error::class.simpleName}")
-                _state.update { it.copy(dashboardMessage = "Не удалось прочитать тесты кислородных датчиков") }
+                _state.update { it.copy(mode05StatusMessage = "Ошибка чтения Mode 05: ${error.message ?: "проверьте соединение"}", dashboardMessage = "Не удалось прочитать тесты кислородных датчиков") }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -2869,20 +2876,26 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, mode06Results = emptyList(), dashboardMessage = "Чтение тестов бортовых мониторов…") }
+            _state.update { it.copy(busy = true, mode06StatusMessage = "Чтение Mode 06…", dashboardMessage = "Чтение тестов бортовых мониторов…") }
             try {
                 val exchange = activeProtocol.execute("06")
                 logExchange(exchange)
                 val results = ObdParser(catalog).parseMode06(exchange.response)
-                _state.update {
-                    it.copy(
-                        mode06Results = results,
+                _state.update { current ->
+                    current.copy(
+                        mode06Results = if (results.isEmpty()) current.mode06Results else results,
+                        mode06StatusMessage = if (results.isEmpty()) {
+                            "Корректные записи Mode 06 не получены. Результат теста не подтверждён."
+                        } else {
+                            "Получено записей Mode 06: ${results.size}"
+                        },
                         dashboardMessage = if (results.isEmpty()) "Корректные записи Mode 06 не получены" else "Получено тестов Mode 06: ${results.size}"
                     )
                 }
             } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
+                _state.update { it.copy(mode06StatusMessage = "Ошибка чтения Mode 06: ${error.message ?: "проверьте соединение"}") }
                 log("Ошибка чтения Mode 06: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать результаты тестов мониторов") }
             } finally {
