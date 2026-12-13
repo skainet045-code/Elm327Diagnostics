@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +50,7 @@ import com.example.elmdiag.domain.DiagnosticOperatingPoint
 import com.example.elmdiag.domain.DiagnosticRuleEngine
 import com.example.elmdiag.domain.DiagnosticRuleInput
 import com.example.elmdiag.ui.MainViewModel
+import com.example.elmdiag.data.VehicleReferenceCatalog
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AppBackground
 import com.example.elmdiag.ui.theme.CardBorder
@@ -67,6 +69,14 @@ fun ErrorsScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    val referenceContext = LocalContext.current
+    val activeVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
+    val brandDtcByCode = remember(referenceContext, activeVehicle?.make) {
+        activeVehicle?.make?.let { make ->
+            runCatching { VehicleReferenceCatalog(referenceContext).loadDtc(make).associateBy { it.code } }
+                .getOrDefault(emptyMap())
+        }.orEmpty()
+    }
     var showClearConfirmation by remember { mutableStateOf(false) }
     val currentLocale = LocalLocale.current.platformLocale
     val hasReadDtc = state.troubleCodeModesRead.isNotEmpty()
@@ -330,9 +340,18 @@ fun ErrorsScreen(
                                         modifier = Modifier.padding(start = 10.dp).weight(1f))
                                     Text("Режим ${troubleCode.mode}", color = SecondaryText, fontSize = 11.sp)
                                 }
-                                if (troubleCode.description.isNotBlank()) {
+                                val brandEntry = brandDtcByCode[troubleCode.code.uppercase(Locale.ROOT)]
+                                val resolvedDescription = brandEntry?.let { entry ->
+                                    buildString {
+                                        append(entry.title)
+                                        if (entry.explanation.isNotBlank()) append(". ").append(entry.explanation)
+                                        if (entry.causes.isNotBlank()) append(" Возможные причины: ").append(entry.causes)
+                                        if (entry.checks.isNotBlank()) append(" Проверить: ").append(entry.checks)
+                                    }
+                                } ?: troubleCode.description
+                                if (resolvedDescription.isNotBlank()) {
                                     Spacer(Modifier.height(8.dp))
-                                    Text(troubleCode.description, color = SecondaryText, fontSize = 13.sp)
+                                    Text(resolvedDescription, color = SecondaryText, fontSize = 13.sp)
                                 }
                             }
                         }
