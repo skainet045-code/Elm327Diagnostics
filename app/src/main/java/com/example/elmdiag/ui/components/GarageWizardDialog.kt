@@ -20,11 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.elmdiag.data.DiagnosticSystem
 import com.example.elmdiag.data.GlobalVehicleCatalog
 import com.example.elmdiag.data.RussianVehicleCatalog
 import com.example.elmdiag.data.VehicleProfile
+import com.example.elmdiag.data.VehicleReferenceCatalog
 import com.example.elmdiag.ui.TorqmaxPalette
 
 /** Three-step local garage wizard; catalog matches remain candidates until the ECU is identified. */
@@ -33,6 +35,10 @@ internal fun GarageWizardDialog(
     onDismiss: () -> Unit,
     onSave: (VehicleProfile) -> Unit,
 ) {
+    val context = LocalContext.current
+    val referenceCatalog = remember(context) {
+        runCatching { VehicleReferenceCatalog(context).carCatalog() }.getOrDefault(emptyList())
+    }
     var step by remember { mutableIntStateOf(1) }
     var search by remember { mutableStateOf("") }
     var make by remember { mutableStateOf("") }
@@ -62,7 +68,12 @@ internal fun GarageWizardDialog(
                     1 -> {
                         Text("ВЫБЕРИТЕ МАРКУ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
                         OutlinedTextField(search, { search = it }, label = { Text("Поиск марки / модели / страны") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        GlobalVehicleCatalog.search(search).take(36).forEach { candidate ->
+                        val catalogMakes = referenceCatalog.filter { entry ->
+                            search.isBlank() || entry.make.contains(search, ignoreCase = true) ||
+                                entry.aliases.any { it.contains(search, ignoreCase = true) } ||
+                                entry.models.any { it.name.contains(search, ignoreCase = true) }
+                        }.map { it.make }
+                        (catalogMakes + GlobalVehicleCatalog.search(search).map { it.name }).distinct().take(36).forEach { candidate ->
                             FilterChip(
                                 selected = make == candidate.name,
                                 onClick = { make = candidate.name; model = ""; ecu = "" },
@@ -77,7 +88,11 @@ internal fun GarageWizardDialog(
                         GlobalVehicleCatalog.makes.firstOrNull { it.name == make }?.let {
                             Text("Страна: ${it.country} • Регион: ${it.region}", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         }
-                        GlobalVehicleCatalog.modelsFor(make).forEach { candidate ->
+                        val catalogModels = referenceCatalog.firstOrNull { entry ->
+                            entry.make.equals(make, ignoreCase = true) ||
+                                entry.aliases.any { it.equals(make, ignoreCase = true) }
+                        }?.models?.map { it.name }.orEmpty()
+                        (catalogModels + GlobalVehicleCatalog.modelsFor(make)).distinct().forEach { candidate ->
                             FilterChip(selected = model == candidate, onClick = { model = candidate }, label = { Text(candidate) })
                         }
                         OutlinedTextField(model, { model = it }, label = { Text("Модель / поколение") }, singleLine = true, modifier = Modifier.fillMaxWidth())
