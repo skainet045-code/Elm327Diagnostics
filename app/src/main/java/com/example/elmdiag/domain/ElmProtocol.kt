@@ -215,7 +215,11 @@ internal fun normalizeKwpResponseHex(response: String): String {
         .replace(Regex("""(?i)SEARCHING\s*\.{3}"""), "")
         .replace(Regex("""(?i)STOPPED"""), "")
         .replace(">", "")
-    return withoutStatus.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+    val upper = withoutStatus.uppercase()
+    if (upper.contains("ERROR") || upper.contains("UNABLE TO CONNECT") ||
+        upper.contains("UNABLETOCONNECT") || upper.contains("NODATA")
+    ) return ""
+    return upper.filter { it in '0'..'9' || it in 'A'..'F' }
 }
 
 /** True only when a cleaned positive 10 81 response contains 50 81, not ELM error text. */
