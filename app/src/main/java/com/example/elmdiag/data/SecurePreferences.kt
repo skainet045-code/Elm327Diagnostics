@@ -14,7 +14,7 @@ object SecurePreferences {
         val app = context.applicationContext
         val encrypted = EncryptedSharedPreferences.create(
             app,
-            name,
+            "${name}_encrypted",
             MasterKey.Builder(app)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                 .build(),
