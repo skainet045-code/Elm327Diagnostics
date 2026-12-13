@@ -14,6 +14,7 @@ import com.example.elmdiag.data.AdapterProtocolClassifier
 import com.example.elmdiag.data.AdapterIdentityClassifier
 import com.example.elmdiag.data.DetectedLinkProtocol
 import com.example.elmdiag.data.SessionStore
+import com.example.elmdiag.data.StoredAdapterLog
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.data.SessionSample
@@ -65,6 +66,7 @@ import com.example.elmdiag.domain.EcuPidSupport
 import com.example.elmdiag.domain.J1939Dm1Message
 import com.example.elmdiag.domain.J1939Dm1Parser
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +83,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 data class TerminalLine(val text: String, val isCommand: Boolean = false, val timestampMillis: Long = System.currentTimeMillis())
+
+private sealed interface AdapterLogWrite {
+    data class Append(val entry: StoredAdapterLog) : AdapterLogWrite
+    data object Clear : AdapterLogWrite
+}
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
 
 enum class TelemetryDataSource(val csvTag: String) {
@@ -272,6 +279,9 @@ internal fun ElmUiState.withoutLiveReading(pid: String): ElmUiState {
 }
 
 class MainViewModel : ViewModel() {
+    private companion object { const val MAX_ADAPTER_LOG_EVENTS = 50_000 }
+    private val adapterLogWrites = Channel<AdapterLogWrite>(Channel.UNLIMITED)
+    @Volatile private var adapterLogClearRequested = false
     private val _state = MutableStateFlow(ElmUiState())
     val state: StateFlow<ElmUiState> = _state.asStateFlow()
 
@@ -308,6 +318,26 @@ class MainViewModel : ViewModel() {
         toneGenerator = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70) }.getOrNull()
         val store = SessionStore(appContext)
         sessionStore = store
+        viewModelScope.launch(Dispatchers.IO) {
+            val restored = runCatching { store.loadAdapterLogs() }
+                .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to restore adapter log", error) }
+                .getOrDefault(emptyList())
+            withContext(Dispatchers.Main.immediate) {
+                if (!adapterLogClearRequested && restored.isNotEmpty()) {
+                    _state.update { current ->
+                        current.copy(logs = (restored.map { TerminalLine(it.text, it.isCommand, it.timestampMillis) } + current.logs).takeLast(MAX_ADAPTER_LOG_EVENTS))
+                    }
+                }
+            }
+            for (write in adapterLogWrites) {
+                when (write) {
+                    is AdapterLogWrite.Append -> runCatching { store.appendAdapterLog(write.entry) }
+                        .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to persist adapter log", error) }
+                    AdapterLogWrite.Clear -> runCatching { store.clearAdapterLogs() }
+                        .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to clear adapter log", error) }
+                }
+            }
+        }
         val customStore = CustomPidStore(appContext)
         customPidStore = customStore
         val diagnosticProfiles = DiagnosticProfileLoader(appContext).load()
@@ -3538,7 +3568,11 @@ class MainViewModel : ViewModel() {
 
     fun clearLiveHistory() = _state.update { it.copy(liveHistory = emptyList()) }
 
-    fun clearLogs() = _state.update { it.copy(logs = emptyList()) }
+    fun clearLogs() {
+        adapterLogClearRequested = true
+        _state.update { it.copy(logs = emptyList()) }
+        adapterLogWrites.trySend(AdapterLogWrite.Clear)
+    }
 
     /** Returns a bounded, privacy-filtered support log suitable for sharing with the developer. */
     fun connectionSupportLog(): String {
@@ -3563,12 +3597,13 @@ class MainViewModel : ViewModel() {
     }
 
     private fun log(message: String, command: Boolean = false) {
-        _state.update {
-            it.copy(logs = (it.logs + TerminalLine(message, command)).takeLast(20_000))
-        }
+        val line = TerminalLine(message, command)
+        _state.update { it.copy(logs = (it.logs + line).takeLast(MAX_ADAPTER_LOG_EVENTS)) }
+        adapterLogWrites.trySend(AdapterLogWrite.Append(StoredAdapterLog(line.timestampMillis, line.text, line.isCommand)))
     }
 
     override fun onCleared() {
+        adapterLogWrites.close()
         runCatching { toneGenerator?.release() }
         toneGenerator = null
         pollingJob?.cancel()
