@@ -8,6 +8,7 @@ import com.example.elmdiag.ui.screens.ToolsScreen
 import com.example.elmdiag.ui.screens.SettingsScreen
 import com.example.elmdiag.ui.components.TorqmaxChartSeries
 import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
+import com.example.elmdiag.ui.components.GarageWizardDialog
 
 
 import android.Manifest
@@ -1054,99 +1055,19 @@ fun ElmScreen(viewModel: MainViewModel) {
             )
         }
         if (showAddVehicleDialog) {
-            AlertDialog(
-                onDismissRequest = { showAddVehicleDialog = false; showVehicleEcuCatalog = false },
-                title = { Text(tr("Добавить автомобиль в гараж", language)) },
-                text = {
-                    Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("МИРОВОЙ КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
-                        Text("Популярные марки показаны сразу. Введите название, страну или модель для поиска по расширенному каталогу.",
-                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
-                        OutlinedTextField(
-                            value = vehicleCatalogSearch,
-                            onValueChange = { vehicleCatalogSearch = it },
-                            label = { Text("Поиск марки / модели / страны") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        val matchingMakes = GlobalVehicleCatalog.search(vehicleCatalogSearch).take(40)
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            matchingMakes.forEach { make ->
-                                FilterChip(selected = vehicleMake == make.name, onClick = { vehicleMake = make.name; vehicleModel = "" }, label = { Text(make.name) })
-                            }
-                        }
-                        Text("Марок в справочнике: ${GlobalVehicleCatalog.makes.size}. Для отсутствующей марки можно ввести название вручную.",
-                            style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                        val selectedGlobalMake = GlobalVehicleCatalog.makes.firstOrNull { it.name == vehicleMake }
-                        if (selectedGlobalMake != null) {
-                            Text("Страна: ${selectedGlobalMake.country} • Регион: ${selectedGlobalMake.region}",
-                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                        }
-                        val catalogModels = GlobalVehicleCatalog.modelsFor(vehicleMake)
-                        if (catalogModels.isNotEmpty()) {
-                            Text("МОДЕЛЬ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                catalogModels.forEach { model ->
-                                    FilterChip(selected = vehicleModel == model, onClick = { vehicleModel = model }, label = { Text(model) })
-                                }
-                            }
-                        }
-                        OutlinedTextField(value = vehicleMake, onValueChange = { vehicleMake = it }, label = { Text(tr("Марка *", language)) }, singleLine = true)
-                        OutlinedTextField(value = vehicleModel, onValueChange = { vehicleModel = it }, label = { Text(tr("Модель *", language)) }, singleLine = true)
-                        OutlinedTextField(value = vehicleName, onValueChange = { vehicleName = it }, label = { Text(tr("Название в гараже (необязательно)", language)) }, singleLine = true)
-                        OutlinedTextField(value = vehicleYear, onValueChange = { vehicleYear = it }, label = { Text(tr("Год выпуска", language)) }, singleLine = true)
-                        OutlinedTextField(value = vehicleEngine, onValueChange = { vehicleEngine = it }, label = { Text(tr("Двигатель", language)) }, singleLine = true)
-                        OutlinedTextField(value = vehicleVin, onValueChange = { vehicleVin = it.uppercase().take(17) }, label = { Text(tr("VIN (необязательно)", language)) }, singleLine = true)
-                        val ecuProfiles = RussianVehicleCatalog.controllersFor(vehicleMake)
-                        if (ecuProfiles.isNotEmpty()) {
-                            Text("ПРОФИЛИ ЭБУ В ПУБЛИЧНОМ КАТАЛОГЕ: " + ecuProfiles.size, style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
-                            Text("Это справочник семейств блоков, а не подтверждение совместимости с выбранной моделью. Точный ЭБУ нужно определить на автомобиле.",
-                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
-                            TextButton(onClick = { showVehicleEcuCatalog = !showVehicleEcuCatalog }) {
-                                Text(if (showVehicleEcuCatalog) "Скрыть список блоков" else "Показать список блоков")
-                            }
-                            if (showVehicleEcuCatalog) {
-                                ecuProfiles.groupBy { it.system }.forEach { (system, entries) ->
-                                    Text(system.title, style = MaterialTheme.typography.titleSmall, color = TorqmaxPalette.ivory)
-                                    entries.forEach { entry ->
-                                        Text("• " + entry.controller + " — " + entry.adapter.title +
-                                            (if (entry.note.isNotBlank()) " • " + entry.note else ""),
-                                            style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
-                                    }
-                                }
-                            }
-                        } else if (selectedGlobalMake != null) {
-                            Text("Для этой марки пока нет подтверждённых в приложении профилей ЭБУ. Доступность универсального OBD-II определяется фактическим ответом автомобиля; расширенная диагностика не предполагается автоматически.",
-                                style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        enabled = vehicleMake.isNotBlank() && vehicleModel.isNotBlank(),
-                        onClick = {
-                            val name = vehicleName.ifBlank { vehicleMake.trim() + " " + vehicleModel.trim() }
-                            viewModel.saveVehicle(VehicleProfile(
-                                name = name.trim(),
-                                make = vehicleMake.trim(),
-                                model = vehicleModel.trim(),
-                                year = vehicleYear.trim(),
-                                engine = vehicleEngine.trim(),
-                                vin = vehicleVin.trim()
-                            ))
-                            vehicleName = ""
-                            vehicleMake = ""
-                            vehicleModel = ""
-                            vehicleYear = ""
-                            vehicleEngine = ""
-                            vehicleVin = ""
-                            showVehicleEcuCatalog = false
-                            showAddVehicleDialog = false
-                        }
-                    ) { Text(tr("Сохранить автомобиль", language)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showAddVehicleDialog = false }) { Text(tr("Отмена", language)) }
+            GarageWizardDialog(
+                onDismiss = { showAddVehicleDialog = false },
+                onSave = { vehicle ->
+                    viewModel.saveVehicle(vehicle)
+                    vehicleName = ""
+                    vehicleMake = ""
+                    vehicleModel = ""
+                    vehicleYear = ""
+                    vehicleEngine = ""
+                    vehicleVin = ""
+                    vehicleCatalogSearch = ""
+                    showVehicleEcuCatalog = false
+                    showAddVehicleDialog = false
                 }
             )
         }
