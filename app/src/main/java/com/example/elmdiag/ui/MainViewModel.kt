@@ -2479,6 +2479,12 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(dashboardMessage = message, healthScanMessage = message) }
             }
             try {
+                // Never leave a previous scan's DTC snapshot attached to this session if the new ECU probe fails.
+                val scanSessionId = activeSessionId
+                val scanStore = sessionStore
+                if (scanSessionId != null && scanStore != null) {
+                    withContext(Dispatchers.IO) { scanStore.clearDiagnosticSnapshot(scanSessionId) }
+                }
                 val linkProbe = request("0100")
                 val hasPositivePidBitmapResponse = linkProbe?.let { parser.hasSupportedPidBitmap(it, "00") } == true
                 if (hasPositivePidBitmapResponse) {
