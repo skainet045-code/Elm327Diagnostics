@@ -324,10 +324,9 @@ class MainViewModelConnectionTest {
             runCurrent()
 
             assertEquals(1, fake.commands.count { it == "0142" })
-            assertTrue(viewModel.state.value.logs.any { it.text.contains("PID 42 исключён") })
-            assertTrue("Unsupported PID 42 should trigger the adapter-voltage fallback", fake.commands.contains("ATRV"))
-            assertEquals("Напряжение адаптера (ATRV)", viewModel.state.value.readings["42"]?.name)
-            assertEquals(12.4, viewModel.state.value.readings["42"]?.value ?: -1.0, 0.001)
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("PID 42 заблокирован") })
+            assertTrue("An unsupported ECU PID must not be replaced by adapter voltage", viewModel.state.value.readings["42"] == null)
+            assertTrue("Adapter diagnostics may read ATRV separately, but must not publish it as ECU PID 42", fake.commands.contains("ATRV"))
             viewModel.disconnect()
             advanceUntilIdle()
         } finally {
