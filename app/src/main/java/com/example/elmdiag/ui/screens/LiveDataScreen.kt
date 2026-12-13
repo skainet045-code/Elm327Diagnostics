@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.ObdReading
+import com.example.elmdiag.domain.DiagnosticPreset
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
@@ -70,6 +71,8 @@ import com.example.elmdiag.ui.theme.PrimaryText
 import com.example.elmdiag.ui.theme.SecondaryText
 import java.text.DecimalFormat
 
+private enum class LiveDataViewMode(val title: String) { CARDS("Карточки"), TABLE("Инженерная таблица"), MULTI_CHART("Мульти-график") }
+
 private enum class LiveDataTab(val title: String) {
     BASIC("Основные"),
     ADVANCED("Расширенные"),
@@ -83,6 +86,8 @@ fun LiveDataScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
+    var selectedViewMode by remember { mutableStateOf(LiveDataViewMode.CARDS) }
+    var selectedPreset by remember { mutableStateOf(DiagnosticPreset.ALL_ACTIVE) }
     val selectedTab = LiveDataTab.values()[selectedTabIndex]
 
     Column(
@@ -151,13 +156,54 @@ fun LiveDataScreen(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
 
+        Text("ДИАГНОСТИЧЕСКИЕ НАБОРЫ", color = AccentBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DiagnosticPreset.values().forEach { preset ->
+                FilterChip(
+                    selected = selectedPreset == preset,
+                    onClick = {
+                        selectedPreset = preset
+                        viewModel.setDiagnosticPreset(preset)
+                    },
+                    enabled = state.connected && !state.busy,
+                    label = { Text(preset.title, maxLines = 1) }
+                )
+            }
+        }
+        Text(
+            "Опрос использует только PID, подтверждённые текущим ЭБУ. Иммобилайзер, пропуски по цилиндрам и другие OEM-каналы требуют отдельного проверенного профиля.",
+            color = SecondaryText, fontSize = 10.sp
+        )
+
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            LiveDataViewMode.values().forEach { mode ->
+                FilterChip(
+                    selected = selectedViewMode == mode,
+                    onClick = { selectedViewMode = mode },
+                    label = { Text(mode.title, maxLines = 1) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
         Box(modifier = Modifier.weight(1f)) {
-            when (selectedTab) {
-                LiveDataTab.BASIC -> ReadingList(state = state, advanced = false)
-                LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true)
-                LiveDataTab.CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
+            when (selectedViewMode) {
+                LiveDataViewMode.CARDS -> when (selectedTab) {
+                    LiveDataTab.BASIC -> ReadingList(state = state, advanced = false)
+                    LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true)
+                    LiveDataTab.CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
+                }
+                LiveDataViewMode.TABLE -> ReadingEngineeringTable(state = state, onReset = viewModel::resetSessionMinMax)
+                LiveDataViewMode.MULTI_CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
             }
         }
 
@@ -182,6 +228,58 @@ fun LiveDataScreen(
             ) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
                 Text("Записать лог", modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
+    val readings = remember(state.readings) { state.readings.values.sortedBy { it.pid } }
+    val number = remember { DecimalFormat("#,##0.##") }
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+            .padding(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("ТЕКУЩЕЕ • MIN • MAX", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Экстремумы с начала текущей записи/сессии", color = SecondaryText, fontSize = 10.sp)
+            }
+            TextButton(onClick = onReset) { Text("Сбросить Min/Max") }
+        }
+        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Text("Параметр", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1.5f))
+            Text("Текущее", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            Text("Min", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
+            Text("Max", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
+        }
+        androidx.compose.material3.HorizontalDivider(color = CardBorder)
+        if (readings.isEmpty()) {
+            Text(
+                if (state.connected) "Ожидание подтверждённых показаний ЭБУ…" else "Подключите адаптер для получения данных.",
+                color = SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp)
+            )
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(readings, key = { it.pid }) { reading ->
+                    val extrema = state.minMaxReadings[reading.pid]
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1.5f)) {
+                            Text(reading.name, color = PrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text("PID ${reading.pid} • ${reading.unit}", color = SecondaryText, fontSize = 9.sp)
+                        }
+                        Text(number.format(reading.value), color = AccentCyan, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(extrema?.let { number.format(it.minimum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
+                        Text(extrema?.let { number.format(it.maximum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
+                }
             }
         }
     }
