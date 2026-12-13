@@ -2841,14 +2841,14 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, mode05StatusMessage = "Чтение Mode 05…", dashboardMessage = "Чтение тестов кислородных датчиков…") }
+            _state.update { it.copy(busy = true, mode05Results = emptyList(), mode05StatusMessage = "Чтение Mode 05…", dashboardMessage = "Чтение тестов кислородных датчиков…") }
             try {
                 val exchange = activeProtocol.execute("05")
                 logExchange(exchange)
                 val results = ObdParser(catalog).parseMode05(exchange.response)
                 _state.update { current ->
                     current.copy(
-                        mode05Results = if (results.isEmpty()) current.mode05Results else results,
+                        mode05Results = results,
                         mode05StatusMessage = if (results.isEmpty()) {
                             "Корректные записи Mode 05 не получены. Это не подтверждает успешное прохождение теста."
                         } else {
@@ -2876,14 +2876,14 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, mode06StatusMessage = "Чтение Mode 06…", dashboardMessage = "Чтение тестов бортовых мониторов…") }
+            _state.update { it.copy(busy = true, mode06Results = emptyList(), mode06StatusMessage = "Чтение Mode 06…", dashboardMessage = "Чтение тестов бортовых мониторов…") }
             try {
                 val exchange = activeProtocol.execute("06")
                 logExchange(exchange)
                 val results = ObdParser(catalog).parseMode06(exchange.response)
                 _state.update { current ->
                     current.copy(
-                        mode06Results = if (results.isEmpty()) current.mode06Results else results,
+                        mode06Results = results,
                         mode06StatusMessage = if (results.isEmpty()) {
                             "Корректные записи Mode 06 не получены. Результат теста не подтверждён."
                         } else {
