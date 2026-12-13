@@ -242,6 +242,12 @@ class ElmProtocol(
 
     private suspend fun executeCommand(command: String): String {
         check(transport.isConnected()) { "ELM327 is not connected" }
+        val normalized = command.trim().uppercase().replace(" ", "")
+        if (m74SessionActive && (
+                STANDARD_OBD_MODE_COMMAND.matches(normalized) ||
+                    normalized == "ATSH33" || normalized == "ATSHDF"
+            )
+        ) return "M74_KWP_SESSION_ACTIVE: standard OBD-II polling blocked"
         val response = cleanResponse(transport.sendCommand(command))
         val pid = pidFromMode01Command(command)
         if (pid != null && isPermanentMode01PidRejection(response)) {
