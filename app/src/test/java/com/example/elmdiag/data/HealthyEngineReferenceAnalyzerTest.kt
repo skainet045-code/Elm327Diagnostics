@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HealthyEngineReferenceAnalyzerTest {
-    private val values = mapOf("05" to 90.0, "0C" to 800.0, "06" to 1.0, "07" to -2.0, "42" to 14.2, "10" to 3.2, "0E" to 8.0, "0D" to 0.0)
+    private val values = mapOf("05" to 90.0, "0C" to 800.0, "06" to 0.0, "07" to -2.0, "42" to 14.2, "10" to 3.2, "0E" to 8.0, "0D" to 0.0)
     private val units = mapOf("05" to "°C", "0C" to "rpm", "06" to "%", "07" to "%", "42" to "V", "10" to "g/s", "0E" to "°")
 
     @Test fun capturesOnlyWarmStationaryIdleWithRequiredActualPids() {
