@@ -477,9 +477,15 @@ class MainViewModel : ViewModel() {
         if (vehicle == null) return DiagnosticProfileLoader.DEFAULT_PROFILE_ID
         val identity = listOf(vehicle.make, vehicle.model, vehicle.engine, vehicle.name)
             .joinToString(" ").lowercase()
+        val isLada = identity.contains("lada") || identity.contains("ваз") || identity.contains("vaz")
         val candidate = when {
-            (identity.contains("lada") || identity.contains("ваз") || identity.contains("vaz")) &&
-                (identity.contains("kalina") || identity.contains("калина")) -> "lada-m74-kwp2000"
+            isLada && (identity.contains("январь 5.1") || identity.contains("janvar 5.1")) -> "lada-janvar51"
+            isLada && (identity.contains("январь 7.2") || identity.contains("janvar 7.2")) -> "lada-janvar72"
+            isLada && (identity.contains("bosch m7.9.7") || identity.contains("m797")) -> "lada-bosch-m797"
+            isLada && identity.contains("м73") -> "lada-m73-kwp2000"
+            isLada && identity.contains("м74.5") -> "lada-m745-kwp2000"
+            isLada && (identity.contains("м86") || identity.contains("me17.9.7")) -> "lada-m86-me1797-uds"
+            isLada && (identity.contains("м74") || identity.contains("kalina") || identity.contains("калина")) -> "lada-m74-kwp2000"
             identity.contains("volkswagen") || identity.contains("vw") ||
                 identity.contains("audi") || identity.contains("skoda") || identity.contains("seat") -> "vag-uds"
             identity.contains("toyota") || identity.contains("lexus") -> "toyota-lexus-can"
