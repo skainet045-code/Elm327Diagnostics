@@ -17,10 +17,10 @@ object UdsDtcParser {
      * Parses the payload portion of a positive 59 02 response.
      * ELM327 CAF mode should be enabled so ISO-TP framing is removed by the adapter.
      */
-    fun parse(rawResponse: String): List<UdsDtcRecord> = parseDtcRecords(rawResponse, "5902")
+    fun parse(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): List<UdsDtcRecord> =\n        parseDtcRecords(rawResponse, "5902", formatIdentifier)
 
     /** ReadDTCInformation subfunction 0x03: report DTC snapshot identification records. */
-    fun parseSnapshotIdentification(rawResponse: String): List<UdsDtcSnapshotIdentification> {
+    fun parseSnapshotIdentification(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): List<UdsDtcSnapshotIdentification> {
         val payload = responsePayload(rawResponse, "5903") ?: return emptyList()
         // Unlike subfunctions 0x02 and 0x0A, 0x03 has no status-availability
         // mask: the response is a sequence of 3-byte DTC + 1-byte record number.
@@ -36,7 +36,7 @@ object UdsDtcParser {
                 ?: return emptyList()
             if (rawDtc != "000000") {
                 records += UdsDtcSnapshotIdentification(
-                    code = decodeDtc(rawDtc),
+                    code = decodeDtc(rawDtc, formatIdentifier),
                     rawCode = rawDtc,
                     recordNumber = recordNumber
                 )
@@ -51,7 +51,7 @@ object UdsDtcParser {
      * availability mask, the echoed extended-data record number, then
      * repeated 3-byte DTC + 1-byte status entries.
      */
-    fun parseSupportedExtendedDataRecord(rawResponse: String): UdsDtcExtendedRecordSupport? {
+    fun parseSupportedExtendedDataRecord(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): UdsDtcExtendedRecordSupport? {
         val payload = responsePayload(rawResponse, "591A") ?: return null
         if (payload.length < 8 || (payload.length - 8) % 8 != 0) return null
         val availabilityMask = payload.substring(4, 6).toIntOrNull(16) ?: return null
@@ -63,7 +63,7 @@ object UdsDtcParser {
             val status = payload.substring(offset + 6, offset + 8).toIntOrNull(16) ?: return null
             if (rawDtc != "000000") {
                 records += UdsDtcRecord(
-                    code = decodeDtc(rawDtc),
+                    code = decodeDtc(rawDtc, formatIdentifier),
                     rawCode = rawDtc,
                     statusByte = status,
                     testFailed = status and 0x01 != 0,
@@ -89,7 +89,7 @@ object UdsDtcParser {
     fun parseSupportedDtc(rawResponse: String): List<UdsDtcRecord> =
         parseDtcRecords(rawResponse, "590A")
 
-    private fun parseDtcRecords(rawResponse: String, marker: String): List<UdsDtcRecord> {
+    private fun parseDtcRecords(rawResponse: String, marker: String, formatIdentifier: UdsDtcFormatIdentifier?): List<UdsDtcRecord> {
         val payload = responsePayload(rawResponse, marker) ?: return emptyList()
         // The response marker is followed by the mandatory one-byte status-
         // availability mask, then zero or more 3-byte DTC + 1-byte status records.
@@ -106,7 +106,7 @@ object UdsDtcParser {
                 ?: return emptyList()
             if (dtcHex != "000000") {
                 records += UdsDtcRecord(
-                    code = decodeDtc(dtcHex),
+                    code = decodeDtc(dtcHex, formatIdentifier),
                     rawCode = dtcHex,
                     statusByte = status,
                     testFailed = status and 0x01 != 0,
@@ -129,7 +129,7 @@ object UdsDtcParser {
      * number of DIDs, then ECU-defined DID/value bytes.
      * Snapshot values remain opaque because DID lengths/semantics are ECU-specific.
      */
-    fun parseSnapshot(rawResponse: String): UdsDtcSnapshot? {
+    fun parseSnapshot(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): UdsDtcSnapshot? {
         val payload = responsePayload(rawResponse, "5904") ?: return null
         // DTCAndStatusRecord is mandatory. Record number, identifier count and
         // snapshot data are conditional on a snapshot being available.
@@ -138,7 +138,7 @@ object UdsDtcParser {
         val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
         if (payload.length == 12) {
             return UdsDtcSnapshot(
-                code = decodeDtc(rawDtc),
+                code = decodeDtc(rawDtc, formatIdentifier),
                 rawCode = rawDtc,
                 statusByte = status,
                 recordNumber = null,
@@ -166,7 +166,7 @@ object UdsDtcParser {
      * Parses 59 06: DTC (3 bytes), status, extended-data record number,
      * followed by ECU-defined bytes. The data is intentionally not decoded.
      */
-    fun parseExtendedData(rawResponse: String): UdsDtcExtendedData? {
+    fun parseExtendedData(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): UdsDtcExtendedData? {
         val payload = responsePayload(rawResponse, "5906") ?: return null
         // DTCAndStatusRecord is mandatory; record number and OEM data are conditional.
         if (payload.length < 12) return null
@@ -205,7 +205,8 @@ object UdsDtcParser {
      * its DTCFormatIdentifier has been read and mapped to a supported format.
      * Guessing SAE J2012 P/C/B/U here can silently mislabel OEM-defined codes.
      */
-    private fun decodeDtc(hex: String): String = hex
+    private fun decodeDtc(hex: String, formatIdentifier: UdsDtcFormatIdentifier?): String =
+        formatIdentifier?.formatDtc(hex) ?: hex
 }
 
 data class UdsDtcRecord(
@@ -254,11 +255,28 @@ data class UdsDtcExtendedRecordSupport(
 
 /** UDS DTCFormatIdentifier values defined by ISO 14229-1. Unknown values are retained raw. */
 enum class UdsDtcFormatIdentifier(val value: Int, val label: String) {
+    // SAE J2012-DA formats share the 3-byte display structure: the high two
+    // bytes identify the base DTC and the low byte is the failure-type byte.
+    // The format ID selects a different base-code table, not a different bit layout.
     SAE_J2012_DA_00(0x00, "SAE J2012-DA DTC format 00"),
     ISO_14229_1(0x01, "ISO 14229-1 DTC format"),
     SAE_J1939_73(0x02, "SAE J1939-73 DTC format"),
     ISO_11992_4(0x03, "ISO 11992-4 DTC format"),
     SAE_J2012_DA_04(0x04, "SAE J2012-DA DTC format 04");
+
+    /** Returns a technician-facing code only for the two supported SAE J2012 layouts. */
+    fun formatDtc(rawHex: String): String? {
+        if (this != SAE_J2012_DA_00 && this != SAE_J2012_DA_04) return null
+        val normalized = rawHex.uppercase()
+        if (!normalized.matches(Regex("[0-9A-F]{6}"))) return null
+        val high = normalized.substring(0, 2).toInt(16)
+        val middle = normalized.substring(2, 4)
+        val failureType = normalized.substring(4, 6)
+        val system = listOf("P", "C", "B", "U")[(high ushr 6) and 0x03]
+        val digit2 = (high ushr 4) and 0x03
+        val digit3 = high and 0x0F
+        return "$system$digit2${digit3.toString(16).uppercase()}$middle-$failureType"
+    }
 
     companion object {
         fun fromValue(value: Int): UdsDtcFormatIdentifier? = values().firstOrNull { it.value == value }
