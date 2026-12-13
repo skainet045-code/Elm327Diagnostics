@@ -196,6 +196,9 @@ class NavigationTest {
         composeRule.onNodeWithText("Журнал диагностики").performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
         composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
+        composeRule.onNodeWithTag("session_recording_controls").assertIsDisplayed()
+        composeRule.onNodeWithText("Начать запись").assertIsDisplayed()
+        composeRule.onNodeWithText("Метка события").assertIsDisplayed()
     }
 
     @Test
