@@ -79,6 +79,9 @@ class SessionStoreEventMarkerTest {
             assertEquals(snapshot, store.loadDiagnosticSnapshot(sessionId))
             assertEquals("DIAGNOSTIC_ONLY", store.listSessions().single().dataSource)
             assertEquals(null, store.loadDiagnosticSnapshot(sessionId + 999))
+
+            store.clearDiagnosticSnapshot(sessionId)
+            assertEquals(null, store.loadDiagnosticSnapshot(sessionId))
         } finally {
             store.close()
             context.deleteDatabase("elm_diagnostics_snapshot_test.db")
