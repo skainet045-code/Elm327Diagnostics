@@ -22,6 +22,22 @@ class AdapterIdentityClassifierTest {
     }
 
     @Test
+    fun recognizesStnChipFamiliesWithoutClaimingHardwareValidation() {
+        val expected = mapOf(
+            "STN1110 v4.4" to "ScanTool STN1110 (самоотчёт)",
+            "STN1170 v4.4" to "ScanTool STN1170 (самоотчёт)",
+            "STN2100 v5.0" to "ScanTool STN2100 (самоотчёт)",
+            "STN2120 v5.0" to "ScanTool STN2120 (самоотчёт)"
+        )
+        expected.forEach { (ati, identity) ->
+            val result = AdapterIdentityClassifier.assess(ati, "")
+            assertEquals(identity, result.identity)
+            assertTrue(result.warnings.any { it.contains("STN распознан") })
+            assertTrue(result.warnings.any { it.contains("не проверялись") })
+        }
+    }
+
+    @Test
     fun detectsUsbBridgeOnlyWhenExplicitlyProvided() {
         assertEquals("FTDI", AdapterIdentityClassifier.assess("ELM327", "", "FT232R USB").transportChip)
         assertEquals("CP210x", AdapterIdentityClassifier.assess("ELM327", "", "Silicon Labs CP2102").transportChip)
