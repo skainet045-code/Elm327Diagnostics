@@ -48,9 +48,9 @@ object UdsDtcParser {
     }
 
     /**
-     * ReadDTCInformation 0x1A: positive response contains the DTC status-
-     * availability mask, the echoed extended-data record number, then
-     * repeated 3-byte DTC + 1-byte status entries.
+     * ReadDTCInformation 0x1A: positive response contains repeated
+     * 3-byte DTC + 1-byte status entries, without an echoed record selector
+     * or a status-availability mask.
      */
     fun parseSupportedExtendedDataRecord(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): UdsDtcExtendedRecordSupport? {
         val payload = responsePayload(rawResponse, "591A") ?: return null
