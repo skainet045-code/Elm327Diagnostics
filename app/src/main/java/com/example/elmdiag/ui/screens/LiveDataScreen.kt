@@ -216,7 +216,7 @@ fun LiveDataScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
-                    onClick = viewModel::addTelemetryEventMarker,
+                    onClick = { viewModel.addTelemetryEventMarker() },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp)
                 ) {
@@ -276,7 +276,7 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                 color = SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp)
             )
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(readings, key = { it.pid }) { reading ->
                     val extrema = state.minMaxReadings[reading.pid]
                     Row(
