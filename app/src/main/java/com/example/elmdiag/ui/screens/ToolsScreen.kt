@@ -76,13 +76,15 @@ fun ToolsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var showSafetyInfo by remember { mutableStateOf(false) }
+    var showAdaptationInfo by remember { mutableStateOf(false) }
 
     val actions = listOf(
         ToolAction("Коды ошибок", "Чтение сохранённых DTC", Icons.Filled.WarningAmber, StatusError),
         ToolAction("Готовность систем", "Мониторы OBD-II", Icons.Filled.Checklist, StatusSuccess),
         ToolAction("Идентификация ЭБУ", "VIN и данные блока", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
-        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue)
+        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
+        ToolAction("Обучение и адаптации", "Условия выполнения и поддержка ЭБУ", Icons.Filled.Checklist, StatusWarning)
     )
 
     Column(
@@ -137,6 +139,7 @@ fun ToolsScreen(
                             viewModel.readFreezeFrame()
                         }
                         "Адаптер" -> onAdapterClick()
+                        "Обучение и адаптации" -> showAdaptationInfo = true
                     }
                 }
             }
@@ -163,6 +166,32 @@ fun ToolsScreen(
                 overflow = TextOverflow.Clip
             )
         }
+    }
+
+    if (showAdaptationInfo) {
+        AlertDialog(
+            onDismissRequest = { showAdaptationInfo = false },
+            title = { Text("Обучение и адаптации") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Подготовка автомобиля", fontWeight = FontWeight.SemiBold)
+                    Text("1. Автомобиль надёжно зафиксирован, коробка в P/N или нейтрали, стояночный тормоз включён.")
+                    Text("2. Зажигание включено, двигатель заглушён. Перед любой процедурой требуется подтверждённое актуальное значение RPM = 0.")
+                    Text("3. Температура охлаждающей жидкости должна соответствовать заводской процедуре; условие выше 75 °C применимо не ко всем блокам.")
+                    Text("4. Поддержка адаптации дросселя, ДПКВ, ЭУР и трансмиссии зависит от точного номера ЭБУ и версии ПО.")
+                    Text(
+                        "Запуск команд сброса и обучения пока недоступен: в приложении нет проверенных OEM-процедур для выбранного блока. Не выполняйте адаптацию по универсальной инструкции.",
+                        color = StatusWarning
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAdaptationInfo = false }) { Text("Понятно") }
+            },
+            containerColor = CardSurface,
+            titleContentColor = PrimaryText,
+            textContentColor = SecondaryText
+        )
     }
 
     if (showSafetyInfo) {
