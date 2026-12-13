@@ -38,7 +38,16 @@ data class RecordedSession(
     val endedAtMillis: Long?,
     val vin: String?,
     val sampleCount: Int,
-    val vehicleId: Long? = null
+    val vehicleId: Long? = null,
+    val licensePlate: String? = null,
+    val customerContact: String? = null,
+    val customerComplaint: String? = null
+)
+
+data class SessionCustomerCard(
+    val licensePlate: String = "",
+    val customerContact: String = "",
+    val customerComplaint: String = ""
 )
 
 data class SessionSample(
@@ -70,6 +79,11 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE sessions ADD COLUMN vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL")
             db.execSQL("CREATE INDEX idx_sessions_vehicle ON sessions(vehicle_id)")
         }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE sessions ADD COLUMN license_plate TEXT")
+            db.execSQL("ALTER TABLE sessions ADD COLUMN customer_contact TEXT")
+            db.execSQL("ALTER TABLE sessions ADD COLUMN customer_complaint TEXT")
+        }
     }
 
     private fun createVehiclesTable(db: SQLiteDatabase) {
@@ -95,7 +109,10 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
                 ended_at INTEGER,
                 vin TEXT,
                 sample_count INTEGER NOT NULL DEFAULT 0,
-                vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL
+                vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL,
+                license_plate TEXT,
+                customer_contact TEXT,
+                customer_complaint TEXT
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX idx_sessions_vehicle ON sessions(vehicle_id)")
@@ -177,6 +194,15 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         return id
     }
 
+    fun updateSessionCustomerCard(sessionId: Long, card: SessionCustomerCard) {
+        val values = ContentValues().apply {
+            put("license_plate", card.licensePlate.trim().takeIf(String::isNotBlank))
+            put("customer_contact", card.customerContact.trim().takeIf(String::isNotBlank))
+            put("customer_complaint", card.customerComplaint.trim().takeIf(String::isNotBlank))
+        }
+        writableDatabase.update("sessions", values, "_id = ?", arrayOf(sessionId.toString()))
+    }
+
     fun appendSample(sessionId: Long, timestampMillis: Long, values: Map<String, Double>) {
         if (values.isEmpty()) return
         val json = JSONObject().apply { values.forEach { (key, value) -> put(key, value) } }.toString()
@@ -206,7 +232,8 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         val result = mutableListOf<RecordedSession>()
         readableDatabase.query(
             "sessions",
-            arrayOf("_id", "started_at", "ended_at", "vin", "sample_count", "vehicle_id"),
+            arrayOf("_id", "started_at", "ended_at", "vin", "sample_count", "vehicle_id",
+                "license_plate", "customer_contact", "customer_complaint"),
             null, null, null, null, "started_at DESC", "100"
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -216,7 +243,10 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
                     endedAtMillis = if (cursor.isNull(2)) null else cursor.getLong(2),
                     vin = if (cursor.isNull(3)) null else cursor.getString(3),
                     sampleCount = cursor.getInt(4),
-                    vehicleId = if (cursor.isNull(5)) null else cursor.getLong(5)
+                    vehicleId = if (cursor.isNull(5)) null else cursor.getLong(5),
+                    licensePlate = if (cursor.isNull(6)) null else cursor.getString(6),
+                    customerContact = if (cursor.isNull(7)) null else cursor.getString(7),
+                    customerComplaint = if (cursor.isNull(8)) null else cursor.getString(8)
                 )
             }
         }
@@ -252,6 +282,6 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
 
     companion object {
         private const val DATABASE_NAME = "elm_diagnostics_sessions.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
     }
 }
