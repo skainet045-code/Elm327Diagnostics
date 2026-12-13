@@ -13,12 +13,12 @@
   "cases": [
     {
       "id": "dm1-one-dtc-and-lamps",
-      "input_hex": "1B 00 39 30 05 0F",
+      "input_hex": "1B 00 39 30 05 87",
       "expected": {
-        "malfunction_indicator_lamp": 3,
-        "red_stop_lamp": 2,
-        "amber_warning_lamp": 1,
-        "protect_lamp": 0,
+        "malfunction_indicator_lamp": 0,
+        "red_stop_lamp": 1,
+        "amber_warning_lamp": 2,
+        "protect_lamp": 3,
         "lamp_flash_status": 0,
         "dtcs": [
           {
@@ -33,7 +33,7 @@
     },
     {
       "id": "dm1-multiple-dtcs",
-      "input_hex": "00 00 01 00 01 06 08 06 00 02",
+      "input_hex": "00 00 01 00 01 03 08 06 00 01",
       "expected": {
         "malfunction_indicator_lamp": 0,
         "red_stop_lamp": 0,
@@ -85,7 +85,7 @@
     },
     {
       "id": "dm1-trailing-can-padding",
-      "input_hex": "00 00 39 30 05 0F FF FF",
+      "input_hex": "00 00 39 30 05 87 FF FF",
       "expected": {
         "malfunction_indicator_lamp": 0,
         "red_stop_lamp": 0,
