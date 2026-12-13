@@ -65,7 +65,7 @@ class NavigationTest {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
         composeRule.onNodeWithTag("live_diagnostic_presets").assertIsDisplayed()
         composeRule.onNodeWithTag("live_data_view_modes").assertIsDisplayed()
-        composeRule.onNodeWithText("Инженерная таблица").performClick()
+        composeRule.onNodeWithText("Списком").performClick()
         composeRule.onNodeWithTag("live_engineering_table").assertIsDisplayed()
         composeRule.onNodeWithText("Сбросить Min/Max").assertIsDisplayed()
     }
@@ -91,17 +91,20 @@ class NavigationTest {
     }
 
     @Test
-    fun fourBottomDestinationsReplaceTheHamburgerMenu() {
+    fun fiveBottomDestinationsReplaceTheHamburgerMenu() {
         composeRule.onNodeWithTag("navigation_tab_information").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_parameters").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_faults").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_service").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_sessions").assertIsDisplayed()
         assertTrue(
             "Legacy hamburger menu must not be present",
             composeRule.onAllNodesWithTag("app_navigation_menu").fetchSemanticsNodes().isEmpty()
         )
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_sessions").performClick()
+        composeRule.onNodeWithTag("session_recording_controls").assertIsDisplayed()
     }
 
     @Test

@@ -735,11 +735,13 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
         },
         bottomBar = {
+            // Five permanent workshop sections. Sessions is a first-class destination.
             val tabItems = listOf(
-                AppTab.OVERVIEW to "Кокпит",
-                AppTab.DATA to "Датчики",
-                AppTab.FAULTS to "Ошибки",
-                AppTab.SERVICE to "Ещё"
+                AppTab.OVERVIEW to ("Блок" to "▣"),
+                AppTab.DATA to ("Параметры" to "◉"),
+                AppTab.FAULTS to ("Ошибки" to "!"),
+                AppTab.SERVICE to ("Тесты" to "⚒"),
+                AppTab.SESSIONS to ("Журнал" to "≡")
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -754,13 +756,15 @@ fun ElmScreen(viewModel: MainViewModel) {
                         .padding(horizontal = 7.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    tabItems.forEach { (tab, label) ->
+                    tabItems.forEach { (tab, labelAndGlyph) ->
+                        val label = labelAndGlyph.first
+                        val glyph = labelAndGlyph.second
                         val selected = selectedTab == tab
                         val navigationTag = when (tab) {
                             AppTab.DATA -> "navigation_tab_parameters"
                             AppTab.FAULTS -> "navigation_tab_faults"
                             AppTab.OVERVIEW -> "navigation_tab_information"
-                            AppTab.SESSIONS -> "navigation_sessions_item"
+                            AppTab.SESSIONS -> "navigation_tab_sessions"
                             AppTab.SERVICE -> "navigation_tab_service"
                         }
                         Column(
@@ -780,9 +784,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            NightshiftNavGlyph(
-                                tab,
-                                if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued
+                            Text(
+                                text = glyph,
+                                color = if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
                                 label,

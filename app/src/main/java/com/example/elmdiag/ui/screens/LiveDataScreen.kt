@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.ObdReading
+import com.example.elmdiag.domain.M74TelemetrySnapshot
 import com.example.elmdiag.domain.DiagnosticPreset
 import com.example.elmdiag.domain.VehicleElectricalSystem
 import com.example.elmdiag.domain.VehicleElectricalSystemDetector
@@ -76,7 +79,7 @@ import com.example.elmdiag.ui.theme.PrimaryText
 import com.example.elmdiag.ui.theme.SecondaryText
 import java.text.DecimalFormat
 
-private enum class LiveDataViewMode(val title: String) { CARDS("Карточки"), TABLE("Инженерная таблица"), MULTI_CHART("Мульти-график") }
+private enum class LiveDataViewMode(val title: String) { CARDS("Карточки"), TABLE("Списком"), MULTI_CHART("Графики") }
 
 private enum class LiveDataTab(val title: String) {
     BASIC("Основные"),
@@ -93,6 +96,7 @@ fun LiveDataScreen(
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var selectedViewMode by remember { mutableStateOf(LiveDataViewMode.CARDS) }
     var selectedPreset by remember { mutableStateOf(DiagnosticPreset.ALL_ACTIVE) }
+    var favoritePids by remember { mutableStateOf(emptySet<String>()) }
     val selectedTab = LiveDataTab.values()[selectedTabIndex]
 
     Column(
@@ -203,11 +207,11 @@ fun LiveDataScreen(
         Box(modifier = Modifier.weight(1f)) {
             when (selectedViewMode) {
                 LiveDataViewMode.CARDS -> when (selectedTab) {
-                    LiveDataTab.BASIC -> ReadingList(state = state, advanced = false)
-                    LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true)
+                    LiveDataTab.BASIC -> ReadingList(state = state, advanced = false, favoritePids = favoritePids, onFavoriteToggle = { pid -> favoritePids = if (pid in favoritePids) favoritePids - pid else favoritePids + pid })
+                    LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true, favoritePids = favoritePids, onFavoriteToggle = { pid -> favoritePids = if (pid in favoritePids) favoritePids - pid else favoritePids + pid })
                     LiveDataTab.CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
                 }
-                LiveDataViewMode.TABLE -> ReadingEngineeringTable(state = state, onReset = viewModel::resetSessionMinMax)
+                LiveDataViewMode.TABLE -> ReadingEngineeringTable(state = state, favoritePids = favoritePids, onFavoriteToggle = { pid -> favoritePids = if (pid in favoritePids) favoritePids - pid else favoritePids + pid }, onReset = viewModel::resetSessionMinMax)
                 LiveDataViewMode.MULTI_CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
             }
         }
@@ -251,8 +255,65 @@ fun LiveDataScreen(
 }
 
 @Composable
-private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
-    val readings = remember(state.readings) { state.readings.values.sortedBy { it.pid } }
+private fun M74TelemetryCard(snapshot: M74TelemetrySnapshot) {
+    var showRaw by remember(snapshot.bytes) { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Text("ПАРАМЕТРЫ М74 • KWP2000 21 01", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Ответ: ${snapshot.responseLength} байт (${snapshot.payloadLength} после 61 01). " +
+                "В предоставленном логе кадр содержит 60 байт, а не 62; отсутствующие байты не дополняются.",
+            color = SecondaryText, fontSize = 10.sp
+        )
+        Text("Кандидаты формул — смещения требуют калибровки по прогретому мотору и ATRV.", color = SecondaryText, fontSize = 10.sp)
+        snapshot.candidates.forEach { value ->
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(value.name, color = PrimaryText, fontSize = 11.sp)
+                    Text("Байт ${value.offsets} • ${value.rawHex} • ${value.formula}", color = SecondaryText, fontSize = 9.sp)
+                }
+                Text(
+                    "${DecimalFormat("0.##").format(value.value)} ${value.unit}",
+                    color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+        Text("Флаги состояния, байты 02–05 (побитно, без неподтверждённой расшифровки масок)", color = PrimaryText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        snapshot.statusBytes.forEachIndexed { index, byte ->
+            Text(
+                "Байт ${(index + 2).toString().padStart(2, '0')}: 0x${byte.toString(16).uppercase().padStart(2, '0')}  •  " +
+                    (7 downTo 0).joinToString(" ") { bit -> if ((byte and (1 shl bit)) != 0) "1" else "0" },
+                color = SecondaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace
+            )
+        }
+        TextButton(onClick = { showRaw = !showRaw }, modifier = Modifier.align(Alignment.Start)) {
+            Text(if (showRaw) "Скрыть таблицу байтов" else "Показать сырой дамп 61 01 (${snapshot.responseLength} байт)")
+        }
+        if (showRaw) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text("Байт", color = AccentBlue, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                Text("HEX", color = AccentBlue, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                Text("DEC", color = AccentBlue, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            }
+            snapshot.bytes.forEachIndexed { index, byte ->
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Text(index.toString().padStart(2, '0'), color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace)
+                    Text(byte.toString(16).uppercase().padStart(2, '0'), color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace)
+                    Text(byte.toString(), color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadingEngineeringTable(state: ElmUiState, favoritePids: Set<String>, onFavoriteToggle: (String) -> Unit, onReset: () -> Unit) {
+    val readings = remember(state.readings, favoritePids) { state.readings.values.sortedWith(compareBy<ObdReading> { if (it.pid in favoritePids) 0 else 1 }.thenBy { it.pid }) }
     val number = remember { DecimalFormat("#,##0.##") }
     Column(
         modifier = Modifier.fillMaxSize().testTag("live_engineering_table")
@@ -262,25 +323,32 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("ТЕКУЩЕЕ • MIN • MAX", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("НАЗВАНИЕ • ЗНАЧЕНИЕ • ЕДИНИЦА", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Экстремумы с начала текущей записи/сессии", color = SecondaryText, fontSize = 10.sp)
             }
             TextButton(onClick = onReset) { Text("Сбросить Min/Max") }
         }
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            Text("Параметр", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1.5f))
-            Text("Текущее", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
-            Text("Min", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
-            Text("Max", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
+            Text("Название", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(1.5f))
+            Text("Значение", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.9f))
+            Text("Ед.", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.55f))
+            Text("Min", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.65f))
+            Text("Max", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.65f))
         }
         androidx.compose.material3.HorizontalDivider(color = CardBorder)
         if (readings.isEmpty()) {
-            Text(
-                if (state.connected) "Ожидание подтверждённых показаний ЭБУ…" else "Подключите адаптер для получения данных.",
-                color = SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp)
-            )
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                item { state.m74Telemetry?.let { M74TelemetryCard(it) } }
+                item {
+                    Text(
+                        if (state.connected) "Ожидание подтверждённых показаний ЭБУ…" else "Подключите адаптер для получения данных.",
+                        color = SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp)
+                    )
+                }
+            }
         } else {
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                item { state.m74Telemetry?.let { M74TelemetryCard(it) } }
                 items(readings, key = { it.pid }) { reading ->
                     val extrema = state.minMaxReadings[reading.pid]
                     Row(
@@ -289,11 +357,15 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.weight(1.5f)) {
                             Text(reading.name, color = PrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                            Text("PID ${reading.pid} • ${reading.unit}", color = SecondaryText, fontSize = 9.sp)
+                            Text("PID ${reading.pid}", color = SecondaryText, fontSize = 9.sp)
                         }
-                        Text(number.format(reading.value), color = AccentCyan, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(extrema?.let { number.format(it.minimum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
-                        Text(extrema?.let { number.format(it.maximum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
+                        IconButton(onClick = { onFavoriteToggle(reading.pid) }, modifier = Modifier.size(28.dp)) {
+                            Icon(imageVector = if (reading.pid in favoritePids) Icons.Filled.Star else Icons.Filled.StarBorder, contentDescription = if (reading.pid in favoritePids) "Убрать из избранного" else "Добавить в избранное", tint = if (reading.pid in favoritePids) AccentBlue else SecondaryText)
+                        }
+                        Text(number.format(reading.value), color = AccentCyan, fontSize = 11.sp, modifier = Modifier.weight(.9f))
+                        Text(reading.unit.ifBlank { "—" }, color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.55f))
+                        Text(extrema?.let { number.format(it.minimum) } ?: "—", color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(.65f))
+                        Text(extrema?.let { number.format(it.maximum) } ?: "—", color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(.65f))
                     }
                     androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
                 }
@@ -303,11 +375,10 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
 }
 
 @Composable
-private fun ReadingList(state: ElmUiState, advanced: Boolean) {
-    val readings = remember(state.readings, advanced) {
-        state.readings.values
-            .filter { advanced || !it.pid.startsWith("vaz_kwp_", ignoreCase = true) }
-            .sortedWith(compareBy<ObdReading> { it.name.lowercase() }.thenBy { it.pid })
+private fun ReadingList(state: ElmUiState, advanced: Boolean, favoritePids: Set<String>, onFavoriteToggle: (String) -> Unit) {
+    val readings = remember(state.readings, advanced, favoritePids) {
+        // OEM/factory readings remain visible in both modes; decoder status never hides a channel.
+        state.readings.values.sortedWith(compareBy<ObdReading> { if (it.pid in favoritePids) 0 else 1 }.thenBy { it.name.lowercase() }.thenBy { it.pid })
     }
 
     LazyColumn(
@@ -319,6 +390,7 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
         } else {
             item { DigitalCockpitPanel(readings, isTwentyFourVolt = VehicleElectricalSystemDetector.fromAdapterVoltage(state.adapterDiagnostics?.supplyVoltage?.let(::parseAtrvVoltage)) == VehicleElectricalSystem.TWENTY_FOUR_VOLT) }
         }
+        item { state.m74Telemetry?.let { M74TelemetryCard(it) } }
         if (readings.isEmpty()) {
             item { EmptyReadings(connected = state.connected) }
         } else {
@@ -327,7 +399,9 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
                     reading = reading,
                     advanced = advanced,
                     updatedAt = state.readingUpdatedAtMillis[reading.pid],
-                    latencyMs = state.readingLatencyMillis[reading.pid]
+                    latencyMs = state.readingLatencyMillis[reading.pid],
+                    isFavorite = reading.pid in favoritePids,
+                    onFavoriteToggle = { onFavoriteToggle(reading.pid) }
                 )
             }
         }
@@ -339,7 +413,9 @@ private fun ReadingCard(
     reading: ObdReading,
     advanced: Boolean,
     updatedAt: Long?,
-    latencyMs: Long?
+    latencyMs: Long?,
+    isFavorite: Boolean,
+    onFavoriteToggle: () -> Unit
 ) {
     val numberFormat = remember { DecimalFormat("#,##0.##") }
     val voltageFormat = remember { DecimalFormat("0.0") }
@@ -366,6 +442,9 @@ private fun ReadingCard(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f).padding(start = 11.dp)
             )
+            IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(34.dp)) {
+                Icon(imageVector = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder, contentDescription = if (isFavorite) "Убрать из избранного" else "Добавить в избранное", tint = if (isFavorite) AccentBlue else SecondaryText)
+            }
             if (reading.normalRangeText.isNotBlank() || reading.diagnosticHint.isNotBlank()) {
                 TextButton(onClick = { showReference = true }) {
                     Text("?", color = AccentBlue, fontWeight = FontWeight.Bold)
