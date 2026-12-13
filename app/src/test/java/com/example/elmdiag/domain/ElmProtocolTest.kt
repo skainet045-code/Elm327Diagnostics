@@ -83,8 +83,8 @@ class ElmProtocolTest {
 
         val exchanges = ElmProtocol(fake).initialize()
 
-        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP0"), fake.commands)
-        assertEquals(5, exchanges.size)
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP0", "ATST19"), fake.commands)
+        assertEquals(6, exchanges.size)
         assertEquals("ELM327v1.5", exchanges.first().response)
     }
 
@@ -103,8 +103,8 @@ class ElmProtocolTest {
             }
         }
         val exchanges = ElmProtocol(fake, protocolSelection = "3", commandDelayMs = 0, resetDelayMs = 0).initialize()
-        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP3"), fake.commands)
-        assertEquals(5, exchanges.size)
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP3", "ATST19"), fake.commands)
+        assertEquals(6, exchanges.size)
         assertEquals("?", exchanges[1].response)
         assertEquals("NODATA", exchanges[3].response)
         assertTrue(isElmSoftResponse(exchanges[1].response))
@@ -132,8 +132,8 @@ class ElmProtocolTest {
             profileInitializationCommands = listOf("ATH1")
         ).initialize()
 
-        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH1", "ATSP0"), fake.commands)
-        assertEquals(6, exchanges.size)
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH1", "ATSP0", "ATST19"), fake.commands)
+        assertEquals(7, exchanges.size)
         assertTrue(isElmSoftResponse("ERROR"))
         assertTrue(fake.isConnected())
     }
