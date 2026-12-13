@@ -131,18 +131,20 @@ class IsoTpCanReceiveBridgeTest {
     }
 
     @Test
-    fun rejectsIdentifierWidthMismatchAgainstConfiguredIsoTpRoute() = runBlocking {
-        val transport = FakeRawCanTransport()
-        transport.connect()
-        val bridge = IsoTpCanReceiveBridge(
-            transport,
-            IsoTpReceiveRouter(mapOf(0x7E8 to 0x7E0))
-        )
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking {
-                bridge.accept(
-                    CanFrame(0x18DAF110, byteArrayOf(0x01, 0x41), isExtendedId = true)
-                )
+    fun rejectsIdentifierWidthMismatchAgainstConfiguredIsoTpRoute() {
+        runBlocking {
+            val transport = FakeRawCanTransport()
+            transport.connect()
+            val bridge = IsoTpCanReceiveBridge(
+                transport,
+                IsoTpReceiveRouter(mapOf(0x7E8 to 0x7E0))
+            )
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    bridge.accept(
+                        CanFrame(0x18DAF110, byteArrayOf(0x01, 0x41), isExtendedId = true)
+                    )
+                }
             }
         }
     }
