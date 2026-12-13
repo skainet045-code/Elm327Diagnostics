@@ -26,6 +26,8 @@ object SecurePreferences {
         return encrypted
     }
 
+    // Synchronous commits are intentional: do not remove plaintext until the encrypted copy is durable.
+    @Suppress("ApplySharedPref", "UseKtx")
     private fun migrateLegacy(context: Context, name: String, encrypted: SharedPreferences) {
         val legacy = context.getSharedPreferences(name, Context.MODE_PRIVATE)
         if (legacy.all.isEmpty()) return
@@ -44,6 +46,6 @@ object SecurePreferences {
         }
         check(editor.commit()) { "Could not migrate encrypted preferences" }
         // Keep the plaintext source until the encrypted copy has committed.
-        legacy.edit(commit = true) { clear() }
+        check(legacy.edit().clear().commit()) { "Could not remove plaintext legacy preferences" }
     }
 }
