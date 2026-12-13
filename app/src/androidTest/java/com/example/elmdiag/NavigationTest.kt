@@ -134,6 +134,7 @@ class NavigationTest {
     @Test
     fun toolsExposeImplementedDiagnosticModesAndProtocolLaboratories() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        val toolsGrid = composeRule.onNodeWithTag("tools_actions_grid")
         listOf(
             "Ожидающие ошибки • Mode 07",
             "Постоянные ошибки • Mode 0A",
@@ -146,15 +147,17 @@ class NavigationTest {
             "J1939 • эксперимент",
             "ISO-TP • эксперимент",
             "Сброс ошибок • Mode 04"
-        ).forEach { label ->
-            composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        ).forEachIndexed { index, label ->
+            toolsGrid.performScrollToIndex(index + 7)
+            composeRule.onNodeWithText(label).assertIsDisplayed()
         }
     }
 
     @Test
     fun toolsOpenUdsAndReadOnlyTerminalPanels() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Лаборатория UDS").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(12)
+        composeRule.onNodeWithText("Лаборатория UDS").performClick()
         composeRule.onNodeWithText("UDS • лаборатория read-only").assertIsDisplayed()
         composeRule.onNodeWithText("Прочитать VIN F190").assertIsDisplayed()
         composeRule.onNodeWithText("Закрыть").performClick()
