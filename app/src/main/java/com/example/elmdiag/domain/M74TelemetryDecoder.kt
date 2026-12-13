@@ -30,7 +30,7 @@ object M74TelemetryDecoder {
      */
     fun decode(response: String): M74TelemetrySnapshot? {
         val compact = response.filterNot(Char::isWhitespace).uppercase()
-        if (compact.length % 2 != 0 || compact.length !in (60 * 2)..(62 * 2)) return null
+        if (compact.length % 2 != 0 || (compact.length != 60 * 2 && compact.length != 62 * 2)) return null
         if (compact.any { it !in '0'..'9' && it !in 'A'..'F' }) return null
         val bytes = compact.chunked(2).map { it.toInt(16) }
         if (bytes[0] != 0x61 || bytes[1] != 0x01) return null
