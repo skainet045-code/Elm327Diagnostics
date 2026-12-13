@@ -40,7 +40,7 @@ class UdsDiagnosticClientTest {
 
     @Test
     fun acceptsStandardPositiveReadDtcByStatusMaskResponse() = runBlocking {
-        // ISO 14229 response: 59 02 + status-availability mask + DTC format/count.
+        // ISO 14229 response: 59 02 + status-availability mask + DTC/status record.
         // The request's FF status mask is not echoed in the positive response.
         val transport = FakeTransport { command ->
             if (command == "1902FF") "7E8 07 59 02 FF 01 00 00 00>"
