@@ -665,10 +665,11 @@ private fun OptitronGauge(
     fraction: Float,
     modifier: Modifier = Modifier
 ) {
+    val hasReading = value != "—"
     val animated by animateFloatAsState(
-        targetValue = fraction,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 180f),
-        label = "optitron-gauge"
+        targetValue = if (hasReading) fraction else 0f,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 220f),
+        label = "telemetry-meter"
     )
     Card(
         modifier = modifier,
@@ -677,44 +678,43 @@ private fun OptitronGauge(
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(title, color = TorqmaxPalette.muted, fontSize = 9.sp, letterSpacing = 1.sp)
-            Box(Modifier.fillMaxWidth().aspectRatio(1.55f), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize().padding(5.dp)) {
-                    val stroke = 7.dp.toPx()
-                    val diameter = size.minDimension - stroke
-                    val topLeft = androidx.compose.ui.geometry.Offset(
-                        (size.width - diameter) / 2f,
-                        (size.height - diameter) / 2f
-                    )
-                    val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
-                    drawArc(
-                        color = TorqmaxPalette.border,
-                        startAngle = 135f,
-                        sweepAngle = 270f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(stroke, cap = StrokeCap.Round)
-                    )
-                    drawArc(
+            Text(
+                title,
+                color = TorqmaxPalette.muted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.55.sp
+            )
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    value,
+                    color = if (hasReading) TorqmaxPalette.ivory else TorqmaxPalette.subdued,
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(unit, color = TorqmaxPalette.muted, fontSize = 11.sp,
+                    modifier = Modifier.padding(bottom = 4.dp))
+            }
+            Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+                val radius = 2.dp.toPx()
+                drawRoundRect(
+                    color = TorqmaxPalette.border,
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
+                )
+                if (hasReading) {
+                    drawRoundRect(
                         color = TorqmaxPalette.champagneBright,
-                        startAngle = 135f,
-                        sweepAngle = 270f * animated,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(stroke, cap = StrokeCap.Round)
+                        size = androidx.compose.ui.geometry.Size(size.width * animated, size.height),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
                     )
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(value, color = TorqmaxPalette.ivory, fontSize = 22.sp,
-                        fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-                    Text(unit, color = TorqmaxPalette.muted, fontSize = 9.sp)
-                }
+            }
+            if (!hasReading) {
+                Text("Нет данных от ЭБУ", color = TorqmaxPalette.subdued, fontSize = 10.sp)
             }
         }
     }
