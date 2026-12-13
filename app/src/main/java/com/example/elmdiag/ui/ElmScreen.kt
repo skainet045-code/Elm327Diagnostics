@@ -697,32 +697,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Box {
-                                TextButton(
-                                    onClick = { showAppMenu = true },
-                                    modifier = Modifier.testTag("app_navigation_menu"),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
-                                    Text("☰", color = TorqmaxPalette.champagneBright,
-                                        style = MaterialTheme.typography.titleLarge)
-                                }
-                                DropdownMenu(
-                                    expanded = showAppMenu,
-                                    onDismissRequest = { showAppMenu = false }
-                                ) {
-                                    listOf(
-                                        AppTab.OVERVIEW to "Главная",
-                                        AppTab.DATA to "Датчики",
-                                        AppTab.FAULTS to "Ошибки",
-                                        AppTab.SESSIONS to "Журнал",
-                                        AppTab.SERVICE to "Ещё"
-                                    ).forEach { (tab, label) ->
-                                        DropdownMenuItem(
-                                            text = { Text(label) },
-                                            onClick = { navigateToTab(tab) }
-                                        )
-                                    }
-                                }
+                            Surface(
+                                color = TorqmaxPalette.surfaceRaised,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(7.dp),
+                                border = BorderStroke(1.dp, TorqmaxPalette.border)
+                            ) {
+                                Text("T", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.titleMedium,
+                                    fontFamily = FontFamily.Monospace)
                             }
                             Surface(color = TorqmaxPalette.surfaceRaised,
                                 shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
@@ -751,11 +733,10 @@ fun ElmScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             val tabItems = listOf(
-                AppTab.OVERVIEW to "Главная",
+                AppTab.OVERVIEW to "Кокпит",
                 AppTab.DATA to "Датчики",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SESSIONS to "Журнал",
-                AppTab.SERVICE to "Еще"
+                AppTab.SERVICE to "Сервис"
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
