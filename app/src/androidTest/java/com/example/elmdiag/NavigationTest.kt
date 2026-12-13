@@ -1,7 +1,6 @@
 package com.example.elmdiag
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -12,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -94,7 +94,10 @@ class NavigationTest {
         composeRule.onNodeWithTag("navigation_tab_parameters").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_faults").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_service").assertIsDisplayed()
-        composeRule.onNodeWithTag("app_navigation_menu").assertDoesNotExist()
+        assertTrue(
+            "Legacy hamburger menu must not be present",
+            composeRule.onAllNodesWithTag("app_navigation_menu").fetchSemanticsNodes().isEmpty()
+        )
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
     }
