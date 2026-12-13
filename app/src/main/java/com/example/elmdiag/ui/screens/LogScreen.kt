@@ -18,6 +18,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +50,10 @@ fun LogScreen(
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     var pendingDelete by remember { mutableStateOf<RecordedSession?>(null) }
+    var customerSession by remember { mutableStateOf<RecordedSession?>(null) }
+    var customerPlate by remember { mutableStateOf("") }
+    var customerContact by remember { mutableStateOf("") }
+    var customerComplaint by remember { mutableStateOf("") }
     var exportMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -143,6 +148,12 @@ fun LogScreen(
                     session = session,
                     selected = state.selectedSessionId == session.id,
                     onOpen = { viewModel.openSavedSession(session.id) },
+                    onCustomerClick = {
+                        customerSession = session
+                        customerPlate = session.licensePlate.orEmpty()
+                        customerContact = session.customerContact.orEmpty()
+                        customerComplaint = session.customerComplaint.orEmpty()
+                    },
                     onExportPdf = {
                         viewModel.exportSessionReport(session.id) { report ->
                             runCatching {
@@ -262,6 +273,30 @@ fun LogScreen(
         item { Spacer(Modifier.height(6.dp)) }
     }
 
+    customerSession?.let { session ->
+        AlertDialog(
+            onDismissRequest = { customerSession = null },
+            title = { Text("Карточка клиента • сеанс №${session.id}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = customerPlate, onValueChange = { customerPlate = it }, label = { Text("Госномер авто") }, singleLine = true)
+                    OutlinedTextField(value = customerContact, onValueChange = { customerContact = it }, label = { Text("Имя / контакт клиента") }, singleLine = true)
+                    OutlinedTextField(value = customerComplaint, onValueChange = { customerComplaint = it }, label = { Text("Жалоба при обращении") }, minLines = 2)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.updateSessionCustomerCard(
+                        session.id,
+                        com.example.elmdiag.data.SessionCustomerCard(customerPlate, customerContact, customerComplaint)
+                    )
+                    customerSession = null
+                }) { Text("Сохранить") }
+            },
+            dismissButton = { TextButton(onClick = { customerSession = null }) { Text("Отмена") } }
+        )
+    }
+
     pendingDelete?.let { session ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
@@ -285,6 +320,7 @@ private fun SessionCard(
     session: RecordedSession,
     selected: Boolean,
     onOpen: () -> Unit,
+    onCustomerClick: () -> Unit,
     onExport: () -> Unit,
     onExportPdf: () -> Unit,
     onDelete: () -> Unit
@@ -330,6 +366,7 @@ private fun SessionCard(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Button(onClick = onOpen) { Text(if (selected) "Открыт" else "Открыть") }
+                TextButton(onClick = onCustomerClick) { Text("Клиент") }
                 TextButton(onClick = onExport) { Text("CSV") }
                 TextButton(onClick = onExportPdf) { Text("PDF") }
                 TextButton(onClick = onDelete) { Text("Удалить") }
