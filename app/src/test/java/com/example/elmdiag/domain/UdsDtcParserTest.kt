@@ -44,7 +44,7 @@ class UdsDtcParserTest {
         assertEquals(0x08, snapshot?.statusByte)
         assertEquals(0x81, snapshot?.recordNumber)
         assertEquals(0x02, snapshot?.identifierCount)
-        assertEquals("0F1234AABB", snapshot?.rawDataHex)
+        assertEquals("0F1234AABBCC", snapshot?.rawDataHex)
     }
 
     @Test
@@ -57,6 +57,7 @@ class UdsDtcParserTest {
         assertEquals("", noSnapshot?.rawDataHex)
         assertEquals(null, UdsDtcParser.parseSnapshot("5904"))
         assertEquals(null, UdsDtcParser.parseSnapshot("5904D300010802"))
+        assertEquals(null, UdsDtcParser.parseSnapshot("5904D300010881020F1234AABB"))
     }
 
     @Test
