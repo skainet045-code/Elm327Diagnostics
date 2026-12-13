@@ -928,6 +928,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onAdapterTest = viewModel::readAdapterDiagnostics
                     )
                     showSettingsScreen -> SettingsScreen(
+                        reportServiceName = state.reportServiceName,
+                        reportDiagnosticianName = state.reportDiagnosticianName,
+                        onReportBrandingChange = viewModel::updateReportBranding,
+                        maintenanceRemainingKm = state.maintenanceRemainingKm,
+                        maintenanceRemainingHours = state.maintenanceRemainingHours,
+                        onMaintenanceReminderChange = viewModel::updateMaintenanceReminder,
                         onBack = { showSettingsScreen = false; navigateToTab(settingsReturnTab) },
                         onConnectionClick = {
                             connectionReturnToSettings = true
@@ -961,7 +967,9 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onRunHealthCheck = { navigateToTab(AppTab.FAULTS); viewModel.runHealthCheck() },
                         onScanVehicleSystems = viewModel::scanVehicleSystems,
                         onReadVehicleEcuPassport = viewModel::readVehicleEcuPassport,
-                        onReadM74EcuPassport = viewModel::readKwpEcuPassport
+                        onReadM74EcuPassport = viewModel::readKwpEcuPassport,
+                        onCaptureHealthyEngineReference = viewModel::captureHealthyEngineReference,
+                        onCompareWithHealthyEngineReference = viewModel::compareWithHealthyEngineReference
                     )
                     selectedTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
