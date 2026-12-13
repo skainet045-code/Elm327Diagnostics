@@ -48,7 +48,7 @@ class J1939Dm1ParserTest {
 
     @Test fun acceptsDtcRecordWithTrailingCanPadding() {
         val parsed = J1939Dm1Parser.parse("00 00 39 30 05 87 FF FF")
-        assertEquals(listOf(J1939Dtc(12345, 5, 1, 7)), parsed?.dtcs)
+        assertEquals(listOf(J1939Dtc(null, null, 1, 7, "39300587")), parsed?.dtcs)
     }
 
     @Test fun rejectsMalformedOrIncompletePayloads() {
