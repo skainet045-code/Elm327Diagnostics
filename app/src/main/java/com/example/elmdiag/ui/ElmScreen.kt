@@ -981,6 +981,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onNavigateToErrors = { navigateToTab(AppTab.FAULTS) },
                         onNavigateToReadiness = { navigateToTab(AppTab.OVERVIEW) },
                         onNavigateToOverview = { navigateToTab(AppTab.OVERVIEW) },
+                        onNavigateToSessions = { navigateToTab(AppTab.SESSIONS) },
                         onAdapterClick = {
                             settingsReturnTab = selectedTab
                             connectionReturnToSettings = false
