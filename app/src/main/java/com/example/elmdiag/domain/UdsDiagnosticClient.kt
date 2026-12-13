@@ -64,7 +64,12 @@ class UdsDiagnosticClient(
         }
         val recordHex = recordNumber.toString(16).uppercase().padStart(2, '0')
         val request = "191A$recordHex"
-        return executeRead(request, 0x59, "591A")
+        return executeRead(request, 0x59, "591A") { compact ->
+            val responseStart = compact.indexOf("591A")
+            responseStart >= 0 &&
+                compact.length >= responseStart + 8 &&
+                compact.substring(responseStart + 6, responseStart + 8) == recordHex
+        }
     }
 
     private fun normalizeDtc(dtc: String): String {
