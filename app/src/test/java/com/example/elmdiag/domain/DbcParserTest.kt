@@ -29,7 +29,7 @@ class DbcParserTest {
     fun decodesBigEndianAndSignedSignals() {
         val result = DbcParser.parse(
             """
-            BO_ 100 SignedData: 2 ECU
+            BO_ 100 SignedData: 3 ECU
              SG_ BigEndian : 7|8@0+ (1,0) [0|255] "raw" ECU
              SG_ BigEndian16 : 7|16@0+ (1,0) [0|65535] "raw" ECU
              SG_ SignedLittle : 16|8@1- (1,0) [-128|127] "raw" ECU
