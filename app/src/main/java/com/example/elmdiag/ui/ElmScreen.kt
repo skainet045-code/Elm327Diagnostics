@@ -702,29 +702,23 @@ fun ElmScreen(viewModel: MainViewModel) {
                         ) {
                             Surface(
                                 color = TorqmaxPalette.surfaceRaised,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(7.dp),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
                                 border = BorderStroke(1.dp, TorqmaxPalette.border)
                             ) {
-                                Text("T", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                Text("TM", modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
                                     color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.titleMedium,
-                                    fontFamily = FontFamily.Monospace)
-                            }
-                            Surface(color = TorqmaxPalette.surfaceRaised,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
-                                Text("T", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.titleMedium,
-                                    fontFamily = FontFamily.Monospace)
+                                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("ELM327 DIAGNOSTICS", style = MaterialTheme.typography.titleSmall,
-                                    color = TorqmaxPalette.ivory, letterSpacing = 0.8.sp, maxLines = 1)
-                                Text("OBD-II  /  " + (if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"),
+                                Text("TORQMAX", style = MaterialTheme.typography.titleMedium,
+                                    color = TorqmaxPalette.ivory, letterSpacing = 0.35.sp, maxLines = 1)
+                                Text("Диагностика автомобиля  ·  " + (if (state.connected) "адаптер подключён" else "ожидание подключения"),
                                     style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted, maxLines = 1)
                             }
                         }
                         Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
-                            Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE",
+                            Text(if (state.connected) "ONLINE" else "OFFLINE",
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
