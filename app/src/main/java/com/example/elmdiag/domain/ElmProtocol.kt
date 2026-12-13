@@ -47,8 +47,7 @@ class ElmProtocol(
     suspend fun readM74KwpEcuPassport(): List<ElmExchange> = commandMutex.withLock {
         val exchanges = reinitializeM74KwpSessionLocked().toMutableList()
         val sessionResponse = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
-            .uppercase().filterNot(Char::isWhitespace)
-        if (!sessionResponse.startsWith("5081")) return@withLock exchanges
+        if (!isM74KwpSessionEstablished(sessionResponse)) return@withLock exchanges
 
         delay(commandDelayMs.coerceAtLeast(100L))
         exchanges += ElmExchange("2180", executeCommand("2180"))
@@ -193,7 +192,39 @@ class ElmProtocol(
     }
 
     internal fun cleanResponse(response: String): String =
-        response.replace(">", "").filterNot(Char::isWhitespace).trim()
+        response
+            // ATS0 removes separators, so ELM status text can be glued directly to ECU bytes.
+            .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*OK"""), "")
+            .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*\\.{3}"""), "")
+            .replace(Regex("""(?i)SEARCHING\\s*\\.{3}"""), "")
+            .replace(Regex("""(?i)STOPPED"""), "")
+            .replace(">", "")
+            .filterNot(Char::isWhitespace)
+            .trim()
+}
+
+/**
+ * Removes ELM status chatter before treating the remaining characters as KWP bytes.
+ * Keep ERROR/NODATA visible so callers can distinguish a failed bus initialization
+ * from a response that merely lacks the usual whitespace.
+ */
+internal fun normalizeKwpResponseHex(response: String): String {
+    val withoutStatus = response
+        .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*OK"""), "")
+        .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*\\.{3}"""), "")
+        .replace(Regex("""(?i)SEARCHING\\s*\\.{3}"""), "")
+        .replace(Regex("""(?i)STOPPED"""), "")
+        .replace(">", "")
+    return withoutStatus.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+}
+
+/** True only when a cleaned positive 10 81 response contains 50 81, not ELM error text. */
+internal fun isM74KwpSessionEstablished(response: String): Boolean {
+    val upper = response.uppercase()
+    if (upper.contains("ERROR") || upper.contains("UNABLE TO CONNECT") ||
+        upper.contains("UNABLETOCONNECT") || upper.contains("NODATA")
+    ) return false
+    return normalizeKwpResponseHex(response).contains("5081")
 }
 
 
