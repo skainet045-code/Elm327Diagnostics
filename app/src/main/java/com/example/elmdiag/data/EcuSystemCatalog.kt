@@ -136,8 +136,15 @@ object EcuSystemCatalog {
         }.toMutableList()
 
         val isHybrid = hybridTokens.any { containsVehicleTerm(identity, it) }
-        val isElectric = electricTokens.any { containsVehicleTerm(identity, it) } ||
-            (engine.contains("элект") && !isHybrid)
+        // Avoid matching unrelated engine descriptions such as "электронный впрыск".
+        // Only explicit electric-drive terminology may classify a vehicle as a BEV.
+        val engineIndicatesElectricDrive = listOf(
+            "электродвигатель", "электрический двигатель", "электропривод",
+            "electric motor", "electric drive"
+        ).any { engine.contains(it) }
+        val isElectric = !isHybrid && (
+            electricTokens.any { containsVehicleTerm(identity, it) } || engineIndicatesElectricDrive
+        )
         if (isHybrid) {
             result += listOf(EcuSystemFamily.HYBRID, EcuSystemFamily.HIGH_VOLTAGE_BATTERY,
                 EcuSystemFamily.INVERTER_MOTOR, EcuSystemFamily.CHARGING, EcuSystemFamily.THERMAL)
