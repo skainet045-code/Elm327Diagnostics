@@ -28,6 +28,25 @@ class IsoTpReassemblerTest {
         assertFalse(reassembler.isInProgress)
     }
 
+    @Test
+    fun reassemblesVendorPublishedIsoTpMode09VinTrace() {
+        // Reconstructed PCI bytes for the OBDLink FRPM manual's ISO 15765 example:
+        // 20-byte response, then sequence-numbered payload chunks shown in section 12.
+        fun bytes(hex: String) = hex.split(" ").map { it.toInt(16).toByte() }.toByteArray()
+        val reassembler = IsoTpReassembler()
+
+        val started = reassembler.accept(bytes("10 14 49 02 01 31 47 31"))
+        assertTrue(started is IsoTpReassembler.Event.Started)
+        val first = reassembler.accept(bytes("21 4A 43 35 34 34 52"))
+        assertTrue(first is IsoTpReassembler.Event.Progress)
+        val complete = reassembler.accept(bytes("22 37 32 35 32 33 36 37"))
+        assertTrue(complete is IsoTpReassembler.Event.Complete)
+        assertArrayEquals(
+            bytes("49 02 01 31 47 31 4A 43 35 34 34 52 37 32 35 32 33 36 37"),
+            (complete as IsoTpReassembler.Event.Complete).payload
+        )
+    }
+
     @Test fun rejectsUnexpectedSequenceAndResetsTransfer() {
         val reassembler = IsoTpReassembler()
         reassembler.accept(IsoTpFrameCodec.encodeFirst(12, byteArrayOf(1, 2, 3, 4, 5, 6)))
