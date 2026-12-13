@@ -65,7 +65,7 @@ class NavigationTest {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
         composeRule.onNodeWithTag("live_diagnostic_presets").assertIsDisplayed()
         composeRule.onNodeWithTag("live_data_view_modes").assertIsDisplayed()
-        composeRule.onNodeWithText("Инженерная таблица").performClick()
+        composeRule.onNodeWithText("Списком").performClick()
         composeRule.onNodeWithTag("live_engineering_table").assertIsDisplayed()
         composeRule.onNodeWithText("Сбросить Min/Max").assertIsDisplayed()
     }
