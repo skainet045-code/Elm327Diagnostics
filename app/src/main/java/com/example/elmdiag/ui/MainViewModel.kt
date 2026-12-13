@@ -357,12 +357,6 @@ class MainViewModel : ViewModel() {
         runCatching { toneGenerator?.startTone(tone, 120) }
     }
 
-    override fun onCleared() {
-        runCatching { toneGenerator?.release() }
-        toneGenerator = null
-        super.onCleared()
-    }
-
     fun selectDiagnosticProfile(profileId: String) {
         val profile = _state.value.diagnosticProfiles.firstOrNull { it.id == profileId } ?: return
         val previousProfile = activeDiagnosticProfile
@@ -3470,6 +3464,8 @@ class MainViewModel : ViewModel() {
     }
 
     override fun onCleared() {
+        runCatching { toneGenerator?.release() }
+        toneGenerator = null
         pollingJob?.cancel()
         val oldTransport = transport
         transport = null
