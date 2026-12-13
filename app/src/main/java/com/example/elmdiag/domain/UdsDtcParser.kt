@@ -54,11 +54,12 @@ object UdsDtcParser {
      */
     fun parseSupportedExtendedDataRecord(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): UdsDtcExtendedRecordSupport? {
         val payload = responsePayload(rawResponse, "591A") ?: return null
-        if (payload.length < 8 || (payload.length - 8) % 8 != 0) return null
-        val availabilityMask = payload.substring(4, 6).toIntOrNull(16) ?: return null
-        val recordNumber = payload.substring(6, 8).toIntOrNull(16) ?: return null
+        // 59 1A is followed directly by repeated 3-byte DTC + 1-byte status
+        // entries. It has neither a status-availability mask nor an echoed
+        // extended-data record number in the positive response.
+        if (payload.length < 4 || (payload.length - 4) % 8 != 0) return null
         val records = mutableListOf<UdsDtcRecord>()
-        var offset = 8
+        var offset = 4
         while (offset < payload.length) {
             val rawDtc = payload.substring(offset, offset + 6)
             val status = payload.substring(offset + 6, offset + 8).toIntOrNull(16) ?: return null
@@ -79,11 +80,7 @@ object UdsDtcParser {
             }
             offset += 8
         }
-        return UdsDtcExtendedRecordSupport(
-            statusAvailabilityMask = availabilityMask,
-            recordNumber = recordNumber,
-            dtcs = records
-        )
+        return UdsDtcExtendedRecordSupport(dtcs = records)
     }
 
     /** ReadDTCInformation subfunction 0x0A: report supported DTCs. */
@@ -248,8 +245,6 @@ data class UdsDtcExtendedData(
 )
 
 data class UdsDtcExtendedRecordSupport(
-    val statusAvailabilityMask: Int,
-    val recordNumber: Int,
     val dtcs: List<UdsDtcRecord>
 )
 
