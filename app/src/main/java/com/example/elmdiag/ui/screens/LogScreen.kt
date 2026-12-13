@@ -76,7 +76,7 @@ fun LogScreen(
                     add("TORQMAX • ОТЧЁТ ДИАГНОСТИКИ" to true)
                     add("Сеанс #${report.session.id} • ${DateFormat.getDateTimeInstance().format(Date(report.session.startedAtMillis))}" to false)
                     add("Автомобиль: ${report.vehicle?.displayName ?: "не привязан"}" to false)
-                    add("VIN: ${report.session.vin ?: "не указан"}" to false)
+                    add("VIN: ${report.diagnosticSnapshot?.vin ?: report.session.vin ?: "не указан"}" to false)
                     add((if (report.session.dataSource == "DIAGNOSTIC_ONLY") "Тип записи: только результат диагностики DTC" else "Отсчётов параметров: ${report.session.sampleCount}") to false)
                     if (report.session.dataSource == "DIAGNOSTIC_ONLY") {
                         add("Параметры PID: в этой записи не измерялись" to false)
