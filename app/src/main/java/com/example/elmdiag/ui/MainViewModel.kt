@@ -2519,9 +2519,7 @@ class MainViewModel : ViewModel() {
                             7 -> parser.parseMode07(response)
                             else -> parser.parseMode0A(response)
                         }.map(DtcCatalog::enrich)
-                        val compact = response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
-                        val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; else -> "4A" }
-                        if (codes.isNotEmpty() || compact.contains(positiveService + "0000")) {
+                        if (codes.isNotEmpty() || parser.hasPositiveDtcResponse(response, mode)) {
                             modeCodes[mode] = codes
                         }
                     }
@@ -3250,9 +3248,7 @@ class MainViewModel : ViewModel() {
                     else -> emptyList()
                 }.map(DtcCatalog::enrich)
                 recordNewDtcEvents(codes)
-                val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
-                val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; 10 -> "4A"; else -> "" }
-                val confirmedResponse = codes.isNotEmpty() || compact.contains(positiveService + "0000")
+                val confirmedResponse = codes.isNotEmpty() || parser.hasPositiveDtcResponse(exchange.response, mode)
                 _state.update { current ->
                     val retained = current.troubleCodes.filterNot { it.mode == mode }
                     current.copy(
