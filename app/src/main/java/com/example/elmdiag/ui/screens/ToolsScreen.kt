@@ -393,8 +393,8 @@ fun ToolsScreen(
                     state.udsSnapshotIdentification.forEach { record ->
                         Text("Стоп-кадр: ${record.code} • raw=${record.rawCode} • запись=0x${record.recordNumber.toString(16).uppercase().padStart(2, '0')}", fontSize = 11.sp)
                     }
-                    state.udsDtcSnapshot?.let { Text("Стоп-кадр ${it.code}: DID=${it.identifierCount} • raw=${it.rawDataHex}", fontSize = 11.sp) }
-                    state.udsDtcExtendedData?.let { Text("Extended data ${it.code}: 0x${it.recordNumber.toString(16).uppercase()} • raw=${it.rawDataHex}", fontSize = 11.sp) }
+                    state.udsDtcSnapshot?.let { Text("Стоп-кадр ${it.code}: запись=${it.recordNumber?.let { number -> "0x${number.toString(16).uppercase().padStart(2, '0')}" } ?: "нет данных"} • DID=${it.identifierCount ?: "нет"} • raw=${it.rawDataHex}", fontSize = 11.sp) }
+                    state.udsDtcExtendedData?.let { Text("Extended data ${it.code}: ${it.recordNumber?.let { number -> "0x${number.toString(16).uppercase()}" } ?: "нет данных"} • raw=${it.rawDataHex}", fontSize = 11.sp) }
                     state.udsExtendedRecordSupport?.let { support -> Text("DTC с поддержкой запрошенной расширенной записи: ${support.dtcs.joinToString { it.code }}", fontSize = 11.sp) }
                 }
             },
