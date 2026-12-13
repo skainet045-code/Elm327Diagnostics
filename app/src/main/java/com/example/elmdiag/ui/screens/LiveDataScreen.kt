@@ -61,6 +61,8 @@ import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.ui.components.TorqmaxChartSeries
 import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
+import com.example.elmdiag.ui.components.OptitronGauge
+import com.example.elmdiag.ui.components.TelemetryChartCanvas
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AccentCyan
 import com.example.elmdiag.ui.theme.AppBackground
@@ -334,13 +336,24 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>) {
         Text("DIGITAL COCKPIT", color = AccentBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             available.forEach { (spec, reading) ->
-                CircularGaugeCard(
-                    label = spec.first,
-                    reading = reading,
-                    maximum = spec.third,
+                OptitronGauge(
+                    title = spec.first,
+                    value = reading.value.toFloat(),
+                    minValue = 0f,
+                    maxValue = spec.third.toFloat(),
+                    unit = reading.unit,
+                    normalRange = when (reading.pid) {
+                        "05" -> 0f..100f
+                        "42" -> 11.8f..15.0f
+                        else -> null
+                    },
+                    warningAbove = if (reading.pid == "05") 100f else if (reading.pid == "42") 15.0f else null,
+                    criticalAbove = if (reading.pid == "05") 105f else if (reading.pid == "42") 15.5f else null,
+                    modifier = Modifier.size(width = 178.dp, height = 190.dp),
+                    accent = if ((reading.pid == "05" && reading.value > 105.0) || (reading.pid == "42" && reading.value > 15.5)) StatusRed else AccentCyan
                 )
             }
         }
@@ -546,6 +559,11 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
                 chartSeries = listOf(TorqmaxChartSeries(pid ?: "telemetry", points)),
                 chartHeight = 170.dp,
             )
+            TelemetryChartCanvas(
+                values = values.map { it.toFloat() },
+                referenceValue = state.readings[pid]?.normalRangeText?.let(::parseNormalRangeMidpoint),
+                accent = AccentCyan,
+            )
             Text(
                 text = "Мин. ${formatNumber(minValue)}  •  Макс. ${formatNumber(maxValue)}",
                 color = SecondaryText,
@@ -620,6 +638,13 @@ private fun EmptyReadings(connected: Boolean) {
             fontSize = 12.sp
         )
     }
+}
+
+private fun parseNormalRangeMidpoint(text: String): Float? {
+    val match = Regex("""(-?\d+(?:[.,]\d+)?)\s*[–-]\s*(-?\d+(?:[.,]\d+)?)""").find(text) ?: return null
+    val lower = match.groupValues[1].replace(',', '.').toFloatOrNull() ?: return null
+    val upper = match.groupValues[2].replace(',', '.').toFloatOrNull() ?: return null
+    return ((lower + upper) / 2f).takeIf { lower <= upper }
 }
 
 private fun formatAge(timestampMillis: Long): String {
