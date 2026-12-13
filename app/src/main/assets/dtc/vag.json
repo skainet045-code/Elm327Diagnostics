@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "scope": "vag-oem",
+  "entries": [],
+  "notes": "Требуются точный ECU/ASAM dataset и версия ПО; неподтверждённые определения не включены."
+}

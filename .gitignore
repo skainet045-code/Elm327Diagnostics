@@ -9,3 +9,8 @@ captures/
 .externalNativeBuild/
 .cxx/
 .kotlin/
+
+# Local release signing credentials and keystore material
+keystore.properties
+*.jks
+*.keystore

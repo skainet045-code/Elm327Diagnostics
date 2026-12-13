@@ -21,12 +21,15 @@ import com.example.elmdiag.ui.MainScreen
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.data.PidCatalogLoader
 import com.example.elmdiag.BuildConfig
+import ru.rustore.sdk.pay.RuStorePayClient
+import ru.rustore.sdk.pay.model.SdkTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleRuStoreIntent(intent)
         window.statusBarColor = android.graphics.Color.rgb(17, 17, 15)
         window.navigationBarColor = android.graphics.Color.rgb(12, 12, 10)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -51,6 +54,22 @@ class MainActivity : ComponentActivity() {
             Elm327DiagnosticsTheme {
                 MainScreen(viewModel)
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleRuStoreIntent(intent)
+    }
+
+    private fun handleRuStoreIntent(intent: Intent) {
+        if (BuildConfig.RUSTORE_CONSOLE_APP_ID.isBlank()) return
+        runCatching {
+            RuStorePayClient.instance.getIntentInteractor()
+                .proceedIntent(intent, sdkTheme = SdkTheme.DARK)
+        }.onFailure { error ->
+            android.util.Log.w("TORQMAX", "RuStore payment return intent could not be processed", error)
         }
     }
 }
@@ -78,7 +97,7 @@ class ConnectionKeepAliveService : Service() {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }

@@ -24,9 +24,13 @@ class DiagnosticProfileLoaderTest {
         assertTrue(m74.capabilities.contains("read-only"))
         assertTrue(!m74.capabilities.contains("adc-read"))
         assertTrue(!m74.verified)
-        assertEquals(15, profiles.size)
+        assertEquals(19, profiles.size)
         assertTrue(profiles.any { it.id == "lada-bosch-m797" })
         assertTrue(profiles.any { it.id == "lada-janvar72" })
+        assertTrue(profiles.any { it.id == "lada-janvar51" })
+        assertTrue(profiles.any { it.id == "lada-m73-kwp2000" })
+        assertTrue(profiles.any { it.id == "lada-m745-kwp2000" })
+        assertTrue(profiles.any { it.id == "lada-m86-me1797-uds" })
         assertTrue(profiles.all { !it.verified && it.capabilities.none { capability ->
             capability == "actuator-control" || capability == "service-reset"
         } })

@@ -15,6 +15,7 @@ import android.os.Build
 import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.ElmCommandEncoder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -46,6 +47,7 @@ class BluetoothBleTransport(
     @Volatile private var gatt: BluetoothGatt? = null
     @Volatile private var writer: BluetoothGattCharacteristic? = null
     @Volatile private var notifier: BluetoothGattCharacteristic? = null
+    @Volatile private var negotiatedMtu: Int = BleMtuPolicy.DEFAULT_MTU
     private val commandMutex = Mutex()
 
     private companion object {
@@ -61,6 +63,44 @@ class BluetoothBleTransport(
             context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
         ) {
             throw SecurityException("Bluetooth connect permission is required")
+        }
+    }
+
+    private fun enableNotifications(
+        activeGatt: BluetoothGatt,
+        rx: BluetoothGattCharacteristic,
+        continuation: CancellableContinuation<Unit>
+    ) {
+        if (gatt !== activeGatt || !continuation.isActive) return
+        val cccd = rx.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
+        if (cccd == null) {
+            continuation.resumeWithException(IllegalStateException("BLE notification descriptor missing"))
+            return
+        }
+        val enableValue = when {
+            rx.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0 ->
+                BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+            rx.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0 ->
+                BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+            else -> {
+                continuation.resumeWithException(IllegalStateException("BLE response characteristic cannot notify or indicate"))
+                return
+            }
+        }
+        if (!activeGatt.setCharacteristicNotification(rx, true)) {
+            continuation.resumeWithException(IllegalStateException("Could not enable BLE notifications locally"))
+            return
+        }
+        val queued = if (Build.VERSION.SDK_INT >= 33) {
+            activeGatt.writeDescriptor(cccd, enableValue) == BluetoothStatusCodes.SUCCESS
+        } else {
+            @Suppress("DEPRECATION")
+            cccd.value = enableValue
+            @Suppress("DEPRECATION")
+            activeGatt.writeDescriptor(cccd)
+        }
+        if (!queued && continuation.isActive) {
+            continuation.resumeWithException(IllegalStateException("Could not enable BLE notifications on adapter"))
         }
     }
 
@@ -167,56 +207,24 @@ class BluetoothBleTransport(
                         }
                         return
                     }
-                    val cccd = rx.getDescriptor(
-                        UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
-                    )
-                    if (cccd == null) {
-                        if (continuation.isActive) {
-                            continuation.resumeWithException(
-                                IllegalStateException("BLE notification descriptor missing")
-                            )
-                        }
-                        return
-                    }
                     writer = tx
                     notifier = rx
-                    val notificationsSupported =
-                        rx.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
-                    val indicationsSupported =
-                        rx.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0
-                    val enableValue = when {
-                        notificationsSupported -> BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                        indicationsSupported -> BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
-                        else -> {
-                            if (continuation.isActive) {
-                                continuation.resumeWithException(
-                                    IllegalStateException("BLE response characteristic cannot notify or indicate")
-                                )
-                            }
-                            return
-                        }
-                    }
-                    if (!g.setCharacteristicNotification(rx, true)) {
-                        if (continuation.isActive) {
-                            continuation.resumeWithException(
-                                IllegalStateException("Could not enable BLE notifications locally")
-                            )
-                        }
-                        return
-                    }
-                    val queued = if (Build.VERSION.SDK_INT >= 33) {
-                        g.writeDescriptor(cccd, enableValue) == BluetoothStatusCodes.SUCCESS
-                    } else {
-                        @Suppress("DEPRECATION")
-                        cccd.value = enableValue
-                        @Suppress("DEPRECATION")
-                        g.writeDescriptor(cccd)
-                    }
-                    if (!queued && continuation.isActive) {
-                        continuation.resumeWithException(
-                            IllegalStateException("Could not enable BLE notifications on adapter")
-                        )
-                    }
+                    negotiatedMtu = BleMtuPolicy.DEFAULT_MTU
+                    // MTU negotiation is asynchronous. Enable notifications only after the
+                    // callback (or immediately fall back if the platform rejects the request).
+                    if (g.requestMtu(BleMtuPolicy.REQUESTED_MTU)) return
+                    enableNotifications(g, rx, continuation)
+                }
+
+                override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+                    if (gatt !== g) return
+                    negotiatedMtu = BleMtuPolicy.effectiveMtu(
+                        requestAccepted = true,
+                        callbackSucceeded = status == BluetoothGatt.GATT_SUCCESS,
+                        negotiatedMtu = mtu
+                    )
+                    val rx = notifier ?: return
+                    enableNotifications(g, rx, continuation)
                 }
 
                 override fun onDescriptorWrite(
@@ -321,6 +329,7 @@ class BluetoothBleTransport(
         gatt = null
         writer = null
         notifier = null
+        negotiatedMtu = BleMtuPolicy.DEFAULT_MTU
         synchronized(responseLock) {
             promptReceived = false
             writeFailure = null

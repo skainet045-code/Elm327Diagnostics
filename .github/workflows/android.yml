@@ -60,6 +60,8 @@ jobs:
             app/build/test-results/testDebugUnitTest/**
             app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
+      - name: Verify minified Release variant
+        run: gradle :app:assembleRelease
       - name: Run Android Lint audit
         run: gradle :app:lintDebug
       - name: Print Android Lint findings

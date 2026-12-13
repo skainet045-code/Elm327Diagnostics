@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -65,7 +66,9 @@ fun HomeScreen(
     onRunHealthCheck: () -> Unit,
     onScanVehicleSystems: () -> Unit,
     onReadVehicleEcuPassport: (String) -> Unit,
-    onReadM74EcuPassport: () -> Unit
+    onReadM74EcuPassport: () -> Unit,
+    onCaptureHealthyEngineReference: () -> Unit,
+    onCompareWithHealthyEngineReference: () -> Unit
 ) {
     var selectedModule by remember { mutableStateOf<HomeModule?>(null) }
     val modules = listOf(
@@ -209,6 +212,67 @@ fun HomeScreen(
                             color = TorqmaxPalette.champagneBright
                         )
                     }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("ЭТАЛОН И МОТОРЕСУРС", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
+                    Text(
+                        "Пробег ЭБУ: ${state.ecuOdometerKm?.let { "$it км" } ?: "не поддерживается / не считан"}",
+                        color = TorqmaxPalette.ivory, fontSize = 13.sp
+                    )
+                    Text(
+                        "Моточасы, зафиксированные приложением: ${state.observedEngineHours?.let { "%.1f ч".format(it) } ?: "ожидание PID 1F"}",
+                        color = TorqmaxPalette.muted, fontSize = 12.sp
+                    )
+                    Text(
+                        "Напряжение АКБ по ЭБУ: ${state.lastEcuBatteryVoltage?.let { "%.1f V".format(it) } ?: "нет данных"}",
+                        color = TorqmaxPalette.muted, fontSize = 12.sp
+                    )
+                    listOf(
+                        "engine-oil" to "Масло ДВС",
+                        "transmission-oil" to "Масло АКПП",
+                        "spark-plugs" to "Свечи",
+                        "filters" to "Фильтры"
+                    ).forEach { (id, title) ->
+                        val km = state.maintenanceRemainingKm[id]
+                        val hours = state.maintenanceRemainingHours[id]
+                        if (km != null || hours != null) {
+                            Text(
+                                title + " • " + listOfNotNull(km?.let { "$it км" }, hours?.let { String.format("%.1f ч", it) }).joinToString(" / "),
+                                color = if ((km != null && km == 0L) || (hours != null && hours <= 0.0)) TorqmaxPalette.warning else TorqmaxPalette.muted,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                    Text("Снимайте на прогретом холостом ходу: ОЖ ≥70 °C, 500–1200 rpm, скорость 0. Требуются свежие ответы ЭБУ; недоступные PID останутся пустыми.", color = TorqmaxPalette.muted, fontSize = 10.sp)
+                    Button(onClick = onCaptureHealthyEngineReference, enabled = state.connected && state.ecuResponding == true && state.activeVehicleId != null) {
+                        Text("Зафиксировать эталон исправного авто")
+                    }
+                    OutlinedButton(onClick = onCompareWithHealthyEngineReference, enabled = state.healthyEngineReference != null && state.connected) {
+                        Text("Сравнить с моим эталоном")
+                    }
+                    state.healthyEngineReference?.let { reference ->
+                        Text("Эталон сохранён • ${reference.values.size} PID", color = TorqmaxPalette.success, fontSize = 11.sp)
+                    }
+                    state.engineReferenceComparison.take(8).forEach { delta ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("PID ${delta.pid}", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            Text(
+                                "${"%.2f".format(delta.referenceValue)} → ${"%.2f".format(delta.currentValue)} ${delta.unit} • Δ ${"%+.2f".format(delta.absoluteDelta)} • ${delta.percentDelta?.let { "%+.1f%%".format(it) } ?: "—"}",
+                                color = TorqmaxPalette.champagneBright, fontSize = 11.sp
+                            )
+                        }
+                    }
+                    Text("Сравнение показывает только совпадающие реальные PID; инжекторное время не входит в универсальный OBD-II набор и не подменяется расчётным значением.", color = TorqmaxPalette.muted, fontSize = 10.sp)
                 }
             }
         }

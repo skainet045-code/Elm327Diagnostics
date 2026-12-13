@@ -274,5 +274,57 @@
     "elmProtocolSelection": "6",
     "commandDelayMs": 200,
     "resetDelayMs": 1000
+  },
+  {
+    "id": "lada-janvar51",
+    "name": "ВАЗ / Lada — Январь 5.1 (кандидат)",
+    "protocol": "kwp2000",
+    "description": "Непроверенный read-only профиль. Раскладка 21 01, шаги РХХ и АЦП ДМРВ не активируются без подтверждения конкретной версии ПО.",
+    "parameters": [],
+    "initialization": [],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "0"
+  },
+  {
+    "id": "lada-m73-kwp2000",
+    "name": "ВАЗ / Lada — Итэлма / АВТЭЛ М73 (кандидат)",
+    "protocol": "kwp2000",
+    "description": "Непроверенный read-only профиль. Смещения 21 01 и счётчики 21 03 не активируются без подтверждения ЭБУ и версии ПО.",
+    "parameters": [],
+    "initialization": [],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "0"
+  },
+  {
+    "id": "lada-m745-kwp2000",
+    "name": "ВАЗ / Lada — М74.5 (кандидат)",
+    "protocol": "kwp2000",
+    "description": "Непроверенный read-only профиль. Не отправляет нестандартные сессии и OEM-запросы.",
+    "parameters": [],
+    "initialization": [],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "0"
+  },
+  {
+    "id": "lada-m86-me1797-uds",
+    "name": "ВАЗ / Lada — М86 / Bosch ME17.9.7 (кандидат)",
+    "protocol": "uds",
+    "description": "Непроверенный read-only шаблон CAN/UDS. DID и адреса зависят от автомобиля и калибровки; список DID намеренно пуст.",
+    "parameters": [],
+    "initialization": [],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "0"
   }
 ]

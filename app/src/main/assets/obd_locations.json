@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "disclaimer": "Ориентировочное место. Точное расположение зависит от года, кузова, рынка и комплектации; сверяйтесь с руководством автомобиля.",
+  "defaultGuidance": [
+    "Под рулевой колонкой, над педалями",
+    "За крышкой нижней панели водителя",
+    "В центральной консоли со стороны водителя"
+  ],
+  "vehicles": [
+    {
+      "make": "LADA",
+      "models": [
+        "Granta",
+        "Kalina",
+        "Priora",
+        "Vesta",
+        "XRAY",
+        "Niva",
+        "Largus"
+      ],
+      "location": "Обычно нижняя часть панели со стороны водителя, под рулевой колонкой или за крышкой облицовки.",
+      "confidence": "approximate"
+    },
+    {
+      "make": "GAZ",
+      "models": [
+        "ГАЗель",
+        "Соболь",
+        "Волга"
+      ],
+      "location": "Проверьте нижнюю часть панели приборов со стороны водителя; зависит от поколения.",
+      "confidence": "approximate"
+    },
+    {
+      "make": "UAZ",
+      "models": [
+        "Patriot",
+        "Hunter",
+        "Пикап"
+      ],
+      "location": "Под рулевой колонкой или за нижней крышкой панели; зависит от поколения.",
+      "confidence": "approximate"
+    },
+    {
+      "make": "Volkswagen",
+      "models": [
+        "Polo",
+        "Golf",
+        "Passat",
+        "Tiguan"
+      ],
+      "location": "Часто под панелью водителя рядом с рулевой колонкой.",
+      "confidence": "approximate"
+    },
+    {
+      "make": "Toyota",
+      "models": [
+        "Corolla",
+        "Camry",
+        "RAV4",
+        "Land Cruiser"
+      ],
+      "location": "Часто под нижней панелью водителя, рядом с рулевой колонкой.",
+      "confidence": "approximate"
+    },
+    {
+      "make": "Hyundai",
+      "models": [
+        "Solaris",
+        "Elantra",
+        "Tucson",
+        "Creta"
+      ],
+      "location": "Часто под рулевой колонкой или за крышкой нижней панели водителя.",
+      "confidence": "approximate"
+    },
+    {
+      "make": "Kia",
+      "models": [
+        "Rio",
+        "Ceed",
+        "Sportage",
+        "Sorento"
+      ],
+      "location": "Часто под панелью со стороны водителя, в зоне рулевой колонки.",
+      "confidence": "approximate"
+    },
+    {
+      "make": "Renault",
+      "models": [
+        "Logan",
+        "Sandero",
+        "Duster",
+        "Kaptur"
+      ],
+      "location": "За крышкой нижней панели водителя или в центральной консоли; зависит от поколения.",
+      "confidence": "approximate"
+    },
+    {
+      "make": "Ford",
+      "models": [
+        "Focus",
+        "Fiesta",
+        "Mondeo",
+        "Kuga"
+      ],
+      "location": "Часто под панелью приборов со стороны водителя.",
+      "confidence": "approximate"
+    }
+  ]
+}

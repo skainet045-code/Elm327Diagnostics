@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "calculation": "sequential-port-injection-estimate",
+  "formula": {
+    "fuelLitresPerHour": "injectorFlowCcPerMin * effectivePulseMs * rpm * cylinderCount * 0.0000005",
+    "effectivePulseMs": "max(0, pulseWidthMs - injectorDeadTimeMs)",
+    "litresPer100Km": "litresPerHour * 100 / vehicleSpeedKmh"
+  },
+  "profiles": [
+    {
+      "id": "vaz-1.5-8v",
+      "engineFamily": "1.5 8V",
+      "displacementLitres": 1.5,
+      "cylinderCount": 4,
+      "injectorFlowCcPerMin": null,
+      "injectorDeadTimeMs": null,
+      "verified": false,
+      "calibrationRequired": true
+    },
+    {
+      "id": "vaz-1.6-8v",
+      "engineFamily": "1.6 8V",
+      "displacementLitres": 1.6,
+      "cylinderCount": 4,
+      "injectorFlowCcPerMin": null,
+      "injectorDeadTimeMs": null,
+      "verified": false,
+      "calibrationRequired": true
+    },
+    {
+      "id": "vaz-1.8-8v",
+      "engineFamily": "1.8 8V",
+      "displacementLitres": 1.8,
+      "cylinderCount": 4,
+      "injectorFlowCcPerMin": null,
+      "injectorDeadTimeMs": null,
+      "verified": false,
+      "calibrationRequired": true
+    },
+    {
+      "id": "vaz-1.5-16v",
+      "engineFamily": "1.5 16V",
+      "displacementLitres": 1.5,
+      "cylinderCount": 4,
+      "injectorFlowCcPerMin": null,
+      "injectorDeadTimeMs": null,
+      "verified": false,
+      "calibrationRequired": true
+    },
+    {
+      "id": "vaz-1.6-16v",
+      "engineFamily": "1.6 16V",
+      "displacementLitres": 1.6,
+      "cylinderCount": 4,
+      "injectorFlowCcPerMin": null,
+      "injectorDeadTimeMs": null,
+      "verified": false,
+      "calibrationRequired": true
+    },
+    {
+      "id": "vaz-1.8-16v",
+      "engineFamily": "1.8 16V",
+      "displacementLitres": 1.8,
+      "cylinderCount": 4,
+      "injectorFlowCcPerMin": null,
+      "injectorDeadTimeMs": null,
+      "verified": false,
+      "calibrationRequired": true
+    }
+  ],
+  "policy": {
+    "neverAssumeInjectorFlowOrDeadTime": true,
+    "showEstimateOnlyWhenAllCalibrationValuesPresent": true,
+    "disclaimer": "Оценка расхода по длительности впрыска зависит от давления топлива, форсунок, напряжения и стратегии ЭБУ; не является измерением расходомера."
+  }
+}
