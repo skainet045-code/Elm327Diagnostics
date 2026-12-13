@@ -38,7 +38,7 @@ class DiagnosticRuleEngineTest {
                 loaded = point("07" to 0.0)
             )
         )
-        assertTrue(result.isEmpty())
+        assertEquals("Положительная коррекция на холостом ходу", result.single().title)
     }
 
     @Test
