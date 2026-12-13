@@ -452,6 +452,7 @@ class MainViewModel : ViewModel() {
                             readingLatencyMillis = emptyMap(),
                             kwpEcuIdentificationRaw = null,
                             kwpEcuIdentificationAscii = null,
+                            m74Telemetry = null,
                             dashboardMessage = "Применяем профиль M74 и открываем KWP-сессию…"
                         )
                     }
@@ -483,7 +484,7 @@ class MainViewModel : ViewModel() {
                     val passportRaw = passportResponse.takeIf { it.contains("6180") }
                         ?.chunked(2)?.joinToString(" ")
                     val passportAscii = decodeKwpPassportAscii(passport.response)
-                    _state.update { it.copy(kwpRawParameterResponse = parameters.response, kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
+                    _state.update { it.copy(kwpRawParameterResponse = parameters.response, m74Telemetry = M74TelemetryDecoder.decode(parameters.response), kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
                     if (passportResponse.startsWith("7F21")) {
                         val nrc = passportResponse.take(6).takeLast(2)
                         log("ЭБУ отклонил 21 80 (NRC $nrc); это отказ службы паспорта, а не отмена подтверждённой сессии 50 81.")
@@ -1279,7 +1280,7 @@ class MainViewModel : ViewModel() {
                 try {
                     var sample = activeProtocol.execute("2101")
                     logExchange(sample)
-                    _state.update { it.copy(kwpRawParameterResponse = sample.response) }
+                    _state.update { it.copy(kwpRawParameterResponse = sample.response, m74Telemetry = M74TelemetryDecoder.decode(sample.response)) }
                     var response = sample.response.uppercase().filterNot(Char::isWhitespace)
                     if (response.startsWith("7F2111")) {
                         if (sessionRecoveryAttempted) {
@@ -2336,6 +2337,7 @@ class MainViewModel : ViewModel() {
                         _state.update {
                             it.copy(
                                 kwpRawParameterResponse = parameters.response,
+                                m74Telemetry = M74TelemetryDecoder.decode(parameters.response),
                                 kwpEcuIdentificationRaw = raw,
                                 kwpEcuIdentificationAscii = ascii,
                                 dashboardMessage = if (raw != null) "Mode 09 и паспорт ВАЗ KWP2000 обновлены" else "Ответ 21 80 получен без подтверждённой структуры паспорта"
@@ -2393,7 +2395,7 @@ class MainViewModel : ViewModel() {
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                 val ascii = decodeKwpPassportAscii(exchange.response)
-                _state.update { it.copy(kwpRawParameterResponse = parameterExchange.response, kwpEcuIdentificationRaw = raw, kwpEcuIdentificationAscii = ascii, dashboardMessage = if (raw != null) "Ответы KWP2000 21 01 и 21 80 получены; паспорт показан без догадки о структуре" else "Ответ 21 01 получен; структура паспорта 21 80 не подтверждена") }
+                _state.update { it.copy(kwpRawParameterResponse = parameterExchange.response, m74Telemetry = M74TelemetryDecoder.decode(parameterExchange.response), kwpEcuIdentificationRaw = raw, kwpEcuIdentificationAscii = ascii, dashboardMessage = if (raw != null) "Ответы KWP2000 21 01 и 21 80 получены; паспорт показан без догадки о структуре" else "Ответ 21 01 получен; структура паспорта 21 80 не подтверждена") }
                 if (ascii != null) log("Паспорт ЭБУ KWP2000 (ASCII): $ascii")
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
