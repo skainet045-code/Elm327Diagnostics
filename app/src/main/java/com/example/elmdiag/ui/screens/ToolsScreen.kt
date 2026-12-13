@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -214,6 +217,30 @@ fun ToolsScreen(
             }
         }
 
+    if (state.powertrainEcus.isNotEmpty()) {
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ОТВЕТЧИКИ OBD POWERTRAIN • ${state.powertrainEcus.size}", color = AccentBlue, fontWeight = FontWeight.Bold)
+                state.powertrainEcus.forEach { ecu ->
+                    Text("ECU ${ecu.address} • PID bitmap: ${ecu.supportedPids.sorted().joinToString()}", color = PrimaryText, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+
+    if (state.prePurchaseInspection != null) {
+        val inspection = state.prePurchaseInspection!!
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ПРОВЕРКА ПЕРЕД ПОКУПКОЙ • ${inspection.verdict}", color = AccentBlue, fontWeight = FontWeight.Bold)
+                Text("VIN: ${inspection.vin ?: "не получен"} • Проверок: ${inspection.supportedChecks.size}", color = PrimaryText, fontSize = 12.sp)
+                Text("Пробег после сброса: ${inspection.distanceSinceClearKm?.let { "$it км" } ?: "нет данных"} • Время после запуска: ${inspection.engineRunTimeMinutes?.let { "$it мин" } ?: "нет данных"}", color = SecondaryText, fontSize = 11.sp)
+                if (inspection.pendingCodes.isNotEmpty()) Text("Pending: ${inspection.pendingCodes.joinToString()}", color = StatusWarning, fontSize = 11.sp)
+                if (inspection.permanentCodes.isNotEmpty()) Text("Permanent: ${inspection.permanentCodes.joinToString()}", color = StatusError, fontSize = 11.sp)
+                inspection.warnings.forEach { Text("• $it", color = StatusWarning, fontSize = 10.sp) }
+            }
+        }
+    }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -240,30 +267,6 @@ fun ToolsScreen(
 
 
 
-    if (state.powertrainEcus.isNotEmpty()) {
-        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface)) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("ОТВЕТЧИКИ OBD POWERTRAIN • ${state.powertrainEcus.size}", color = AccentBlue, fontWeight = FontWeight.Bold)
-                state.powertrainEcus.forEach { ecu ->
-                    Text("ECU ${ecu.address} • PID bitmap: ${ecu.supportedPids.sorted().joinToString()}", color = PrimaryText, fontSize = 11.sp)
-                }
-            }
-        }
-    }
-
-    if (state.prePurchaseInspection != null) {
-        val inspection = state.prePurchaseInspection!!
-        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface)) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("ПРОВЕРКА ПЕРЕД ПОКУПКОЙ • ${inspection.verdict}", color = AccentBlue, fontWeight = FontWeight.Bold)
-                Text("VIN: ${inspection.vin ?: "не получен"} • Проверок: ${inspection.supportedChecks.size}", color = PrimaryText, fontSize = 12.sp)
-                Text("Пробег после сброса: ${inspection.distanceSinceClearKm?.let { "$it км" } ?: "нет данных"} • Время после запуска: ${inspection.engineRunTimeMinutes?.let { "$it мин" } ?: "нет данных"}", color = SecondaryText, fontSize = 11.sp)
-                if (inspection.pendingCodes.isNotEmpty()) Text("Pending: ${inspection.pendingCodes.joinToString()}", color = StatusWarning, fontSize = 11.sp)
-                if (inspection.permanentCodes.isNotEmpty()) Text("Permanent: ${inspection.permanentCodes.joinToString()}", color = StatusError, fontSize = 11.sp)
-                inspection.warnings.forEach { Text("• $it", color = StatusWarning, fontSize = 10.sp) }
-            }
-        }
-    }
     if (showBatteryTools) {
         AlertDialog(
             onDismissRequest = { showBatteryTools = false },
@@ -295,7 +298,7 @@ fun ToolsScreen(
             onDismissRequest = { showDiagnosticProfiles = false },
             title = { Text("Профили диагностики • ${state.diagnosticProfiles.size}") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.heightIn(max = 450.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Непроверенные профили доступны для выбора и просмотра. Автоматические OEM-запросы выполняются только для профилей с явно реализованной процедурой; статус проверки не скрывает карточки и сырые ответы.")
                     state.diagnosticProfiles.forEach { profile ->
                         Column(Modifier.fillMaxWidth().clickable { viewModel.selectDiagnosticProfile(profile.id) }.padding(vertical = 5.dp)) {
