@@ -263,7 +263,6 @@ class MainViewModel : ViewModel() {
     private var protocol: ElmProtocol? = null
     /** Immutable vehicle diagnostic profile snapshot for the active adapter session. */
     @Volatile private var activeDiagnosticProfile: DiagnosticProfile? = null
-    @Volatile private var pid42AtrvFallbackRequired: Boolean = false
     private var catalog: List<PidDefinition> = emptyList()
     @Volatile private var protocolPidCatalog: List<ProtocolPidDefinition> = emptyList()
     private var pollingJob: Job? = null
@@ -713,7 +712,6 @@ class MainViewModel : ViewModel() {
             return
         }
         val sessionDataSource = if (explicitDemoMode) TelemetryDataSource.DEMO_SIMULATION else TelemetryDataSource.REAL_ECU
-        pid42AtrvFallbackRequired = false
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
             var adapterResponded = false
@@ -1290,9 +1288,6 @@ class MainViewModel : ViewModel() {
             var ecuLinkUnavailable = false
             var consecutiveConfirmedNoData = 0
             var recoveredThisCycle = false
-            // PID 42 is ECU voltage; ATRV is only a clearly labelled adapter/battery fallback.
-            var useAtrvVoltageFallback = pid42AtrvFallbackRequired || "42" !in definitionsByPid
-            var lastAtrvVoltageReadAtMillis = 0L
             val usesSlowKLine = _state.value.detectedLinkProtocol in setOf(
                 DetectedLinkProtocol.ISO9141_2,
                 DetectedLinkProtocol.KWP2000_5_BAUD,
@@ -1362,25 +1357,12 @@ class MainViewModel : ViewModel() {
                         // NODATA is a transient K-Line session-loss signal, not PID rejection.
                         val adapterNoData = compactResponse == "?"
                         if (parsedReadings.isEmpty() && (explicitNegative || adapterNoData)) {
-                            if (pid == "42") {
-                                useAtrvVoltageFallback = true
-                                pid42AtrvFallbackRequired = true
-                                activeProtocol.markPidUnsupported("42")
-                                log("PID 42 исключён из опроса: ЭБУ отклонил запрос; дальнейшее чтение напряжения только через ATRV (напряжение адаптера/бортсети)")
-                            }
                             val reason = negative?.let { "NRC %02X".format(it.code) } ?: exchange.response.trim().ifBlank { "пустой ответ" }
                             log("PID $pid заблокирован менеджером ELM327 до разрыва соединения: $reason")
                             _state.update { old -> old.withoutLiveReading(pid) }
                             continue
                         }
                         if (parsedReadings.isEmpty()) {
-                            if (pid == "42" && isElmNoDataResponse(exchange.response)) {
-                                useAtrvVoltageFallback = true
-                                pid42AtrvFallbackRequired = true
-                                activeProtocol.markPidUnsupported("42")
-                                log("PID $pid не поддержан; дальнейшее чтение напряжения выполняется через ATRV")
-                                log("PID 42 исключён из опроса; переключение на ATRV после первого отрицательного ответа")
-                            }
                             val now = System.currentTimeMillis()
                             val response = exchange.response
                             val ecuHasNoData = isElmNoDataResponse(response)
@@ -1509,43 +1491,6 @@ class MainViewModel : ViewModel() {
 
                 if (recoveredThisCycle) continue
                 if (ecuLinkUnavailable) break
-
-                // ATRV fallback is refreshed at a bounded interval and never presented as ECU PID 42.
-                val atrvNow = System.currentTimeMillis()
-                if (useAtrvVoltageFallback && transport?.isConnected() == true &&
-                    atrvNow - lastAtrvVoltageReadAtMillis >= 5_000L
-                ) {
-                    lastAtrvVoltageReadAtMillis = atrvNow
-                    try {
-                        pollingCycleRequestCount++
-                        val exchange = activeProtocol.execute("ATRV")
-                        logExchange(exchange)
-                        val voltage = parseAtrvVoltage(exchange.response)
-                        if (voltage != null) {
-                            val reading = ObdReading(
-                                pid = "42",
-                                name = "Напряжение адаптера (ATRV)",
-                                value = voltage,
-                                unit = "V"
-                            )
-                            sampleValues["42"] = voltage
-                            updatedReadings["42"] = reading
-                            _state.update { old ->
-                                old.copy(
-                                    readings = old.readings + ("42" to reading),
-                                    readingUpdatedAtMillis = old.readingUpdatedAtMillis + ("42" to atrvNow),
-                                    readingLatencyMillis = old.readingLatencyMillis - "42"
-                                )
-                            }
-                        } else {
-                            log("ATRV не вернул корректное напряжение; значение PID 42 не подменено")
-                        }
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        log("Не удалось прочитать напряжение через ATRV: ${error.message ?: error::class.simpleName}")
-                    }
-                }
 
                 // Poll at most one user-defined read-only PID per cycle. This shares the
                 // serialized ELM command channel with standard telemetry and avoids flooding
