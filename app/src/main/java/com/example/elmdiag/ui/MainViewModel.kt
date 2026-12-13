@@ -3340,16 +3340,16 @@ class MainViewModel : ViewModel() {
     /** Returns a bounded, privacy-filtered support log suitable for sharing with the developer. */
     fun connectionSupportLog(): String {
         val snapshot = _state.value
-        val privacyFiltered = snapshot.logs.joinToString("\n") { it.text }
+        fun redact(value: String): String = value
             .replace(Regex("(?i)\\b[A-HJ-NPR-Z0-9]{17}\\b"), "[VIN скрыт]")
             .replace(Regex("\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b"), "[IP скрыт]")
             .replace(Regex("(?i)\\b(?:[0-9A-F]{2}:){5}[0-9A-F]{2}\\b"), "[MAC скрыт]")
-            .takeLast(300_000)
+        val privacyFiltered = redact(snapshot.logs.joinToString("\n") { it.text }).takeLast(300_000)
         return buildString {
             appendLine("TORQMAX • журнал подключения")
             appendLine("Время: ${DateFormat.getDateTimeInstance().format(Date())}")
-            appendLine("Адаптер: ${snapshot.connectionLabel ?: "не определён"}")
-            appendLine("Причина: ${snapshot.connectionFailure ?: "не указана"}")
+            appendLine("Адаптер: ${redact(snapshot.connectionLabel ?: "не определён")}")
+            appendLine("Причина: ${redact(snapshot.connectionFailure ?: "не указана")}")
             appendLine("Профиль таймингов: ${snapshot.adapterTimingProfile.title}")
             appendLine("--- События сеанса (VIN, IP и MAC замаскированы) ---")
             append(privacyFiltered)
