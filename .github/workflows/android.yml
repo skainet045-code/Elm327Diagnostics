@@ -50,7 +50,7 @@ jobs:
         with:
           gradle-version: "9.9.4"
       - name: Build debug APK and run unit tests
-        run: gradle :app:assembleDebug :app:testDebugUnitTest
+        run: gradle :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease --stacktrace
       - name: Upload JVM unit test reports
         if: always()
         uses: actions/upload-artifact@v7.0.2
@@ -61,7 +61,7 @@ jobs:
             app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
       - name: Run Android Lint audit
-        run: gradle :app:lintDebug
+        run: gradle :app:lintDebug --stacktrace
       - name: Print Android Lint findings
         if: always()
         run: |
@@ -93,7 +93,7 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: gradle :app:connectedDebugAndroidTest
+          script: gradle :app:connectedDebugAndroidTest --stacktrace
       - name: Upload Android UI test reports
         if: always()
         uses: actions/upload-artifact@v7.0.2
