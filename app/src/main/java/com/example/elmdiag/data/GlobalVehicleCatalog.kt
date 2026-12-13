@@ -186,6 +186,12 @@ object GlobalVehicleCatalog {
     fun findMake(query: String): GlobalMakeProfile? =
         makes.firstOrNull { it.matches(query) && (it.name.equals(query.trim(), true) || it.aliases.any { a -> a.equals(query.trim(), true) }) }
 
-    fun modelsFor(make: String): List<String> =
-        makes.firstOrNull { it.name.equals(make.trim(), true) }?.models.orEmpty()
+    fun modelsFor(make: String): List<String> {
+        val query = make.trim()
+        if (query.isEmpty()) return emptyList()
+        return makes.firstOrNull { profile ->
+            profile.name.equals(query, ignoreCase = true) ||
+                profile.aliases.any { it.equals(query, ignoreCase = true) }
+        }?.models.orEmpty()
+    }
 }
