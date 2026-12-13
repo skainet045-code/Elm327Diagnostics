@@ -29,8 +29,14 @@ object DiagnosticRuleEngine {
     fun analyze(input: DiagnosticRuleInput): List<DiagnosticRuleInsight> {
         val codes = input.troubleCodes.map { it.code.trim().uppercase() }.toSet()
         val results = mutableListOf<DiagnosticRuleInsight>()
-        val idleTrim = input.idle?.let(::averageFuelTrim)
-        val loadTrim = input.loaded?.let(::averageFuelTrim)
+        // Compare only PID channels present and valid in both operating points.
+        // Otherwise a changing subset of STFT/LTFT banks can create a false trend.
+        val comparableTrimPids = TRIM_PIDS.filter { pid ->
+            input.idle?.readings?.get(pid)?.value.isValidFuelTrim() &&
+                input.loaded?.readings?.get(pid)?.value.isValidFuelTrim()
+        }
+        val idleTrim = input.idle?.let { averageFuelTrim(it, comparableTrimPids) }
+        val loadTrim = input.loaded?.let { averageFuelTrim(it, comparableTrimPids) }
         val trimEvidence = buildList {
             idleTrim?.let { add("Средняя коррекция на ХХ: %.1f%%".format(it)) }
             loadTrim?.let { add("Средняя коррекция под нагрузкой: %.1f%%".format(it)) }
@@ -113,12 +119,15 @@ object DiagnosticRuleEngine {
         return results
     }
 
-    private fun averageFuelTrim(point: DiagnosticOperatingPoint): Double? {
-        val values = TRIM_PIDS.mapNotNull { pid ->
-            point.readings[pid]?.value?.takeIf { it.isFinite() && it in -100.0..100.0 }
+    private fun averageFuelTrim(point: DiagnosticOperatingPoint, pids: List<String>): Double? {
+        val values = pids.mapNotNull { pid ->
+            point.readings[pid]?.value?.takeIf { it.isValidFuelTrim() }
         }
         return values.takeIf { it.isNotEmpty() }?.average()
     }
+
+    private fun Double?.isValidFuelTrim(): Boolean =
+        this != null && isFinite() && this in -100.0..100.0
 
     private fun insight(
         title: String,
