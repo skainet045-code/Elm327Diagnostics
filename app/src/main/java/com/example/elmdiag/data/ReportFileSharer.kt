@@ -18,7 +18,7 @@ object ReportFileSharer {
         require(mimeType == "application/pdf" || mimeType == "text/csv") {
             "Only PDF and CSV reports can be shared"
         }
-        val safeName = fileName.substringAfterLast('/').substringAfterLast('\\\\')
+        val safeName = fileName.substringAfterLast('/').substringAfterLast('\\')
             .replace(Regex("[^A-Za-z0-9._-]"), "_")
             .ifBlank { if (mimeType == "application/pdf") "report.pdf" else "session.csv" }
         val directory = File(context.cacheDir, "reports").apply {
