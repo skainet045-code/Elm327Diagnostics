@@ -5,6 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
+data class CarCatalogModel(val name: String, val protocolProfile: String)
+data class CarCatalogMake(val make: String, val aliases: List<String>, val models: List<CarCatalogModel>)
 data class ModuleRoleHint(val id: String, val label: String, val priority: Int)
 data class ModuleMakePriority(val make: String, val aliases: List<String>, val priority: List<String>)
 data class ObdLocationEntry(val make: String, val models: List<String>, val location: String, val confidence: String)
@@ -22,6 +24,26 @@ data class BrandDtcEntry(
  * evidence for the exact ECU and software version is available.
  */
 class VehicleReferenceCatalog(private val context: Context) {
+    fun carCatalog(): List<CarCatalogMake> {
+        val array = JSONObject(readAsset("car_catalog.json")).getJSONArray("makes")
+        return (0 until array.length()).map { index ->
+            val item = array.getJSONObject(index)
+            val models = item.getJSONArray("models")
+            CarCatalogMake(
+                make = item.getString("make"),
+                aliases = item.stringList("aliases"),
+                models = (0 until models.length()).map { modelIndex ->
+                    val model = models.getJSONObject(modelIndex)
+                    CarCatalogModel(model.getString("name"), model.getString("protocolProfile"))
+                }
+            )
+        }
+    }
+
+    fun live2101LayoutsJson(): String = readAsset("vaz/live_2101_layouts.json")
+
+    fun fuelProfilesJson(): String = readAsset("vaz/fuel_profiles.json")
+
     fun modulePriorities(): List<ModuleMakePriority> {
         val root = JSONObject(readAsset("module_address_map.json"))
         val array = root.getJSONArray("manufacturers")
@@ -82,6 +104,7 @@ class VehicleReferenceCatalog(private val context: Context) {
         "HYUNDAI", "KIA", "HYUNDAI/KIA" -> "hyundai_kia.json"
         "RENAULT", "DACIA" -> "renault.json"
         "FORD", "LINCOLN" -> "ford.json"
+        "NISSAN" -> "nissan.json"
         else -> "generic.json"
     }
 
