@@ -99,10 +99,12 @@ class EcuScanner(private val protocol: ElmProtocol) {
                     listOf("ATSH$header", "0100"),
                     cleanupCommands = listOf("ATAR")
                 ).getOrNull(1)?.response.orEmpty()
-                val normalized = response.uppercase()
-                // A positive Mode 01 support response or an explicit negative ECU
-                // response proves that something answered; NO DATA/adapter errors do not.
-                if (normalized.contains("4100") || normalized.startsWith("7F01")) {
+                // Headers may precede the ECU payload when ATH1 is enabled.
+                // Search for the service response anywhere instead of requiring
+                // a bare 7F 01 response at character zero.
+                val hasPositiveReply = Regex("""(?i)41\s*00""").containsMatchIn(response)
+                val hasNegativeReply = Regex("""(?i)7F\s*01""").containsMatchIn(response)
+                if (hasPositiveReply || hasNegativeReply) {
                     add(
                         Ecu(
                             bus = Bus.K_LINE,
