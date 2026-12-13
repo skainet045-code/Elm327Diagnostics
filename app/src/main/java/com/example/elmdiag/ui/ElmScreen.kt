@@ -1031,6 +1031,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TorqmaxPalette.champagne
                             )
+                        } ?: reading.secondaryUnavailableText?.let { unavailable ->
+                            Text(
+                                "${reading.secondaryName ?: "Дополнительный канал"}: $unavailable",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TorqmaxPalette.muted
+                            )
                         }
                         Text("Значения получены из ответа ЭБУ. Дополнительный канал отображается только когда он присутствует в полном ответе.",
                             style = MaterialTheme.typography.bodySmall)
