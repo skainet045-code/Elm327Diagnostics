@@ -426,7 +426,7 @@ class MainViewModel : ViewModel() {
                     val passportRaw = passportResponse.takeIf { it.contains("6180") }
                         ?.chunked(2)?.joinToString(" ")
                     val passportAscii = decodeKwpPassportAscii(passport.response)
-                    _state.update { it.copy(kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
+                    _state.update { it.copy(kwpRawParameterResponse = parameters.response, kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
                     if (passportResponse.startsWith("7F21")) {
                         val nrc = passportResponse.take(6).takeLast(2)
                         log("ЭБУ отклонил 21 80 (NRC $nrc); это отказ службы паспорта, а не отмена подтверждённой сессии 50 81.")
