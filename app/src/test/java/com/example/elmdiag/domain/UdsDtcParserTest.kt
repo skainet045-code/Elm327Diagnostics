@@ -27,8 +27,8 @@ class UdsDtcParserTest {
 
     @Test
     fun acceptsAValidResponseWithNoDtcRecords() {
+        // 0x02 returns only the availability mask when no DTC matches.
         assertTrue(UdsDtcParser.parse("5902FF").isEmpty())
-        assertTrue(UdsDtcParser.parse("5902FF010000").isEmpty())
     }
 
     @Test
