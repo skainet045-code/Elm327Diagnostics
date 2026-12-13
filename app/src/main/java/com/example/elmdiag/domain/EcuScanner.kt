@@ -41,8 +41,12 @@ class EcuScanner(private val protocol: ElmProtocol) {
             listOf("ATSH7DF", "0100"),
             cleanupCommands = listOf("ATAR")
         ).getOrNull(1)?.response.orEmpty()
-        val ids = Regex("""(?i)(7E[8-9A-F])""").findAll(response)
-            .map { it.value.uppercase() }.distinct().toList()
+        // A CAN response header alone is not proof of an ECU reply. Require
+        // either positive Mode 01 PID support (41 00) or a service-level
+        // negative response (7F 01) after the optional ISO-TP length byte.
+        val ids = Regex("""(?i)(7E[8-9A-F])\\s*(?:[0-9A-F]{2}\\s*)?(?:41\\s*00|7F\\s*01)""")
+            .findAll(response)
+            .map { it.groupValues[1].uppercase() }.distinct().toList()
         return ids.map { responseId ->
             val index = responseId.last().digitToInt(16) - 8
             Ecu(
@@ -62,8 +66,11 @@ class EcuScanner(private val protocol: ElmProtocol) {
             listOf("ATSH18DB33F1", "0100"),
             cleanupCommands = listOf("ATAR")
         ).getOrNull(1)?.response.orEmpty()
-        val ids = Regex("""(?i)(18DAF1[0-9A-F]{2})""").findAll(response)
-            .map { it.value.uppercase() }.distinct().toList()
+        // Require an actual OBD service response after the responder's
+        // physical address; a stray header/frame is not an ECU discovery.
+        val ids = Regex("""(?i)(18DAF1[0-9A-F]{2})\\s*(?:[0-9A-F]{2}\\s*)?(?:41\\s*00|7F\\s*01)""")
+            .findAll(response)
+            .map { it.groupValues[1].uppercase() }.distinct().toList()
         return ids.map { responseId ->
             val target = responseId.takeLast(2)
             Ecu(
