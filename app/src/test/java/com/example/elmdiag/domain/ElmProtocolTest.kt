@@ -72,7 +72,7 @@ class ElmProtocolTest {
 
         protocol.fallbackToStandardObd()
 
-        assertEquals(listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0"), fake.commands)
+        assertEquals(listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0", "ATST19", "ATCFC1"), fake.commands)
         assertTrue(fake.isConnected())
     }
 
