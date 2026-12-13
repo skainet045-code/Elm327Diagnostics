@@ -3649,6 +3649,9 @@ class MainViewModel : ViewModel() {
             log("Локальное хранилище сеансов не инициализировано")
             return
         }
+        val selectedVehicle = snapshotState.savedVehicles.firstOrNull { it.id == snapshotState.activeVehicleId }
+        val vehicleMatches = selectedVehicle == null || selectedVehicle.vin.isBlank() ||
+            snapshotState.vehicleVin.isNullOrBlank() || selectedVehicle.vin == snapshotState.vehicleVin
         val snapshot = createDiagnosticSnapshot(snapshotState)
         val activeId = activeSessionId
         viewModelScope.launch {
