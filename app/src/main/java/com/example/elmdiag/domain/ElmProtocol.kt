@@ -61,14 +61,37 @@ class ElmProtocol(
     private suspend fun reinitializeM74KwpSessionLocked(): List<ElmExchange> {
         check(transport.isConnected()) { "ELM327 is not connected" }
         val exchanges = mutableListOf<ElmExchange>()
+
+        // ATPC closes the previous KWP session. M74 needs the K-Line P3max
+        // quiet period before another Fast Init; shorter ELM command pacing is
+        // not a substitute for this ECU-side timeout.
         exchanges += ElmExchange("ATPC", executeCommand("ATPC"))
-        delay(300L)
-        exchanges += ElmExchange("ATSP5", executeCommand("ATSP5"))
-        delay(commandDelayMs.coerceAtLeast(100L))
-        exchanges += ElmExchange("ATSH8110F1", executeCommand("ATSH8110F1"))
-        delay(commandDelayMs.coerceAtLeast(100L))
-        exchanges += ElmExchange("1081", executeCommand("1081"))
+        delay(M74_KLINE_P3_MAX_MS)
+
+        // Bound recovery: one initial attempt and at most two retries. Do not
+        // probe 21 01/02 02 or adapter-identification commands between attempts.
+        repeat(M74_SESSION_RECOVERY_DELAYS_MS.size + 1) { attempt ->
+            check(transport.isConnected()) { "ELM327 is not connected" }
+            if (attempt > 0) delay(M74_SESSION_RECOVERY_DELAYS_MS[attempt - 1])
+
+            exchanges += ElmExchange("ATSP5", executeCommand("ATSP5"))
+            delay(commandDelayMs.coerceAtLeast(100L))
+            exchanges += ElmExchange("ATSH8110F1", executeCommand("ATSH8110F1"))
+            delay(commandDelayMs.coerceAtLeast(100L))
+            val session = executeCommand("1081")
+            exchanges += ElmExchange("1081", session)
+
+            if (isM74KwpSessionEstablished(session)) return exchanges
+            // BUSINIT:ERROR means the ECU is still timing out its previous
+            // session. The next iteration waits before any new Fast Init.
+            if (attempt == M74_SESSION_RECOVERY_DELAYS_MS.size) return exchanges
+        }
         return exchanges
+    }
+
+    companion object {
+        const val M74_KLINE_P3_MAX_MS = 3_500L
+        internal val M74_SESSION_RECOVERY_DELAYS_MS = listOf(3_500L, 5_000L)
     }
 
     /** Returns the adapter to automatic standard OBD-II addressing without dropping transport. */
