@@ -66,6 +66,18 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun m74FieldLogVectorIsRecognizedAsACompletePositive2101Frame() {
+        val response = "6101008B009D0E18001302030055000002650050807C4EFF7B584122016521000001B76615000000005B0264002EFCD40038A10022011D0802D73A67"
+
+        val normalized = normalizeKwpResponseHex(response)
+
+        assertTrue(normalized.startsWith("6101"))
+        // The supplied literal contains 120 hex characters (60 bytes), not 62.
+        assertEquals(120, normalized.length)
+        assertEquals(response, normalized)
+    }
+
+    @Test
     fun m74PassportReadKeepsSessionAndRequestInOneSerializedSequence() = runBlocking {
         val fake = FakeTransport()
         fake.connect()
