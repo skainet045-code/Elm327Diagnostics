@@ -36,6 +36,7 @@ import android.graphics.Color as AndroidColor
 import java.text.DateFormat
 import java.util.Date
 import com.example.elmdiag.data.DetectedLinkProtocol
+import com.example.elmdiag.domain.AdapterTimingProfile
 import com.example.elmdiag.data.SessionAnalyzer
 import com.example.elmdiag.data.SessionComparisonAnalyzer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -131,6 +132,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
 import com.example.elmdiag.data.BluetoothBleTransport
 import com.example.elmdiag.data.BluetoothClassicTransport
 import com.example.elmdiag.data.VirtualElmTransport
@@ -879,6 +882,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onDemoCloneSelected = { selectedDemoClone = it; demoTransport = null },
                         onDemoFaultSelected = { selectedDemoFault = it; demoTransport?.setFaultMode(it) },
                         onProtocolSelected = viewModel::updateElmProtocolSelection,
+                        onTimingProfileSelected = viewModel::updateAdapterTimingProfile,
                         onResetDelayChanged = viewModel::updateElmResetDelay,
                         onCommandDelayChanged = viewModel::updateElmCommandDelay,
                         onCompatibilityToggle = { viewModel.updateElmCloneCompatibilityMode(!state.elmCloneCompatibilityMode) },
@@ -923,7 +927,35 @@ fun ElmScreen(viewModel: MainViewModel) {
                             }
                         },
                         onDisconnect = { viewModel.disconnect(); demoTransport = null },
-                        onAdapterTest = viewModel::readAdapterDiagnostics
+                        onAdapterTest = viewModel::readAdapterDiagnostics,
+                        onShareLog = {
+                            runCatching {
+                                val directory = File(context.cacheDir, "connection-logs").apply { mkdirs() }
+                                val file = File(directory, "torqmax-connection-${System.currentTimeMillis()}.txt")
+                                val body = buildString {
+                                    appendLine("TORQMAX • Журнал подключения")
+                                    appendLine("Время: ${DateFormat.getDateTimeInstance().format(Date())}")
+                                    appendLine("Транспорт: ${state.connectionLabel ?: selectedTransport.title}")
+                                    appendLine("Профиль таймингов: ${state.adapterTimingProfile.title}")
+                                    appendLine("Причина: ${state.connectionFailureMessage ?: state.dashboardMessage}")
+                                    appendLine("ЭБУ отвечает: ${state.ecuResponding}")
+                                    appendLine("--- СЕАНС ---")
+                                    state.logs.forEach { appendLine("[${DateFormat.getDateTimeInstance().format(Date(it.timestampMillis))}] ${if (it.isCommand) ">" else "<"} ${it.text}") }
+                                }
+                                file.writeText(body)
+                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "TORQMAX — журнал подключения OBD-II")
+                                    putExtra(Intent.EXTRA_TEXT, "Журнал диагностического подключения TORQMAX. При необходимости удалите из файла персональные данные автомобиля перед отправкой.")
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Поделиться логом сеанса"))
+                            }.onFailure { error ->
+                                Toast.makeText(context, "Не удалось подготовить лог: ${error.message}", Toast.LENGTH_LONG).show()
+                            }
+                        }
                     )
                     showSettingsScreen -> SettingsScreen(
                         onBack = { showSettingsScreen = false; navigateToTab(settingsReturnTab) },
@@ -1358,6 +1390,7 @@ private fun ConnectionSettingsScreen(
     onDemoCloneSelected: (VirtualElmCloneVersion) -> Unit,
     onDemoFaultSelected: (VirtualElmFaultMode) -> Unit,
     onProtocolSelected: (String) -> Unit,
+    onTimingProfileSelected: (AdapterTimingProfile) -> Unit,
     onResetDelayChanged: (String) -> Unit,
     onCommandDelayChanged: (String) -> Unit,
     onCompatibilityToggle: () -> Unit,
@@ -1365,7 +1398,8 @@ private fun ConnectionSettingsScreen(
     onPortChanged: (String) -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
-    onAdapterTest: () -> Unit
+    onAdapterTest: () -> Unit,
+    onShareLog: () -> Unit
 ) {
     var protocolMenuExpanded by remember { mutableStateOf(false) }
     val protocolOptions = listOf(
@@ -1561,6 +1595,32 @@ private fun ConnectionSettingsScreen(
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("ПРОТОКОЛ ЭБУ • ATSP", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
+                        Text("ПРОФИЛЬ ТАЙМИНГОВ АДАПТЕРА", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            AdapterTimingProfile.entries.forEach { profile ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clickable(
+                                        enabled = !state.connected && !state.busy,
+                                        onClick = { onTimingProfileSelected(profile) }
+                                    ).padding(vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = state.adapterTimingProfile == profile,
+                                        onClick = { onTimingProfileSelected(profile) },
+                                        enabled = !state.connected && !state.busy
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text(profile.title, color = TorqmaxPalette.ivory, fontSize = 12.sp)
+                                        Text(
+                                            "ATST ${profile.atst}" + if (profile == AdapterTimingProfile.COMPATIBLE) " • пауза 40 мс" else if (profile == AdapterTimingProfile.STANDARD) " • ATCFC1 для CAN" else " • минимальная пауза",
+                                            color = TorqmaxPalette.muted,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         Box {
                             OutlinedButton(
                                 onClick = { protocolMenuExpanded = true },
@@ -1636,6 +1696,22 @@ private fun ConnectionSettingsScreen(
                         )
                         state.connectionLabel?.let { Text(it, color = TorqmaxPalette.ivory, fontSize = 12.sp) }
                         if (deviceMessage.isNotBlank()) Text(deviceMessage, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                        if (state.connectionFailureMessage != null || state.ecuResponding == false) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().background(TorqmaxPalette.surfaceRaised, RoundedCornerShape(12.dp)).padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Text("Не удалось установить связь с ЭБУ", color = TorqmaxPalette.warning, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "Проверьте, включено ли зажигание, плотно ли подключён адаптер к разъёму OBD-II и выбран ли подходящий профиль таймингов. Для некоторых автомобилей двигатель должен быть выключен, а зажигание включено.",
+                                    color = TorqmaxPalette.muted,
+                                    fontSize = 11.sp
+                                )
+                                Button(onClick = onShareLog, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Поделиться логом сеанса")
+                                }
+                            }
+                        }
                         state.adapterDiagnostics?.let { diagnostics ->
                             Text("Идентификация: " + diagnostics.adapterIdentity, color = TorqmaxPalette.ivory, fontSize = 12.sp)
                             Text("ATI: " + diagnostics.elmVersion, color = TorqmaxPalette.muted, fontSize = 11.sp)

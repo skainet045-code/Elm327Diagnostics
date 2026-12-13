@@ -6,18 +6,30 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+enum class AdapterTimingProfile(
+    val title: String,
+    val atst: String,
+    val interRequestDelayMs: Long
+) {
+    COMPATIBLE("Совместимый (K-Line / Бюджетные ELM327)", "32", 40L),
+    STANDARD("Стандартный (ELM327 v1.5 PIC18F25K80)", "19", 0L),
+    TURBO("Турбо (vLinker / OBDLink / USB)", "0A", 0L)
+}
+
 class ElmProtocol(
     private val transport: ElmTransport,
     private val protocolSelection: String = "0",
     private val commandDelayMs: Long = 200L,
     private val resetDelayMs: Long = 1_000L,
     private val profileInitializationCommands: List<String> = emptyList(),
-    private val defaultHeader: String? = null
+    private val defaultHeader: String? = null,
+    private val timeoutSetting: String = "19"
 ) {
     init {
         require(protocolSelection in "0".."9") { "ELM protocol must be ATSP0 through ATSP9" }
         require(commandDelayMs in 0L..5_000L)
         require(resetDelayMs in 0L..10_000L)
+        require(timeoutSetting.matches(Regex("[0-9A-Fa-f]{2}"))) { "ELM timeout must be a two-digit hexadecimal value" }
     }
     private val commandMutex = Mutex()
     /** Rejected Mode 01 PIDs are remembered for this protocol/session only. */
@@ -111,6 +123,8 @@ class ElmProtocol(
                 if (command !in this && !command.startsWith("ATSP", ignoreCase = true)) add(command)
             }
             add("ATSP$protocolSelection")
+            add("ATST$timeoutSetting")
+            if (protocolSelection in setOf("6", "7", "8", "9")) add("ATCFC1")
             defaultHeader?.let { add("ATSH${it.uppercase()}") }
         }
         buildList {
@@ -122,6 +136,14 @@ class ElmProtocol(
                 if (pause > 0) delay(pause)
             }
         }
+    }
+
+    /**
+     * Enables ELM-side ISO-TP Flow Control for long CAN responses.
+     * A legacy adapter may answer '?'; that is a capability miss, not a fatal link error.
+     */
+    suspend fun enableCanFlowControl(): ElmExchange = commandMutex.withLock {
+        ElmExchange("ATCFC1", executeCommand("ATCFC1"))
     }
 
     suspend fun testAtz(): ElmExchange = commandMutex.withLock {
