@@ -269,8 +269,8 @@ internal fun normalizeKwpResponseHex(response: String): String {
 
     return response
         // ATS0 may concatenate the ECU bytes immediately after BUSINIT:OK.
-        .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*(?:OK|\\.{3})"""), "")
-        .replace(Regex("""(?i)SEARCHING\\s*\\.{3}"""), "")
+        .replace(Regex("""(?i)BUS\s*INIT\s*:\s*(?:OK|\.{3})"""), "")
+        .replace(Regex("""(?i)SEARCHING\s*\.{3}"""), "")
         .replace(Regex("""(?i)STOPPED"""), "")
         .replace("?", "")
         .replace(">", "")
