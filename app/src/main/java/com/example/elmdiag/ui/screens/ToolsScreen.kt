@@ -72,6 +72,7 @@ fun ToolsScreen(
     onNavigateToErrors: () -> Unit,
     onNavigateToReadiness: () -> Unit,
     onNavigateToOverview: () -> Unit,
+    onNavigateToSessions: () -> Unit,
     onAdapterClick: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
@@ -84,7 +85,8 @@ fun ToolsScreen(
         ToolAction("Идентификация ЭБУ", "VIN и данные блока", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
         ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
-        ToolAction("Обучение и адаптации", "Условия выполнения и поддержка ЭБУ", Icons.Filled.Checklist, StatusWarning)
+        ToolAction("Обучение и адаптации", "Условия выполнения и поддержка ЭБУ", Icons.Filled.Checklist, StatusWarning),
+        ToolAction("Журнал диагностики", "История сеансов, метки и чёрный ящик", Icons.Filled.Info, AccentBlue)
     )
 
     Column(
@@ -140,6 +142,7 @@ fun ToolsScreen(
                         }
                         "Адаптер" -> onAdapterClick()
                         "Обучение и адаптации" -> showAdaptationInfo = true
+                        "Журнал диагностики" -> onNavigateToSessions()
                     }
                 }
             }
