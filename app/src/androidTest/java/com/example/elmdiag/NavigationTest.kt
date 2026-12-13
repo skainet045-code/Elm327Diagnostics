@@ -55,7 +55,8 @@ class NavigationTest {
     fun dataTabShowsTelemetryContentInsteadOfOnlyItsHeader() {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
         composeRule.onNodeWithText("Живые данные").assertIsDisplayed()
-        composeRule.onNodeWithText("Нет подключения к адаптеру").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("live_readings_list").performScrollToIndex(1)
+        composeRule.onNodeWithText("Нет подключения к адаптеру").assertIsDisplayed()
         composeRule.onNodeWithText("Подключите ELM327 и установите связь с автомобилем.").performScrollTo().assertIsDisplayed()
     }
 
@@ -148,7 +149,8 @@ class NavigationTest {
     @Test
     fun serviceSectionOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Журнал диагностики").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(6)
+        composeRule.onNodeWithText("Журнал диагностики").performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
         composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
     }
