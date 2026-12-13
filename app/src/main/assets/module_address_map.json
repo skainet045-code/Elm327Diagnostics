@@ -194,6 +194,118 @@
       ]
     },
     {
+      "make": "NISSAN",
+      "aliases": [],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "SRS",
+        "BCM",
+        "IPC",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "MITSUBISHI",
+      "aliases": [],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "SRS",
+        "BCM",
+        "IPC",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "MAZDA",
+      "aliases": [],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "SRS",
+        "BCM",
+        "IPC",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "HONDA",
+      "aliases": [],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "SRS",
+        "BCM",
+        "IPC",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "CHEVROLET",
+      "aliases": [],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "SRS",
+        "BCM",
+        "IPC",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "GEELY",
+      "aliases": [],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "SRS",
+        "BCM",
+        "IPC",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "CHERY",
+      "aliases": [],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "SRS",
+        "BCM",
+        "IPC",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
+      "make": "HAVAL",
+      "aliases": [],
+      "priority": [
+        "ECM",
+        "ABS",
+        "TCM",
+        "SRS",
+        "BCM",
+        "IPC",
+        "EPS",
+        "HVAC"
+      ]
+    },
+    {
       "make": "GENERIC",
       "aliases": [],
       "priority": [
