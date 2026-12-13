@@ -40,7 +40,8 @@ class J1939Dm1ParserTest {
     @Test
     fun ignoresZeroDtcRecordInPublishedNoActiveFaultDm1Trace() {
         // Published no-fault DM1 example: lamp status 00 FF, zero DTC bytes, CAN padding FF FF.
-        val parsed = J1939Dm1Parser.parse("00 FF 00 00 00 00 FF FF")
+        val parsed = J1939Dm1Parser.parse("03 FF 00 00 00 00 FF FF")
+        assertEquals(3, parsed?.protectLamp)
         assertEquals(emptyList<J1939Dtc>(), parsed?.dtcs)
     }
 
