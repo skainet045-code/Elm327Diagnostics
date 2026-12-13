@@ -20,6 +20,7 @@ class GlobalVehicleCatalogTest {
         assertTrue(GlobalVehicleCatalog.search("Япония").any { it.name == "Honda" })
         assertTrue(GlobalVehicleCatalog.search("Land Cruiser").any { it.name == "Toyota" })
         assertTrue(GlobalVehicleCatalog.search("VW").any { it.name == "Volkswagen" })
+        assertEquals(listOf("Москвич"), GlobalVehicleCatalog.search("3").map { it.name })
     }
 
     @Test fun returnsRepresentativeModelsAndKeepsManualEntryPossible() {
