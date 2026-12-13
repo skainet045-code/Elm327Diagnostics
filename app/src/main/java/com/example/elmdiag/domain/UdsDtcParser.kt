@@ -256,16 +256,15 @@ data class UdsDtcExtendedRecordSupport(
 
 /** UDS DTCFormatIdentifier values defined by ISO 14229-1. Unknown values are retained raw. */
 enum class UdsDtcFormatIdentifier(val value: Int, val label: String) {
-    // SAE J2012-DA formats share the 3-byte display structure: the high two
-    // bytes identify the base DTC and the low byte is the failure-type byte.
-    // Format 04 follows ISO 27145-2 and is intentionally kept raw until that layout is implemented.
+    // Only format 00 is decoded here using the ISO 15031-6 / SAE J2012 layout.
+    // Format 04 follows ISO 27145-2 and remains raw until its separate layout is implemented.
     SAE_J2012_DA_00(0x00, "SAE J2012-DA DTC format 00"),
     ISO_14229_1(0x01, "ISO 14229-1 DTC format"),
     SAE_J1939_73(0x02, "SAE J1939-73 DTC format"),
     ISO_11992_4(0x03, "ISO 11992-4 DTC format"),
     SAE_J2012_DA_04(0x04, "SAE J2012-DA DTC format 04 (ISO 27145-2)");
 
-    /** Returns a technician-facing code only for the two supported SAE J2012 layouts. */
+    /** Returns a technician-facing code only for SAE J2012-DA format 00. */
     fun formatDtc(rawHex: String): String? {
         if (this != SAE_J2012_DA_00) return null
         val normalized = rawHex.uppercase()
