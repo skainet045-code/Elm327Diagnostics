@@ -5,12 +5,13 @@ package com.example.elmdiag.domain
  * never causes an unsupported PID or OEM request to be sent.
  */
 enum class DiagnosticPreset(val title: String, val readingKeys: List<String>) {
-    ENGINE_START("Запуск двигателя", listOf("0C", "42", "05", "0A", "immobilizer.status")),
+    ENGINE_START("Запуск двигателя", listOf("0C", "42", "05", "0A")),
     FUEL_TRIM("Топливная система и смесь", listOf("06", "07", "14", "15", "1F", "04")),
-    INTAKE_AIR("Впуск и воздух", listOf("10", "0B", "11", "RXX", "0F")),
-    IGNITION("Зажигание и цилиндры", listOf("0E", "misfire.cylinder.1", "misfire.cylinder.2", "misfire.cylinder.3", "misfire.cylinder.4", "knock.status")),
+    INTAKE_AIR("Впуск и воздух", listOf("10", "0B", "11", "0F")),
+    IGNITION("Зажигание и цилиндры", listOf("0E")),
     ALL_ACTIVE("Все активные датчики", emptyList());
 
+    /** Only standard Mode 01 PIDs are returned; OEM-only signals are never guessed. */
     fun prioritize(availableKeys: Set<String>): List<String> =
         if (this == ALL_ACTIVE) availableKeys.sorted()
         else readingKeys.filter { it in availableKeys }
