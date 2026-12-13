@@ -130,6 +130,49 @@ class NavigationTest {
         composeRule.onNodeWithText("Электрика").assertIsDisplayed()
     }
 
+
+    @Test
+    fun toolsExposeImplementedDiagnosticModesAndProtocolLaboratories() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        listOf(
+            "Ожидающие ошибки • Mode 07",
+            "Постоянные ошибки • Mode 0A",
+            "Тесты O₂ • Mode 05",
+            "Тесты мониторов • Mode 06",
+            "Информация авто • Mode 09",
+            "Профиль ВАЗ M74",
+            "Лаборатория UDS",
+            "Терминал AT / OBD",
+            "J1939 • эксперимент",
+            "ISO-TP • эксперимент",
+            "Сброс ошибок • Mode 04"
+        ).forEach { label ->
+            composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun toolsOpenUdsAndReadOnlyTerminalPanels() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithText("Лаборатория UDS").performScrollTo().performClick()
+        composeRule.onNodeWithText("UDS • лаборатория read-only").assertIsDisplayed()
+        composeRule.onNodeWithText("Прочитать VIN F190").assertIsDisplayed()
+        composeRule.onNodeWithText("Закрыть").performClick()
+        composeRule.onNodeWithText("Терминал AT / OBD").performScrollTo().performClick()
+        composeRule.onNodeWithText("Терминал AT / OBD • read-only").assertIsDisplayed()
+        composeRule.onNodeWithText("Отправить").assertIsDisplayed()
+    }
+
+    @Test
+    fun errorsScreenExposesSeparateDtcModesAndOxygenTests() {
+        composeRule.onNodeWithTag("navigation_tab_faults").performClick()
+        composeRule.onNodeWithText("03 • Сохранённые").assertIsDisplayed()
+        composeRule.onNodeWithText("07 • Ожидающие").assertIsDisplayed()
+        composeRule.onNodeWithText("0A • Постоянные").assertIsDisplayed()
+        composeRule.onNodeWithText("04 • Сброс").assertIsDisplayed()
+        composeRule.onNodeWithText("ТЕСТЫ КИСЛОРОДНЫХ ДАТЧИКОВ • MODE 05").assertIsDisplayed()
+    }
+
     private fun openHomeDashboard() {
         // The first launch may show the legacy onboarding/dashboard surface.
         // Explicitly select Overview so these assertions target the current HomeScreen.
