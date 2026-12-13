@@ -872,7 +872,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onTimingProfileSelected = viewModel::updateAdapterTimingProfile,
                         onShareConnectionLog = {
                             runCatching {
-                                val logFile = File(context.cacheDir, "torqmax-connection-session.log")
+                                val logDirectory = File(context.cacheDir, "connection-logs").apply { mkdirs() }
+                                val logFile = File(logDirectory, "torqmax-connection-session.log")
                                 logFile.writeText(viewModel.connectionSupportLog())
                                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", logFile)
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
