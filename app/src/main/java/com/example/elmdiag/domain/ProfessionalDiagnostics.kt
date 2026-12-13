@@ -17,6 +17,34 @@ enum class DiagnosticPreset(val title: String, val readingKeys: List<String>) {
         else readingKeys.filter { it in availableKeys }
 }
 
+enum class EcuPassportFamily(val label: String) {
+    LADA_M74("ВАЗ / Итэлма M74 / M74.5"),
+    BOSCH_M797_OR_ME1797("Bosch M7.9.7 / ME17.9.7"),
+    JANVAR_72("Январь 7.2"),
+    M86("Итэлма M86"),
+    MIKAS("Микас 11 / 12"),
+    UNKNOWN("Семейство не определено")
+}
+
+/**
+ * Heuristic passport-prefix match only. A prefix is not a unique ECU identity and must not
+ * enable OEM commands or byte layouts without confirming the complete part/software number.
+ */
+object EcuPassportFamilyClassifier {
+    fun classify(passport: String?): EcuPassportFamily {
+        val normalized = passport?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+            ?: return EcuPassportFamily.UNKNOWN
+        return when {
+            normalized.startsWith("I48") || normalized.startsWith("I4") -> EcuPassportFamily.LADA_M74
+            normalized.startsWith("B1") || normalized.startsWith("B5") -> EcuPassportFamily.BOSCH_M797_OR_ME1797
+            normalized.startsWith("A2") || normalized.startsWith("I2") -> EcuPassportFamily.JANVAR_72
+            normalized.startsWith("I7") -> EcuPassportFamily.M86
+            normalized.startsWith("M11") || normalized.startsWith("M12") -> EcuPassportFamily.MIKAS
+            else -> EcuPassportFamily.UNKNOWN
+        }
+    }
+}
+
 /** Per-session extrema for real, finite sensor samples only. */
 data class MinMaxReading(val current: Double, val minimum: Double, val maximum: Double)
 
