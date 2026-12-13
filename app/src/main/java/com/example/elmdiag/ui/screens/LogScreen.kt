@@ -77,7 +77,7 @@ fun LogScreen(
                     add("Сеанс #${report.session.id} • ${DateFormat.getDateTimeInstance().format(Date(report.session.startedAtMillis))}" to false)
                     add("Автомобиль: ${report.vehicle?.displayName ?: "не привязан"}" to false)
                     add("VIN: ${report.session.vin ?: "не указан"}" to false)
-                    add(if (report.session.dataSource == "DIAGNOSTIC_ONLY") "Тип записи: только результат диагностики DTC" else "Отсчётов параметров: ${report.session.sampleCount}" to false)
+                    add((if (report.session.dataSource == "DIAGNOSTIC_ONLY") "Тип записи: только результат диагностики DTC" else "Отсчётов параметров: ${report.session.sampleCount}") to false)
                     add("СВОДКА PID" to true)
                     report.metrics.forEach { add("PID ${it.pid}: N=${it.sampleCount}, min=${it.minimum}, avg=${it.average}, max=${it.maximum}" to false) }
                     report.diagnosticSnapshot?.let { snap ->
