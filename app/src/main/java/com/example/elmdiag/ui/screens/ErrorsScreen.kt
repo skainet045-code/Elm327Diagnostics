@@ -176,7 +176,7 @@ fun ErrorsScreen(
                     Text(state.mode06StatusMessage, color = SecondaryText, fontSize = 12.sp)
                     state.mode06Results.forEach { result ->
                         Text(
-                            "Монитор ${result.monitorId.toString(16).uppercase()} • тест ${result.testId.toString(16).uppercase()} • raw=${result.measuredValue} • пределы=${result.minimumLimit}…${result.maximumLimit} • UASID=${result.unitAndScalingId.toString(16).uppercase()}",
+                            "Монитор ${result.monitorId.toString(16).uppercase()} • тест ${result.testId.toString(16).uppercase()} • raw=${result.measuredValue} • пределы=${result.minimumLimit}…${result.maximumLimit} • UASID=${result.unitAndScalingId.toString(16).uppercase()} • ${if (result.passed) "OK" else "OUT"}",
                             color = PrimaryText,
                             fontSize = 11.sp
                         )
