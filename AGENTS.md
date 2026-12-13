@@ -72,3 +72,10 @@
 3. **KWP2000 / M74 protocol isolation:** Never mix background standard OBD-II polling with an active M74 session (including `10 81` / `21 01` exchanges). Keep session ownership and command sequencing isolated so background polling cannot interleave with M74 traffic. Before parsing ELM327 hexadecimal responses, remove the `BUSINIT:OK` prefix wherever present and strip whitespace; then validate and parse the remaining hex payload. Preserve distinct error and negative-response handling.
 4. **Required build and unit-test check:** Before completing every task, run exactly `./gradlew :app:assembleDebug :app:testDebugUnitTest`. Fix compilation and test failures before reporting completion, then rerun the command. Never claim success without an actual successful result. If the terminal/build environment is unavailable, report that explicitly and use CI on the final commit as a fallback; do not represent CI as having run the local command.
 5. **Concise completion report:** Report only (a) the list of changed files, (b) the actual build/test status and any checks not run, and (c) where in the UI the functionality was added or changed, when applicable.
+
+
+## Branch and scope discipline
+- Do not create extra branches or pull requests on top of unmerged work. Continue in the existing task branch/PR when appropriate; otherwise stop and report the dependency/blocker rather than stacking changes.
+- Keep the patch limited to files directly required by the task. Do not pull unrelated work from other unmerged PRs into the current branch.
+- Do not finish a coding task until `./gradlew :app:assembleDebug :app:testDebugUnitTest` completes successfully. If the command cannot be run in the available environment, report the exact blocker and do not claim completion.
+- Final response: only the changed-file list and actual build/test status.
