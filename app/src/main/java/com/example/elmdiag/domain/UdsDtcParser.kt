@@ -264,18 +264,27 @@ enum class UdsDtcFormatIdentifier(val value: Int, val label: String) {
     ISO_11992_4(0x03, "ISO 11992-4 DTC format"),
     SAE_J2012_DA_04(0x04, "SAE J2012-DA DTC format 04 (ISO 27145-2)");
 
-    /** Returns a technician-facing code only for SAE J2012-DA format 00. */
+    /** Decodes only formats with a documented, implemented byte layout. */
     fun formatDtc(rawHex: String): String? {
-        if (this != SAE_J2012_DA_00) return null
         val normalized = rawHex.uppercase()
         if (!normalized.matches(Regex("[0-9A-F]{6}"))) return null
         val high = normalized.substring(0, 2).toInt(16)
         val middle = normalized.substring(2, 4)
-        val failureType = normalized.substring(4, 6)
-        val system = listOf("P", "C", "B", "U")[(high ushr 6) and 0x03]
-        val digit2 = (high ushr 4) and 0x03
-        val digit3 = high and 0x0F
-        return "$system$digit2${digit3.toString(16).uppercase()}$middle-$failureType"
+        val low = normalized.substring(4, 6).toInt(16)
+        return when (this) {
+            SAE_J2012_DA_00 -> {
+                val system = listOf("P", "C", "B", "U")[(high ushr 6) and 0x03]
+                val digit2 = (high ushr 4) and 0x03
+                val digit3 = high and 0x0F
+                "$system$digit2${digit3.toString(16).uppercase()}$middle-${normalized.substring(4, 6)}"
+            }
+            SAE_J1939_73 -> {
+                val spn = high or (middle.toInt(16) shl 8) or ((low and 0xE0) shl 11)
+                val fmi = low and 0x1F
+                "SPN $spn FMI $fmi"
+            }
+            else -> null
+        }
     }
 
     companion object {
