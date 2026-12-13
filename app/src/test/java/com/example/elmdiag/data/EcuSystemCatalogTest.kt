@@ -48,6 +48,18 @@ class EcuSystemCatalogTest {
         assertTrue(EcuSystemCatalog.candidatesFor(kiaEv).any { it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY })
     }
 
+
+    @Test fun bydSealUDmiIsClassifiedAsHybridNotPureElectric() {
+        val vehicle = VehicleProfile(
+            name = "BYD Seal U DM-i",
+            make = "BYD",
+            model = "Seal U DM-i"
+        )
+        val candidates = EcuSystemCatalog.candidatesFor(vehicle)
+        assertTrue(candidates.any { it.family == EcuSystemFamily.HYBRID })
+        assertFalse(candidates.any { it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY && it.reason.contains("электрической силовой") })
+    }
+
     @Test fun electronicFuelInjectionTextDoesNotClassifyCombustionVehicleAsElectric() {
         val vehicle = VehicleProfile(
             name = "Example petrol car",
