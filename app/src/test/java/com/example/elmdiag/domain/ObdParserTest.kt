@@ -287,6 +287,8 @@ class ObdParserTest {
         val euro2O2 = expanded.parseMode01("411414FF").single()
         assertEquals(null, euro2O2.secondaryValue)
         assertEquals("Н/Д (Евро-2)", euro2O2.secondaryUnavailableText)
+        assertEquals("Краткосрочная топливная коррекция датчика", euro2O2.secondaryName)
+        assertEquals("%", euro2O2.secondaryUnit)
         assertEquals(null, expanded.parseMode01("411414").singleOrNull()?.secondaryValue)
         assertEquals(1.0, expanded.parseMode01("41 24 80 00 80 00").single().value, 0.001)
         assertEquals(1.0, expanded.parseMode01("41 34 80 00 FF FF").single().value, 0.001)
