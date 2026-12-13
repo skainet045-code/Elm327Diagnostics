@@ -191,7 +191,7 @@ fun ErrorsScreen(
                 } else if (hasErrors) {
                     ErrorSummaryCard(count = state.troubleCodes.size)
                 } else {
-                    NotCheckedCard(connected = state.connected, busy = state.busy)
+                    NotCheckedCard(connected = state.connected, busy = state.busy, healthScanCompleted = hasCompletedScan)
                 }
             }
 
@@ -541,7 +541,7 @@ private fun ErrorSummaryCard(count: Int) {
 }
 
 @Composable
-private fun NotCheckedCard(connected: Boolean, busy: Boolean) {
+private fun NotCheckedCard(connected: Boolean, busy: Boolean, healthScanCompleted: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -553,15 +553,22 @@ private fun NotCheckedCard(connected: Boolean, busy: Boolean) {
         Icon(Icons.Filled.Warning, contentDescription = null, tint = SecondaryText, modifier = Modifier.size(42.dp))
         Spacer(Modifier.height(12.dp))
         Text(
-            if (busy) "Проверка выполняется" else "Проверка ещё не проводилась",
+            when {
+                busy -> "Проверка выполняется"
+                healthScanCompleted -> "Связь проверена, но DTC не подтверждены"
+                else -> "Проверка ещё не проводилась"
+            },
             color = PrimaryText,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(7.dp))
         Text(
-            if (!connected) "Подключите адаптер ELM327 для чтения кодов ЭБУ."
-            else "Пустой список кодов не означает отсутствие ошибок, пока ЭБУ не был опрошен.",
+            when {
+                !connected -> "Подключите адаптер ELM327 для чтения кодов ЭБУ."
+                healthScanCompleted -> "ЭБУ ответил на часть диагностических запросов, но корректный ответ Mode 03/07/0A не получен. Список DTC не считается пустым."
+                else -> "Пустой список кодов не означает отсутствие ошибок, пока ЭБУ не подтвердил ответ."
+            },
             color = SecondaryText,
             fontSize = 13.sp
         )
