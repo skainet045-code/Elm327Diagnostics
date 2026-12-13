@@ -69,6 +69,7 @@ class UdsDtcParserTest {
 
     @Test
     fun parsesSnapshotIdentificationRecords() {
+        // 0x03 has no availability-mask byte: each record is DTC (3 bytes) + record number.
         val records = UdsDtcParser.parseSnapshotIdentification("590312345601AABBCC02")
         assertEquals(2, records.size)
         assertEquals("P123456", records[0].code)
