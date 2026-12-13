@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -32,8 +33,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +67,7 @@ fun ErrorsScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    var showClearConfirmation by remember { mutableStateOf(false) }
     val currentLocale = LocalLocale.current.platformLocale
     val hasReadDtc = state.troubleCodeModesRead.isNotEmpty()
     val hasCompletedScan = state.healthScanCompletedAtMillis != null
@@ -114,12 +119,19 @@ fun ErrorsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                if (hasVerifiedResult && !hasErrors) {
-                    VerifiedNoErrorsCard()
-                } else if (hasErrors) {
-                    ErrorSummaryCard(count = state.troubleCodes.size)
-                } else {
-                    NotCheckedCard(connected = state.connected, busy = state.busy)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (hasVerifiedResult && !hasErrors) VerifiedNoErrorsCard()
+                    else if (hasErrors) ErrorSummaryCard(count = state.troubleCodes.size)
+                    else NotCheckedCard(connected = state.connected, busy = state.busy)
+                    if (hasErrors) {
+                        Button(
+                            onClick = { showClearConfirmation = true },
+                            enabled = state.connected && !state.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusError),
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text("Очистить ошибки") }
+                    }
                 }
             }
 
@@ -288,28 +300,40 @@ fun ErrorsScreen(
                         letterSpacing = 1.2.sp
                     )
                 }
-                items(state.troubleCodes, key = { "${it.mode}-${it.code}" }) { troubleCode ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = CardSurface),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Warning, contentDescription = null, tint = StatusError)
-                                Text(
-                                    troubleCode.code,
-                                    color = PrimaryText,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(start = 10.dp).weight(1f)
-                                )
-                                Text("Режим ${troubleCode.mode}", color = SecondaryText, fontSize = 11.sp)
-                            }
-                            if (troubleCode.description.isNotBlank()) {
-                                Spacer(Modifier.height(8.dp))
-                                Text(troubleCode.description, color = SecondaryText, fontSize = 13.sp)
+                val groupedCodes = state.troubleCodes.groupBy { code ->
+                    when {
+                        code.code.startsWith("C") -> "ABS / тормозная система"
+                        code.code.startsWith("B") -> "Подушки и кузовная электроника"
+                        code.code.startsWith("P07") -> "АКПП / трансмиссия"
+                        code.code.startsWith("P") -> "Двигатель"
+                        else -> "Сеть и другие системы"
+                    }
+                }
+                groupedCodes.forEach { (groupName, codes) ->
+                    item(key = "dtc-group-$groupName") {
+                        Text(groupName.uppercase(), color = SecondaryText, fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp,
+                            modifier = Modifier.padding(top = 4.dp))
+                    }
+                    items(codes, key = { "${it.mode}-${it.code}" }) { troubleCode ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = CardSurface),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                        ) {
+                            Column(Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Warning, contentDescription = null, tint = StatusError)
+                                    Text(troubleCode.code, color = PrimaryText, fontSize = 17.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(start = 10.dp).weight(1f))
+                                    Text("Режим ${troubleCode.mode}", color = SecondaryText, fontSize = 11.sp)
+                                }
+                                if (troubleCode.description.isNotBlank()) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(troubleCode.description, color = SecondaryText, fontSize = 13.sp)
+                                }
                             }
                         }
                     }
@@ -357,8 +381,24 @@ fun ErrorsScreen(
             }
         }
     }
-}
+    if (showClearConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirmation = false },
+            title = { Text("Очистить память ошибок?") },
+            text = { Text("ЭБУ получит стандартную команду OBD-II Mode 04. Она может удалить сохранённые и ожидающие DTC, стоп-кадр и данные готовности мониторов. Постоянные DTC не удаляются этой командой. После подтверждения приложение повторно опросит ЭБУ.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showClearConfirmation = false
+                    viewModel.clearStoredAndPendingCodes()
+                }, enabled = state.connected && !state.busy) {
+                    Text("Подтвердить сброс", color = StatusError)
+                }
+            },
+            dismissButton = { TextButton(onClick = { showClearConfirmation = false }) { Text("Отмена") } }
+        )
+    }
 
+}
 
 @Composable
 private fun DiagnosticInsightsCard(
