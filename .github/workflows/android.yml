@@ -71,6 +71,14 @@ jobs:
             app/build/test-results/testDebugUnitTest/**
             app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
+      - name: Publish debug APK as soon as build succeeds
+        uses: actions/upload-artifact@v4
+        with:
+          name: Elm327Diagnostics-debug-apk-early
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Run Android Lint audit
         run: gradle :app:lintDebug --stacktrace
       - name: Print Android Lint findings
