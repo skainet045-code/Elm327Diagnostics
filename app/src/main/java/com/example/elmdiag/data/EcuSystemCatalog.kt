@@ -116,10 +116,23 @@ object EcuSystemCatalog {
         // BYD DM-i / DM-p plug-in hybrid powertrains (including Seal U DM-i).
         "dm-i", "dm-p", "dmi", "dmp"
     )
-    private val electricTokens = listOf(
-        "electric", "bev", "e-tron", "ioniq 5", "ioniq 6", "leaf", "ariya", "ev6", "ev9", "ev3", "ev5", "ev4",
-        "model 3", "model s", "model x", "model y", "seal", "dolphin", "atto 3",
-        "taycan", "id.3", "id.4", "id.7", "polestar", "rivian", "lucid", "vf "
+    // Unambiguous powertrain descriptors may be matched across manufacturers.
+    private val electricTokens = listOf("electric", "bev")
+
+    // Model names that are meaningful EV signals only in the context of their make.
+    private val makeScopedElectricModels = mapOf(
+        "nissan" to listOf("leaf", "ariya"),
+        "kia" to listOf("ev3", "ev4", "ev5", "ev6", "ev9"),
+        "hyundai" to listOf("ioniq 5", "ioniq 6"),
+        "tesla" to listOf("model 3", "model s", "model x", "model y"),
+        "byd" to listOf("seal", "dolphin", "atto 3"),
+        "porsche" to listOf("taycan"),
+        "audi" to listOf("e-tron"),
+        "volkswagen" to listOf("id.3", "id.4", "id.7"),
+        "polestar" to listOf("polestar", "2", "3", "4"),
+        "rivian" to listOf("r1t", "r1s", "edv"),
+        "lucid" to listOf("air", "gravity"),
+        "vinfast" to listOf("vf 3", "vf 5", "vf 6", "vf 7", "vf 8", "vf 9")
     )
 
     private fun containsVehicleTerm(text: String, term: String): Boolean {
@@ -150,8 +163,12 @@ object EcuSystemCatalog {
             "электродвигатель", "электрический двигатель", "электропривод",
             "electric motor", "electric drive"
         ).any { containsVehicleTerm(engine, it) }
+        val makeScopedElectricModel = makeScopedElectricModels.entries.any { (knownMake, models) ->
+            containsVehicleTerm(make, knownMake) && models.any { containsVehicleTerm(model, it) }
+        }
         val isElectric = !isHybrid && (
-            electricTokens.any { containsVehicleTerm(identity, it) } || engineIndicatesElectricDrive
+            electricTokens.any { containsVehicleTerm(identity, it) } ||
+                makeScopedElectricModel || engineIndicatesElectricDrive
         )
         if (isHybrid) {
             result += listOf(EcuSystemFamily.HYBRID, EcuSystemFamily.HIGH_VOLTAGE_BATTERY,
