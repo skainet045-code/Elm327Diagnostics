@@ -759,7 +759,7 @@ class MainViewModel : ViewModel() {
                     } == true
                 initializationExchanges.forEach { exchange ->
                     logExchange(exchange)
-                    if (exchange.command == "ATCFC1" && exchange.response == "?") {
+                    if (exchange.command == "ATCFC1" && com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
                         log("ATCFC1 не поддерживается этим адаптером; безопасно продолжаем без аппаратного Flow Control.")
                     } else if (com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
                         log("Необязательная команда ${exchange.command} вернула «${exchange.response}»; подключение продолжается.")
@@ -807,7 +807,7 @@ class MainViewModel : ViewModel() {
                 if (detectedProtocol in canProtocolsForFlowControl && effectiveProtocol == "0") {
                     val flowControl = newProtocol.enableCanFlowControl()
                     logExchange(flowControl)
-                    if (flowControl.response == "?") {
+                    if (com.example.elmdiag.domain.isElmSoftResponse(flowControl.response)) {
                         log("Адаптер не поддерживает ATCFC1; продолжаем без аппаратного Flow Control, соединение не прерывается.")
                     } else {
                         log("Аппаратный CAN Flow Control включён (ATCFC1).")
