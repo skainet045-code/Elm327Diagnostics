@@ -754,7 +754,9 @@ class MainViewModel : ViewModel() {
                     } == true
                 initializationExchanges.forEach { exchange ->
                     logExchange(exchange)
-                    if (com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
+                    if (exchange.command == "ATCFC1" && exchange.response == "?") {
+                        log("Адаптер не распознаёт ATCFC1: аппаратный Flow Control недоступен. Старый чип оставлен в штатном режиме; подключение не прерывается.")
+                    } else if (com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
                         log("Необязательная команда ${exchange.command} вернула «${exchange.response}»; подключение продолжается.")
                     }
                 }
