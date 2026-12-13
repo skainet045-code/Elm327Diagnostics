@@ -509,4 +509,16 @@ class ObdParserTest {
         assertTrue(expanded.parseMode01("41 54").isEmpty())
     }
 
+    @Test fun confirmsOnlyExplicitPositiveEmptyDtcReplies() {
+        val parser = ObdParser(emptyList())
+        assertTrue(parser.hasPositiveDtcResponse("43 00 00", 3))
+        assertTrue(parser.hasPositiveDtcResponse("7E8 03 43 00 00", 3))
+        assertTrue(parser.hasPositiveDtcResponse("47 00 00", 7))
+        assertTrue(parser.hasPositiveDtcResponse("4A 00 00", 10))
+        assertFalse(parser.hasPositiveDtcResponse("NO DATA", 3))
+        assertFalse(parser.hasPositiveDtcResponse("7F 03 11", 3))
+        assertFalse(parser.hasPositiveDtcResponse("47 00 00", 3))
+        assertFalse(parser.hasPositiveDtcResponse("43 00", 3))
+    }
+
 }
