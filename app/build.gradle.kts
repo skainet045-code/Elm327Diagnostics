@@ -1,24 +1,24 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
 val releaseSigningProperties = Properties().apply {
     val propertiesFile = rootProject.file("keystore.properties")
-    if (propertiesFile.isFile) propertiesFile.inputStream().use(::load)
+    if (propertiesFile.isFile) propertiesFile.inputStream().use { load(it) }
 }
 
 fun releaseSigningValue(environmentName: String, propertyName: String): String? =
-    System.getenv(environmentName)?.takeIf(String::isNotBlank)
-        ?: releaseSigningProperties.getProperty(propertyName)?.takeIf(String::isNotBlank)
+    System.getenv(environmentName)?.takeIf { it.isNotBlank() }
+        ?: releaseSigningProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
 
 val releaseStorePath = releaseSigningValue("RUSTORE_KEYSTORE_PATH", "storeFile")
 val releaseStorePassword = releaseSigningValue("RUSTORE_KEYSTORE_PASSWORD", "storePassword")
 val releaseKeyAlias = releaseSigningValue("RUSTORE_KEY_ALIAS", "keyAlias")
 val releaseKeyPassword = releaseSigningValue("RUSTORE_KEY_PASSWORD", "keyPassword")
-
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
-}
 android {
     namespace = "com.example.elmdiag"
     compileSdk = 37
