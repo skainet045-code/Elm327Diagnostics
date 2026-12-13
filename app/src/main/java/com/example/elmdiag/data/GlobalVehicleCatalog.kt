@@ -59,7 +59,7 @@ object GlobalVehicleCatalog {
         GlobalMakeProfile("Ravon", "Узбекистан", "Азия", listOf("R2", "R3 Nexia", "R4", "Gentra"), listOf("Равон")),
         GlobalMakeProfile("КАМАЗ", "Россия", "Европа", listOf("5490", "54901 K5", "6520", "65115", "43118", "НЕФАЗ", "Компасс"), listOf("KAMAZ")),
         GlobalMakeProfile("ЯМЗ", "Россия", "Европа", listOf("530", "534", "536", "650", "656", "658"), listOf("Ярославский моторный завод")),
-        GlobalMakeProfile("Cummins", "США", "Северная Америка", listOf("ISF 2.8", "ISF 3.8", "ISB 6.7", "ISL", "X12", "X15"), listOf("Камминз"))
+        GlobalMakeProfile("Cummins", "США", "Северная Америка", listOf("ISF 2.8", "ISF 3.8", "ISB 6.7", "ISL", "X12", "X15"), listOf("Камминз")),
         GlobalMakeProfile("Haval", "Китай", "Азия", listOf("Jolion", "F7", "F7x", "Dargo", "H6", "H9", "H3", "H5")),
         GlobalMakeProfile("Great Wall", "Китай", "Азия", listOf("Poer", "Wingle", "Cannon", "Tank 300", "Tank 500"), listOf("GWM")),
         GlobalMakeProfile("Changan", "Китай", "Азия", listOf("CS35 Plus", "CS55 Plus", "CS75 Plus", "UNI-T", "UNI-K", "Eado", "Deepal S07")),
