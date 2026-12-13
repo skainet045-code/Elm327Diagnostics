@@ -60,6 +60,7 @@ import com.example.elmdiag.domain.DiagnosticPreset
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
+import com.example.elmdiag.ui.parseAtrvVoltage
 import com.example.elmdiag.ui.components.TorqmaxChartSeries
 import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
 import com.example.elmdiag.ui.theme.AccentBlue
@@ -312,7 +313,7 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
         if (advanced) {
             item { FactoryProtocolDataCard(state) }
         } else {
-            item { DigitalCockpitPanel(readings) }
+            item { DigitalCockpitPanel(readings, isTwentyFourVolt = state.adapterDiagnostics?.supplyVoltage?.let(::parseAtrvVoltage)?.let { it > 18.0 } == true) }
         }
         if (readings.isEmpty()) {
             item { EmptyReadings(connected = state.connected) }
@@ -422,7 +423,7 @@ private fun ReadingCard(
 }
 
 @Composable
-private fun DigitalCockpitPanel(readings: List<ObdReading>) {
+private fun DigitalCockpitPanel(readings: List<ObdReading>, isTwentyFourVolt: Boolean) {
     val specs = listOf(
         Triple("ОБОРОТЫ", "0C", 8_000.0),
         Triple("СКОРОСТЬ", "0D", 240.0),
@@ -454,13 +455,15 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>) {
                     CircularGaugeCard(
                         label = spec.first,
                         reading = reading,
-                        maximum = spec.third,
+                        minimum = if (reading.pid == "42" && isTwentyFourVolt) 18.0 else 0.0,
+                        maximum = if (reading.pid == "42" && isTwentyFourVolt) 32.0 else spec.third,
+                        isTwentyFourVolt = isTwentyFourVolt,
                     )
                 }
             }
         }
         Text(
-            "КРАСНАЯ ЗОНА: ОЖ >105 °C • НАПРЯЖЕНИЕ <11,8 V ИЛИ >15,0 V",
+            if (isTwentyFourVolt) "24V • ШКАЛА 18–32 V • НОРМА 24,0–28,4 V • ПРОВЕРЬТЕ J1939" else "12V • КРАСНАЯ ЗОНА: ОЖ >105 °C • НАПРЯЖЕНИЕ <11,8 V ИЛИ >15,0 V",
             color = SecondaryText,
             fontSize = 9.sp,
         )
@@ -496,16 +499,18 @@ private fun UnavailableGaugeCard(label: String) {
 private fun CircularGaugeCard(
     label: String,
     reading: ObdReading,
+    minimum: Double = 0.0,
     maximum: Double,
+    isTwentyFourVolt: Boolean = false,
 ) {
     val critical = when (reading.pid) {
         "05" -> reading.value > 105.0
-        "42" -> reading.value < 11.8 || reading.value > 15.0
+        "42" -> if (isTwentyFourVolt) reading.value < 24.0 || reading.value > 28.4 else reading.value < 11.8 || reading.value > 15.0
         else -> false
     }
     val valueColor = if (critical) StatusRed else AccentCyan
     val progress by animateFloatAsState(
-        targetValue = (reading.value / maximum).toFloat().coerceIn(0f, 1f),
+        targetValue = ((reading.value - minimum) / (maximum - minimum)).toFloat().coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 350),
         label = "cockpit-${reading.pid}",
     )
