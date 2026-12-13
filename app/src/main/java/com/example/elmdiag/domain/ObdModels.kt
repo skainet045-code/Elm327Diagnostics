@@ -155,7 +155,12 @@ data class AdapterDiagnostics(
     val supplyVoltage: String,
     val measuredAtMillis: Long,
     val protocolAssessment: String = "Протокол не классифицирован",
-    val adapterCapabilities: Set<AdapterCapability> = emptySet()
+    val adapterCapabilities: Set<AdapterCapability> = emptySet(),
+    val adapterDescription: String = "Не сообщается",
+    val programmableParameters: String = "Не сообщаются",
+    val adapterIdentity: String = "Не определён",
+    val transportChip: String? = null,
+    val compatibilityWarnings: List<String> = emptyList()
 )
 
 /** ECU that answered a generic functional OBD-II PID support request. */
