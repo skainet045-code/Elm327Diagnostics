@@ -9,6 +9,7 @@ import com.example.elmdiag.ui.NightshiftPageHero
 import com.example.elmdiag.ui.NightshiftSectionTitle
 import com.example.elmdiag.ui.TorqmaxPalette
 import com.example.elmdiag.ui.TorqmaxTheme
+import com.example.elmdiag.ui.components.OptitronGauge
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +39,27 @@ class PremiumNavigationComponentsTest {
         composeRule.onNodeWithText("АДАПТЕР ONLINE").assertIsDisplayed()
         composeRule.onNodeWithText("12").assertIsDisplayed()
         composeRule.onNodeWithTag("page_hero_metric").assertIsDisplayed()
+    }
+
+    @Test
+    fun optitronGaugeRendersValueAndPeakHold() {
+        composeRule.setContent {
+            TorqmaxTheme {
+                OptitronGauge(
+                    title = "ОЖ",
+                    value = 92f,
+                    minValue = 0f,
+                    maxValue = 140f,
+                    unit = "°C",
+                    normalRange = 0f..100f,
+                    warningAbove = 100f,
+                    criticalAbove = 105f
+                )
+            }
+        }
+        composeRule.onNodeWithText("ОЖ").assertIsDisplayed()
+        composeRule.onNodeWithText("92.0 °C").assertIsDisplayed()
+        composeRule.onNodeWithText("PEAK  92.0 °C").assertIsDisplayed()
     }
 
     @Test
