@@ -183,11 +183,25 @@ class ElmProtocol(
         executePidCommand(command)
     }
 
+    private fun isPermanentMode01PidRejection(response: String): Boolean {
+        val compact = response.uppercase().filterNot(Char::isWhitespace)
+        if (compact == "?") return true
+
+        // A negative response may include a CAN header before 7F 01 NRC.
+        // Only explicit "not supported"/"out of range" NRCs are permanent:
+        // 0x21/0x22/0x78 and session/security NRCs must remain retryable.
+        val negativeStart = compact.indexOf("7F01")
+        if (negativeStart < 0 || compact.length < negativeStart + 6) return false
+        val nrc = compact.substring(negativeStart + 4, negativeStart + 6).toIntOrNull(16)
+            ?: return false
+        return nrc == 0x11 || nrc == 0x12 || nrc == 0x31
+    }
+
     private suspend fun executeCommand(command: String): String {
         check(transport.isConnected()) { "ELM327 is not connected" }
         val response = cleanResponse(transport.sendCommand(command))
         val pid = pidFromMode01Command(command)
-        if (pid != null && (response == "?" || response.startsWith("7F01"))) {
+        if (pid != null && isPermanentMode01PidRejection(response)) {
             unsupportedPids.add(pid)
         }
         return response
