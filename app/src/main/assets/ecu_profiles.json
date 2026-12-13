@@ -274,5 +274,396 @@
     "elmProtocolSelection": "6",
     "commandDelayMs": 200,
     "resetDelayMs": 1000
+  },
+  {
+    "id": "vaz-janvar51",
+    "name": "ВАЗ — Январь 5.1",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль. Адрес ЭБУ, физическая инициализация и карта параметров зависят от исполнения; неизвестные значения не задаются.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "vaz-janvar72",
+    "name": "ВАЗ — Январь 7.2",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль Январь 7.2. Нужна проверка точного контроллера и адресации на конкретном автомобиле.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "vaz-bosch-mp70",
+    "name": "ВАЗ — Bosch MP7.0",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль Bosch MP7.0. Адреса и диагностические идентификаторы не универсальны.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "vaz-bosch-m797-plus",
+    "name": "ВАЗ — Bosch M7.9.7 / M7.9.7+",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль Bosch M7.9.7. Адреса и диагностические идентификаторы не универсальны.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "vaz-itelma-m73",
+    "name": "ВАЗ — Итэлма / АВТЭЛ M73",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль M73. Требуется подтверждение физической адресации конкретного ЭБУ.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "vaz-itelma-m74",
+    "name": "ВАЗ — Итэлма M74 / M74.5",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль M74/M74.5. Паспортные префиксы сами по себе не подтверждают вариант ПО или карту параметров.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "vaz-itelma-m75",
+    "name": "ВАЗ — Итэлма M75",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль M75. Адреса, идентификаторы и карты байтов не заданы без подтверждённых данных.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "vaz-m86",
+    "name": "ВАЗ — M86",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль M86. Требуется проверка физического протокола и ответов конкретной прошивки.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "vaz-bosch-me1797",
+    "name": "ВАЗ — Bosch ME17.9.7",
+    "protocol": "uds",
+    "description": "Кандидатный read-only профиль CAN/UDS. CAN-ID, DID и сессии не универсальны.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "renault-lada-ems3132",
+    "name": "Renault-Lada — EMS3132",
+    "protocol": "uds",
+    "description": "Кандидатный read-only профиль CAN/UDS. Точные адреса и DID требуют подтверждения платформы.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "renault-lada-ems3120",
+    "name": "Renault-Lada — EMS3120",
+    "protocol": "uds",
+    "description": "Кандидатный read-only профиль CAN/UDS. Точные адреса и DID требуют подтверждения платформы.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "gaz-mikas71",
+    "name": "ГАЗ / УАЗ — Микас 7.1",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль Микас 7.1. Команды, адреса и карты каналов не универсальны.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "gaz-mikas72",
+    "name": "ГАЗ / УАЗ — Микас 7.2",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль Микас 7.2. Команды, адреса и карты каналов не универсальны.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "gaz-mikas103",
+    "name": "ГАЗ / УАЗ — Микас 10.3",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль Микас 10.3. Требуется подтверждение конкретной версии.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "gaz-mikas114",
+    "name": "ГАЗ / УАЗ — Микас 11.4",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль Микас 11.4. Требуется подтверждение конкретной версии.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "gaz-mikas11",
+    "name": "ГАЗ / УАЗ — Микас 11 / 11ET / 11CR",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль семейства Микас 11. Подсемейства не считаются взаимозаменяемыми.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "gaz-mikas12",
+    "name": "ГАЗ / УАЗ — Микас 12 / 12.3",
+    "protocol": "kwp2000",
+    "description": "Кандидатный read-only профиль семейства Микас 12. Подсемейства не считаются взаимозаменяемыми.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "uaz-bosch-me1797",
+    "name": "УАЗ — Bosch ME17.9.7",
+    "protocol": "uds",
+    "description": "Кандидатный read-only профиль CAN/UDS. CAN-ID и DID требуют подтверждения точной платформы.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "domestic-abs-bosch",
+    "name": "Отечественные автомобили — ABS Bosch 8.x / 9.x",
+    "protocol": "uds",
+    "description": "Каталожная запись вспомогательного блока. Чтение доступно только после подтверждения адресации и профиля ABS.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "domestic-srs",
+    "name": "Отечественные автомобили — SRS Takata / Autoliv",
+    "protocol": "uds",
+    "description": "Каталожная запись вспомогательного блока. Не выполнять команды записи, сброса или тестирования без OEM-процедуры.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "domestic-eps",
+    "name": "Отечественные автомобили — ЭУР",
+    "protocol": "uds",
+    "description": "Каталожная запись ЭУР (Махачкала / Калуга / Mando). Конкретные варианты инициализации не подтверждены.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "domestic-bcm",
+    "name": "Отечественные автомобили — ЦБКЭ / электропакет",
+    "protocol": "uds",
+    "description": "Каталожная запись кузовного блока. CAN-ID, DID и сервисы зависят от модели и комплектации.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "domestic-hvac",
+    "name": "Отечественные автомобили — САУО / САУКУ",
+    "protocol": "uds",
+    "description": "Каталожная запись климатического блока. Адреса и параметры требуют верификации.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
   }
 ]
