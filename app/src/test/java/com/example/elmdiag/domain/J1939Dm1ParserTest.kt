@@ -6,7 +6,7 @@ import org.junit.Test
 
 class J1939Dm1ParserTest {
     @Test fun parsesLampStatesAndOneDtc() {
-        // SPN 12345 = 0x03039; FMI 5; CM 1; occurrence count 7.
+        // CM=1 selects a legacy conversion; raw DTC bytes are retained without modern SPN/FMI decoding.
         val parsed = J1939Dm1Parser.parse("1B 00 39 30 05 87")
         assertEquals(0, parsed?.malfunctionIndicatorLamp)
         assertEquals(1, parsed?.redStopLamp)
