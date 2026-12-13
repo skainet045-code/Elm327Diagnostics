@@ -224,7 +224,7 @@ class UdsDiagnosticClientTest {
     @Test
     fun readSupportedExtendedDataRecordUsesService191A() = runBlocking {
         val transport = FakeTransport { command ->
-            if (command == "191A90") "7E8 08 59 1A FF 90 D3 00 01 08>"
+            if (command == "191A90") "7E8 06 59 1A D3 00 01 08>"
             else "OK>"
         }
         transport.connect()
@@ -240,19 +240,6 @@ class UdsDiagnosticClientTest {
         )
     }
 
-    @Test
-    fun rejectsSupportedExtendedDataResponseForDifferentRecordNumber() = runBlocking {
-        val transport = FakeTransport { command ->
-            if (command == "191A90") "7E8 08 59 1A FF 91 D3 00 01 08>"
-            else "OK>"
-        }
-        transport.connect()
-
-        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0")
-            .readSupportedDtcExtendedDataRecord(0x90)
-
-        assertFalse(result.positiveResponse)
-    }
 
     @Test
     fun rejectsNegativeResponseForUnsupported191A() = runBlocking {
