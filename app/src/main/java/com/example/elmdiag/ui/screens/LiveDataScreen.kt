@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.ObdReading
+import com.example.elmdiag.domain.M74TelemetrySnapshot
 import com.example.elmdiag.domain.DiagnosticPreset
 import com.example.elmdiag.domain.VehicleElectricalSystem
 import com.example.elmdiag.domain.VehicleElectricalSystemDetector
@@ -254,6 +255,63 @@ fun LiveDataScreen(
 }
 
 @Composable
+private fun M74TelemetryCard(snapshot: M74TelemetrySnapshot) {
+    var showRaw by remember(snapshot.bytes) { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Text("ПАРАМЕТРЫ М74 • KWP2000 21 01", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Ответ: ${snapshot.responseLength} байт (${snapshot.payloadLength} после 61 01). " +
+                "В предоставленном логе кадр содержит 60 байт, а не 62; отсутствующие байты не дополняются.",
+            color = SecondaryText, fontSize = 10.sp
+        )
+        Text("Кандидаты формул — смещения требуют калибровки по прогретому мотору и ATRV.", color = SecondaryText, fontSize = 10.sp)
+        snapshot.candidates.forEach { value ->
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(value.name, color = PrimaryText, fontSize = 11.sp)
+                    Text("Байт ${value.offsets} • ${value.rawHex} • ${value.formula}", color = SecondaryText, fontSize = 9.sp)
+                }
+                Text(
+                    "${DecimalFormat("0.##").format(value.value)} ${value.unit}",
+                    color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+        Text("Флаги состояния, байты 02–05 (побитно, без неподтверждённой расшифровки масок)", color = PrimaryText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        snapshot.statusBytes.forEachIndexed { index, byte ->
+            Text(
+                "Байт ${(index + 2).toString().padStart(2, '0')}: 0x${byte.toString(16).uppercase().padStart(2, '0')}  •  " +
+                    (7 downTo 0).joinToString(" ") { bit -> if ((byte and (1 shl bit)) != 0) "1" else "0" },
+                color = SecondaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace
+            )
+        }
+        TextButton(onClick = { showRaw = !showRaw }, modifier = Modifier.align(Alignment.Start)) {
+            Text(if (showRaw) "Скрыть таблицу байтов" else "Показать сырой дамп 61 01 (${snapshot.responseLength} байт)")
+        }
+        if (showRaw) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text("Байт", color = AccentBlue, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                Text("HEX", color = AccentBlue, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                Text("DEC", color = AccentBlue, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            }
+            snapshot.bytes.forEachIndexed { index, byte ->
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Text(index.toString().padStart(2, '0'), color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace)
+                    Text(byte.toString(16).uppercase().padStart(2, '0'), color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace)
+                    Text(byte.toString(), color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ReadingEngineeringTable(state: ElmUiState, favoritePids: Set<String>, onFavoriteToggle: (String) -> Unit, onReset: () -> Unit) {
     val readings = remember(state.readings, favoritePids) { state.readings.values.sortedWith(compareBy<ObdReading> { if (it.pid in favoritePids) 0 else 1 }.thenBy { it.pid }) }
     val number = remember { DecimalFormat("#,##0.##") }
@@ -279,12 +337,18 @@ private fun ReadingEngineeringTable(state: ElmUiState, favoritePids: Set<String>
         }
         androidx.compose.material3.HorizontalDivider(color = CardBorder)
         if (readings.isEmpty()) {
-            Text(
-                if (state.connected) "Ожидание подтверждённых показаний ЭБУ…" else "Подключите адаптер для получения данных.",
-                color = SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp)
-            )
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                item { state.m74Telemetry?.let { M74TelemetryCard(it) } }
+                item {
+                    Text(
+                        if (state.connected) "Ожидание подтверждённых показаний ЭБУ…" else "Подключите адаптер для получения данных.",
+                        color = SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp)
+                    )
+                }
+            }
         } else {
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                item { state.m74Telemetry?.let { M74TelemetryCard(it) } }
                 items(readings, key = { it.pid }) { reading ->
                     val extrema = state.minMaxReadings[reading.pid]
                     Row(
@@ -326,6 +390,7 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean, favoritePids: Set<
         } else {
             item { DigitalCockpitPanel(readings, isTwentyFourVolt = VehicleElectricalSystemDetector.fromAdapterVoltage(state.adapterDiagnostics?.supplyVoltage?.let(::parseAtrvVoltage)) == VehicleElectricalSystem.TWENTY_FOUR_VOLT) }
         }
+        item { state.m74Telemetry?.let { M74TelemetryCard(it) } }
         if (readings.isEmpty()) {
             item { EmptyReadings(connected = state.connected) }
         } else {
