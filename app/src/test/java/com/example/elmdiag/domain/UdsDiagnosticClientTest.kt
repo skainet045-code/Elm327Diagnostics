@@ -116,6 +116,21 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
+    fun readSnapshotAcceptsMandatoryDtcStatusWhenNoSnapshotRecordExists() = runBlocking {
+        val transport = FakeTransport { command ->
+            if (command == "1904D3000181") "7E8 06 59 04 D3 00 01 08>"
+            else "OK>"
+        }
+        transport.connect()
+
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+            .readDtcSnapshot("D30001", 0x81)
+
+        assertTrue(result.positiveResponse)
+        assertEquals("1904D3000181", result.request)
+    }
+
+    @Test
     fun readExtendedDtcDataUsesService1906AndRestoresDefaultHeader() = runBlocking {
         val transport = FakeTransport { command ->
             if (command == "1906D3000108") "7E8 06 59 06 D3 00 01 08 01 27 A0>"
@@ -170,7 +185,7 @@ class UdsDiagnosticClientTest {
     @Test
     fun readSupportedExtendedDataRecordUsesService191A() = runBlocking {
         val transport = FakeTransport { command ->
-            if (command == "191A90") "7E8 06 59 1A FF 90 D3 00 01 08>"
+            if (command == "191A90") "7E8 06 59 1A D3 00 01 08>"
             else "OK>"
         }
         transport.connect()
