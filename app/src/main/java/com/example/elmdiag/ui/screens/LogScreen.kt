@@ -60,6 +60,9 @@ fun LogScreen(
     LaunchedEffect(Unit) {
         viewModel.refreshSavedSessions()
     }
+    LaunchedEffect(state.selectedSessionId) {
+        selectedMarker = null
+    }
 
     LazyColumn(
         modifier = Modifier
