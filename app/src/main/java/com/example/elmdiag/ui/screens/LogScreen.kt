@@ -76,13 +76,21 @@ fun LogScreen(
                     add("TORQMAX • ОТЧЁТ ДИАГНОСТИКИ" to true)
                     add("Сеанс #${report.session.id} • ${DateFormat.getDateTimeInstance().format(Date(report.session.startedAtMillis))}" to false)
                     add("Автомобиль: ${report.vehicle?.displayName ?: "не привязан"}" to false)
-                    add("VIN: ${report.session.vin ?: "не указан"}" to false)
-                    add("Отсчётов: ${report.session.sampleCount}" to false)
-                    add("СВОДКА PID" to true)
-                    report.metrics.forEach { add("PID ${it.pid}: N=${it.sampleCount}, min=${it.minimum}, avg=${it.average}, max=${it.maximum}" to false) }
+                    add("VIN: ${report.diagnosticSnapshot?.vin ?: report.session.vin ?: "не указан"}" to false)
+                    add((if (report.session.dataSource == "DIAGNOSTIC_ONLY") "Тип записи: только результат диагностики DTC" else "Отсчётов параметров: ${report.session.sampleCount}") to false)
+                    if (report.session.dataSource == "DIAGNOSTIC_ONLY") {
+                        add("Параметры PID: в этой записи не измерялись" to false)
+                    } else {
+                        add("СВОДКА PID" to true)
+                        report.metrics.forEach { add("PID ${it.pid}: N=${it.sampleCount}, min=${it.minimum}, avg=${it.average}, max=${it.maximum}" to false) }
+                    }
                     report.diagnosticSnapshot?.let { snap ->
                         add("ДИАГНОСТИКА" to true)
-                        add("DTC: ${snap.dtcCodes.joinToString().ifBlank { "нет в считанных режимах" }}" to false)
+                        val engineStatus = snap.moduleStatuses["Двигатель (OBD-II)"].orEmpty()
+                        val dtcSummary = snap.dtcCodes.joinToString().ifBlank {
+                            if (engineStatus == "Не проверен" || engineStatus.contains("не сохранён", ignoreCase = true)) "не проверены" else "не обнаружены в проверенных режимах"
+                        }
+                        add("DTC: $dtcSummary" to false)
                         add(snap.mainConclusion to false)
                         snap.moduleStatuses.forEach { (name, status) -> add("$name: $status" to false) }
                     }
@@ -158,16 +166,23 @@ fun LogScreen(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("АРХИВ ИЗМЕРЕНИЙ", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
+                    val diagnosticOnlyCount = state.savedSessions.count { it.dataSource == "DIAGNOSTIC_ONLY" }
+                    val telemetryCount = state.savedSessions.size - diagnosticOnlyCount
+                    Text("АРХИВ ДИАГНОСТИКИ", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
                     Text(
                         "${state.savedSessions.size} сохранённых сеансов",
                         color = TorqmaxPalette.ivory,
                         fontSize = 20.sp
                     )
                     Text(
-                        "Записи содержат только значения, фактически полученные от ЭБУ.",
+                        "$telemetryCount с записью параметров • $diagnosticOnlyCount только с результатом DTC",
                         color = TorqmaxPalette.muted,
                         fontSize = 12.sp
+                    )
+                    Text(
+                        "PDF и CSV формируются для выбранного сеанса по кнопкам экспорта.",
+                        color = TorqmaxPalette.muted,
+                        fontSize = 11.sp
                     )
                 }
             }
@@ -263,7 +278,15 @@ fun LogScreen(
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Text("ОТКРЫТЫЙ СЕАНС", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
-                        Text("Отсчётов: ${state.selectedSessionSamples.size}", color = TorqmaxPalette.ivory, fontSize = 16.sp)
+                        val selectedSession = state.savedSessions.firstOrNull { it.id == state.selectedSessionId }
+                        Text(
+                            if (selectedSession?.dataSource == "DIAGNOSTIC_ONLY") "Сохранённый результат диагностики" else "Отсчётов параметров: ${state.selectedSessionSamples.size}",
+                            color = TorqmaxPalette.ivory,
+                            fontSize = 16.sp
+                        )
+                        state.selectedSessionDiagnosticSnapshot?.vin?.let { vin ->
+                            Text("VIN из ответа ЭБУ: $vin", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                        }
                         state.selectedSessionSamples.lastOrNull()?.let { sample ->
                             Text(
                                 "Последний отсчёт • " + DateFormat.getTimeInstance().format(Date(sample.timestampMillis)),
@@ -276,6 +299,24 @@ fun LogScreen(
                                     Text("%.2f".format(value), color = TorqmaxPalette.champagneBright, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                                 }
                             }
+                        }
+                        state.selectedSessionDiagnosticSnapshot?.let { snapshot ->
+                            HorizontalDivider(color = TorqmaxPalette.border)
+                            Text("РЕЗУЛЬТАТ DTC", color = TorqmaxPalette.champagne, fontSize = 10.sp)
+                            Text(
+                                snapshot.dtcCodes.joinToString().ifBlank {
+                                    if (snapshot.moduleStatuses["Двигатель (OBD-II)"] == "Не проверен") "DTC не проверены" else "В проверенных режимах DTC не обнаружены"
+                                },
+                                color = TorqmaxPalette.ivory,
+                                fontSize = 13.sp
+                            )
+                            Text(snapshot.mainConclusion, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            snapshot.moduleStatuses.forEach { (name, status) ->
+                                Text("$name: $status", color = TorqmaxPalette.muted, fontSize = 10.sp)
+                            }
+                        }
+                        if (state.selectedSessionSamples.isEmpty() && state.selectedSessionDiagnosticSnapshot == null) {
+                            Text("В этом сеансе нет сохранённых отсчётов или диагностического снимка.", color = TorqmaxPalette.muted, fontSize = 11.sp)
                         }
                         if (state.selectedSessionEventMarkers.isNotEmpty()) {
                             HorizontalDivider(color = TorqmaxPalette.border)
@@ -466,14 +507,22 @@ private fun SessionCard(
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        if (session.endedAtMillis == null) "ЗАПИСЬ" else "ЗАВЕРШЁН",
+                        when {
+                            session.dataSource == "DIAGNOSTIC_ONLY" -> "DTC • ДИАГНОСТИКА"
+                            session.endedAtMillis == null -> "ЗАПИСЬ"
+                            else -> "ЗАВЕРШЁН"
+                        },
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
                         color = if (session.endedAtMillis == null) TorqmaxPalette.warning else TorqmaxPalette.success,
                         fontSize = 9.sp
                     )
                 }
             }
-            Text("Отсчётов: ${session.sampleCount}", color = TorqmaxPalette.champagneBright, fontSize = 14.sp)
+            Text(
+                if (session.dataSource == "DIAGNOSTIC_ONLY") "Сохранённый результат DTC" else "Отсчётов параметров: ${session.sampleCount}",
+                color = TorqmaxPalette.champagneBright,
+                fontSize = 14.sp
+            )
             Text(
                 session.vin?.takeIf { it.isNotBlank() }?.let { "VIN  $it" } ?: "VIN не указан",
                 color = TorqmaxPalette.muted,

@@ -71,7 +71,8 @@ fun ErrorsScreen(
     val currentLocale = LocalLocale.current.platformLocale
     val hasReadDtc = state.troubleCodeModesRead.isNotEmpty()
     val hasCompletedScan = state.healthScanCompletedAtMillis != null
-    val hasVerifiedResult = hasReadDtc || hasCompletedScan
+    // A completed health-check workflow is not proof that the ECU returned a valid DTC response.
+    val hasVerifiedResult = hasReadDtc
     val hasErrors = state.troubleCodes.isNotEmpty()
     val analysisNow = System.currentTimeMillis()
     val freshReadings = state.readings.filter { (pid, _) ->
@@ -135,6 +136,13 @@ fun ErrorsScreen(
                         Button(onClick = { showClearConfirmation = true }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = StatusError)) { Text("04 • Сброс") }
                     }
                     Text("Подтверждённые режимы: " + state.troubleCodeModesRead.sorted().joinToString().ifBlank { "нет" }, color = SecondaryText, fontSize = 11.sp)
+                    OutlinedButton(
+                        onClick = viewModel::saveCurrentDiagnosticResult,
+                        enabled = (hasVerifiedResult || hasCompletedScan) && !state.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Сохранить результат в журнал")
+                    }
                 }
             }
             item {
@@ -148,9 +156,31 @@ fun ErrorsScreen(
                         Text("Записей: ${state.mode05Results.size}", color = PrimaryText, modifier = Modifier.weight(1f))
                         TextButton(onClick = viewModel::readMode05, enabled = state.connected && !state.busy) { Text("Считать") }
                     }
-                    if (state.mode05Results.isEmpty()) Text("Данные ещё не получены. Некоторые CAN-ЭБУ не поддерживают Mode 05.", color = SecondaryText, fontSize = 12.sp)
+                    Text(state.mode05StatusMessage, color = SecondaryText, fontSize = 12.sp)
                     state.mode05Results.forEach { result ->
                         Text("Датчик ${result.sensorId.toString(16).uppercase()} • тест ${result.testId.toString(16).uppercase()} • raw=${result.measuredValue} • пределы=${result.minimumLimit ?: "—"}…${result.maximumLimit ?: "—"} • ${result.passed?.let { if (it) "OK" else "OUT" } ?: "без шкалы"}", color = PrimaryText, fontSize = 11.sp)
+                    }
+                }
+            }
+
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(14.dp))
+                        .border(1.dp, CardBorder, RoundedCornerShape(14.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("ТЕСТЫ БОРТОВЫХ МОНИТОРОВ • MODE 06", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Записей: ${state.mode06Results.size}", color = PrimaryText, modifier = Modifier.weight(1f))
+                        TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text("Считать") }
+                    }
+                    Text(state.mode06StatusMessage, color = SecondaryText, fontSize = 12.sp)
+                    state.mode06Results.forEach { result ->
+                        Text(
+                            "Монитор ${result.monitorId.toString(16).uppercase()} • тест ${result.testId.toString(16).uppercase()} • raw=${result.measuredValue} • пределы=${result.minimumLimit}…${result.maximumLimit} • UASID=${result.unitAndScalingId.toString(16).uppercase()} • ${if (result.passed) "OK" else "OUT"}",
+                            color = PrimaryText,
+                            fontSize = 11.sp
+                        )
                     }
                 }
             }
@@ -161,7 +191,7 @@ fun ErrorsScreen(
                 } else if (hasErrors) {
                     ErrorSummaryCard(count = state.troubleCodes.size)
                 } else {
-                    NotCheckedCard(connected = state.connected, busy = state.busy)
+                    NotCheckedCard(connected = state.connected, busy = state.busy, healthScanCompleted = hasCompletedScan)
                 }
             }
 
@@ -511,7 +541,7 @@ private fun ErrorSummaryCard(count: Int) {
 }
 
 @Composable
-private fun NotCheckedCard(connected: Boolean, busy: Boolean) {
+private fun NotCheckedCard(connected: Boolean, busy: Boolean, healthScanCompleted: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -523,15 +553,22 @@ private fun NotCheckedCard(connected: Boolean, busy: Boolean) {
         Icon(Icons.Filled.Warning, contentDescription = null, tint = SecondaryText, modifier = Modifier.size(42.dp))
         Spacer(Modifier.height(12.dp))
         Text(
-            if (busy) "Проверка выполняется" else "Проверка ещё не проводилась",
+            when {
+                busy -> "Проверка выполняется"
+                healthScanCompleted -> "Связь проверена, но DTC не подтверждены"
+                else -> "Проверка ещё не проводилась"
+            },
             color = PrimaryText,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(7.dp))
         Text(
-            if (!connected) "Подключите адаптер ELM327 для чтения кодов ЭБУ."
-            else "Пустой список кодов не означает отсутствие ошибок, пока ЭБУ не был опрошен.",
+            when {
+                !connected -> "Подключите адаптер ELM327 для чтения кодов ЭБУ."
+                healthScanCompleted -> "ЭБУ ответил на часть диагностических запросов, но корректный ответ Mode 03/07/0A не получен. Список DTC не считается пустым."
+                else -> "Пустой список кодов не означает отсутствие ошибок, пока ЭБУ не подтвердил ответ."
+            },
             color = SecondaryText,
             fontSize = 13.sp
         )

@@ -392,7 +392,7 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean, favoritePids: Set<
         }
         item { state.m74Telemetry?.let { M74TelemetryCard(it) } }
         if (readings.isEmpty()) {
-            item { EmptyReadings(connected = state.connected) }
+            item { EmptyReadings(connected = state.connected, ecuResponding = state.ecuResponding) }
         } else {
             items(readings, key = { it.pid }) { reading ->
                 ReadingCard(
@@ -860,7 +860,7 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
 }
 
 @Composable
-private fun EmptyReadings(connected: Boolean) {
+private fun EmptyReadings(connected: Boolean, ecuResponding: Boolean?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -870,15 +870,24 @@ private fun EmptyReadings(connected: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = if (connected) "Ожидание данных ЭБУ" else "Нет подключения к адаптеру",
+            text = when {
+                !connected -> "Нет подключения к адаптеру"
+                ecuResponding == false -> "Адаптер подключён, ЭБУ не отвечает"
+                ecuResponding == true -> "ЭБУ отвечает, параметры пока не получены"
+                else -> "Связь с ЭБУ ещё не проверена"
+            },
             color = PrimaryText,
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp
         )
         Spacer(Modifier.height(7.dp))
         Text(
-            text = if (connected) "Параметры появятся после получения ответов от блока управления."
-            else "Подключите ELM327 и установите связь с автомобилем.",
+            text = when {
+                !connected -> "Подключите ELM327 и установите связь с автомобилем."
+                ecuResponding == false -> "Проверьте зажигание, питание блока управления и выбранный протокол. Статус адаптера сам по себе не подтверждает связь с ЭБУ."
+                ecuResponding == true -> "Положительный ответ ЭБУ получен, но поддерживаемые значения ещё не декодированы. Проверьте выбранный профиль и доступность PID."
+                else -> "Выполните проверку связи. До положительного ответа ЭБУ приложение не будет показывать неподтверждённые нулевые значения."
+            },
             color = SecondaryText,
             fontSize = 12.sp
         )

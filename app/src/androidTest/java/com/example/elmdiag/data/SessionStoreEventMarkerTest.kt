@@ -57,4 +57,35 @@ class SessionStoreEventMarkerTest {
         }
     }
 
+    @Test
+    fun diagnosticSnapshotPersistsWithItsSessionAndIsIndependentOfLaterSessions() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.deleteDatabase("elm_diagnostics_snapshot_test.db")
+        val store = SessionStore(context, databaseName = "elm_diagnostics_snapshot_test.db")
+        try {
+            val sessionId = store.startSession(1_000L, "XTA00000000000000", null, "DIAGNOSTIC_ONLY")
+            val snapshot = SessionDiagnosticSnapshot(
+                vin = "XTA00000000000000",
+                ecuPartNumber = "2112-1411020",
+                ecuSoftwareVersion = "1.2",
+                calibrationDate = null,
+                dtcCodes = listOf("P0301", "P0420"),
+                mainConclusion = "Обнаружены коды OBD-II",
+                moduleStatuses = mapOf("Двигатель (OBD-II)" to "Проверены режимы 3/7/10", "ABS" to "Не проверен"),
+                capturedAtMillis = 2_000L
+            )
+            store.saveDiagnosticSnapshot(sessionId, snapshot)
+
+            assertEquals(snapshot, store.loadDiagnosticSnapshot(sessionId))
+            assertEquals("DIAGNOSTIC_ONLY", store.listSessions().single().dataSource)
+            assertEquals(null, store.loadDiagnosticSnapshot(sessionId + 999))
+
+            store.clearDiagnosticSnapshot(sessionId)
+            assertEquals(null, store.loadDiagnosticSnapshot(sessionId))
+        } finally {
+            store.close()
+            context.deleteDatabase("elm_diagnostics_snapshot_test.db")
+        }
+    }
+
 }

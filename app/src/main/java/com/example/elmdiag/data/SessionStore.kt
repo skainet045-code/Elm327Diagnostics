@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
 import org.json.JSONObject
+import org.json.JSONArray
 import com.example.elmdiag.domain.TelemetryEventMarker
 import com.example.elmdiag.domain.TelemetryMarkerKind
 
@@ -86,6 +87,7 @@ class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQL
         }
         if (oldVersion < 4) createEventMarkersTable(db)
         if (oldVersion < 5) createAdapterLogsTable(db)
+        if (oldVersion < 6) db.execSQL("ALTER TABLE sessions ADD COLUMN diagnostic_snapshot_json TEXT")
     }
 
     private fun createVehiclesTable(db: SQLiteDatabase) {
@@ -112,7 +114,8 @@ class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQL
                 vin TEXT,
                 sample_count INTEGER NOT NULL DEFAULT 0,
                 vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL,
-                data_source TEXT NOT NULL DEFAULT 'REAL_ECU'
+                data_source TEXT NOT NULL DEFAULT 'REAL_ECU',
+                diagnostic_snapshot_json TEXT
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX idx_sessions_vehicle ON sessions(vehicle_id)")
@@ -251,7 +254,7 @@ class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQL
             put("started_at", startedAtMillis)
             if (vin == null) putNull("vin") else put("vin", vin)
             if (vehicleId == null) putNull("vehicle_id") else put("vehicle_id", vehicleId)
-            put("data_source", dataSource.takeIf { it == "DEMO_SIMULATION" } ?: "REAL_ECU")
+            put("data_source", dataSource.takeIf { it == "DEMO_SIMULATION" || it == "DIAGNOSTIC_ONLY" } ?: "REAL_ECU")
         }
         val db = writableDatabase
         val id = db.insertOrThrow("sessions", null, values)
@@ -282,6 +285,63 @@ class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQL
     fun finishSession(sessionId: Long, endedAtMillis: Long) {
         val values = ContentValues().apply { put("ended_at", endedAtMillis) }
         writableDatabase.update("sessions", values, "_id = ?", arrayOf(sessionId.toString()))
+    }
+
+    /** Persist the DTC/ECU result that belongs to this recording, not whichever screen is open later. */
+    fun saveDiagnosticSnapshot(sessionId: Long, snapshot: SessionDiagnosticSnapshot) {
+        val json = JSONObject().apply {
+            put("vin", snapshot.vin ?: JSONObject.NULL)
+            put("ecuPartNumber", snapshot.ecuPartNumber ?: JSONObject.NULL)
+            put("ecuSoftwareVersion", snapshot.ecuSoftwareVersion ?: JSONObject.NULL)
+            put("calibrationDate", snapshot.calibrationDate ?: JSONObject.NULL)
+            put("dtcCodes", JSONArray(snapshot.dtcCodes))
+            put("mainConclusion", snapshot.mainConclusion)
+            put("moduleStatuses", JSONObject().apply {
+                snapshot.moduleStatuses.forEach { (key, value) -> put(key, value) }
+            })
+            put("capturedAtMillis", snapshot.capturedAtMillis)
+        }.toString()
+        val values = ContentValues().apply { put("diagnostic_snapshot_json", json) }
+        writableDatabase.update("sessions", values, "_id = ?", arrayOf(sessionId.toString()))
+    }
+
+    fun clearDiagnosticSnapshot(sessionId: Long) {
+        val values = ContentValues().apply { putNull("diagnostic_snapshot_json") }
+        writableDatabase.update("sessions", values, "_id = ?", arrayOf(sessionId.toString()))
+    }
+
+    fun loadDiagnosticSnapshot(sessionId: Long): SessionDiagnosticSnapshot? {
+        readableDatabase.query(
+            "sessions", arrayOf("diagnostic_snapshot_json"),
+            "_id = ?", arrayOf(sessionId.toString()), null, null, null
+        ).use { cursor ->
+            if (!cursor.moveToFirst() || cursor.isNull(0)) return null
+            return runCatching {
+                val json = JSONObject(cursor.getString(0))
+                val codesJson = json.optJSONArray("dtcCodes") ?: JSONArray()
+                val codes = (0 until codesJson.length()).mapNotNull { index ->
+                    codesJson.optString(index).takeIf { it.isNotBlank() }
+                }
+                val statusesJson = json.optJSONObject("moduleStatuses") ?: JSONObject()
+                val statuses = buildMap {
+                    val keys = statusesJson.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        put(key, statusesJson.optString(key))
+                    }
+                }
+                SessionDiagnosticSnapshot(
+                    vin = json.optString("vin").takeUnless { it == "null" || it.isBlank() },
+                    ecuPartNumber = json.optString("ecuPartNumber").takeUnless { it == "null" || it.isBlank() },
+                    ecuSoftwareVersion = json.optString("ecuSoftwareVersion").takeUnless { it == "null" || it.isBlank() },
+                    calibrationDate = json.optString("calibrationDate").takeUnless { it == "null" || it.isBlank() },
+                    dtcCodes = codes,
+                    mainConclusion = json.optString("mainConclusion"),
+                    moduleStatuses = statuses,
+                    capturedAtMillis = json.optLong("capturedAtMillis")
+                )
+            }.getOrNull()
+        }
     }
 
     fun listSessions(): List<RecordedSession> {
@@ -366,6 +426,6 @@ class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQL
 
     companion object {
         private const val DATABASE_NAME = "elm_diagnostics_sessions.db"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 6
     }
 }

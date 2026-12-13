@@ -37,4 +37,24 @@ class SessionCsvExporterTest {
     @Test fun exportsEmptySessionWithTimestampColumn() {
         assertEquals("# source=REAL_ECU\ntimestamp_epoch_ms\n", SessionCsvExporter.toCsv(emptyList()))
     }
+    @Test fun exportsDiagnosticOnlySnapshotWithoutInventingPidSamples() {
+        val csv = SessionCsvExporter.toDiagnosticCsv(
+            SessionDiagnosticSnapshot(
+                vin = "XTA00000000000000",
+                ecuPartNumber = null,
+                ecuSoftwareVersion = null,
+                calibrationDate = null,
+                dtcCodes = listOf("P0301"),
+                mainConclusion = "Обнаружен код P0301",
+                moduleStatuses = mapOf("ABS" to "Не проверен"),
+                capturedAtMillis = 5_000L
+            )
+        )
+        assertEquals(true, csv.contains("# source=DIAGNOSTIC_ONLY"))
+        assertEquals(true, csv.contains("P0301"))
+        assertEquals(true, csv.contains("Обнаружен код P0301"))
+        assertEquals(true, csv.contains("ABS"))
+        assertEquals(false, csv.contains("PID_"))
+    }
+
 }

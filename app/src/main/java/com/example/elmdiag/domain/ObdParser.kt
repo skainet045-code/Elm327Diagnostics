@@ -446,6 +446,31 @@ class ObdParser(private val definitions: List<PidDefinition>) {
             (b and 15).toString(16).uppercase()
     }
 
+    /**
+     * True only for a syntactically positive DTC reply with an explicit all-zero
+     * DTC payload. ELM status text and negative responses must never mark a mode read.
+     */
+    fun hasPositiveDtcResponse(response: String, mode: Int): Boolean {
+        val service = when (mode) {
+            3 -> "43"
+            7 -> "47"
+            10 -> "4A"
+            else -> return false
+        }
+        return response.lineSequence().any { line ->
+            val bytes = normalize(line)
+            var marker = bytes.indexOf(service)
+            while (marker >= 0) {
+                val payload = bytes.substring(marker + service.length)
+                if (payload.length >= 4 && payload.length % 4 == 0 &&
+                    payload.chunked(4).all { it == "0000" }
+                ) return@any true
+                marker = bytes.indexOf(service, marker + service.length)
+            }
+            false
+        }
+    }
+
     fun parseMode03(response: String): List<TroubleCode> = parseTroubleCodes(response, 3)
     fun parseMode07(response: String): List<TroubleCode> = parseTroubleCodes(response, 7)
     fun parseMode0A(response: String): List<TroubleCode> = parseTroubleCodes(response, 10)

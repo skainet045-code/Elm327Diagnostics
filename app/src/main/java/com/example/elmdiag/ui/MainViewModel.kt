@@ -20,6 +20,7 @@ import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.data.SessionSample
 import com.example.elmdiag.data.SessionCsvExporter
 import com.example.elmdiag.data.SessionReport
+import com.example.elmdiag.data.SessionDiagnosticSnapshot
 import com.example.elmdiag.data.SessionReportExporter
 import com.example.elmdiag.data.CustomPidStore
 import com.example.elmdiag.data.DiagnosticProfileLoader
@@ -148,7 +149,9 @@ data class ElmUiState(
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
     val mode05Results: List<Mode05OxygenSensorTestResult> = emptyList(),
+    val mode05StatusMessage: String = "Проверка Mode 05 ещё не проводилась",
     val mode06Results: List<Mode06TestResult> = emptyList(),
+    val mode06StatusMessage: String = "Проверка Mode 06 ещё не проводилась",
     val adapterDiagnostics: AdapterDiagnostics? = null,
     val savedSessions: List<RecordedSession> = emptyList(),
     val savedVehicles: List<VehicleProfile> = emptyList(),
@@ -158,6 +161,7 @@ data class ElmUiState(
     val selectedSessionId: Long? = null,
     val selectedChartPid: String? = null,
     val selectedSessionSamples: List<SessionSample> = emptyList(),
+    val selectedSessionDiagnosticSnapshot: SessionDiagnosticSnapshot? = null,
     val comparisonSessionId: Long? = null,
     val comparisonSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
@@ -2475,6 +2479,12 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(dashboardMessage = message, healthScanMessage = message) }
             }
             try {
+                // Never leave a previous scan's DTC snapshot attached to this session if the new ECU probe fails.
+                val scanSessionId = activeSessionId
+                val scanStore = sessionStore
+                if (scanSessionId != null && scanStore != null) {
+                    withContext(Dispatchers.IO) { scanStore.clearDiagnosticSnapshot(scanSessionId) }
+                }
                 val linkProbe = request("0100")
                 val hasPositivePidBitmapResponse = linkProbe?.let { parser.hasSupportedPidBitmap(it, "00") } == true
                 if (hasPositivePidBitmapResponse) {
@@ -2518,9 +2528,7 @@ class MainViewModel : ViewModel() {
                             7 -> parser.parseMode07(response)
                             else -> parser.parseMode0A(response)
                         }.map(DtcCatalog::enrich)
-                        val compact = response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
-                        val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; else -> "4A" }
-                        if (codes.isNotEmpty() || compact.contains(positiveService + "0000")) {
+                        if (codes.isNotEmpty() || parser.hasPositiveDtcResponse(response, mode)) {
                             modeCodes[mode] = codes
                         }
                     }
@@ -2679,6 +2687,7 @@ class MainViewModel : ViewModel() {
                     )
                 }
                 log("Комплексная проверка OBD-II завершена; $dtcSummary")
+                persistActiveSessionDiagnosticSnapshot()
             } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
@@ -2838,22 +2847,27 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, mode05Results = emptyList(), dashboardMessage = "Чтение тестов кислородных датчиков…") }
+            _state.update { it.copy(busy = true, mode05Results = emptyList(), mode05StatusMessage = "Чтение Mode 05…", dashboardMessage = "Чтение тестов кислородных датчиков…") }
             try {
                 val exchange = activeProtocol.execute("05")
                 logExchange(exchange)
                 val results = ObdParser(catalog).parseMode05(exchange.response)
-                _state.update {
-                    it.copy(
+                _state.update { current ->
+                    current.copy(
                         mode05Results = results,
-                        dashboardMessage = if (results.isEmpty()) "ЭБУ не вернул записи Mode 05 (для многих CAN ЭБУ это ожидаемо)" else "Получено тестов кислородных датчиков: ${results.size}"
+                        mode05StatusMessage = if (results.isEmpty()) {
+                            "Корректные записи Mode 05 не получены. Это не подтверждает успешное прохождение теста."
+                        } else {
+                            "Получено записей Mode 05: ${results.size}"
+                        },
+                        dashboardMessage = if (results.isEmpty()) "ЭБУ не вернул корректные записи Mode 05; проверьте поддержку режима и журнал адаптера" else "Получено тестов кислородных датчиков: ${results.size}"
                     )
                 }
             } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
                 log("Ошибка чтения Mode 05: ${error.message ?: error::class.simpleName}")
-                _state.update { it.copy(dashboardMessage = "Не удалось прочитать тесты кислородных датчиков") }
+                _state.update { it.copy(mode05StatusMessage = "Ошибка чтения Mode 05: ${error.message ?: "проверьте соединение"}", dashboardMessage = "Не удалось прочитать тесты кислородных датчиков") }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -2868,20 +2882,26 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, mode06Results = emptyList(), dashboardMessage = "Чтение тестов бортовых мониторов…") }
+            _state.update { it.copy(busy = true, mode06Results = emptyList(), mode06StatusMessage = "Чтение Mode 06…", dashboardMessage = "Чтение тестов бортовых мониторов…") }
             try {
                 val exchange = activeProtocol.execute("06")
                 logExchange(exchange)
                 val results = ObdParser(catalog).parseMode06(exchange.response)
-                _state.update {
-                    it.copy(
+                _state.update { current ->
+                    current.copy(
                         mode06Results = results,
+                        mode06StatusMessage = if (results.isEmpty()) {
+                            "Корректные записи Mode 06 не получены. Результат теста не подтверждён."
+                        } else {
+                            "Получено записей Mode 06: ${results.size}"
+                        },
                         dashboardMessage = if (results.isEmpty()) "Корректные записи Mode 06 не получены" else "Получено тестов Mode 06: ${results.size}"
                     )
                 }
             } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
+                _state.update { it.copy(mode06StatusMessage = "Ошибка чтения Mode 06: ${error.message ?: "проверьте соединение"}") }
                 log("Ошибка чтения Mode 06: ${error.message ?: error::class.simpleName}")
                 _state.update { it.copy(dashboardMessage = "Не удалось прочитать результаты тестов мониторов") }
             } finally {
@@ -3247,25 +3267,30 @@ class MainViewModel : ViewModel() {
                     10 -> parser.parseMode0A(exchange.response)
                     else -> emptyList()
                 }.map(DtcCatalog::enrich)
-                recordNewDtcEvents(codes)
-                val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
-                val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; 10 -> "4A"; else -> "" }
-                val confirmedResponse = codes.isNotEmpty() || compact.contains(positiveService + "0000")
-                _state.update { current ->
-                    val retained = current.troubleCodes.filterNot { it.mode == mode }
-                    current.copy(
-                        troubleCodes = retained + codes,
-                        troubleCodeModesRead = if (confirmedResponse) current.troubleCodeModesRead + mode else current.troubleCodeModesRead,
-                        dashboardMessage = if (codes.isEmpty()) {
-                            "ЭБУ не вернул общие коды ошибок Mode $mode; это не исключает другие неисправности"
-                        } else {
-                            "Получено общих кодов ошибок Mode $mode: ${codes.size}"
-                        }
-                    )
+                val confirmedResponse = codes.isNotEmpty() || parser.hasPositiveDtcResponse(exchange.response, mode)
+                if (confirmedResponse) {
+                    recordNewDtcEvents(codes)
+                    _state.update { current ->
+                        val retained = current.troubleCodes.filterNot { it.mode == mode }
+                        current.copy(
+                            troubleCodes = retained + codes,
+                            troubleCodeModesRead = current.troubleCodeModesRead + mode,
+                            dashboardMessage = if (codes.isEmpty()) {
+                                "Mode $mode прочитан: ЭБУ подтвердил пустой список DTC. Это не исключает неисправности в других системах."
+                            } else {
+                                "Получено кодов Mode $mode: ${codes.size}"
+                            }
+                        )
+                    }
+                    persistActiveSessionDiagnosticSnapshot()
+                } else {
+                    _state.update { it.copy(dashboardMessage = "ЭБУ не подтвердил корректный ответ Mode $mode. Предыдущие сохранённые результаты оставлены без изменений.") }
+                    log("Ответ Mode $mode не подтверждён; предыдущие результаты DTC не изменены")
                 }
             } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(dashboardMessage = "Не удалось прочитать коды Mode $mode: ${error.message ?: "ошибка адаптера"}") }
                 log("Ошибка чтения кодов Mode $mode: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -3416,6 +3441,7 @@ class MainViewModel : ViewModel() {
                     activeSessionId = id
                     _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList(), minMaxReadings = emptyMap(), telemetryEventMarkers = emptyList()) }
                     log("Запись параметров начата • сеанс №" + id)
+                    persistActiveSessionDiagnosticSnapshot()
                     refreshSavedSessions()
                 } catch (error: CancellationException) {
                 throw error
@@ -3459,14 +3485,19 @@ class MainViewModel : ViewModel() {
         val store = sessionStore ?: return
         viewModelScope.launch {
             try {
-                val (samples, markers) = withContext(Dispatchers.IO) {
-                    store.loadSamples(sessionId) to store.loadEventMarkers(sessionId)
+                val (samples, markers, diagnosticSnapshot) = withContext(Dispatchers.IO) {
+                    Triple(
+                        store.loadSamples(sessionId),
+                        store.loadEventMarkers(sessionId),
+                        store.loadDiagnosticSnapshot(sessionId)
+                    )
                 }
                 _state.update {
                     it.copy(
                         selectedSessionId = sessionId,
                         selectedSessionSamples = samples,
                         selectedSessionEventMarkers = markers,
+                        selectedSessionDiagnosticSnapshot = diagnosticSnapshot,
                         comparisonSessionId = null,
                         comparisonSessionSamples = emptyList()
                     )
@@ -3505,7 +3536,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun closeSavedSession() = _state.update {
-        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(), selectedSessionEventMarkers = emptyList(),
+        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(), selectedSessionEventMarkers = emptyList(), selectedSessionDiagnosticSnapshot = null,
             comparisonSessionId = null, comparisonSessionSamples = emptyList())
     }
 
@@ -3525,6 +3556,7 @@ class MainViewModel : ViewModel() {
                         selectedSessionId = null,
                         selectedSessionSamples = emptyList(),
                         selectedSessionEventMarkers = emptyList(),
+                        selectedSessionDiagnosticSnapshot = null,
                         comparisonSessionId = null,
                         comparisonSessionSamples = emptyList()
                     ) else if (it.comparisonSessionId == sessionId) it.copy(
@@ -3545,9 +3577,25 @@ class MainViewModel : ViewModel() {
         val store = sessionStore ?: return
         viewModelScope.launch {
             try {
-                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                val source = _state.value.savedSessions.firstOrNull { it.id == sessionId }?.dataSource ?: TelemetryDataSource.REAL_ECU.csvTag
-                val csv = SessionCsvExporter.toCsv(samples, source)
+                val (samples, diagnosticSnapshot) = withContext(Dispatchers.IO) {
+                    store.loadSamples(sessionId) to store.loadDiagnosticSnapshot(sessionId)
+                }
+                val session = _state.value.savedSessions.firstOrNull { it.id == sessionId }
+                val csv = when {
+                    session?.dataSource == "DIAGNOSTIC_ONLY" -> SessionCsvExporter.toDiagnosticCsv(
+                        diagnosticSnapshot ?: SessionDiagnosticSnapshot(
+                            vin = session.vin,
+                            ecuPartNumber = null,
+                            ecuSoftwareVersion = null,
+                            calibrationDate = null,
+                            dtcCodes = emptyList(),
+                            mainConclusion = "Снимок DTC для этой записи отсутствует; это не означает отсутствие неисправностей.",
+                            moduleStatuses = mapOf("Двигатель (OBD-II)" to "Результат не сохранён"),
+                            capturedAtMillis = session.endedAtMillis ?: session.startedAtMillis
+                        )
+                    )
+                    else -> SessionCsvExporter.toCsv(samples, session?.dataSource ?: TelemetryDataSource.REAL_ECU.csvTag)
+                }
                 onReady(csv)
             } catch (error: CancellationException) {
                 throw error
@@ -3563,25 +3611,115 @@ class MainViewModel : ViewModel() {
         val vehicle = _state.value.savedVehicles.firstOrNull { it.id == session.vehicleId }
         viewModelScope.launch {
             try {
-                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                val snapshotState = _state.value
-                val correlation = com.example.elmdiag.domain.DtcCorrelationEngine.analyze(snapshotState.troubleCodes, snapshotState.readings).firstOrNull()
-                val snapshot = com.example.elmdiag.data.SessionDiagnosticSnapshot(
-                    vin = snapshotState.vehicleVin ?: session.vin,
-                    ecuPartNumber = snapshotState.ecuIdentification?.partNumbers?.firstOrNull(),
-                    ecuSoftwareVersion = snapshotState.ecuIdentification?.softwareVersions?.firstOrNull(), calibrationDate = null,
-                    dtcCodes = snapshotState.troubleCodes.map { it.code }.distinct().sorted(),
-                    mainConclusion = correlation?.summary ?: if (snapshotState.troubleCodes.isEmpty()) "В считанном списке OBD-II нет кодов; это не подтверждает проверку ABS, SRS или АКПП." else "Обнаружены коды: " + snapshotState.troubleCodes.joinToString { it.code } + ". Проверьте расшифровку и первичные причины.",
+                val (samples, savedSnapshot) = withContext(Dispatchers.IO) {
+                    store.loadSamples(sessionId) to store.loadDiagnosticSnapshot(sessionId)
+                }
+                // A historical report must describe the selected recording, never the current live screen.
+                val snapshot = savedSnapshot ?: SessionDiagnosticSnapshot(
+                    vin = session.vin,
+                    ecuPartNumber = null,
+                    ecuSoftwareVersion = null,
+                    calibrationDate = null,
+                    dtcCodes = emptyList(),
+                    mainConclusion = "Для этого сеанса диагностический результат DTC не был сохранён. Отсутствие записей не означает отсутствие неисправностей.",
                     moduleStatuses = mapOf(
-                        "Двигатель (OBD-II)" to if (snapshotState.troubleCodeModesRead.isNotEmpty()) "Проверен: режимы " + snapshotState.troubleCodeModesRead.sorted().joinToString() else "Не проверен",
-                        "АКПП" to "Не проверен отдельным запросом к TCM", "ABS" to "Не проверен", "SRS" to "Не проверен"
-                    ), capturedAtMillis = System.currentTimeMillis()
+                        "Двигатель (OBD-II)" to "Результат диагностики для этого сеанса не сохранён",
+                        "АКПП" to "Не проверена отдельным запросом к TCM",
+                        "ABS" to "Не проверен",
+                        "SRS" to "Не проверен"
+                    ),
+                    capturedAtMillis = session.endedAtMillis ?: session.startedAtMillis
                 )
                 onReady(SessionReportExporter.build(session, vehicle, samples, snapshot))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 log("Не удалось подготовить PDF-отчёт: " + (error.message ?: "неизвестная ошибка"))
+            }
+        }
+    }
+
+    /** Snapshot the diagnostic result into the active recording so later exports never borrow live screen state. */
+    private fun createDiagnosticSnapshot(snapshotState: ElmUiState): SessionDiagnosticSnapshot {
+        val checkedModes = snapshotState.troubleCodeModesRead.sorted()
+        val codes = snapshotState.troubleCodes.map { it.code }.distinct().sorted()
+        val conclusion = when {
+            checkedModes.isEmpty() -> "Коды неисправностей не проверены. Пустой список не означает отсутствие неисправностей."
+            codes.isEmpty() -> "В подтверждённо прочитанных режимах OBD-II DTC не обнаружены. Другие блоки автомобиля не проверены."
+            else -> "Обнаружены коды OBD-II: ${codes.joinToString()}. Требуется проверка причин и подтверждение по документации автомобиля."
+        }
+        return SessionDiagnosticSnapshot(
+            vin = snapshotState.vehicleVin,
+            ecuPartNumber = snapshotState.ecuIdentification?.partNumbers?.firstOrNull(),
+            ecuSoftwareVersion = snapshotState.ecuIdentification?.softwareVersions?.firstOrNull(),
+            calibrationDate = null,
+            dtcCodes = codes,
+            mainConclusion = conclusion,
+            moduleStatuses = mapOf(
+                "Двигатель (OBD-II)" to if (checkedModes.isEmpty()) "Не проверен" else "Проверены режимы " + checkedModes.joinToString(),
+                "АКПП" to "Не проверена отдельным запросом к TCM",
+                "ABS" to "Не проверен",
+                "SRS" to "Не проверен"
+            ),
+            capturedAtMillis = System.currentTimeMillis()
+        )
+    }
+
+    private fun persistActiveSessionDiagnosticSnapshot() {
+        val sessionId = activeSessionId ?: return
+        val store = sessionStore ?: return
+        val snapshot = createDiagnosticSnapshot(_state.value)
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { store.saveDiagnosticSnapshot(sessionId, snapshot) }
+                .onFailure { log("Не удалось сохранить диагностический снимок сеанса: ${it.message}") }
+        }
+    }
+
+    /** Save a durable DTC result; create a diagnostic-only journal entry when telemetry recording is off. */
+    fun saveCurrentDiagnosticResult() {
+        val snapshotState = _state.value
+        if (snapshotState.busy) return
+        if (snapshotState.troubleCodeModesRead.isEmpty() && snapshotState.healthScanCompletedAtMillis == null) {
+            _state.update { it.copy(dashboardMessage = "Сначала выполните чтение DTC или комплексную проверку") }
+            log("Сохранение результата отменено: нет подтверждённого результата диагностики")
+            return
+        }
+        val store = sessionStore
+        if (store == null) {
+            _state.update { it.copy(dashboardMessage = "Локальное хранилище сеансов не инициализировано") }
+            log("Локальное хранилище сеансов не инициализировано")
+            return
+        }
+        val selectedVehicle = snapshotState.savedVehicles.firstOrNull { it.id == snapshotState.activeVehicleId }
+        val vehicleMatches = selectedVehicle == null || selectedVehicle.vin.isBlank() ||
+            snapshotState.vehicleVin.isNullOrBlank() || selectedVehicle.vin == snapshotState.vehicleVin
+        val snapshot = createDiagnosticSnapshot(snapshotState)
+        val activeId = activeSessionId
+        _state.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            try {
+                val sessionId = activeId ?: withContext(Dispatchers.IO) {
+                    store.startSession(
+                        snapshot.capturedAtMillis,
+                        snapshot.vin,
+                        selectedVehicle?.id?.takeIf { vehicleMatches },
+                        "DIAGNOSTIC_ONLY"
+                    )
+                }
+                withContext(Dispatchers.IO) {
+                    store.saveDiagnosticSnapshot(sessionId, snapshot)
+                    if (activeId == null) store.finishSession(sessionId, snapshot.capturedAtMillis)
+                }
+                _state.update { it.copy(dashboardMessage = "Результат диагностики сохранён в журнале • сеанс №$sessionId") }
+                log("Результат DTC сохранён в журнал • сеанс №$sessionId")
+                refreshSavedSessions()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(dashboardMessage = "Не удалось сохранить результат диагностики") }
+                log("Не удалось сохранить результат диагностики: ${error.message ?: error::class.simpleName}")
+            } finally {
+                _state.update { it.copy(busy = false) }
             }
         }
     }
