@@ -14,7 +14,7 @@ object M74TelemetryDecoder {
     private val acceptedResponseLengths = setOf(60, 62)
 
     /**
-     * Returns all 62 response bytes, including 61 01, or null for any other frame.
+     * Returns all bytes of a 60- or 62-byte response, including 61 01, or null otherwise.
      * ELM status chatter and whitespace are removed by the shared KWP normalizer.
      */
     fun parseRawResponse(response: String): List<M74TelemetryByte>? {
