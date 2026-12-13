@@ -112,7 +112,7 @@ class NavigationTest {
         openHomeDashboard()
         composeRule.onNodeWithText("TORQMAX").assertIsDisplayed()
         val homeList = composeRule.onNodeWithTag("home_dashboard_list")
-        homeList.performScrollToIndex(4)
+        homeList.performScrollToIndex(6)
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
         homeList.performScrollToIndex(9)
         composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
