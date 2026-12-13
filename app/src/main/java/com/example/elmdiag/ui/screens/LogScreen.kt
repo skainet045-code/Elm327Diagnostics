@@ -36,11 +36,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.data.RecordedSession
+import com.example.elmdiag.domain.TelemetryEventMarker
+import com.example.elmdiag.ui.components.TorqmaxChartSeries
+import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.ui.TerminalLogRow
 import com.example.elmdiag.ui.TorqmaxPalette
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.abs
 
 @Composable
 fun LogScreen(
@@ -51,6 +55,7 @@ fun LogScreen(
     val clipboard = LocalClipboardManager.current
     var pendingDelete by remember { mutableStateOf<RecordedSession?>(null) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
+    var selectedMarker by remember { mutableStateOf<TelemetryEventMarker?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.refreshSavedSessions()
@@ -182,7 +187,57 @@ fun LogScreen(
                                 }
                             }
                         }
-                        OutlinedButton(onClick = viewModel::closeSavedSession) {
+                        if (state.telemetryEventMarkers.isNotEmpty()) {
+                            HorizontalDivider(color = TorqmaxPalette.border)
+                            Text("МЕТКИ СОБЫТИЙ • ${state.telemetryEventMarkers.size}", color = TorqmaxPalette.champagne, fontSize = 10.sp)
+                            state.telemetryEventMarkers.forEach { marker ->
+                                TextButton(
+                                    onClick = { selectedMarker = marker },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        DateFormat.getTimeInstance().format(Date(marker.timestampMillis)) +
+                                            " • " + marker.label,
+                                        color = if (selectedMarker == marker) TorqmaxPalette.champagneBright else TorqmaxPalette.ivory,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                            selectedMarker?.let { marker ->
+                                val nearest = state.selectedSessionSamples.minByOrNull {
+                                    abs(it.timestampMillis - marker.timestampMillis)
+                                }
+                                Text(
+                                    "Переход к событию • ${DateFormat.getTimeInstance().format(Date(marker.timestampMillis))}",
+                                    color = TorqmaxPalette.champagneBright, fontSize = 11.sp
+                                )
+                                nearest?.values?.entries?.take(6)?.forEach { (pid, value) ->
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("PID $pid", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                                        Text("%.2f".format(value), color = TorqmaxPalette.ivory, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                        val chartPid = state.selectedSessionSamples.firstOrNull()?.values?.keys?.firstOrNull()
+                        if (chartPid != null) {
+                            TorqmaxTelemetryChart(
+                                chartSeries = listOf(
+                                    TorqmaxChartSeries(
+                                        chartPid,
+                                        state.selectedSessionSamples.mapNotNull { sample ->
+                                            sample.values[chartPid]?.let { sample.timestampMillis to it }
+                                        }
+                                    )
+                                ),
+                                eventMarkers = state.telemetryEventMarkers,
+                                chartHeight = 170.dp
+                            )
+                        }
+                        OutlinedButton(onClick = {
+                            selectedMarker = null
+                            viewModel.closeSavedSession()
+                        }) {
                             Text("Закрыть сеанс")
                         }
                     }
