@@ -642,7 +642,12 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
             Text("J1939 • DM1 / PGN 65226", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text("SPN/FMI записей: ${dm1.dtcs.size} • лампы: MIL=${dm1.malfunctionIndicatorLamp}, STOP=${dm1.redStopLamp}, WARN=${dm1.amberWarningLamp}, PROTECT=${dm1.protectLamp}", color = PrimaryText, fontSize = 11.sp)
             dm1.dtcs.forEach { dtc ->
-                Text("SPN ${dtc.spn} • FMI ${dtc.fmi} • OC ${dtc.occurrenceCount}", color = PrimaryText, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                val dtcLabel = if (dtc.conversionMethod == 0) {
+                    "SPN ${dtc.spn} • FMI ${dtc.fmi} • OC ${dtc.occurrenceCount}"
+                } else {
+                    "Legacy J1939 CM=1 • raw=${dtc.rawDtcHex} • OC ${dtc.occurrenceCount}"
+                }
+                Text(dtcLabel, color = PrimaryText, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
             }
         }
         state.vehicleEcuPassports.forEach { (address, identifiers) ->
