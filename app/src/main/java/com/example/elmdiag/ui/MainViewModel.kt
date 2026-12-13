@@ -1935,7 +1935,8 @@ class MainViewModel : ViewModel() {
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val message = when {
-                    snapshot != null -> "Стоп-кадр ${snapshot.code}: получено DID — ${snapshot.identifierCount}; значения не декодированы"
+                    snapshot != null && snapshot.recordNumber != null -> "Стоп-кадр ${snapshot.code}: получено DID — ${snapshot.identifierCount}; значения не декодированы"
+                    snapshot != null -> "Для DTC ${snapshot.code} стоп-кадр не сохранён; получен статус DTC"
                     result.negativeResponseCode != null -> "Чтение стоп-кадра: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
                     else -> "ЭБУ не вернул распознаваемый стоп-кадр"
                 }
@@ -1990,7 +1991,8 @@ class MainViewModel : ViewModel() {
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val message = when {
-                    data != null -> "Расширенные данные ${data.code}: запись 0x${data.recordNumber.toString(16).uppercase().padStart(2, '0')} получена; формат OEM"
+                    data != null && data.recordNumber != null -> "Расширенные данные ${data.code}: запись 0x${data.recordNumber.toString(16).uppercase().padStart(2, '0')} получена; формат OEM"
+                    data != null -> "Для DTC ${data.code} расширенные данные не сохранены; получен статус DTC"
                     result.negativeResponseCode != null -> "Чтение расширенных данных: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
                     else -> "ЭБУ не вернул распознаваемые расширенные данные"
                 }
