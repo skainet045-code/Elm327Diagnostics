@@ -29,6 +29,13 @@ class UdsDiagnosticClient(
         return executeRead("22$normalized", 0x62, "22$normalized")
     }
 
+    /** Read DTC count and the ECU-reported DTCFormatIdentifier (service 0x19/0x01). */
+    suspend fun readDtcCount(statusMask: Int = 0xFF): UdsReadResult {
+        require(statusMask in 0x00..0xFF) { "DTC status mask must be one byte" }
+        val mask = statusMask.toString(16).uppercase().padStart(2, '0')
+        return executeRead("1901$mask", 0x59, "1901")
+    }
+
     /** Read DTC information (service 0x19, subfunction 0x02, status mask 0xFF). */
     suspend fun readTroubleCodes(): UdsReadResult =
         executeRead("1902FF", 0x59, "1902")
