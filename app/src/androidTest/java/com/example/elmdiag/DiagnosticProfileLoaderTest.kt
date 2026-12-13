@@ -24,9 +24,14 @@ class DiagnosticProfileLoaderTest {
         assertTrue(m74.capabilities.contains("read-only"))
         assertTrue(!m74.capabilities.contains("adc-read"))
         assertTrue(!m74.verified)
-        assertEquals(15, profiles.size)
+        assertEquals(38, profiles.size)
         assertTrue(profiles.any { it.id == "lada-bosch-m797" })
         assertTrue(profiles.any { it.id == "lada-janvar72" })
+        listOf("vaz-janvar51", "vaz-bosch-mp70", "vaz-itelma-m73", "vaz-itelma-m75",
+            "vaz-m86", "vaz-bosch-me1797", "renault-lada-ems3132", "gaz-mikas71",
+            "gaz-mikas114", "gaz-mikas12", "uaz-bosch-me1797", "domestic-abs-bosch",
+            "domestic-srs", "domestic-eps", "domestic-bcm", "domestic-hvac")
+            .forEach { id -> assertTrue("Missing domestic ECU profile: $id", profiles.any { it.id == id }) }
         assertTrue(profiles.all { !it.verified && it.capabilities.none { capability ->
             capability == "actuator-control" || capability == "service-reset"
         } })
