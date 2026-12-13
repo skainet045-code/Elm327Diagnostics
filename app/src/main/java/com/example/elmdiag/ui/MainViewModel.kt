@@ -3575,10 +3575,20 @@ class MainViewModel : ViewModel() {
                     store.loadSamples(sessionId) to store.loadDiagnosticSnapshot(sessionId)
                 }
                 val session = _state.value.savedSessions.firstOrNull { it.id == sessionId }
-                val csv = if (session?.dataSource == "DIAGNOSTIC_ONLY" && diagnosticSnapshot != null) {
-                    SessionCsvExporter.toDiagnosticCsv(diagnosticSnapshot)
-                } else {
-                    SessionCsvExporter.toCsv(samples, session?.dataSource ?: TelemetryDataSource.REAL_ECU.csvTag)
+                val csv = when {
+                    session?.dataSource == "DIAGNOSTIC_ONLY" -> SessionCsvExporter.toDiagnosticCsv(
+                        diagnosticSnapshot ?: SessionDiagnosticSnapshot(
+                            vin = session.vin,
+                            ecuPartNumber = null,
+                            ecuSoftwareVersion = null,
+                            calibrationDate = null,
+                            dtcCodes = emptyList(),
+                            mainConclusion = "Снимок DTC для этой записи отсутствует; это не означает отсутствие неисправностей.",
+                            moduleStatuses = mapOf("Двигатель (OBD-II)" to "Результат не сохранён"),
+                            capturedAtMillis = session.endedAtMillis ?: session.startedAtMillis
+                        )
+                    )
+                    else -> SessionCsvExporter.toCsv(samples, session?.dataSource ?: TelemetryDataSource.REAL_ECU.csvTag)
                 }
                 onReady(csv)
             } catch (error: CancellationException) {
