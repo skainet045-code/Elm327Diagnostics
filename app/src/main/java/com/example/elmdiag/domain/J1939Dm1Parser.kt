@@ -47,8 +47,9 @@ object J1939Dm1Parser {
         val lamp1 = bytes[0]
         val lamp2 = bytes[1]
         val dtcs = dtcPayload.chunked(4).filterNot { record -> record.all { it == 0xFF } }.map { record ->
-            val spn = record[0] or (record[1] shl 8) or ((record[2] and 0x07) shl 16)
-            val fmi = (record[2] shr 3) and 0x1F
+            // J1939-73 packs SPN[18:16] in byte 3 bits 7..5 and FMI in bits 4..0.
+            val spn = record[0] or (record[1] shl 8) or ((record[2] and 0xE0) shl 11)
+            val fmi = record[2] and 0x1F
             val conversionMethod = record[3] and 0x01
             val occurrenceCount = (record[3] shr 1) and 0x7F
             J1939Dtc(spn, fmi, conversionMethod, occurrenceCount)
