@@ -311,7 +311,7 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("live_readings_list"),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (advanced) {
