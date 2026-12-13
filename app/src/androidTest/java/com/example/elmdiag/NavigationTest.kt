@@ -88,15 +88,13 @@ class NavigationTest {
     }
 
     @Test
-    fun topMenuContainsTheFivePrimarySectionsAndRoutesToTools() {
-        composeRule.onNodeWithTag("app_navigation_menu").performClick()
-        composeRule.onAllNodesWithText("Главная").onFirst().assertIsDisplayed()
-        composeRule.onAllNodesWithText("Датчики").onFirst().assertIsDisplayed()
-        composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
-        composeRule.onAllNodesWithText("Журнал").onFirst().assertIsDisplayed()
-        composeRule.onNodeWithText("Ещё").assertIsDisplayed()
-
-        composeRule.onNodeWithText("Ещё").performClick()
+    fun fourBottomDestinationsReplaceTheHamburgerMenu() {
+        composeRule.onNodeWithTag("navigation_tab_information").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_parameters").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_faults").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_service").assertIsDisplayed()
+        composeRule.onNodeWithTag("app_navigation_menu").assertDoesNotExist()
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
     }
 
@@ -143,8 +141,9 @@ class NavigationTest {
     }
 
     @Test
-    fun bottomNavigationOpensSessionHistory() {
-        composeRule.onNodeWithTag("navigation_sessions_item").performClick()
+    fun serviceSectionOpensSessionHistory() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithText("Журнал диагностики").performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
         composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
     }
