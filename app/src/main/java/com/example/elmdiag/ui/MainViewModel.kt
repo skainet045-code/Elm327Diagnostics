@@ -3650,6 +3650,7 @@ class MainViewModel : ViewModel() {
     /** Save a durable DTC result; create a diagnostic-only journal entry when telemetry recording is off. */
     fun saveCurrentDiagnosticResult() {
         val snapshotState = _state.value
+        if (snapshotState.busy) return
         if (snapshotState.troubleCodeModesRead.isEmpty() && snapshotState.healthScanCompletedAtMillis == null) {
             _state.update { it.copy(dashboardMessage = "Сначала выполните чтение DTC или комплексную проверку") }
             log("Сохранение результата отменено: нет подтверждённого результата диагностики")
@@ -3657,6 +3658,7 @@ class MainViewModel : ViewModel() {
         }
         val store = sessionStore
         if (store == null) {
+            _state.update { it.copy(dashboardMessage = "Локальное хранилище сеансов не инициализировано") }
             log("Локальное хранилище сеансов не инициализировано")
             return
         }
@@ -3665,13 +3667,14 @@ class MainViewModel : ViewModel() {
             snapshotState.vehicleVin.isNullOrBlank() || selectedVehicle.vin == snapshotState.vehicleVin
         val snapshot = createDiagnosticSnapshot(snapshotState)
         val activeId = activeSessionId
+        _state.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
                 val sessionId = activeId ?: withContext(Dispatchers.IO) {
                     store.startSession(
                         snapshot.capturedAtMillis,
                         snapshot.vin,
-                        snapshotState.activeVehicleId.takeIf { vehicleMatches },
+                        selectedVehicle?.id?.takeIf { vehicleMatches },
                         "DIAGNOSTIC_ONLY"
                     )
                 }
@@ -3687,6 +3690,8 @@ class MainViewModel : ViewModel() {
             } catch (error: Exception) {
                 _state.update { it.copy(dashboardMessage = "Не удалось сохранить результат диагностики") }
                 log("Не удалось сохранить результат диагностики: ${error.message ?: error::class.simpleName}")
+            } finally {
+                _state.update { it.copy(busy = false) }
             }
         }
     }
