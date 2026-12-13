@@ -116,10 +116,22 @@ object UdsDtcParser {
      */
     fun parseSnapshot(rawResponse: String): UdsDtcSnapshot? {
         val payload = responsePayload(rawResponse, "5904") ?: return null
-        if (payload.length == 4) return null // valid positive response, no snapshot available
-        if (payload.length < 16 || (payload.length - 16) % 2 != 0) return null
+        // DTCAndStatusRecord is mandatory. Record number, identifier count and
+        // snapshot data are conditional on a snapshot being available.
+        if (payload.length < 12) return null
         val rawDtc = payload.substring(4, 10)
         val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
+        if (payload.length == 12) {
+            return UdsDtcSnapshot(
+                code = decodeDtc(rawDtc),
+                rawCode = rawDtc,
+                statusByte = status,
+                recordNumber = null,
+                identifierCount = null,
+                rawDataHex = ""
+            )
+        }
+        if (payload.length < 16 || (payload.length - 16) % 2 != 0) return null
         val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
         val identifierCount = payload.substring(14, 16).toIntOrNull(16) ?: return null
         return UdsDtcSnapshot(
@@ -138,9 +150,20 @@ object UdsDtcParser {
      */
     fun parseExtendedData(rawResponse: String): UdsDtcExtendedData? {
         val payload = responsePayload(rawResponse, "5906") ?: return null
-        if (payload.length < 14 || (payload.length - 14) % 2 != 0) return null
+        // DTCAndStatusRecord is mandatory; record number and OEM data are conditional.
+        if (payload.length < 12) return null
         val rawDtc = payload.substring(4, 10)
         val status = payload.substring(10, 12).toIntOrNull(16) ?: return null
+        if (payload.length == 12) {
+            return UdsDtcExtendedData(
+                code = decodeDtc(rawDtc),
+                rawCode = rawDtc,
+                statusByte = status,
+                recordNumber = null,
+                rawDataHex = ""
+            )
+        }
+        if (payload.length < 14 || (payload.length - 14) % 2 != 0) return null
         val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
         return UdsDtcExtendedData(
             code = decodeDtc(rawDtc),
@@ -197,8 +220,8 @@ data class UdsDtcSnapshot(
     val code: String,
     val rawCode: String,
     val statusByte: Int,
-    val recordNumber: Int,
-    val identifierCount: Int,
+    val recordNumber: Int?,
+    val identifierCount: Int?,
     val rawDataHex: String
 )
 
@@ -206,7 +229,7 @@ data class UdsDtcExtendedData(
     val code: String,
     val rawCode: String,
     val statusByte: Int,
-    val recordNumber: Int,
+    val recordNumber: Int?,
     val rawDataHex: String
 )
 
