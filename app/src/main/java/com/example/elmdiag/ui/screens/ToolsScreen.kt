@@ -395,7 +395,7 @@ fun ToolsScreen(
                     }
                     state.udsDtcSnapshot?.let { Text("Стоп-кадр ${it.code}: запись=${it.recordNumber?.let { number -> "0x${number.toString(16).uppercase().padStart(2, '0')}" } ?: "нет данных"} • DID=${it.identifierCount ?: "нет"} • raw=${it.rawDataHex}", fontSize = 11.sp) }
                     state.udsDtcExtendedData?.let { Text("Extended data ${it.code}: ${it.recordNumber?.let { number -> "0x${number.toString(16).uppercase()}" } ?: "нет данных"} • raw=${it.rawDataHex}", fontSize = 11.sp) }
-                    state.udsExtendedRecordSupport?.let { support -> Text("DTC с поддержкой запрошенной расширенной записи: ${support.dtcs.joinToString { it.code }}", fontSize = 11.sp) }
+                    state.udsExtendedRecordSupport?.let { support -> Text("Запись 0x${support.recordNumber.toString(16).uppercase().padStart(2, '0')} • маска статусов 0x${support.statusAvailabilityMask.toString(16).uppercase().padStart(2, '0')} • DTC: ${support.dtcs.joinToString { it.code }}", fontSize = 11.sp) }
                 }
             },
             confirmButton = {
