@@ -157,6 +157,17 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun classifiesAdapterBackpressureWithoutTreatingItAsPidNoData() {
+        assertEquals(100L, elmAdapterBackpressureDelayMs("BUFFER FULL"))
+        assertEquals(100L, elmAdapterBackpressureDelayMs("BUFFERFULL"))
+        assertEquals(250L, elmAdapterBackpressureDelayMs("CAN ERROR"))
+        assertEquals(0L, elmAdapterBackpressureDelayMs("NO DATA"))
+        assertEquals(0L, elmAdapterBackpressureDelayMs("410C1AF8"))
+        assertFalse(isElmNoDataResponse("BUFFER FULL"))
+        assertFalse(isElmNoDataResponse("CAN ERROR"))
+    }
+
+    @Test
     fun recognizesWhitespaceCompactedElmConnectionErrors() {
         assertTrue(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
         assertTrue(isElmNoDataResponse("NO DATA"))
