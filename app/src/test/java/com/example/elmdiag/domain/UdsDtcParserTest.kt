@@ -10,7 +10,7 @@ class UdsDtcParserTest {
     fun parsesMultipleDtcRecordsAndAllStatusBits() {
         val records = UdsDtcParser.parse("5902FF000001FF0123452D")
         assertEquals(2, records.size)
-        assertEquals("P000001", records[0].code)
+        assertEquals("000001", records[0].code)
         assertTrue(records[0].testFailed)
         assertTrue(records[0].testFailedThisOperationCycle)
         assertTrue(records[0].pending)
@@ -19,7 +19,7 @@ class UdsDtcParserTest {
         assertTrue(records[0].testFailedSinceLastClear)
         assertTrue(records[0].testNotCompletedThisOperationCycle)
         assertTrue(records[0].warningIndicatorRequested)
-        assertEquals("P012345", records[1].code)
+        assertEquals("012345", records[1].code)
         assertTrue(records[1].pending)
         assertTrue(records[1].confirmed)
         assertFalse(records[1].warningIndicatorRequested)
@@ -40,7 +40,7 @@ class UdsDtcParserTest {
     @Test
     fun parsesSnapshotEnvelopeAndKeepsEcuDataRaw() {
         val snapshot = UdsDtcParser.parseSnapshot("5904D300010881020F1234AABBCC")
-        assertEquals("U130001", snapshot?.code)
+        assertEquals("D30001", snapshot?.code)
         assertEquals(0x08, snapshot?.statusByte)
         assertEquals(0x81, snapshot?.recordNumber)
         assertEquals(0x02, snapshot?.identifierCount)
@@ -50,7 +50,7 @@ class UdsDtcParserTest {
     @Test
     fun handlesSnapshotStatusWithoutStoredSnapshotData() {
         val noSnapshot = UdsDtcParser.parseSnapshot("5904D30001FF")
-        assertEquals("U130001", noSnapshot?.code)
+        assertEquals("D30001", noSnapshot?.code)
         assertEquals(0xFF, noSnapshot?.statusByte)
         assertEquals(null, noSnapshot?.recordNumber)
         assertEquals(null, noSnapshot?.identifierCount)
@@ -63,7 +63,7 @@ class UdsDtcParserTest {
     @Test
     fun parsesExtendedDataEnvelopeWithoutGuessingItsMeaning() {
         val data = UdsDtcParser.parseExtendedData("5906D30001088127A0")
-        assertEquals("U130001", data?.code)
+        assertEquals("D30001", data?.code)
         assertEquals(0x08, data?.statusByte)
         assertEquals(0x81, data?.recordNumber)
         assertEquals("27A0", data?.rawDataHex)
@@ -72,7 +72,7 @@ class UdsDtcParserTest {
     @Test
     fun acceptsDtcStatusWhenNoExtendedDataIsStoredAndRejectsMalformedEnvelope() {
         val noData = UdsDtcParser.parseExtendedData("5906D3000108")
-        assertEquals("U130001", noData?.code)
+        assertEquals("D30001", noData?.code)
         assertEquals(0x08, noData?.statusByte)
         assertEquals(null, noData?.recordNumber)
         assertEquals("", noData?.rawDataHex)
@@ -84,9 +84,9 @@ class UdsDtcParserTest {
         // 0x03 has no availability-mask byte: each record is DTC (3 bytes) + record number.
         val records = UdsDtcParser.parseSnapshotIdentification("590312345601AABBCC02")
         assertEquals(2, records.size)
-        assertEquals("P123456", records[0].code)
+        assertEquals("123456", records[0].code)
         assertEquals(0x01, records[0].recordNumber)
-        assertEquals("B2ABBCC", records[1].code)
+        assertEquals("AABBCC", records[1].code)
         assertEquals(0x02, records[1].recordNumber)
     }
 
@@ -108,9 +108,9 @@ class UdsDtcParserTest {
         assertEquals(0xFF, support?.statusAvailabilityMask)
         assertEquals(0x90, support?.recordNumber)
         assertEquals(2, support?.dtcs?.size)
-        assertEquals("P000001", support?.dtcs?.get(0)?.code)
+        assertEquals("000001", support?.dtcs?.get(0)?.code)
         assertTrue(support?.dtcs?.get(0)?.confirmed == true)
-        assertEquals("P012345", support?.dtcs?.get(1)?.code)
+        assertEquals("012345", support?.dtcs?.get(1)?.code)
     }
 
     @Test
@@ -124,8 +124,8 @@ class UdsDtcParserTest {
     fun parsesSupportedDtcResponseWithAvailabilityMask() {
         val records = UdsDtcParser.parseSupportedDtc("590AFF0000010801234504")
         assertEquals(2, records.size)
-        assertEquals("P000001", records[0].code)
-        assertEquals("P012345", records[1].code)
+        assertEquals("000001", records[0].code)
+        assertEquals("012345", records[1].code)
         assertTrue(records[1].pending)
     }
 
