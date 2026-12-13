@@ -49,7 +49,7 @@ class ElmProtocol(
         val sessionResponse = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
         if (!isM74KwpSessionEstablished(sessionResponse)) return@withLock exchanges
 
-        delay(commandDelayMs.coerceAtLeast(100L))
+        delay(250L)
         exchanges += ElmExchange("2180", executeCommand("2180"))
         exchanges
     }
