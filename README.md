@@ -102,3 +102,15 @@ The Android dashboard labels, generic sensor catalog, and common fault-code expl
 - [Security policy](SECURITY.md)
 - [Contribution and verification guide](CONTRIBUTING.md)
 - [GitHub automation and administrator setup](docs/GITHUB_PROJECT_SETUP.md)
+
+## Diagnostic feature access map
+
+The main bottom navigation is **Cockpit · Sensors · Errors · More**. The **More / Tools** grid is the direct directory for diagnostics and service modules; it links to the existing stateful screens and ViewModel operations rather than hiding them behind profile-verification labels.
+
+- **Errors:** Mode 03 stored DTC, Mode 07 pending DTC, Mode 0A permanent DTC, explicit Mode 04 confirmation, Mode 02 freeze-frame and Mode 05 oxygen-sensor test results; Mode 06 monitor tests remain on this screen.
+- **More / Tools:** Mode 02, Mode 05, Mode 06, Mode 09, M74 KWP2000 passport (21 01 / 21 80), UDS laboratory (DID F190 / custom DID / DTC / snapshot index / standard address scan), read-only AT/OBD terminal, adapter diagnostics, session history, J1939 and ISO-TP experimental entries.
+- **Sensors:** cards, engineering table, multi-chart, live telemetry, raw M74/UDS values, ECU passports and detected J1939 DM1 SPN/FMI records.
+- **Session history:** open and delete saved sessions, compare two sessions, save CSV and PDF reports through Android's document picker, review event markers and adapter log.
+- **Profiles and safety:** vehicle garage, diagnostic profile selection, custom PID import/export, adapter timing and transport settings remain available. Physical verification status is metadata, not a reason to hide raw responses or the diagnostic screen.
+
+The manual terminal is intentionally restricted to adapter AT settings and read-only OBD-II/KWP/UDS services. Mode 04, programming, actuator control and other ECU-write services are not accepted from free-form input. J1939 DM1 is read-only; ISO-TP codec/reassembly/transmit classes are experimental building blocks and do not imply a fully implemented vehicle CAN transport.
