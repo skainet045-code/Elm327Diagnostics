@@ -3558,9 +3558,15 @@ class MainViewModel : ViewModel() {
         val store = sessionStore ?: return
         viewModelScope.launch {
             try {
-                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                val source = _state.value.savedSessions.firstOrNull { it.id == sessionId }?.dataSource ?: TelemetryDataSource.REAL_ECU.csvTag
-                val csv = SessionCsvExporter.toCsv(samples, source)
+                val (samples, diagnosticSnapshot) = withContext(Dispatchers.IO) {
+                    store.loadSamples(sessionId) to store.loadDiagnosticSnapshot(sessionId)
+                }
+                val session = _state.value.savedSessions.firstOrNull { it.id == sessionId }
+                val csv = if (session?.dataSource == "DIAGNOSTIC_ONLY" && diagnosticSnapshot != null) {
+                    SessionCsvExporter.toDiagnosticCsv(diagnosticSnapshot)
+                } else {
+                    SessionCsvExporter.toCsv(samples, session?.dataSource ?: TelemetryDataSource.REAL_ECU.csvTag)
+                }
                 onReady(csv)
             } catch (error: CancellationException) {
                 throw error
