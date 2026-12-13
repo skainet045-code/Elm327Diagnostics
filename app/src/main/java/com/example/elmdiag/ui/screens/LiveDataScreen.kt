@@ -575,7 +575,8 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
     val hasFactoryData = state.factoryProtocolDefinitions.isNotEmpty() ||
         state.kwpRawParameterResponse != null || state.kwpEcuIdentificationRaw != null ||
         state.udsRawResponse != null || state.udsDecodedPayload != null ||
-        state.vehicleEcuPassports.isNotEmpty() || state.j1939Dm1Message != null
+        state.vehicleEcuPassports.isNotEmpty() || state.j1939Dm1Message != null ||
+        state.vehicleVin != null || state.ecuIdentification != null
     Column(
         modifier = Modifier.fillMaxWidth()
             .background(CardSurface, RoundedCornerShape(16.dp))
@@ -616,6 +617,14 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
                     fontSize = 10.sp
                 )
             }
+        }
+        state.vehicleVin?.let { RawProtocolValue("OBD-II / UDS • VIN", it) }
+        state.ecuIdentification?.let { identity ->
+            identity.ecuName?.let { RawProtocolValue("MODE 09 • ECU NAME", it) }
+            identity.calibrationIds.forEach { RawProtocolValue("MODE 09 • CALID", it) }
+            identity.calibrationVerificationNumbers.forEach { RawProtocolValue("MODE 09 • CVN", it) }
+            identity.partNumbers.forEach { RawProtocolValue("ECU • PART NUMBER", it) }
+            identity.softwareVersions.forEach { RawProtocolValue("ECU • SOFTWARE", it) }
         }
         state.kwpEcuIdentificationAscii?.let { passport ->
             val candidate = EcuPassportFamilyClassifier.classify(passport)
