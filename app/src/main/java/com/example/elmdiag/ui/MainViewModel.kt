@@ -24,6 +24,8 @@ import com.example.elmdiag.data.ProtocolPidCatalogLoader
 import com.example.elmdiag.domain.DiagnosticProfile
 import com.example.elmdiag.domain.DiagnosticPreset
 import com.example.elmdiag.domain.MinMaxReading
+import com.example.elmdiag.domain.TelemetryEventMarker
+import com.example.elmdiag.domain.TelemetryMarkerKind
 import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
@@ -144,6 +146,7 @@ data class ElmUiState(
     val comparisonSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
+    val telemetryEventMarkers: List<TelemetryEventMarker> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
     val diagnosticProfiles: List<DiagnosticProfile> = emptyList(),
     val selectedDiagnosticProfileId: String = DiagnosticProfileLoader.DEFAULT_PROFILE_ID,
@@ -655,6 +658,51 @@ class MainViewModel : ViewModel() {
             if (preset == DiagnosticPreset.ALL_ACTIVE) "Опрос всех подтверждённых PID восстановлен"
             else "Диагностический набор «${preset.title}»: подтверждено PID ${selected.size} из ${preset.readingKeys.size}. OEM-сигналы не подменяются стандартными PID."
         )
+    }
+
+    fun addTelemetryEventMarker(label: String = "Ручная метка события") {
+        val sessionId = activeSessionId
+        if (!_state.value.isRecording || sessionId == null) {
+            log("Метка доступна только во время активной записи сеанса")
+            return
+        }
+        val marker = TelemetryEventMarker(
+            timestampMillis = System.currentTimeMillis(),
+            kind = TelemetryMarkerKind.MANUAL,
+            label = label.trim().ifBlank { "Ручная метка события" }
+        )
+        _state.update { it.copy(telemetryEventMarkers = it.telemetryEventMarkers + marker) }
+        val store = sessionStore ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { store.appendEventMarker(sessionId, marker) }
+                .onFailure { log("Не удалось сохранить метку события: ${it.message}") }
+        }
+        log("Метка события добавлена в запись")
+    }
+
+    private fun recordNewDtcEvents(codes: List<TroubleCode>) {
+        if (!_state.value.isRecording || activeSessionId == null) return
+        val knownCodes = _state.value.troubleCodes.map { it.code }.toSet()
+        codes.map { it.code }.distinct().filter { it !in knownCodes }.forEach { code ->
+            val sessionId = activeSessionId ?: return@forEach
+            val marker = TelemetryEventMarker(
+                timestampMillis = System.currentTimeMillis(),
+                kind = TelemetryMarkerKind.NEW_DTC,
+                label = "Новая ошибка $code",
+                dtcCode = code
+            )
+            val alreadyMarked = _state.value.telemetryEventMarkers.any { it.dtcCode == code }
+            if (!alreadyMarked) {
+                _state.update { it.copy(telemetryEventMarkers = it.telemetryEventMarkers + marker) }
+                sessionStore?.let { store ->
+                    viewModelScope.launch(Dispatchers.IO) {
+                        runCatching { store.appendEventMarker(sessionId, marker) }
+                            .onFailure { log("Не удалось сохранить метку DTC $code: ${it.message}") }
+                    }
+                }
+                log("В записи добавлена автоматическая метка DTC $code")
+            }
+        }
     }
 
     fun resetSessionMinMax() {
@@ -2341,6 +2389,7 @@ class MainViewModel : ViewModel() {
                     }
                 }
                 if (modeCodes.isNotEmpty()) {
+                    recordNewDtcEvents(modeCodes.values.flatten())
                     _state.update { current ->
                         current.copy(
                             troubleCodes = current.troubleCodes.filterNot { it.mode in modeCodes.keys } + modeCodes.values.flatten(),
@@ -3044,6 +3093,7 @@ class MainViewModel : ViewModel() {
                     10 -> parser.parseMode0A(exchange.response)
                     else -> emptyList()
                 }.map(DtcCatalog::enrich)
+                recordNewDtcEvents(codes)
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; 10 -> "4A"; else -> "" }
                 val confirmedResponse = codes.isNotEmpty() || compact.contains(positiveService + "0000")
@@ -3175,7 +3225,7 @@ class MainViewModel : ViewModel() {
                     val sessionVehicleId = current.activeVehicleId.takeIf { vehicleMatches }
                     val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, sessionVehicleId, current.dataSource.csvTag) }
                     activeSessionId = id
-                    _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList(), minMaxReadings = emptyMap()) }
+                    _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList(), minMaxReadings = emptyMap(), telemetryEventMarkers = emptyList()) }
                     log("Запись параметров начата • сеанс №" + id)
                     refreshSavedSessions()
                 } catch (error: CancellationException) {
@@ -3220,8 +3270,18 @@ class MainViewModel : ViewModel() {
         val store = sessionStore ?: return
         viewModelScope.launch {
             try {
-                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples, comparisonSessionId = null, comparisonSessionSamples = emptyList()) }
+                val (samples, markers) = withContext(Dispatchers.IO) {
+                    store.loadSamples(sessionId) to store.loadEventMarkers(sessionId)
+                }
+                _state.update {
+                    it.copy(
+                        selectedSessionId = sessionId,
+                        selectedSessionSamples = samples,
+                        telemetryEventMarkers = markers,
+                        comparisonSessionId = null,
+                        comparisonSessionSamples = emptyList()
+                    )
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -3256,7 +3316,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun closeSavedSession() = _state.update {
-        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(),
+        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(), telemetryEventMarkers = emptyList(),
             comparisonSessionId = null, comparisonSessionSamples = emptyList())
     }
 
