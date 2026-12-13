@@ -734,7 +734,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                 AppTab.OVERVIEW to "Кокпит",
                 AppTab.DATA to "Датчики",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SERVICE to "Сервис"
+                AppTab.SERVICE to "Ещё"
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
