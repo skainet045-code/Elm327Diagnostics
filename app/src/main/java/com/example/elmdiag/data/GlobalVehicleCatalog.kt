@@ -16,9 +16,20 @@ data class GlobalMakeProfile(
 ) {
     fun matches(query: String): Boolean {
         val q = query.trim().lowercase()
-        return q.isEmpty() || name.lowercase().contains(q) ||
-            country.lowercase().contains(q) || aliases.any { it.lowercase().contains(q) } ||
-            models.any { it.lowercase().contains(q) }
+        if (q.isEmpty()) return true
+        val exactIdentityMatch = name.equals(q, ignoreCase = true) ||
+            aliases.any { it.equals(q, ignoreCase = true) }
+        if (exactIdentityMatch) return true
+
+        // Avoid noisy one-character substring matches (e.g. model "3" matching
+        // every model containing that digit). Exact short model names remain searchable.
+        val partialMatchAllowed = q.length >= 2
+        return (partialMatchAllowed && (
+            name.contains(q, ignoreCase = true) ||
+                country.contains(q, ignoreCase = true) ||
+                aliases.any { it.contains(q, ignoreCase = true) } ||
+                models.any { it.contains(q, ignoreCase = true) }
+        )) || models.any { it.equals(q, ignoreCase = true) }
     }
 }
 
