@@ -68,6 +68,9 @@ Vico's published Android artifact is 'com.patrykandpatrick.vico:compose-m3'. Its
 
 | Dependency | Version | Distribution / licensing note |
 |---|---:|---|
-| RuStore Pay SDK (ru.rustore.sdk:pay) | 10.3.1 | Vendor-provided binary SDK resolved from the official RuStore Maven repository. No SDK source code is copied into TORQMAX. This SDK is not represented as an open-source component; review and retain the current RuStore SDK license/terms and required notices before commercial distribution. |
+| RuStore Pay SDK (ru.rustore.sdk:pay) | 11.1.0 | Vendor-provided binary SDK resolved from the official RuStore Maven repository. No SDK source code is copied into TORQMAX. This SDK is not represented as an open-source component; review and retain the current RuStore SDK license/terms and required notices before commercial distribution. |
 
 The repository is configured as https://artifactory-external.vkpartner.ru/artifactory/maven. The optional console_app_id is read from the ignored local.properties file or RUSTORE_CONSOLE_APP_ID environment variable and is not committed. Product and subscription identifiers must be configured separately. The billing contract reports an unavailable state until a concrete SDK-backed adapter is configured; it must never grant Pro access based only on local configuration.
+
+
+The app also forwards the payment-return deep link to RuStore Pay's intent interactor. The SDK auto-initialization metadata uses the local console app id and the app-specific return scheme. The SDK adapter grants Pro only for a final CONFIRMED one-time purchase or an unexpired ACTIVE subscription; all intermediate, paused, unknown, and unavailable states fail closed.
