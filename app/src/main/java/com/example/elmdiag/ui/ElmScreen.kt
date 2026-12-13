@@ -1695,6 +1695,13 @@ private fun ConnectionSettingsScreen(
                             Text("Протокол: " + diagnostics.protocolDescription + " (" + diagnostics.protocolNumber + ")", color = TorqmaxPalette.muted, fontSize = 11.sp)
                             Text("Напряжение ATRV: " + diagnostics.supplyVoltage, color = TorqmaxPalette.muted, fontSize = 11.sp)
                             Text(diagnostics.protocolAssessment, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            diagnostics.documentedCompatibilitySummary?.let { summary ->
+                                Text("По документации производителя: " + summary, color = TorqmaxPalette.ivory, fontSize = 11.sp)
+                                Text("Заявленные протоколы IC: " + diagnostics.documentedProtocols.joinToString(), color = TorqmaxPalette.muted, fontSize = 10.sp)
+                                diagnostics.documentedCompatibilityEvidence?.let { evidence ->
+                                    Text("Источник: " + evidence, color = TorqmaxPalette.muted, fontSize = 9.sp)
+                                }
+                            }
                             diagnostics.compatibilityWarnings.forEach { warning ->
                                 Text("• " + warning, color = TorqmaxPalette.warning, fontSize = 10.sp)
                             }
