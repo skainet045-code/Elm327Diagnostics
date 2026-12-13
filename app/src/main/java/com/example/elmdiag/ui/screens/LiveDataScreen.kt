@@ -59,6 +59,7 @@ import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.domain.DiagnosticPreset
 import com.example.elmdiag.domain.VehicleElectricalSystem
 import com.example.elmdiag.domain.VehicleElectricalSystemDetector
+import com.example.elmdiag.domain.EcuPassportFamilyClassifier
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
@@ -614,6 +615,14 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
                     fontSize = 10.sp
                 )
             }
+        }
+        state.kwpEcuIdentificationAscii?.let { passport ->
+            val candidate = EcuPassportFamilyClassifier.classify(passport)
+            Text(
+                "Кандидат семейства по префиксу: ${candidate.label}. Это предварительная подсказка; сверяйте полный номер ЭБУ и ПО.",
+                color = SecondaryText,
+                fontSize = 11.sp
+            )
         }
         state.kwpRawParameterResponse?.let { RawProtocolValue("KWP2000 • 21 01 • RAW HEX", it) }
         state.kwpEcuIdentificationRaw?.let { RawProtocolValue("KWP2000 • 21 80", it) }
