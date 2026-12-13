@@ -155,9 +155,31 @@ fun ErrorsScreen(
                         Text("Записей: ${state.mode05Results.size}", color = PrimaryText, modifier = Modifier.weight(1f))
                         TextButton(onClick = viewModel::readMode05, enabled = state.connected && !state.busy) { Text("Считать") }
                     }
-                    if (state.mode05Results.isEmpty()) Text("Данные ещё не получены. Некоторые CAN-ЭБУ не поддерживают Mode 05.", color = SecondaryText, fontSize = 12.sp)
+                    Text(state.mode05StatusMessage, color = SecondaryText, fontSize = 12.sp)
                     state.mode05Results.forEach { result ->
                         Text("Датчик ${result.sensorId.toString(16).uppercase()} • тест ${result.testId.toString(16).uppercase()} • raw=${result.measuredValue} • пределы=${result.minimumLimit ?: "—"}…${result.maximumLimit ?: "—"} • ${result.passed?.let { if (it) "OK" else "OUT" } ?: "без шкалы"}", color = PrimaryText, fontSize = 11.sp)
+                    }
+                }
+            }
+
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(14.dp))
+                        .border(1.dp, CardBorder, RoundedCornerShape(14.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("ТЕСТЫ БОРТОВЫХ МОНИТОРОВ • MODE 06", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Записей: ${state.mode06Results.size}", color = PrimaryText, modifier = Modifier.weight(1f))
+                        TextButton(onClick = viewModel::readMode06, enabled = state.connected && !state.busy) { Text("Считать") }
+                    }
+                    Text(state.mode06StatusMessage, color = SecondaryText, fontSize = 12.sp)
+                    state.mode06Results.forEach { result ->
+                        Text(
+                            "Монитор ${result.monitorId.toString(16).uppercase()} • тест ${result.testId.toString(16).uppercase()} • raw=${result.measuredValue} • пределы=${result.minimumLimit}…${result.maximumLimit} • UASID=${result.unitAndScalingId.toString(16).uppercase()}",
+                            color = PrimaryText,
+                            fontSize = 11.sp
+                        )
                     }
                 }
             }
