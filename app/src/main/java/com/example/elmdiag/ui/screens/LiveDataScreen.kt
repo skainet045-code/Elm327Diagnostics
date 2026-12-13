@@ -201,7 +201,7 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
     ) {
         if (advanced) {
             item { FactoryProtocolDataCard(state) }
-        } else if (readings.isNotEmpty()) {
+        } else {
             item { DigitalCockpitPanel(readings) }
         }
         if (readings.isEmpty()) {
@@ -319,11 +319,11 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>) {
         Triple("ОЖ", "05", 140.0),
         Triple("НАПРЯЖЕНИЕ", "42", 18.0),
         Triple("НАГРУЗКА", "04", 100.0),
+        Triple("O2 1", "14", 1.0),
+        Triple("O2 2", "15", 1.0),
+        Triple("O2 3", "16", 1.0),
+        Triple("O2 4", "17", 1.0),
     )
-    val available = specs.mapNotNull { spec ->
-        readings.firstOrNull { it.pid == spec.second }?.let { spec to it }
-    }
-    if (available.isEmpty()) return
     Column(
         modifier = Modifier.fillMaxWidth()
             .background(CardSurface, RoundedCornerShape(16.dp))
@@ -336,12 +336,17 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>) {
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            available.forEach { (spec, reading) ->
-                CircularGaugeCard(
-                    label = spec.first,
-                    reading = reading,
-                    maximum = spec.third,
-                )
+            specs.forEach { spec ->
+                val reading = readings.firstOrNull { it.pid == spec.second }
+                if (reading == null) {
+                    UnavailableGaugeCard(spec.first)
+                } else {
+                    CircularGaugeCard(
+                        label = spec.first,
+                        reading = reading,
+                        maximum = spec.third,
+                    )
+                }
             }
         }
         Text(
@@ -349,6 +354,31 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>) {
             color = SecondaryText,
             fontSize = 9.sp,
         )
+    }
+}
+
+@Composable
+private fun UnavailableGaugeCard(label: String) {
+    Surface(
+        modifier = Modifier.size(width = 126.dp, height = 156.dp),
+        color = AppBackground,
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(label, color = SecondaryText, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("—", color = SecondaryText, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text("Н/Д", color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Text("НЕТ ОТВЕТА ЭБУ", color = SecondaryText, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
     }
 }
 
@@ -369,7 +399,11 @@ private fun CircularGaugeCard(
         animationSpec = tween(durationMillis = 350),
         label = "cockpit-${reading.pid}",
     )
-    val valueText = if (reading.pid == "42") "%.1f".format(reading.value) else "%.0f".format(reading.value)
+    val valueText = when (reading.pid) {
+        "42" -> "%.1f".format(reading.value)
+        "14", "15", "16", "17" -> "%.2f".format(reading.value)
+        else -> "%.0f".format(reading.value)
+    }
     Surface(
         modifier = Modifier.size(width = 126.dp, height = 156.dp),
         color = AppBackground,
