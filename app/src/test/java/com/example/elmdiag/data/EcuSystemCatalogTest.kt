@@ -143,6 +143,21 @@ class EcuSystemCatalogTest {
         })
     }
 
+    @Test fun ambiguousCommercialModelNamesRequireTheirManufacturerContext() {
+        val unrelatedDaily = VehicleProfile(name = "Example Daily", make = "Example", model = "Daily")
+        val fordTransit = VehicleProfile(name = "Ford Transit", make = "Ford", model = "Transit")
+        val mercedesSprinter = VehicleProfile(name = "Mercedes Sprinter", make = "Mercedes-Benz", model = "Sprinter")
+        assertFalse(EcuSystemCatalog.candidatesFor(unrelatedDaily).any {
+            it.family == EcuSystemFamily.HEAVY_DUTY
+        })
+        assertTrue(EcuSystemCatalog.candidatesFor(fordTransit).any {
+            it.family == EcuSystemFamily.HEAVY_DUTY
+        })
+        assertTrue(EcuSystemCatalog.candidatesFor(mercedesSprinter).any {
+            it.family == EcuSystemFamily.HEAVY_DUTY
+        })
+    }
+
     @Test fun commercialVehicleGetsHeavyDutyCandidates() {
         val truck = VehicleProfile(name = "Iveco Daily", make = "Iveco", model = "Daily")
         assertTrue(EcuSystemCatalog.candidatesFor(truck).any { it.family == EcuSystemFamily.HEAVY_DUTY })
