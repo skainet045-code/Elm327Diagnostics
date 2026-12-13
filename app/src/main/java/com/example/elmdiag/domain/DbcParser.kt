@@ -18,7 +18,9 @@ data class DbcSignalDefinition(
         val highestBit = if (byteOrder == DbcByteOrder.LITTLE_ENDIAN) {
             startBit.toLong() + bitLength - 1
         } else {
-            val endByte = (startBit / 8) + ((startBit % 8 + bitLength - 1) / 8)
+            val remainingInFirstByte = (startBit % 8) + 1
+            val extraBits = (bitLength - remainingInFirstByte).coerceAtLeast(0)
+            val endByte = (startBit / 8) + ((extraBits + 7) / 8)
             endByte.toLong() * 8 + 7
         }
         if (highestBit >= payload.size.toLong() * 8L) return null
