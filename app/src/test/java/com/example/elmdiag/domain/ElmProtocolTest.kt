@@ -128,6 +128,23 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun m74SessionBlocksBackgroundSequenceHeadersAndAllStandardObdModes() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "1081") "5081" else "OK" }
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, delayMillis = {})
+        protocol.reinitializeM74KwpSession()
+
+        val exchanges = protocol.executeSequence(
+            listOf("ATSH33", "010C", "ATSHDF", "0902", "2101")
+        )
+
+        assertTrue(exchanges.take(4).all { it.response.contains("M74_KWP_SESSION_ACTIVE") })
+        assertEquals("OK", exchanges.last().response)
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2101"), fake.commands)
+    }
+
+    @Test
     fun normalizesConcatenatedElmStatusPrefixToExactKwpBytes() {
         val normalized = normalizeKwpResponseHex("BUSINIT:OK5081")
         assertEquals("5081", normalized)
