@@ -13,8 +13,8 @@ class SessionStoreEventMarkerTest {
     @Test
     fun eventMarkersPersistWithTheirSessionAndCascadeOnDelete() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        context.deleteDatabase("elm_diagnostics_sessions.db")
-        val store = SessionStore(context)
+        context.deleteDatabase("elm_diagnostics_event_test.db")
+        val store = SessionStore(context, databaseName = "elm_diagnostics_event_test.db")
         try {
             val sessionId = store.startSession(
                 startedAtMillis = 1_000L,
@@ -33,7 +33,7 @@ class SessionStoreEventMarkerTest {
             assertEquals(emptyList<TelemetryEventMarker>(), store.loadEventMarkers(sessionId))
         } finally {
             store.close()
-            context.deleteDatabase("elm_diagnostics_sessions.db")
+            context.deleteDatabase("elm_diagnostics_event_test.db")
         }
     }
 }
