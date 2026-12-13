@@ -705,7 +705,8 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
             val maxValue = values.maxOrNull() ?: 0.0
             TorqmaxTelemetryChart(
                 chartSeries = listOf(TorqmaxChartSeries(pid ?: "telemetry", points)),
-                chartHeight = 170.dp,\n                eventMarkers = state.telemetryEventMarkers,
+                chartHeight = 170.dp,
+                eventMarkers = state.telemetryEventMarkers,
             )
             Text(
                 text = "Мин. ${formatNumber(minValue)}  •  Макс. ${formatNumber(maxValue)}",
@@ -750,7 +751,8 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
                 )
                 TorqmaxTelemetryChart(
                     chartSeries = listOf(TorqmaxChartSeries(selectedPid, samples)),
-                    chartHeight = 145.dp,\n                    eventMarkers = state.telemetryEventMarkers,
+                    chartHeight = 145.dp,
+                    eventMarkers = state.telemetryEventMarkers,
                 )
             }
         }
