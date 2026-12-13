@@ -61,6 +61,7 @@ import com.example.elmdiag.domain.DiagnosticPreset
 import com.example.elmdiag.domain.VehicleElectricalSystem
 import com.example.elmdiag.domain.VehicleElectricalSystemDetector
 import com.example.elmdiag.domain.EcuPassportFamilyClassifier
+import com.example.elmdiag.domain.M74TelemetryDecoder
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
@@ -634,7 +635,10 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
                 fontSize = 11.sp
             )
         }
-        state.kwpRawParameterResponse?.let { RawProtocolValue("KWP2000 • 21 01 • RAW HEX", it) }
+        state.kwpRawParameterResponse?.let { raw ->
+            RawProtocolValue("KWP2000 • 21 01 • RAW HEX", raw)
+            M74RawByteTable(raw)
+        }
         state.kwpEcuIdentificationRaw?.let { RawProtocolValue("KWP2000 • 21 80", it) }
         state.udsRawResponse?.let { RawProtocolValue("UDS • RAW", it) }
         state.udsDecodedPayload?.let { RawProtocolValue("UDS • DECODED", it) }
@@ -653,6 +657,33 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
         state.vehicleEcuPassports.forEach { (address, identifiers) ->
             identifiers.forEach { (did, raw) ->
                 RawProtocolValue("ECU $address • DID $did", raw)
+            }
+        }
+    }
+}
+
+@Composable
+private fun M74RawByteTable(raw: String) {
+    val bytes = remember(raw) { M74TelemetryDecoder.parseRawResponse(raw) }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text("М74 • ВСЕ 62 БАЙТА ОТВЕТА 61 01", color = AccentBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        if (bytes == null) {
+            Text("Ожидается полный ответ 61 01 длиной 62 байта. Сырой ответ сохранён выше.", color = SecondaryText, fontSize = 10.sp)
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Байт", Modifier.weight(1f), color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("HEX", Modifier.weight(1f), color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("DEC", Modifier.weight(1f), color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            bytes.forEach { byte ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("[%02d]".format(byte.index), Modifier.weight(1f), color = SecondaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    Text(byte.hex, Modifier.weight(1f), color = PrimaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    Text(byte.decimal.toString(), Modifier.weight(1f), color = PrimaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                }
             }
         }
     }
