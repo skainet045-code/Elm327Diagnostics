@@ -213,8 +213,8 @@ internal fun normalizeKwpResponseHex(response: String): String {
 
     val withoutStatus = response
         // ATS0 may concatenate the positive ECU response directly to BUSINIT:OK.
-        .replace(Regex("""(?i)BUS\\s*INIT\\s*:\\s*(?:OK|\\.{3}|[A-Z ]+)?"""), "")
-        .replace(Regex("""(?i)SEARCHING\\s*\\.{3}"""), "")
+        .replace(Regex("""(?i)BUS\s*INIT\s*:\s*(?:OK|\.{3}|[A-Z ]+)?"""), "")
+        .replace(Regex("""(?i)SEARCHING\s*\.{3}"""), "")
         .replace(Regex("""(?i)STOPPED"""), "")
         .replace("?", "")
         .replace(">", "")
