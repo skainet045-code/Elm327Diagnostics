@@ -149,7 +149,7 @@ object EcuSystemCatalog {
         val engineIndicatesElectricDrive = listOf(
             "электродвигатель", "электрический двигатель", "электропривод",
             "electric motor", "electric drive"
-        ).any { engine.contains(it) }
+        ).any { containsVehicleTerm(engine, it) }
         val isElectric = !isHybrid && (
             electricTokens.any { containsVehicleTerm(identity, it) } || engineIndicatesElectricDrive
         )
