@@ -121,10 +121,14 @@ object EcuSystemCatalog {
         "man" to listOf("tge", "tgl", "tgm", "tgx", "tgs"),
         "volvo trucks" to listOf("fh", "fm", "fmх", "fmx", "fl", "fe")
     )
-    private val hybridTokens = listOf(
-        "hybrid", "phev", "hev", "prime", "plug-in", "e-power", "i-mmd", "prius",
-        // BYD DM-i / DM-p plug-in hybrid powertrains (including Seal U DM-i).
-        "dm-i", "dm-p", "dmi", "dmp"
+    // Generic powertrain descriptors are safe across makes. Branded system/model
+    // names are scoped below to avoid interpreting unrelated trim names as hybrids.
+    private val hybridTokens = listOf("hybrid", "phev", "hev", "plug-in")
+    private val makeScopedHybridMarkers = mapOf(
+        "toyota" to listOf("prius", "prime"),
+        "nissan" to listOf("e-power"),
+        "honda" to listOf("i-mmd", "i mmd"),
+        "byd" to listOf("dm-i", "dm-p", "dmi", "dmp")
     )
     // Unambiguous powertrain descriptors may be matched across manufacturers.
     private val electricTokens = listOf("electric", "bev")
@@ -166,7 +170,10 @@ object EcuSystemCatalog {
             EcuSystemCandidate(family, "Типовой кандидат для проверки на этом автомобиле")
         }.toMutableList()
 
-        val isHybrid = hybridTokens.any { containsVehicleTerm(identity, it) }
+        val makeScopedHybrid = makeScopedHybridMarkers.entries.any { (knownMake, markers) ->
+            containsVehicleTerm(make, knownMake) && markers.any { containsVehicleTerm(identity, it) }
+        }
+        val isHybrid = hybridTokens.any { containsVehicleTerm(identity, it) } || makeScopedHybrid
         // Avoid matching unrelated engine descriptions such as "электронный впрыск".
         // Only explicit electric-drive terminology may classify a vehicle as a BEV.
         val engineIndicatesElectricDrive = listOf(
