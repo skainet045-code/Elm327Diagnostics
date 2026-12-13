@@ -135,6 +135,13 @@ fun ErrorsScreen(
                         Button(onClick = { showClearConfirmation = true }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = StatusError)) { Text("04 • Сброс") }
                     }
                     Text("Подтверждённые режимы: " + state.troubleCodeModesRead.sorted().joinToString().ifBlank { "нет" }, color = SecondaryText, fontSize = 11.sp)
+                    OutlinedButton(
+                        onClick = viewModel::saveCurrentDiagnosticResult,
+                        enabled = hasVerifiedResult && !state.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Сохранить результат в журнал")
+                    }
                 }
             }
             item {
