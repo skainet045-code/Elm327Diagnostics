@@ -277,6 +277,9 @@ fun LogScreen(
                             color = TorqmaxPalette.ivory,
                             fontSize = 16.sp
                         )
+                        state.selectedSessionDiagnosticSnapshot?.vin?.let { vin ->
+                            Text("VIN из ответа ЭБУ: $vin", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                        }
                         state.selectedSessionSamples.lastOrNull()?.let { sample ->
                             Text(
                                 "Последний отсчёт • " + DateFormat.getTimeInstance().format(Date(sample.timestampMillis)),
