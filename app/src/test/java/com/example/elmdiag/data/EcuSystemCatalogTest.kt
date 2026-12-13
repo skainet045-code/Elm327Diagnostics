@@ -49,6 +49,25 @@ class EcuSystemCatalogTest {
     }
 
 
+    @Test fun brandedHybridMarkersRequireTheirManufacturerContext() {
+        val unrelatedPrime = VehicleProfile(name = "Example Prime", make = "Example", model = "Prime")
+        val toyotaPrius = VehicleProfile(name = "Toyota Prius", make = "Toyota", model = "Prius")
+        val nissanEPower = VehicleProfile(name = "Nissan X-Trail e-POWER", make = "Nissan", model = "X-Trail e-POWER")
+        val hondaImmd = VehicleProfile(name = "Honda CR-V i-MMD", make = "Honda", model = "CR-V i-MMD")
+        assertFalse(EcuSystemCatalog.candidatesFor(unrelatedPrime).any {
+            it.family == EcuSystemFamily.HYBRID
+        })
+        assertTrue(EcuSystemCatalog.candidatesFor(toyotaPrius).any {
+            it.family == EcuSystemFamily.HYBRID
+        })
+        assertTrue(EcuSystemCatalog.candidatesFor(nissanEPower).any {
+            it.family == EcuSystemFamily.HYBRID
+        })
+        assertTrue(EcuSystemCatalog.candidatesFor(hondaImmd).any {
+            it.family == EcuSystemFamily.HYBRID
+        })
+    }
+
     @Test fun bydSealUDmiIsClassifiedAsHybridNotPureElectric() {
         val vehicle = VehicleProfile(
             name = "BYD Seal U DM-i",
