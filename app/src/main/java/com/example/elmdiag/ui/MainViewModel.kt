@@ -2919,12 +2919,14 @@ class MainViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
+            var shouldRecheck = false
             _state.update { it.copy(busy = true, dashboardMessage = "Запрос сброса экологических ошибок…") }
             try {
                 val exchange = activeProtocol.execute("04")
                 logExchange(exchange)
                 val acknowledged = ObdParser(catalog).parseClearDtcAcknowledgement(exchange.response)
                 if (acknowledged) {
+                    shouldRecheck = true
                     _state.update { current ->
                         current.copy(
                             troubleCodes = current.troubleCodes.filterNot { it.mode == 3 || it.mode == 7 },
@@ -2950,6 +2952,10 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(dashboardMessage = "Ошибка сброса Mode 04") }
             } finally {
                 _state.update { it.copy(busy = false) }
+                if (shouldRecheck) {
+                    delay(350L)
+                    runHealthCheck()
+                }
             }
         }
     }
