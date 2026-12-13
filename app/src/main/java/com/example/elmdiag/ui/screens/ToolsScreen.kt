@@ -236,6 +236,18 @@ fun ToolsScreen(
 
 
 
+
+    if (state.powertrainEcus.isNotEmpty()) {
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ОТВЕТЧИКИ OBD POWERTRAIN • ${state.powertrainEcus.size}", color = AccentBlue, fontWeight = FontWeight.Bold)
+                state.powertrainEcus.forEach { ecu ->
+                    Text("ECU ${ecu.address} • PID bitmap: ${ecu.supportedPids.sorted().joinToString()}", color = PrimaryText, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+
     if (state.prePurchaseInspection != null) {
         val inspection = state.prePurchaseInspection!!
         Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface)) {
