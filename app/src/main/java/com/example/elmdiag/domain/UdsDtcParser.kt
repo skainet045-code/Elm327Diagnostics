@@ -86,8 +86,8 @@ object UdsDtcParser {
     }
 
     /** ReadDTCInformation subfunction 0x0A: report supported DTCs. */
-    fun parseSupportedDtc(rawResponse: String): List<UdsDtcRecord> =
-        parseDtcRecords(rawResponse, "590A")
+    fun parseSupportedDtc(rawResponse: String, formatIdentifier: UdsDtcFormatIdentifier? = null): List<UdsDtcRecord> =
+        parseDtcRecords(rawResponse, "590A", formatIdentifier)
 
     private fun parseDtcRecords(rawResponse: String, marker: String, formatIdentifier: UdsDtcFormatIdentifier?): List<UdsDtcRecord> {
         val payload = responsePayload(rawResponse, marker) ?: return emptyList()
@@ -153,7 +153,7 @@ object UdsDtcParser {
         // Each identifier contributes a 2-byte DID and at least one data byte.
         if (rawDataHex.length < identifierCount * 6) return null
         return UdsDtcSnapshot(
-            code = decodeDtc(rawDtc),
+            code = decodeDtc(rawDtc, formatIdentifier),
             rawCode = rawDtc,
             statusByte = status,
             recordNumber = recordNumber,
