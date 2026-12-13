@@ -97,12 +97,12 @@ class UdsDtcParserTest {
     }
 
     @Test
-    fun parsesSupportedExtendedDataRecordAndStatusBits() {
-        // 0x1A response contains only DTC/status tuples; request record number is not echoed.
-        val emptySupport = UdsDtcParser.parseSupportedExtendedDataRecord("591A")
+    fun parsesSupportedExtendedDataRecordWithAvailabilityMaskAndEchoedRecordNumber() {
+        // ISO 14229-1:2020 0x1A response: status availability mask, echoed record number, DTC/status tuples.
+        val emptySupport = UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90")
         assertTrue(emptySupport?.dtcs?.isEmpty() == true)
 
-        val support = UdsDtcParser.parseSupportedExtendedDataRecord("591A000001FF0123452D")
+        val support = UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90000001FF0123452D")
         assertEquals(2, support?.dtcs?.size)
         assertEquals("P000001", support?.dtcs?.get(0)?.code)
         assertTrue(support?.dtcs?.get(0)?.confirmed == true)
