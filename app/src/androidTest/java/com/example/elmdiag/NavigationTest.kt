@@ -91,17 +91,20 @@ class NavigationTest {
     }
 
     @Test
-    fun fourBottomDestinationsReplaceTheHamburgerMenu() {
+    fun fiveBottomDestinationsReplaceTheHamburgerMenu() {
         composeRule.onNodeWithTag("navigation_tab_information").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_parameters").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_faults").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_service").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_sessions").assertIsDisplayed()
         assertTrue(
             "Legacy hamburger menu must not be present",
             composeRule.onAllNodesWithTag("app_navigation_menu").fetchSemanticsNodes().isEmpty()
         )
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_sessions").performClick()
+        composeRule.onNodeWithTag("session_recording_controls").assertIsDisplayed()
     }
 
     @Test
