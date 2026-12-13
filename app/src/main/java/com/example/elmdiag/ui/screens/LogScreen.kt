@@ -187,10 +187,10 @@ fun LogScreen(
                                 }
                             }
                         }
-                        if (state.telemetryEventMarkers.isNotEmpty()) {
+                        if (state.selectedSessionEventMarkers.isNotEmpty()) {
                             HorizontalDivider(color = TorqmaxPalette.border)
-                            Text("МЕТКИ СОБЫТИЙ • ${state.telemetryEventMarkers.size}", color = TorqmaxPalette.champagne, fontSize = 10.sp)
-                            state.telemetryEventMarkers.forEach { marker ->
+                            Text("МЕТКИ СОБЫТИЙ • ${state.selectedSessionEventMarkers.size}", color = TorqmaxPalette.champagne, fontSize = 10.sp)
+                            state.selectedSessionEventMarkers.forEach { marker ->
                                 TextButton(
                                     onClick = { selectedMarker = marker },
                                     modifier = Modifier.fillMaxWidth()
@@ -230,7 +230,7 @@ fun LogScreen(
                                         }
                                     )
                                 ),
-                                eventMarkers = state.telemetryEventMarkers,
+                                eventMarkers = state.selectedSessionEventMarkers,
                                 chartHeight = 170.dp
                             )
                         }
