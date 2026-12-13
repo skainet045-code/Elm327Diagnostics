@@ -940,7 +940,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         onInterfaceClick = {
                             showSettingsScreen = false
-                            technicalInfo = "Настройки интерфейса доступны в текущем профиле отображения TORQMAX."
+                            technicalInfo = "Активен профиль TORQMAX: тёмная тема, сдержанный синий акцент и компактные карточки телеметрии. Ручное переключение оформления пока не предусмотрено."
                         },
                         onUnitsClick = {
                             showSettingsScreen = false
