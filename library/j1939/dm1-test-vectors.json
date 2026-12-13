@@ -22,10 +22,11 @@
         "lamp_flash_status": 0,
         "dtcs": [
           {
-            "spn": 12345,
-            "fmi": 5,
+            "spn": null,
+            "fmi": null,
             "conversion_method": 1,
-            "occurrence_count": 7
+            "occurrence_count": 7,
+            "raw_dtc_hex": "39300587"
           }
         ]
       },
@@ -45,13 +46,15 @@
             "spn": 1,
             "fmi": 1,
             "conversion_method": 0,
-            "occurrence_count": 3
+            "occurrence_count": 3,
+            "raw_dtc_hex": "01000103"
           },
           {
             "spn": 1544,
             "fmi": 0,
             "conversion_method": 0,
-            "occurrence_count": 1
+            "occurrence_count": 1,
+            "raw_dtc_hex": "08060001"
           }
         ]
       },
@@ -94,10 +97,11 @@
         "lamp_flash_status": 0,
         "dtcs": [
           {
-            "spn": 12345,
-            "fmi": 5,
+            "spn": null,
+            "fmi": null,
             "conversion_method": 1,
-            "occurrence_count": 7
+            "occurrence_count": 7,
+            "raw_dtc_hex": "39300587"
           }
         ]
       },
