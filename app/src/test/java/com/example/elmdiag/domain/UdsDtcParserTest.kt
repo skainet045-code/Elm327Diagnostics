@@ -48,7 +48,13 @@ class UdsDtcParserTest {
     }
 
     @Test
-    fun handlesMissingAndMalformedSnapshotRecords() {
+    fun handlesSnapshotStatusWithoutStoredSnapshotData() {
+        val noSnapshot = UdsDtcParser.parseSnapshot("5904D30001FF")
+        assertEquals("U130001", noSnapshot?.code)
+        assertEquals(0xFF, noSnapshot?.statusByte)
+        assertEquals(null, noSnapshot?.recordNumber)
+        assertEquals(null, noSnapshot?.identifierCount)
+        assertEquals("", noSnapshot?.rawDataHex)
         assertEquals(null, UdsDtcParser.parseSnapshot("5904"))
         assertEquals(null, UdsDtcParser.parseSnapshot("5904D300010802"))
     }
@@ -63,8 +69,13 @@ class UdsDtcParserTest {
     }
 
     @Test
-    fun rejectsTruncatedExtendedDataEnvelope() {
-        assertEquals(null, UdsDtcParser.parseExtendedData("5906D3000108"))
+    fun acceptsDtcStatusWhenNoExtendedDataIsStoredAndRejectsMalformedEnvelope() {
+        val noData = UdsDtcParser.parseExtendedData("5906D3000108")
+        assertEquals("U130001", noData?.code)
+        assertEquals(0x08, noData?.statusByte)
+        assertEquals(null, noData?.recordNumber)
+        assertEquals("", noData?.rawDataHex)
+        assertEquals(null, UdsDtcParser.parseExtendedData("5906D30001FF0"))
     }
 
     @Test
