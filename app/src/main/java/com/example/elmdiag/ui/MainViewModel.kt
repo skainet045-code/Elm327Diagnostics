@@ -209,7 +209,7 @@ internal fun parseAtrvVoltage(response: String): Double? {
     val compact = response.trim().uppercase().replace(',', '.')
     if (compact.isBlank() || compact.contains("NODATA") || compact.contains("ERROR") || compact == "?") return null
     val match = Regex("""(?:^|\s)(\d{1,2}(?:\.\d{1,3})?)\s*V?\s*$""").find(compact) ?: return null
-    return match.groupValues[1].toDoubleOrNull()?.takeIf { it in 0.0..30.0 }
+    return match.groupValues[1].toDoubleOrNull()?.takeIf { it in 0.0..40.0 }
 }
 
 internal fun decodeKwpPassportAscii(response: String): String? {
