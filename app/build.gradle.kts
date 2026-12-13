@@ -6,6 +6,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val ruStoreLocalProperties = Properties().apply {
+    val localFile = rootProject.file("local.properties")
+    if (localFile.isFile) localFile.inputStream().use { load(it) }
+}
+val ruStoreConsoleAppId = ruStoreLocalProperties.getProperty("console_app_id")
+    ?: System.getenv("RUSTORE_CONSOLE_APP_ID")
+    ?: ""
+val escapedRuStoreConsoleAppId = ruStoreConsoleAppId.replace("\\", "\\\\").replace("\"", "\\\"")
+
 val releaseSigningProperties = Properties().apply {
     val propertiesFile = rootProject.file("keystore.properties")
     if (propertiesFile.isFile) propertiesFile.inputStream().use { load(it) }
@@ -26,6 +35,7 @@ android {
         targetSdk = 36
         versionCode = 3
         versionName = "0.3.0"
+        buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", "\"${escapedRuStoreConsoleAppId}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -81,6 +91,7 @@ dependencies {
     implementation("com.patrykandpatrick.vico:compose-m3:3.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("com.github.mik3y:usb-serial-for-android:3.12.0")
+    implementation("ru.rustore.sdk:pay:10.3.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
