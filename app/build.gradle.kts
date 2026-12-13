@@ -1,4 +1,19 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
+val releaseSigningProperties = Properties().apply {
+    val propertiesFile = rootProject.file("keystore.properties")
+    if (propertiesFile.isFile) propertiesFile.inputStream().use(::load)
+}
+
+fun releaseSigningValue(environmentName: String, propertyName: String): String? =
+    System.getenv(environmentName)?.takeIf(String::isNotBlank)
+        ?: releaseSigningProperties.getProperty(propertyName)?.takeIf(String::isNotBlank)
+
+val releaseStorePath = releaseSigningValue("RUSTORE_KEYSTORE_PATH", "storeFile")
+val releaseStorePassword = releaseSigningValue("RUSTORE_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = releaseSigningValue("RUSTORE_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = releaseSigningValue("RUSTORE_KEY_PASSWORD", "keyPassword")
 
 plugins {
     id("com.android.application")
@@ -26,6 +41,17 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Signing is opt-in: local builds remain possible without private credentials.
+            if (releaseStorePath != null && releaseStorePassword != null &&
+                releaseKeyAlias != null && releaseKeyPassword != null
+            ) {
+                signingConfig = signingConfigs.create("releaseRuStore") {
+                    storeFile = file(releaseStorePath)
+                    storePassword = releaseStorePassword
+                    keyAlias = releaseKeyAlias
+                    keyPassword = releaseKeyPassword
+                }
+            }
             buildConfigField("boolean", "ENABLE_DIAGNOSTIC_LOGS", "false")
         }
         getByName("debug") {
