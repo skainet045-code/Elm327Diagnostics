@@ -50,15 +50,16 @@ object J1939Dm1Parser {
             // J1939-73 packs SPN[18:16] in byte 3 bits 7..5 and FMI in bits 4..0.
             val spn = record[0] or (record[1] shl 8) or ((record[2] and 0xE0) shl 11)
             val fmi = record[2] and 0x1F
-            val conversionMethod = record[3] and 0x01
-            val occurrenceCount = (record[3] shr 1) and 0x7F
+            // CM is the most significant bit; OC occupies the lower seven bits.
+            val conversionMethod = (record[3] shr 7) and 0x01
+            val occurrenceCount = record[3] and 0x7F
             J1939Dtc(spn, fmi, conversionMethod, occurrenceCount)
         }
         return J1939Dm1Message(
-            malfunctionIndicatorLamp = lamp1 and 0x03,
-            redStopLamp = (lamp1 shr 2) and 0x03,
-            amberWarningLamp = (lamp1 shr 4) and 0x03,
-            protectLamp = (lamp1 shr 6) and 0x03,
+            malfunctionIndicatorLamp = (lamp1 shr 6) and 0x03,
+            redStopLamp = (lamp1 shr 4) and 0x03,
+            amberWarningLamp = (lamp1 shr 2) and 0x03,
+            protectLamp = lamp1 and 0x03,
             lampFlashStatus = lamp2,
             dtcs = dtcs
         )
