@@ -115,7 +115,7 @@ internal fun GarageWizardDialog(
                     else {
                         val display = name.ifBlank { "${make.trim()} ${model.trim()}" }
                         val engineProfile = listOf(engine.trim(), ecu.takeIf { it.isNotBlank() }?.let { "ЭБУ: $it" })
-                            .filter { it.isNotBlank() }.joinToString(" • ")
+                            .filterNotNull().filter { it.isNotBlank() }.joinToString(" • ")
                         onSave(VehicleProfile(
                             name = display.trim(), make = make.trim(), model = model.trim(),
                             year = year.trim(), engine = engineProfile, vin = vin.trim()
