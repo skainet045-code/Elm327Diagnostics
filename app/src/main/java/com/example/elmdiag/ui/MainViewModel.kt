@@ -3592,18 +3592,15 @@ class MainViewModel : ViewModel() {
     }
 
     /** Snapshot the diagnostic result into the active recording so later exports never borrow live screen state. */
-    private fun persistActiveSessionDiagnosticSnapshot() {
-        val sessionId = activeSessionId ?: return
-        val store = sessionStore ?: return
-        val snapshotState = _state.value
+    private fun createDiagnosticSnapshot(snapshotState: ElmUiState): SessionDiagnosticSnapshot {
         val checkedModes = snapshotState.troubleCodeModesRead.sorted()
         val codes = snapshotState.troubleCodes.map { it.code }.distinct().sorted()
         val conclusion = when {
-            checkedModes.isEmpty() -> "Коды неисправностей не проверены в этом сеансе. Пустой список не означает отсутствие неисправностей."
+            checkedModes.isEmpty() -> "Коды неисправностей не проверены. Пустой список не означает отсутствие неисправностей."
             codes.isEmpty() -> "В успешно опрошенных режимах OBD-II коды не получены. Другие блоки автомобиля не проверены."
             else -> "Обнаружены коды OBD-II: ${codes.joinToString()}. Требуется проверка причин и подтверждение по документации автомобиля."
         }
-        val snapshot = SessionDiagnosticSnapshot(
+        return SessionDiagnosticSnapshot(
             vin = snapshotState.vehicleVin,
             ecuPartNumber = snapshotState.ecuIdentification?.partNumbers?.firstOrNull(),
             ecuSoftwareVersion = snapshotState.ecuIdentification?.softwareVersions?.firstOrNull(),
@@ -3618,9 +3615,56 @@ class MainViewModel : ViewModel() {
             ),
             capturedAtMillis = System.currentTimeMillis()
         )
+    }
+
+    private fun persistActiveSessionDiagnosticSnapshot() {
+        val sessionId = activeSessionId ?: return
+        val store = sessionStore ?: return
+        val snapshot = createDiagnosticSnapshot(_state.value)
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { store.saveDiagnosticSnapshot(sessionId, snapshot) }
                 .onFailure { log("Не удалось сохранить диагностический снимок сеанса: ${it.message}") }
+        }
+    }
+
+    /** Save a durable DTC result; create a diagnostic-only journal entry when telemetry recording is off. */
+    fun saveCurrentDiagnosticResult() {
+        val snapshotState = _state.value
+        if (snapshotState.troubleCodeModesRead.isEmpty() && snapshotState.healthScanCompletedAtMillis == null) {
+            _state.update { it.copy(dashboardMessage = "Сначала выполните чтение DTC или комплексную проверку") }
+            log("Сохранение результата отменено: нет подтверждённого результата диагностики")
+            return
+        }
+        val store = sessionStore
+        if (store == null) {
+            log("Локальное хранилище сеансов не инициализировано")
+            return
+        }
+        val snapshot = createDiagnosticSnapshot(snapshotState)
+        val activeId = activeSessionId
+        viewModelScope.launch {
+            try {
+                val sessionId = activeId ?: withContext(Dispatchers.IO) {
+                    store.startSession(
+                        snapshot.capturedAtMillis,
+                        snapshot.vin,
+                        snapshotState.activeVehicleId,
+                        "DIAGNOSTIC_ONLY"
+                    )
+                }
+                withContext(Dispatchers.IO) {
+                    store.saveDiagnosticSnapshot(sessionId, snapshot)
+                    if (activeId == null) store.finishSession(sessionId, snapshot.capturedAtMillis)
+                }
+                _state.update { it.copy(dashboardMessage = "Результат диагностики сохранён в журнале • сеанс №$sessionId") }
+                log("Результат DTC сохранён в журнал • сеанс №$sessionId")
+                refreshSavedSessions()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(dashboardMessage = "Не удалось сохранить результат диагностики") }
+                log("Не удалось сохранить результат диагностики: ${error.message ?: error::class.simpleName}")
+            }
         }
     }
 
