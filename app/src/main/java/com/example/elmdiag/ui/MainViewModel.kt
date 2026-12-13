@@ -3600,8 +3600,6 @@ class MainViewModel : ViewModel() {
     /** Snapshot the diagnostic result into the active recording so later exports never borrow live screen state. */
     private fun createDiagnosticSnapshot(snapshotState: ElmUiState): SessionDiagnosticSnapshot {
         val selectedVehicle = snapshotState.savedVehicles.firstOrNull { it.id == snapshotState.activeVehicleId }
-        val vehicleMatches = selectedVehicle == null || selectedVehicle.vin.isBlank() ||
-            snapshotState.vehicleVin.isNullOrBlank() || selectedVehicle.vin == snapshotState.vehicleVin
         val checkedModes = snapshotState.troubleCodeModesRead.sorted()
         val codes = snapshotState.troubleCodes.map { it.code }.distinct().sorted()
         val conclusion = when {
