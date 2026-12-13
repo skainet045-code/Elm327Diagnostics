@@ -128,6 +128,21 @@ class EcuSystemCatalogTest {
         })
     }
 
+    @Test fun shortCommercialModelCodesRequireTheirManufacturer() {
+        val unrelatedFm = VehicleProfile(name = "Example FM", make = "Example", model = "FM")
+        val volvoFh = VehicleProfile(name = "Volvo FH", make = "Volvo Trucks", model = "FH")
+        val manTgx = VehicleProfile(name = "MAN TGX", make = "MAN", model = "TGX")
+        assertFalse(EcuSystemCatalog.candidatesFor(unrelatedFm).any {
+            it.family == EcuSystemFamily.HEAVY_DUTY
+        })
+        assertTrue(EcuSystemCatalog.candidatesFor(volvoFh).any {
+            it.family == EcuSystemFamily.HEAVY_DUTY
+        })
+        assertTrue(EcuSystemCatalog.candidatesFor(manTgx).any {
+            it.family == EcuSystemFamily.HEAVY_DUTY
+        })
+    }
+
     @Test fun commercialVehicleGetsHeavyDutyCandidates() {
         val truck = VehicleProfile(name = "Iveco Daily", make = "Iveco", model = "Daily")
         assertTrue(EcuSystemCatalog.candidatesFor(truck).any { it.family == EcuSystemFamily.HEAVY_DUTY })
