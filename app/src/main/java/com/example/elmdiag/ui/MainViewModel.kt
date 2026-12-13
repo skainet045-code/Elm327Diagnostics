@@ -3050,7 +3050,12 @@ class MainViewModel : ViewModel() {
                             programmableParameters = programmableParameters.ifBlank { "Не сообщаются" },
                             adapterIdentity = identity.identity,
                             transportChip = identity.transportChip,
-                            compatibilityWarnings = identity.warnings
+                            compatibilityWarnings = identity.warnings,
+                            documentedCompatibilitySummary = identity.documentedProfile?.let { profile ->
+                                "${profile.model}: ELM327 AT=${profile.supportsElm327AtCommandSet}, ST=${profile.supportsExtendedStCommandSet}, MS/SW-CAN=${profile.supportsMsCanAndSwCan}"
+                            },
+                            documentedProtocols = identity.documentedProfile?.documentedProtocols?.toList().orEmpty(),
+                            documentedCompatibilityEvidence = identity.documentedProfile?.evidence
                         ),
                         detectedLinkProtocol = assessment.linkProtocol,
                         dashboardMessage = ecuLinkFailureMessage ?: "Самопроверка адаптера завершена"
