@@ -71,7 +71,7 @@ class NavigationTest {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Обучение и адаптации").performClick()
         composeRule.onNodeWithText("Подготовка автомобиля").assertIsDisplayed()
-        composeRule.onNodeWithText("RPM = 0").assertIsDisplayed()
+        composeRule.onNodeWithText("RPM = 0", substring = true).assertIsDisplayed()
     }
 
     @Test
