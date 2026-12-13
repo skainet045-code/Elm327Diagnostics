@@ -8,7 +8,7 @@ on:
   push:
     branches: [ "main" ]
   pull_request:
-    branches: [ "main", "feature/workshop-navigation-overhaul" ]
+    branches: [ "main", "feature/workshop-navigation-overhaul", "fix/video-diagnostic-workflows" ]
   workflow_dispatch:
 
 permissions:
