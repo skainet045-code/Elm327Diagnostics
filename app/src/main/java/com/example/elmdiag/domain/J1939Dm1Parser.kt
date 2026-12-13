@@ -49,7 +49,10 @@ object J1939Dm1Parser {
 
         val lamp1 = bytes[0]
         val lamp2 = bytes[1]
-        val dtcs = dtcPayload.chunked(4).filterNot { record -> record.all { it == 0xFF } }.map { record ->
+        // A zeroed four-byte DTC is the J1939 no-active-DTC indication; 0xFF is padding.
+        val dtcs = dtcPayload.chunked(4).filterNot { record ->
+            record.all { it == 0xFF } || record.all { it == 0x00 }
+        }.map { record ->
             // CM is the most significant bit; OC occupies the lower seven bits.
             val conversionMethod = (record[3] shr 7) and 0x01
             val occurrenceCount = record[3] and 0x7F
