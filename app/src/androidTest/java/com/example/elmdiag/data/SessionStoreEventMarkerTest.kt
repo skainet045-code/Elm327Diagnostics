@@ -63,7 +63,7 @@ class SessionStoreEventMarkerTest {
         context.deleteDatabase("elm_diagnostics_snapshot_test.db")
         val store = SessionStore(context, databaseName = "elm_diagnostics_snapshot_test.db")
         try {
-            val sessionId = store.startSession(1_000L, "XTA00000000000000", null)
+            val sessionId = store.startSession(1_000L, "XTA00000000000000", null, "DIAGNOSTIC_ONLY")
             val snapshot = SessionDiagnosticSnapshot(
                 vin = "XTA00000000000000",
                 ecuPartNumber = "2112-1411020",
@@ -77,6 +77,7 @@ class SessionStoreEventMarkerTest {
             store.saveDiagnosticSnapshot(sessionId, snapshot)
 
             assertEquals(snapshot, store.loadDiagnosticSnapshot(sessionId))
+            assertEquals("DIAGNOSTIC_ONLY", store.listSessions().single().dataSource)
             assertEquals(null, store.loadDiagnosticSnapshot(sessionId + 999))
         } finally {
             store.close()
