@@ -39,7 +39,7 @@ class UdsDtcParserTest {
 
     @Test
     fun parsesSnapshotEnvelopeAndKeepsEcuDataRaw() {
-        val snapshot = UdsDtcParser.parseSnapshot("5904D300010881020F1234AABB")
+        val snapshot = UdsDtcParser.parseSnapshot("5904D300010881020F1234AABBCC")
         assertEquals("U130001", snapshot?.code)
         assertEquals(0x08, snapshot?.statusByte)
         assertEquals(0x81, snapshot?.recordNumber)
@@ -100,9 +100,13 @@ class UdsDtcParserTest {
     fun parsesSupportedExtendedDataRecordWithAvailabilityMaskAndEchoedRecordNumber() {
         // ISO 14229-1:2020 0x1A response: status availability mask, echoed record number, DTC/status tuples.
         val emptySupport = UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90")
+        assertEquals(0xFF, emptySupport?.statusAvailabilityMask)
+        assertEquals(0x90, emptySupport?.recordNumber)
         assertTrue(emptySupport?.dtcs?.isEmpty() == true)
 
         val support = UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90000001FF0123452D")
+        assertEquals(0xFF, support?.statusAvailabilityMask)
+        assertEquals(0x90, support?.recordNumber)
         assertEquals(2, support?.dtcs?.size)
         assertEquals("P000001", support?.dtcs?.get(0)?.code)
         assertTrue(support?.dtcs?.get(0)?.confirmed == true)
@@ -111,7 +115,9 @@ class UdsDtcParserTest {
 
     @Test
     fun rejectsMalformedSupportedExtendedDataRecord() {
-        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591AAA"))
+        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591A"))
+        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591AFF"))
+        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90AA"))
     }
 
     @Test
