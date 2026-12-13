@@ -166,16 +166,23 @@ fun LogScreen(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("АРХИВ ИЗМЕРЕНИЙ", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
+                    val diagnosticOnlyCount = state.savedSessions.count { it.dataSource == "DIAGNOSTIC_ONLY" }
+                    val telemetryCount = state.savedSessions.size - diagnosticOnlyCount
+                    Text("АРХИВ ДИАГНОСТИКИ", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
                     Text(
                         "${state.savedSessions.size} сохранённых сеансов",
                         color = TorqmaxPalette.ivory,
                         fontSize = 20.sp
                     )
                     Text(
-                        "Записи содержат только значения, фактически полученные от ЭБУ.",
+                        "$telemetryCount с записью параметров • $diagnosticOnlyCount только с результатом DTC",
                         color = TorqmaxPalette.muted,
                         fontSize = 12.sp
+                    )
+                    Text(
+                        "PDF и CSV формируются для выбранного сеанса по кнопкам экспорта.",
+                        color = TorqmaxPalette.muted,
+                        fontSize = 11.sp
                     )
                 }
             }
