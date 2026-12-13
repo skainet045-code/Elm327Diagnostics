@@ -267,7 +267,12 @@ fun LogScreen(
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Text("ОТКРЫТЫЙ СЕАНС", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.2.sp)
-                        Text("Отсчётов: ${state.selectedSessionSamples.size}", color = TorqmaxPalette.ivory, fontSize = 16.sp)
+                        val selectedSession = state.savedSessions.firstOrNull { it.id == state.selectedSessionId }
+                        Text(
+                            if (selectedSession?.dataSource == "DIAGNOSTIC_ONLY") "Сохранённый результат диагностики" else "Отсчётов параметров: ${state.selectedSessionSamples.size}",
+                            color = TorqmaxPalette.ivory,
+                            fontSize = 16.sp
+                        )
                         state.selectedSessionSamples.lastOrNull()?.let { sample ->
                             Text(
                                 "Последний отсчёт • " + DateFormat.getTimeInstance().format(Date(sample.timestampMillis)),
@@ -280,6 +285,24 @@ fun LogScreen(
                                     Text("%.2f".format(value), color = TorqmaxPalette.champagneBright, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                                 }
                             }
+                        }
+                        state.selectedSessionDiagnosticSnapshot?.let { snapshot ->
+                            HorizontalDivider(color = TorqmaxPalette.border)
+                            Text("РЕЗУЛЬТАТ DTC", color = TorqmaxPalette.champagne, fontSize = 10.sp)
+                            Text(
+                                snapshot.dtcCodes.joinToString().ifBlank {
+                                    if (snapshot.moduleStatuses["Двигатель (OBD-II)"] == "Не проверен") "DTC не проверены" else "Коды не получены в проверенных режимах"
+                                },
+                                color = TorqmaxPalette.ivory,
+                                fontSize = 13.sp
+                            )
+                            Text(snapshot.mainConclusion, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            snapshot.moduleStatuses.forEach { (name, status) ->
+                                Text("$name: $status", color = TorqmaxPalette.muted, fontSize = 10.sp)
+                            }
+                        }
+                        if (state.selectedSessionSamples.isEmpty() && state.selectedSessionDiagnosticSnapshot == null) {
+                            Text("В этом сеансе нет сохранённых отсчётов или диагностического снимка.", color = TorqmaxPalette.muted, fontSize = 11.sp)
                         }
                         if (state.selectedSessionEventMarkers.isNotEmpty()) {
                             HorizontalDivider(color = TorqmaxPalette.border)
