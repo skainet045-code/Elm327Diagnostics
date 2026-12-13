@@ -22,6 +22,8 @@ import com.example.elmdiag.data.CustomPidStore
 import com.example.elmdiag.data.DiagnosticProfileLoader
 import com.example.elmdiag.data.ProtocolPidCatalogLoader
 import com.example.elmdiag.domain.DiagnosticProfile
+import com.example.elmdiag.domain.DiagnosticPreset
+import com.example.elmdiag.domain.MinMaxReading
 import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
@@ -106,6 +108,8 @@ data class ElmUiState(
     val busy: Boolean = false,
     val logs: List<TerminalLine> = emptyList(),
     val readings: Map<String, ObdReading> = emptyMap(),
+    /** Session-scoped extrema for successfully decoded real telemetry samples. */
+    val minMaxReadings: Map<String, MinMaxReading> = emptyMap(),
     val isPureElectricVehicle: Boolean = false,
     val hvBatterySnapshot: HvBatterySnapshot? = null,
     val readingUpdatedAtMillis: Map<String, Long> = emptyMap(),
@@ -632,9 +636,29 @@ class MainViewModel : ViewModel() {
         onlyPriority: Boolean = false,
         backgroundIntervalMs: Long = 0L
     ) {
-        preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct().take(6)
+        preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct().take(8)
         priorityPollingOnly = onlyPriority
         backgroundPollingIntervalMs = backgroundIntervalMs.coerceAtLeast(0L)
+    }
+
+    /** Select a read-only preset using only PIDs confirmed by the active ECU support bitmap. */
+    fun setDiagnosticPreset(preset: DiagnosticPreset) {
+        val current = _state.value
+        val available = current.supportedPids.map { it.uppercase().padStart(2, '0') }.toSet()
+        val selected = preset.prioritize(available)
+        setPriorityPids(
+            pids = selected.toSet(),
+            onlyPriority = preset != DiagnosticPreset.ALL_ACTIVE,
+            backgroundIntervalMs = if (preset == DiagnosticPreset.ALL_ACTIVE) 0L else 30_000L
+        )
+        log(
+            if (preset == DiagnosticPreset.ALL_ACTIVE) "Опрос всех подтверждённых PID восстановлен"
+            else "Диагностический набор «${preset.title}»: подтверждено PID ${selected.size} из ${preset.readingKeys.size}. OEM-сигналы не подменяются стандартными PID."
+        )
+    }
+
+    fun resetSessionMinMax() {
+        _state.update { it.copy(minMaxReadings = emptyMap()) }
     }
 
     fun updateIp(value: String) = _state.update { it.copy(ip = value) }
@@ -731,7 +755,7 @@ class MainViewModel : ViewModel() {
             var adapterResponded = false
             var m74KwpSessionActive = false
             var m74FallbackToObd = false
-            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, readings = emptyMap(), readingUpdatedAtMillis = emptyMap(), readingLatencyMillis = emptyMap(), customPidValues = emptyMap(), liveHistory = emptyList(), hvBatterySnapshot = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, readings = emptyMap(), readingUpdatedAtMillis = emptyMap(), readingLatencyMillis = emptyMap(), customPidValues = emptyMap(), liveHistory = emptyList(), minMaxReadings = emptyMap(), hvBatterySnapshot = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -1323,10 +1347,10 @@ class MainViewModel : ViewModel() {
                 val updatedReadings = linkedMapOf<String, ObdReading>()
                 // Keep the core engine values at the head of every cycle.
                 // User favorites and chart selection follow the core engine values.
-                val requestedPriority = defaultFastPids.take(4) + preferredPollingPids
+                val requestedPriority = if (priorityPollingOnly) preferredPollingPids else defaultFastPids.take(4) + preferredPollingPids
                 val fastPids = (requestedPriority + listOfNotNull(_state.value.selectedChartPid))
                     .distinct().filterNot { activeProtocol.isPidUnsupported(it) }
-                    .mapNotNull { definitionsByPid[it] }.take(4)
+                    .mapNotNull { definitionsByPid[it] }.take(if (priorityPollingOnly) 8 else 4)
                 val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
                     it.pid.uppercase().padStart(2, '0') in fastPidSet || activeProtocol.isPidUnsupported(it.pid)
@@ -1614,6 +1638,16 @@ class MainViewModel : ViewModel() {
                             readings = old.readings + updatedReadings,
                             readingUpdatedAtMillis = old.readingUpdatedAtMillis + updatedReadings.keys.associateWith { sample.timestampMillis },
                             selectedChartPid = selectedPid,
+                            minMaxReadings = old.minMaxReadings + sampleValues.mapNotNull { (key, value) ->
+                                if (!value.isFinite()) null else {
+                                    val previous = old.minMaxReadings[key]
+                                    key to MinMaxReading(
+                                        current = value,
+                                        minimum = previous?.minimum?.let { minOf(it, value) } ?: value,
+                                        maximum = previous?.maximum?.let { maxOf(it, value) } ?: value
+                                    )
+                                }
+                            }.toMap(),
                             liveHistory = if (shouldPersist) {
                                 (old.liveHistory + sample).takeLast(300)
                             } else old.liveHistory
@@ -3141,7 +3175,7 @@ class MainViewModel : ViewModel() {
                     val sessionVehicleId = current.activeVehicleId.takeIf { vehicleMatches }
                     val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, sessionVehicleId, current.dataSource.csvTag) }
                     activeSessionId = id
-                    _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList()) }
+                    _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList(), minMaxReadings = emptyMap()) }
                     log("Запись параметров начата • сеанс №" + id)
                     refreshSavedSessions()
                 } catch (error: CancellationException) {
