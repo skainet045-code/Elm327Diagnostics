@@ -58,6 +58,7 @@ fun LogScreen(
     val state by viewModel.state.collectAsState()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    var exportMessage by remember { mutableStateOf<String?>(null) }
     var pendingCsvContent by remember { mutableStateOf("") }
     var pendingPdfReport by remember { mutableStateOf<SessionReport?>(null) }
     val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
@@ -102,7 +103,6 @@ fun LogScreen(
         }.onSuccess { exportMessage = "PDF-отчёт сохранён" }.onFailure { exportMessage = "Ошибка сохранения PDF: ${it.message}" }
     }
     var pendingDelete by remember { mutableStateOf<RecordedSession?>(null) }
-    var exportMessage by remember { mutableStateOf<String?>(null) }
     var selectedMarker by remember { mutableStateOf<TelemetryEventMarker?>(null) }
 
     LaunchedEffect(Unit) {
