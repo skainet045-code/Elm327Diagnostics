@@ -106,11 +106,18 @@ object EcuSystemCatalog {
         "truck", "trucks", "fuso", "iveco", "scania", "daf", "man", "ashok leyland",
         "foton", "jmc", "gaz", "газ", "уаз", "volvo trucks", "renault trucks"
     )
-    private val commercialModelTokens = listOf(
-        "transit", "sprinter", "daily", "ducato", "master", "gazelle", "газель",
-        "canter", "eurocargo", "s-way", "sadko", "валдай", "valday"
-    )
+    // Commercial van/truck model names are not globally unique. Scope them to
+    // manufacturers so a passenger-car model called "Daily" or "Master" is not
+    // enough evidence to suggest heavy-duty systems.
     private val makeScopedCommercialModels = mapOf(
+        "ford" to listOf("transit"),
+        "mercedes-benz" to listOf("sprinter"),
+        "iveco" to listOf("daily", "eurocargo", "s-way", "t-way"),
+        "fiat" to listOf("ducato"),
+        "renault" to listOf("master"),
+        "gaz" to listOf("gazelle", "газель", "sadko", "валдай", "valday"),
+        "fuso" to listOf("canter"),
+        "mitsubishi fuso" to listOf("canter"),
         "man" to listOf("tge", "tgl", "tgm", "tgx", "tgs"),
         "volvo trucks" to listOf("fh", "fm", "fmх", "fmx", "fl", "fe")
     )
@@ -186,9 +193,7 @@ object EcuSystemCatalog {
         val makeScopedCommercialModel = makeScopedCommercialModels.entries.any { (knownMake, models) ->
             containsVehicleTerm(make, knownMake) && models.any { containsVehicleTerm(model, it) }
         }
-        if (commercialMakeTokens.any { containsVehicleTerm(make, it) } ||
-            commercialModelTokens.any { containsVehicleTerm(model, it) } || makeScopedCommercialModel
-        ) {
+        if (commercialMakeTokens.any { containsVehicleTerm(make, it) } || makeScopedCommercialModel) {
             result += EcuSystemCandidate(EcuSystemFamily.HEAVY_DUTY,
                 "Марка или модель может относиться к коммерческому транспорту; нужен соответствующий VCI")
             result += EcuSystemCandidate(EcuSystemFamily.TRAILER,
