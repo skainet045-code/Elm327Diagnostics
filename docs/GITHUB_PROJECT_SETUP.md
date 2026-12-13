@@ -6,7 +6,7 @@ This document records the repository-side automation and the account-level setti
 
 | Capability | Configuration | Purpose |
 | --- | --- | --- |
-| Android CI | `.github/workflows/android.yml` | Debug APK, JVM unit tests, Android lint, emulator UI tests, test reports and APK artifacts |
+| Android CI | `.github/workflows/android.yml` | Debug APK, release APK/AAB build attempts, JVM unit tests, Android lint, emulator UI tests, test reports and available APK/AAB artifacts; optional RuStore signing via Actions secrets |
 | CodeQL | `.github/workflows/codeql.yml` | Scheduled and change-triggered Kotlin/Java security analysis |
 | Dependency review | `.github/workflows/dependency-review.yml` | Checks dependency changes in pull requests and fails on high severity |
 | Dependabot updates | `.github/dependabot.yml` | Weekly Gradle, Python and GitHub Actions dependency update pull requests |
