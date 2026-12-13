@@ -318,7 +318,7 @@ class MainViewModel : ViewModel() {
         toneGenerator = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70) }.getOrNull()
         val store = SessionStore(appContext)
         sessionStore = store
-        viewModelScope.launch(Dispatchers.IO) {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             val restored = runCatching { store.loadAdapterLogs() }
                 .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to restore adapter log", error) }
                 .getOrDefault(emptyList())
