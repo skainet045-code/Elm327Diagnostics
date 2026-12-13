@@ -9,8 +9,13 @@ import org.json.JSONArray
 /** Loads declarative, read-only manufacturer profiles from assets/ecu_profiles.json. */
 class DiagnosticProfileLoader(private val context: Context) {
     fun load(): List<DiagnosticProfile> {
-        val json = context.assets.open("ecu_profiles.json").bufferedReader().use { it.readText() }
-        return parse(json)
+        val merged = JSONArray()
+        listOf("ecu_profiles.json", "domestic_ecus.json").forEach { assetName ->
+            val json = context.assets.open(assetName).bufferedReader().use { it.readText() }
+            val entries = JSONArray(json)
+            for (index in 0 until entries.length()) merged.put(entries.getJSONObject(index))
+        }
+        return parse(merged.toString())
     }
 
     companion object {
