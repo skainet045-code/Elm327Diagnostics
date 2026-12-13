@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
 
 
 /**
- * Keeps the app process and adapter polling alive while an OBD session is active.
+ * Keeps the process responsive during an active OBD session using the connected-device foreground-service type.
  * The service deliberately does not own the transport; MainViewModel remains the
  * single owner of the connection and command lifecycle.
  */
@@ -97,7 +97,7 @@ class ConnectionKeepAliveService : Service() {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
