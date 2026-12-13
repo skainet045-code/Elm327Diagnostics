@@ -609,7 +609,7 @@ class MainViewModelConnectionTest {
             viewModel.updateElmCommandDelay("0")
             val virtual = VirtualElmTransport(VirtualEcuProfile.COMMERCIAL_J1939)
 
-            viewModel.connectWithTransport(virtual, "demo J1939", protocolSelectionOverride = "0", explicitDemoMode = true)
+            viewModel.connectWithDemoTransport(virtual, "demo J1939", protocolSelectionOverride = "0")
             advanceUntilIdle()
 
             assertTrue(viewModel.state.value.connected)
