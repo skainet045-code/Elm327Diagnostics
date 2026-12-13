@@ -1029,19 +1029,20 @@ class MainViewModel : ViewModel() {
                         val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
                         if (parametersConfirmed) {
                             log("M74 21 01: получен положительный ответ; формулы параметров оставлены неподтверждёнными до анализа сырого HEX.")
+                            delay(250L)
+                            val passport = newProtocol.execute("2180")
+                            logExchange(passport)
+                            val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                                .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
+                            val passportAscii = decodeKwpPassportAscii(passport.response)
+                            _state.update { it.copy(kwpRawParameterResponse = parameters.response, kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
+                            if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
+                            else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
+                            startM74KwpPolling(newProtocol, initiallyConfirmed = true)
                         } else {
-                            log("M74 21 01: положительный ответ 61 01 не подтверждён.")
+                            log("M74 21 01 не подтвердил 61 01. Паспорт 21 80 и keep-alive не отправляются; сначала выполняется восстановление сессии.")
+                            startM74KwpPolling(newProtocol, initiallyConfirmed = false)
                         }
-                        delay(250L)
-                        val passport = newProtocol.execute("2180")
-                        logExchange(passport)
-                        val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
-                            .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
-                        val passportAscii = decodeKwpPassportAscii(passport.response)
-                        _state.update { it.copy(kwpRawParameterResponse = parameters.response, kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
-                        if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
-                        else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
-                        startM74KwpPolling(newProtocol, parametersConfirmed)
                     } else if (selectedProfile.parameters.isEmpty()) {
                         log("Профиль не содержит проверенных формул датчиков; доступны только сырые read-only ответы 21 01 и 21 80")
                     }
@@ -1193,7 +1194,7 @@ class MainViewModel : ViewModel() {
                 // Read adapter supply voltage automatically after a successful connection.
                 // The diagnostic routine runs in its own coroutine and shares the protocol mutex
                 // with live polling, so it cannot interleave ELM commands.
-                if (isConnected) readAdapterDiagnostics()
+                if (isConnected && activeDiagnosticProfile?.id != "lada-m74-kwp2000") readAdapterDiagnostics()
             }
         }
     }
@@ -1272,6 +1273,19 @@ class MainViewModel : ViewModel() {
             var sessionRecoveryAttempted = false
             var catalogPreviewLogged = false
             var lastKeepAliveAt = System.currentTimeMillis()
+            if (!parameterConfirmed) {
+                log("Сессия M74 не подтверждена ответом 61 01; перед любым OEM-запросом выполняется ограниченное восстановление 10 81.")
+                val recovery = activeProtocol.reinitializeM74KwpSession()
+                recovery.forEach(::logExchange)
+                val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                if (!isM74KwpSessionEstablished(sessionReply)) {
+                    log("BUSINIT/10 81: сессия M74 не восстановлена; 21 01 и 3E 00 не отправлялись.")
+                    _state.update { it.copy(ecuResponding = false, dashboardMessage = "Ожидание восстановления K-Line М74 не удалось") }
+                    return@launch
+                }
+                parameterConfirmed = true
+                lastKeepAliveAt = System.currentTimeMillis()
+            }
             while (transport?.isConnected() == true) {
                 try {
                     var sample = activeProtocol.execute("2101")
@@ -1354,6 +1368,22 @@ class MainViewModel : ViewModel() {
                                 catalogPreviewLogged = true
                             }
                         }
+                        response.contains("BUSINIT") && response.contains("ERROR") -> {
+                            log("M74 BUSINIT:ERROR: прекращаем OEM-запросы и ждём P3max перед восстановлением 10 81.")
+                            parameterConfirmed = false
+                            val recovery = activeProtocol.reinitializeM74KwpSession()
+                            recovery.forEach(::logExchange)
+                            val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                            if (!isM74KwpSessionEstablished(sessionReply)) {
+                                log("Повторный вход 10 81 не подтвердил 50 81; 21 01/3E 00 заблокированы, опрос остановлен.")
+                                _state.update { it.copy(ecuResponding = false, dashboardMessage = "Сессия М74 не восстановлена после BUSINIT:ERROR") }
+                                return@launch
+                            }
+                            parameterConfirmed = true
+                            consecutiveNoData = 0
+                            lastKeepAliveAt = System.currentTimeMillis()
+                            log("Сессия М74 восстановлена (50 81); опрос 21 01 можно продолжить.")
+                        }
                         isElmNoDataResponse(response) -> {
                             if (parameterConfirmed) {
                                 consecutiveNoData++
@@ -1389,6 +1419,23 @@ class MainViewModel : ViewModel() {
                         val keepAlive = activeProtocol.execute("3E00")
                         logExchange(keepAlive)
                         lastKeepAliveAt = now
+                        val keepAliveResponse = keepAlive.response.uppercase().filterNot(Char::isWhitespace)
+                        if (keepAliveResponse.contains("BUSINIT") && keepAliveResponse.contains("ERROR")) {
+                            log("M74 TesterPresent 3E 00 получил BUSINIT:ERROR; прекращаем OEM-запросы и восстанавливаем сессию после P3max.")
+                            parameterConfirmed = false
+                            val recovery = activeProtocol.reinitializeM74KwpSession()
+                            recovery.forEach(::logExchange)
+                            val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
+                            if (!isM74KwpSessionEstablished(sessionReply)) {
+                                log("Восстановление после BUSINIT:ERROR на 3E 00 не подтвердило 50 81; 21 01/3E 00 заблокированы.")
+                                _state.update { it.copy(ecuResponding = false, dashboardMessage = "Сессия M74 не восстановлена после TesterPresent") }
+                                return@launch
+                            }
+                            parameterConfirmed = true
+                            consecutiveNoData = 0
+                            lastKeepAliveAt = System.currentTimeMillis()
+                            log("Сессия M74 восстановлена после ошибки TesterPresent; продолжаем только после 50 81.")
+                        }
                     }
                     delay(1_000L)
                 } catch (error: CancellationException) {
@@ -3052,6 +3099,10 @@ class MainViewModel : ViewModel() {
     /** Reads adapter identity, reported settings and negotiated protocol without changing adapter state. */
     fun readAdapterDiagnostics() {
         val activeProtocol = protocol
+        if (activeDiagnosticProfile?.id == "lada-m74-kwp2000") {
+            log("Самодиагностика ELM (AT@1/ATPPS/ATDP) отключена в активной сессии М74, чтобы не засорять K-Line/буфер адаптера.")
+            return
+        }
         if (activeProtocol == null || _state.value.busy) {
             log("Для проверки адаптера подключите его")
             return
