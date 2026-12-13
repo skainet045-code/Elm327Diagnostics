@@ -178,7 +178,7 @@ class ElmProtocolTest {
         val samples = listOf(
             "BUSINIT:OK5081" to "5081",
             "BUS INIT: OK 50 81" to "5081",
-            "BUS INIT: OK\\r50 81\\r>" to "5081",
+            "BUS INIT: OK\r50 81\r>" to "5081",
             "BUSINIT:OK83F111508106" to "83F111508106"
         )
 
