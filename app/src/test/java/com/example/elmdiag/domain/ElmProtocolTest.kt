@@ -280,6 +280,54 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun responsePendingDoesNotBlacklistMode01Pid() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        var attempts = 0
+        fake.responseFor = { command ->
+            if (command == "0142") {
+                attempts++
+                if (attempts == 1) "7E8 03 7F 01 78>" else "410D64>"
+            } else "OK>"
+        }
+        val protocol = ElmProtocol(fake)
+
+        assertEquals("7E8037F0178", protocol.execute("0142").response)
+        assertTrue(!protocol.isPidUnsupported("42"))
+        assertEquals("410D64", protocol.execute("0142").response)
+        assertTrue(!protocol.isPidUnsupported("42"))
+        assertEquals(listOf("0142", "0142"), fake.commands)
+    }
+
+    @Test
+    fun transientMode01NegativeResponseDoesNotBlacklistPid() = runBlocking {
+        for (nrc in listOf("21", "22", "33", "37", "7E", "7F", "78")) {
+            val fake = FakeTransport()
+            fake.connect()
+            fake.responseFor = { if (it == "0142") "7F 01 $nrc>" else "OK>" }
+            val protocol = ElmProtocol(fake)
+
+            protocol.execute("0142")
+
+            assertTrue("NRC 0x$nrc", !protocol.isPidUnsupported("42"))
+        }
+    }
+
+    @Test
+    fun permanentMode01NegativeResponsesBlacklistPid() = runBlocking {
+        for (nrc in listOf("11", "12", "31")) {
+            val fake = FakeTransport()
+            fake.connect()
+            fake.responseFor = { if (it == "0142") "7F 01 $nrc>" else "OK>" }
+            val protocol = ElmProtocol(fake)
+
+            protocol.execute("0142")
+
+            assertTrue("NRC 0x$nrc", protocol.isPidUnsupported("42"))
+        }
+    }
+
+    @Test
     fun questionMarkBlacklistsMode01PidButNotTheBaseBitmap() = runBlocking {
         val fake = FakeTransport()
         fake.connect()
