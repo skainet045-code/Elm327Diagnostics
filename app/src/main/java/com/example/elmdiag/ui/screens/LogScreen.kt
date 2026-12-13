@@ -88,7 +88,7 @@ fun LogScreen(
                         add("ДИАГНОСТИКА" to true)
                         val engineStatus = snap.moduleStatuses["Двигатель (OBD-II)"].orEmpty()
                         val dtcSummary = snap.dtcCodes.joinToString().ifBlank {
-                            if (engineStatus == "Не проверен" || engineStatus.contains("не сохранён", ignoreCase = true)) "не проверены" else "не получены в проверенных режимах"
+                            if (engineStatus == "Не проверен" || engineStatus.contains("не сохранён", ignoreCase = true)) "не проверены" else "не обнаружены в проверенных режимах"
                         }
                         add("DTC: $dtcSummary" to false)
                         add(snap.mainConclusion to false)
@@ -295,7 +295,7 @@ fun LogScreen(
                             Text("РЕЗУЛЬТАТ DTC", color = TorqmaxPalette.champagne, fontSize = 10.sp)
                             Text(
                                 snapshot.dtcCodes.joinToString().ifBlank {
-                                    if (snapshot.moduleStatuses["Двигатель (OBD-II)"] == "Не проверен") "DTC не проверены" else "Коды не получены в проверенных режимах"
+                                    if (snapshot.moduleStatuses["Двигатель (OBD-II)"] == "Не проверен") "DTC не проверены" else "В проверенных режимах DTC не обнаружены"
                                 },
                                 color = TorqmaxPalette.ivory,
                                 fontSize = 13.sp
