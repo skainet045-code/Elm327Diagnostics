@@ -171,6 +171,7 @@ data class ElmUiState(
     val udsVin: String? = null,
     val udsDtcRecords: List<com.example.elmdiag.domain.UdsDtcRecord> = emptyList(),
     val udsDtcCount: com.example.elmdiag.domain.UdsDtcCount? = null,
+    val udsDtcFormatCanId: String? = null,
     val udsSnapshotIdentification: List<UdsDtcSnapshotIdentification> = emptyList(),
     val udsDtcSnapshot: UdsDtcSnapshot? = null,
     val udsDtcExtendedData: com.example.elmdiag.domain.UdsDtcExtendedData? = null,
@@ -1868,7 +1869,8 @@ class MainViewModel : ViewModel() {
                 busy = true,
                 udsDiagnosticMessage = "Чтение формата DTC и количества неисправностей UDS 19 01…",
                 udsRawResponse = null,
-                udsDtcCount = null
+                udsDtcCount = null,
+                udsDtcFormatCanId = null
             ) }
             try {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim()).readDtcCount(statusMask)
@@ -1882,19 +1884,26 @@ class MainViewModel : ViewModel() {
                     result.negativeResponseCode != null -> "UDS 19 01: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
                     else -> "ЭБУ не вернул корректный ответ 59 01"
                 }
-                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse, udsDtcCount = info) }
+                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse, udsDtcCount = info, udsDtcFormatCanId = info?.formatIdentifier?.let { requestCanId.trim().uppercase() }) }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 val message = error.message ?: error::class.simpleName ?: "ошибка"
                 log("UDS 19 01: $message")
-                _state.update { it.copy(udsDiagnosticMessage = "Не удалось прочитать формат DTC: $message", udsRawResponse = null, udsDtcCount = null) }
+                _state.update { it.copy(udsDiagnosticMessage = "Не удалось прочитать формат DTC: $message", udsRawResponse = null, udsDtcCount = null, udsDtcFormatCanId = null) }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
         }
     }
 
+
+    private fun udsDtcFormatFor(requestCanId: String): com.example.elmdiag.domain.UdsDtcFormatIdentifier? {
+        val current = _state.value
+        return current.udsDtcCount?.takeIf {
+            current.udsDtcFormatCanId == requestCanId.trim().uppercase()
+        }?.formatIdentifier
+    }
 
     /** Reads the ECU's 0x19/0x03 index so available snapshot records can be shown beside DTCs. */
     fun readUdsSnapshotIdentification(requestCanId: String) {
@@ -1918,7 +1927,7 @@ class MainViewModel : ViewModel() {
             try {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim()).readSnapshotIdentification()
                 val records = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshotIdentification(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier)
+                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshotIdentification(result.rawResponse, udsDtcFormatFor(requestCanId))
                 } else emptyList()
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
@@ -1976,7 +1985,7 @@ class MainViewModel : ViewModel() {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                     .readDtcSnapshot(rawDtc, recordNumber)
                 val snapshot = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshot(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier)
+                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshot(result.rawResponse, udsDtcFormatFor(requestCanId))
                 } else null
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
@@ -2032,7 +2041,7 @@ class MainViewModel : ViewModel() {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                     .readDtcExtendedData(rawDtc, recordNumber)
                 val data = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseExtendedData(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier)
+                    com.example.elmdiag.domain.UdsDtcParser.parseExtendedData(result.rawResponse, udsDtcFormatFor(requestCanId))
                 } else null
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
@@ -2088,7 +2097,7 @@ class MainViewModel : ViewModel() {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                     .readSupportedDtcExtendedDataRecord(recordNumber)
                 val support = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseSupportedExtendedDataRecord(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier)
+                    com.example.elmdiag.domain.UdsDtcParser.parseSupportedExtendedDataRecord(result.rawResponse, udsDtcFormatFor(requestCanId))
                 } else null
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
@@ -2159,7 +2168,7 @@ class MainViewModel : ViewModel() {
                 }
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
-                val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier) else emptyList()
+                val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse, udsDtcFormatFor(requestCanId)) else emptyList()
                 val effectiveDid = dataIdentifier ?: if (operation.startsWith("VIN")) "F190" else null
                 val decodedPayload = effectiveDid?.let { UdsDataIdentifierParser.parsePayload(result.rawResponse, it) }
                 val vin = if (effectiveDid?.equals("F190", ignoreCase = true) == true) InspectionObdParser.udsVin(result.rawResponse) else null
