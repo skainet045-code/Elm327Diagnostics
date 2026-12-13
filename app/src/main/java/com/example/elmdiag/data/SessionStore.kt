@@ -254,7 +254,7 @@ class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQL
             put("started_at", startedAtMillis)
             if (vin == null) putNull("vin") else put("vin", vin)
             if (vehicleId == null) putNull("vehicle_id") else put("vehicle_id", vehicleId)
-            put("data_source", dataSource.takeIf { it == "DEMO_SIMULATION" } ?: "REAL_ECU")
+            put("data_source", dataSource.takeIf { it == "DEMO_SIMULATION" || it == "DIAGNOSTIC_ONLY" } ?: "REAL_ECU")
         }
         val db = writableDatabase
         val id = db.insertOrThrow("sessions", null, values)
