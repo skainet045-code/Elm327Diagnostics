@@ -111,7 +111,11 @@ object EcuSystemCatalog {
         "tge", "tgl", "tgm", "tgx", "tgs", "fh", "fm", "canter", "eurocargo",
         "s-way", "sadko", "valдай", "valday"
     )
-    private val hybridTokens = listOf("hybrid", "phev", "hev", "prime", "plug-in", "e-power", "i-mmd", "prius")
+    private val hybridTokens = listOf(
+        "hybrid", "phev", "hev", "prime", "plug-in", "e-power", "i-mmd", "prius",
+        // BYD DM-i / DM-p plug-in hybrid powertrains (including Seal U DM-i).
+        "dm-i", "dm-p", "dmi", "dmp"
+    )
     private val electricTokens = listOf(
         "electric", "bev", "e-tron", "ioniq 5", "ioniq 6", "leaf", "ariya", "ev6", "ev9", "ev3", "ev5", "ev4",
         "model 3", "model s", "model x", "model y", "seal", "dolphin", "atto 3",
