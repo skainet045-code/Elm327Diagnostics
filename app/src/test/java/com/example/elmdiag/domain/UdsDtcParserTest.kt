@@ -86,6 +86,11 @@ class UdsDtcParserTest {
 
     @Test
     fun parsesSupportedExtendedDataRecordAndStatusBits() {
+        val emptySupport = UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90")
+        assertEquals(0xFF, emptySupport?.statusAvailabilityMask)
+        assertEquals(0x90, emptySupport?.recordNumber)
+        assertTrue(emptySupport?.dtcs?.isEmpty() == true)
+
         val support = UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90000001FF0123452D")
         assertEquals(0xFF, support?.statusAvailabilityMask)
         assertEquals(0x90, support?.recordNumber)
