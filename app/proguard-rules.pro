@@ -14,3 +14,7 @@
 # usb-serial-for-android discovers driver implementations and USB interfaces reflectively.
 -keep class com.hoho.android.usbserial.** { *; }
 -dontwarn com.hoho.android.usbserial.**
+
+# Android Main dispatcher is discovered through ServiceLoader by kotlinx-coroutines.
+-keep class kotlinx.coroutines.internal.MainDispatcherFactory { *; }
+-keep class kotlinx.coroutines.android.AndroidDispatcherFactory { public <init>(); }
