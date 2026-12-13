@@ -119,6 +119,19 @@
       ],
       "expected_parse_result": null,
       "source_test_method": "rejectsMalformedOrIncompletePayloads"
+    },
+    {
+      "id": "dm1-no-active-dtc-zero-record",
+      "input_hex": "00 FF 00 00 00 00 FF FF",
+      "expected": {
+        "malfunction_indicator_lamp": 0,
+        "red_stop_lamp": 0,
+        "amber_warning_lamp": 0,
+        "protect_lamp": 0,
+        "lamp_flash_status": 255,
+        "dtcs": []
+      },
+      "source_test_method": "ignoresZeroDtcRecordInPublishedNoActiveFaultDm1Trace"
     }
   ]
 }
