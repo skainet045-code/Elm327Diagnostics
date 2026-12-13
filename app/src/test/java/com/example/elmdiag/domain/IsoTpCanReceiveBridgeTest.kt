@@ -108,9 +108,32 @@ class IsoTpCanReceiveBridgeTest {
     }
 
     @Test
-    fun rejectsExtendedIdentifiersUntilExtendedIsoTpRoutingIsImplemented() {
+    fun routesExtended29BitIsoTpAndSendsFlowControlOnExplicitReverseId() = runBlocking {
         val transport = FakeRawCanTransport()
-        runBlocking { transport.connect() }
+        transport.connect()
+        val bridge = IsoTpCanReceiveBridge(
+            transport,
+            IsoTpReceiveRouter(
+                responseToRequestCanIds = mapOf(0x18DAF110 to 0x18DA10F1),
+                isExtendedId = true
+            )
+        )
+        val firstFrame = IsoTpFrameCodec.encodeFirst(
+            totalLength = 10,
+            initialPayload = byteArrayOf(0x01, 0x02, 0x03, 0x04, 0x05, 0x06)
+        )
+        val result = bridge.accept(CanFrame(0x18DAF110, firstFrame, isExtendedId = true))
+
+        assertEquals(0x18DA10F1, result.flowControlCanId)
+        assertEquals(1, transport.sentFrames.size)
+        assertEquals(0x18DA10F1, transport.sentFrames.single().identifier)
+        assertTrue(transport.sentFrames.single().isExtendedId)
+    }
+
+    @Test
+    fun rejectsIdentifierWidthMismatchAgainstConfiguredIsoTpRoute() = runBlocking {
+        val transport = FakeRawCanTransport()
+        transport.connect()
         val bridge = IsoTpCanReceiveBridge(
             transport,
             IsoTpReceiveRouter(mapOf(0x7E8 to 0x7E0))
@@ -118,11 +141,7 @@ class IsoTpCanReceiveBridgeTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking {
                 bridge.accept(
-                    CanFrame(
-                        identifier = 0x18DAF110,
-                        data = byteArrayOf(0x01, 0x41),
-                        isExtendedId = true
-                    )
+                    CanFrame(0x18DAF110, byteArrayOf(0x01, 0x41), isExtendedId = true)
                 )
             }
         }
