@@ -1,5 +1,8 @@
 package com.example.elmdiag.domain
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+
 /**
  * Read-only ECU discovery over ELM327 text transports.
  *
@@ -20,19 +23,29 @@ class EcuScanner(private val protocol: ElmProtocol) {
     )
 
     /**
-     * Enables verbose headers and long messages, then probes the selected bus.
+     * Temporarily enables verbose headers and long messages, then probes the selected bus.
+     * Adapter display settings are restored even if a probe fails or the scan is cancelled.
      * This method intentionally does not start diagnostic/programming sessions,
      * send TesterPresent, clear DTCs, or write ECU data.
      */
     suspend fun scan(protocolNumber: Int): List<Ecu> {
         require(protocolNumber in 3..9) { "Supported discovery protocols are 3 through 9" }
-        protocol.executeSequence(listOf("ATH1", "ATS0", "ATAL"))
+        try {
+            protocol.executeSequence(listOf("ATH1", "ATS0", "ATAL"))
 
-        return when (protocolNumber) {
-            6, 8 -> scanCan11()
-            7, 9 -> scanCan29()
-            3, 4, 5 -> scanKLine()
-            else -> emptyList()
+            return when (protocolNumber) {
+                6, 8 -> scanCan11()
+                7, 9 -> scanCan29()
+                3, 4, 5 -> scanKLine()
+                else -> emptyList()
+            }
+        } finally {
+            // Do not leave verbose headers / long-message mode enabled for normal polling.
+            withContext(NonCancellable) {
+                if (protocol.isTransportConnected()) {
+                    protocol.executeSequence(listOf("ATH0", "ATAL0"))
+                }
+            }
         }
     }
 
