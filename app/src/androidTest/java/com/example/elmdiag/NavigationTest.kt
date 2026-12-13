@@ -156,7 +156,7 @@ class NavigationTest {
     @Test
     fun toolsOpenUdsAndReadOnlyTerminalPanels() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(12)
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(13)
         composeRule.onNodeWithText("Лаборатория UDS").performClick()
         composeRule.onNodeWithText("UDS • лаборатория read-only").assertIsDisplayed()
         composeRule.onNodeWithText("Прочитать VIN F190").assertIsDisplayed()
