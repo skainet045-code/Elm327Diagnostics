@@ -32,7 +32,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -211,7 +210,7 @@ fun LiveDataScreen(
                     LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true, favoritePids = favoritePids, onFavoriteToggle = { pid -> favoritePids = if (pid in favoritePids) favoritePids - pid else favoritePids + pid })
                     LiveDataTab.CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
                 }
-                LiveDataViewMode.TABLE -> ReadingEngineeringTable(state = state, onReset = viewModel::resetSessionMinMax)
+                LiveDataViewMode.TABLE -> ReadingEngineeringTable(state = state, favoritePids = favoritePids, onFavoriteToggle = { pid -> favoritePids = if (pid in favoritePids) favoritePids - pid else favoritePids + pid }, onReset = viewModel::resetSessionMinMax)
                 LiveDataViewMode.MULTI_CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
             }
         }
@@ -255,8 +254,8 @@ fun LiveDataScreen(
 }
 
 @Composable
-private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
-    val readings = remember(state.readings) { state.readings.values.sortedBy { it.pid } }
+private fun ReadingEngineeringTable(state: ElmUiState, favoritePids: Set<String>, onFavoriteToggle: (String) -> Unit, onReset: () -> Unit) {
+    val readings = remember(state.readings, favoritePids) { state.readings.values.sortedWith(compareBy<ObdReading> { if (it.pid in favoritePids) 0 else 1 }.thenBy { it.pid }) }
     val number = remember { DecimalFormat("#,##0.##") }
     Column(
         modifier = Modifier.fillMaxSize().testTag("live_engineering_table")
@@ -295,6 +294,9 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                         Column(modifier = Modifier.weight(1.5f)) {
                             Text(reading.name, color = PrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             Text("PID ${reading.pid}", color = SecondaryText, fontSize = 9.sp)
+                        }
+                        IconButton(onClick = { onFavoriteToggle(reading.pid) }, modifier = Modifier.size(28.dp)) {
+                            Icon(imageVector = if (reading.pid in favoritePids) Icons.Filled.Star else Icons.Filled.StarBorder, contentDescription = if (reading.pid in favoritePids) "Убрать из избранного" else "Добавить в избранное", tint = if (reading.pid in favoritePids) AccentBlue else SecondaryText)
                         }
                         Text(number.format(reading.value), color = AccentCyan, fontSize = 11.sp, modifier = Modifier.weight(.9f))
                         Text(reading.unit.ifBlank { "—" }, color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.55f))
