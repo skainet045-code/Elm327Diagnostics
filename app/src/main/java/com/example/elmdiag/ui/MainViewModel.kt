@@ -1918,7 +1918,7 @@ class MainViewModel : ViewModel() {
             try {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim()).readSnapshotIdentification()
                 val records = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshotIdentification(result.rawResponse)
+                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshotIdentification(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier)
                 } else emptyList()
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
@@ -1976,7 +1976,7 @@ class MainViewModel : ViewModel() {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                     .readDtcSnapshot(rawDtc, recordNumber)
                 val snapshot = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshot(result.rawResponse)
+                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshot(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier)
                 } else null
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
@@ -2032,7 +2032,7 @@ class MainViewModel : ViewModel() {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                     .readDtcExtendedData(rawDtc, recordNumber)
                 val data = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseExtendedData(result.rawResponse)
+                    com.example.elmdiag.domain.UdsDtcParser.parseExtendedData(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier)
                 } else null
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
@@ -2088,7 +2088,7 @@ class MainViewModel : ViewModel() {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                     .readSupportedDtcExtendedDataRecord(recordNumber)
                 val support = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseSupportedExtendedDataRecord(result.rawResponse)
+                    com.example.elmdiag.domain.UdsDtcParser.parseSupportedExtendedDataRecord(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier)
                 } else null
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
