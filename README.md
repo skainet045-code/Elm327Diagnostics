@@ -23,6 +23,10 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - ISO-TP Classical CAN receive-side PDU reassembler/Flow Control policy wrapper and deterministic sender state machine with sequence validation, FC WAIT/OVERFLOW/CTS, block-size handling, STmin pacing deadlines and caller-driven FC timeouts; still protocol building blocks only, not wired to CAN hardware or live ECU scans
 - Vehicle profiles, saved diagnostic sessions, CSV/PDF exports and session comparison
 - Curated generic DTC explanations plus a broad vehicle-make catalog and candidate ECU/sensor catalogs; catalog entries do not imply that a specific vehicle exposes those signals
+- Domestic candidate ECU templates are stored separately in `app/src/main/assets/domestic_ecus.json`; unverified templates are read-only and do not enable guessed KWP/UDS addresses, byte maps, actuator commands or resets.
+- Live-data diagnostic presets prioritize only Mode 01 PIDs confirmed by the active ECU support bitmap; engineering Min/Max values are tracked from decoded readings.
+- Telemetry recording supports locally persisted manual and newly observed generic-DTC event markers, with chart overlays and marker navigation in the session journal.
+- Adapter ATRV supply readings above 18 V switch the dashboard voltage gauge to a 24 V scale after adapter diagnostics; this is adapter supply voltage, not ECU PID 42, and does not imply live J1939 transport support.
 - Premium industrial TORQMAX interface, branded launcher icon and splash screen
 - GitHub Actions builds a debug APK and runs unit tests for pull requests and pushes to `main`
 
