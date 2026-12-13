@@ -78,8 +78,12 @@ fun LogScreen(
                     add("Автомобиль: ${report.vehicle?.displayName ?: "не привязан"}" to false)
                     add("VIN: ${report.session.vin ?: "не указан"}" to false)
                     add((if (report.session.dataSource == "DIAGNOSTIC_ONLY") "Тип записи: только результат диагностики DTC" else "Отсчётов параметров: ${report.session.sampleCount}") to false)
-                    add("СВОДКА PID" to true)
-                    report.metrics.forEach { add("PID ${it.pid}: N=${it.sampleCount}, min=${it.minimum}, avg=${it.average}, max=${it.maximum}" to false) }
+                    if (report.session.dataSource == "DIAGNOSTIC_ONLY") {
+                        add("Параметры PID: в этой записи не измерялись" to false)
+                    } else {
+                        add("СВОДКА PID" to true)
+                        report.metrics.forEach { add("PID ${it.pid}: N=${it.sampleCount}, min=${it.minimum}, avg=${it.average}, max=${it.maximum}" to false) }
+                    }
                     report.diagnosticSnapshot?.let { snap ->
                         add("ДИАГНОСТИКА" to true)
                         val engineStatus = snap.moduleStatuses["Двигатель (OBD-II)"].orEmpty()
