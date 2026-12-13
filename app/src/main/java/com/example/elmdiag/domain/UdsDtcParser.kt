@@ -2,6 +2,17 @@ package com.example.elmdiag.domain
 
 /** Parser for positive UDS ReadDTCInformation (0x19) responses. */
 object UdsDtcParser {
+    /** Parses 59 01: status availability mask, DTC format identifier, and 16-bit count. */
+    fun parseNumberOfDtcByStatusMask(rawResponse: String): UdsDtcCount? {
+        val payload = responsePayload(rawResponse, "5901") ?: return null
+        // 59 01 + DTCSAM (1) + DTCFormatIdentifier (1) + DTCCount (2).
+        if (payload.length != 12) return null
+        val availabilityMask = payload.substring(4, 6).toIntOrNull(16) ?: return null
+        val formatValue = payload.substring(6, 8).toIntOrNull(16) ?: return null
+        val count = payload.substring(8, 12).toIntOrNull(16) ?: return null
+        return UdsDtcCount(availabilityMask, UdsDtcFormatIdentifier.fromValue(formatValue), formatValue, count)
+    }
+
     /**
      * Parses the payload portion of a positive 59 02 response.
      * ELM327 CAF mode should be enabled so ISO-TP framing is removed by the adapter.
@@ -238,4 +249,26 @@ data class UdsDtcExtendedRecordSupport(
     val statusAvailabilityMask: Int,
     val recordNumber: Int,
     val dtcs: List<UdsDtcRecord>
+)
+
+
+/** UDS DTCFormatIdentifier values defined by ISO 14229-1. Unknown values are retained raw. */
+enum class UdsDtcFormatIdentifier(val value: Int, val label: String) {
+    SAE_J2012_DA_00(0x00, "SAE J2012-DA DTC format 00"),
+    ISO_14229_1(0x01, "ISO 14229-1 DTC format"),
+    SAE_J1939_73(0x02, "SAE J1939-73 DTC format"),
+    ISO_11992_4(0x03, "ISO 11992-4 DTC format"),
+    SAE_J2012_DA_04(0x04, "SAE J2012-DA DTC format 04");
+
+    companion object {
+        fun fromValue(value: Int): UdsDtcFormatIdentifier? = values().firstOrNull { it.value == value }
+    }
+}
+
+/** Count response from UDS 0x19/0x01. */
+data class UdsDtcCount(
+    val statusAvailabilityMask: Int,
+    val formatIdentifier: UdsDtcFormatIdentifier?,
+    val rawFormatIdentifier: Int,
+    val count: Int
 )
