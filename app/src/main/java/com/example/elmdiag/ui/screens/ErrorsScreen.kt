@@ -71,7 +71,8 @@ fun ErrorsScreen(
     val currentLocale = LocalLocale.current.platformLocale
     val hasReadDtc = state.troubleCodeModesRead.isNotEmpty()
     val hasCompletedScan = state.healthScanCompletedAtMillis != null
-    val hasVerifiedResult = hasReadDtc || hasCompletedScan
+    // A completed health-check workflow is not proof that the ECU returned a valid DTC response.
+    val hasVerifiedResult = hasReadDtc
     val hasErrors = state.troubleCodes.isNotEmpty()
     val analysisNow = System.currentTimeMillis()
     val freshReadings = state.readings.filter { (pid, _) ->
@@ -137,7 +138,7 @@ fun ErrorsScreen(
                     Text("Подтверждённые режимы: " + state.troubleCodeModesRead.sorted().joinToString().ifBlank { "нет" }, color = SecondaryText, fontSize = 11.sp)
                     OutlinedButton(
                         onClick = viewModel::saveCurrentDiagnosticResult,
-                        enabled = hasVerifiedResult && !state.busy,
+                        enabled = (hasVerifiedResult || hasCompletedScan) && !state.busy,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Сохранить результат в журнал")
