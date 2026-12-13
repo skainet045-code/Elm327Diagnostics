@@ -30,8 +30,9 @@ class IsoTpReassemblerTest {
 
     @Test
     fun reassemblesVendorPublishedIsoTpMode09VinTrace() {
-        // Reconstructed PCI bytes for the OBDLink FRPM manual's ISO 15765 example:
-        // 20-byte response, then sequence-numbered payload chunks shown in section 12.
+        // OBDLink FRPM manual, ISO 15765 example with ATH1/ATCAF1 (section 12):
+        // 7E8 10 14 49 02 01 31 47 31 / 7E8 21 4A 43 35 34 34 34 52 /
+        // 7E8 22 37 32 35 32 33 36 37. The CAN ID is stripped before reassembly.
         fun bytes(hex: String) = hex.split(" ").map { it.toInt(16).toByte() }.toByteArray()
         val reassembler = IsoTpReassembler()
 
