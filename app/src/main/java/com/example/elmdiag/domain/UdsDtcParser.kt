@@ -189,18 +189,12 @@ object UdsDtcParser {
         return hex.substring(start, if (next >= 0) next else hex.length)
     }
 
-    private fun decodeDtc(hex: String): String {
-        if (hex.length != 6 || hex.any { it !in "0123456789ABCDEF" }) return hex
-        val first = hex.substring(0, 2).toInt(16)
-        val system = when ((first shr 6) and 0x03) {
-            0 -> 'P'
-            1 -> 'C'
-            2 -> 'B'
-            else -> 'U'
-        }
-        val digit = (first shr 4) and 0x03
-        return system.toString() + digit.toString() + hex.substring(1, 2) + hex.substring(2)
-    }
+    /**
+     * A 3-byte UDS DTC is not self-describing. Keep the ECU's raw identifier until
+     * its DTCFormatIdentifier has been read and mapped to a supported format.
+     * Guessing SAE J2012 P/C/B/U here can silently mislabel OEM-defined codes.
+     */
+    private fun decodeDtc(hex: String): String = hex
 }
 
 data class UdsDtcRecord(
