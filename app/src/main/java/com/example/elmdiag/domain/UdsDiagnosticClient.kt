@@ -46,7 +46,7 @@ class UdsDiagnosticClient(
         val code = normalizeDtc(dtc)
         require(recordNumber in 0x01..0xFF) { "Snapshot record number must be 1..255" }
         val request = "1904$code" + recordNumber.toString(16).uppercase().padStart(2, '0')
-        return executeRead(request, 0x59, request)
+        return executeRead(request, 0x59, "5904$code")
     }
 
     /** Read one ECU extended-data record for a six-digit DTC (0x19 0x06). */
