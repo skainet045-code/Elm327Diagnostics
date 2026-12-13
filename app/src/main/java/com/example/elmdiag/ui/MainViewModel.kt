@@ -2021,7 +2021,7 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    /** Discover DTCs that advertise one extended-data record (UDS 0x19/0x1A, ISO 2020). */
+    /** Discover DTCs that advertise support for the requested extended-data record (UDS 0x19/0x1A). */
     fun readUdsExtendedRecordSupport(requestCanId: String, recordNumber: Int) {
         if (!ensureManualUdsCanLink()) return
         val activeProtocol = protocol
@@ -2047,7 +2047,7 @@ class MainViewModel : ViewModel() {
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val message = when {
-                    support != null -> "ЭБУ подтвердил запись 0x${support.recordNumber.toString(16).uppercase().padStart(2, '0')} (маска статусов 0x${support.statusAvailabilityMask.toString(16).uppercase().padStart(2, '0')}), DTC: ${support.dtcs.size}"
+                    support != null -> "DTC, поддерживающие запись 0x${recordNumber.toString(16).uppercase().padStart(2, '0')}: ${support.dtcs.size}"
                     result.negativeResponseCode != null -> "Поиск расширенной записи: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')} (возможно, ЭБУ не поддерживает 19 1A)"
                     else -> "ЭБУ не вернул распознаваемый список поддерживаемых DTC"
                 }
