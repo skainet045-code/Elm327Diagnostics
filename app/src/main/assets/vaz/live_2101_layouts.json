@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "service": "21 01",
+  "positiveResponse": "61 01",
+  "session": {
+    "request": "10 81",
+    "positiveResponse": "50 81",
+    "verified": false,
+    "automatic": false
+  },
+  "keepAlive": {
+    "request": "3E 00",
+    "verified": false,
+    "automatic": false,
+    "onlyAfterVerifiedSession": true
+  },
+  "layouts": [
+    {
+      "family": "vaz-janvar-51",
+      "controllers": [
+        "Январь 5.1"
+      ],
+      "protocol": "KWP2000",
+      "verified": false,
+      "fields": [
+        {
+          "id": "rpm",
+          "offset": null,
+          "length": 1,
+          "formulaCandidate": "A * 40",
+          "unit": "об/мин"
+        },
+        {
+          "id": "iac_steps",
+          "offset": null,
+          "length": null,
+          "formulaCandidate": null,
+          "unit": "шаг РХХ"
+        },
+        {
+          "id": "maf_adc",
+          "offset": null,
+          "length": null,
+          "formulaCandidate": null,
+          "unit": "АЦП ДМРВ"
+        }
+      ]
+    },
+    {
+      "family": "vaz-janvar-72",
+      "controllers": [
+        "Январь 7.2"
+      ],
+      "protocol": "KWP2000",
+      "verified": false,
+      "fields": [
+        {
+          "id": "rpm",
+          "offset": null,
+          "length": 1,
+          "formulaCandidate": "A * 40",
+          "unit": "об/мин"
+        },
+        {
+          "id": "iac_steps",
+          "offset": null,
+          "length": null,
+          "formulaCandidate": null,
+          "unit": "шаг РХХ"
+        },
+        {
+          "id": "maf_adc",
+          "offset": null,
+          "length": null,
+          "formulaCandidate": null,
+          "unit": "АЦП ДМРВ"
+        }
+      ]
+    },
+    {
+      "family": "vaz-bosch-m797",
+      "controllers": [
+        "Bosch M7.9.7",
+        "Bosch M7.9.7+"
+      ],
+      "protocol": "KWP2000",
+      "verified": false,
+      "sessionRequest": "10 81",
+      "fields": []
+    },
+    {
+      "family": "vaz-itelma-m73-m74",
+      "controllers": [
+        "Итэлма М73",
+        "АВТЭЛ М73",
+        "Итэлма М74",
+        "М74.5"
+      ],
+      "protocol": "KWP2000",
+      "verified": false,
+      "fields": [
+        {
+          "id": "rpm",
+          "offset": null,
+          "length": 2,
+          "formulaCandidate": "((A * 256) + B)",
+          "unit": "об/мин"
+        },
+        {
+          "id": "coolant",
+          "offset": null,
+          "length": null,
+          "formulaCandidate": null,
+          "unit": "°C"
+        },
+        {
+          "id": "misfire_counters",
+          "service": "21 03",
+          "offset": null,
+          "length": null,
+          "formulaCandidate": null,
+          "unit": "счётчики"
+        }
+      ]
+    },
+    {
+      "family": "vaz-itelma-m86-me1797",
+      "controllers": [
+        "Итэлма М86",
+        "Bosch ME17.9.7"
+      ],
+      "vehicles": [
+        "Vesta",
+        "Largus",
+        "XRAY",
+        "Niva"
+      ],
+      "protocols": [
+        "CAN",
+        "UDS",
+        "KWP2000"
+      ],
+      "verified": false,
+      "udsService": "22",
+      "didList": [],
+      "kwpService": "21",
+      "pidList": []
+    }
+  ],
+  "activationPolicy": {
+    "autoApplyOnlyVerified": true,
+    "neverSendSessionOrKeepAliveForUnverifiedEcu": true,
+    "missingOffsetsMustRemainNull": true
+  }
+}
