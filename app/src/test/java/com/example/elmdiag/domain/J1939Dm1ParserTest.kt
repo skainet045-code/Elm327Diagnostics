@@ -13,13 +13,13 @@ class J1939Dm1ParserTest {
         assertEquals(2, parsed?.amberWarningLamp)
         assertEquals(3, parsed?.protectLamp)
         assertEquals(0, parsed?.lampFlashStatus)
-        assertEquals(listOf(J1939Dtc(12345, 5, 1, 7)), parsed?.dtcs)
+        assertEquals(listOf(J1939Dtc(null, null, 1, 7, "39300587")), parsed?.dtcs)
     }
 
     @Test fun parsesMultipleDtcRecords() {
         val parsed = J1939Dm1Parser.parse("00 00 01 00 01 03 08 06 00 01")
         assertEquals(
-            listOf(J1939Dtc(1, 1, 0, 3), J1939Dtc(1544, 0, 0, 1)),
+            listOf(J1939Dtc(1, 1, 0, 3, "01000103"), J1939Dtc(1544, 0, 0, 1, "08060001")),
             parsed?.dtcs
         )
     }
@@ -34,7 +34,7 @@ class J1939Dm1ParserTest {
         assertEquals(0, parsed?.amberWarningLamp)
         assertEquals(3, parsed?.protectLamp)
         assertEquals(0xFF, parsed?.lampFlashStatus)
-        assertEquals(listOf(J1939Dtc(639, 14, 0, 1)), parsed?.dtcs)
+        assertEquals(listOf(J1939Dtc(639, 14, 0, 1, "7F020E01")), parsed?.dtcs)
     }
 
     @Test fun acceptsTwoByteLampOnlyMessage() {
