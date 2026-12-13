@@ -1306,8 +1306,8 @@ class MainViewModel : ViewModel() {
                 DetectedLinkProtocol.KWP2000_5_BAUD,
                 DetectedLinkProtocol.KWP2000_FAST_INIT
             )
-            // Start in the requested 30–50 ms K-Line pacing window and adapt per ECU response.
-            var kLineInterCommandDelayMs = 40L
+            // Start from the selected adapter profile, then adapt within the safe 30–50 ms K-Line window.
+            var kLineInterCommandDelayMs = _state.value.adapterTimingProfile.interRequestDelayMs.coerceIn(30L, 50L)
             // Keep raw ECU replies visible when the adapter is connected but parsing yields no readings.
             val lastUnparsedResponseLogAt = mutableMapOf<String, Long>()
             // Rejected PIDs are owned by ElmProtocol and live exactly as long as this session.
