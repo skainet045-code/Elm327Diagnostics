@@ -60,6 +60,21 @@ class EcuSystemCatalogTest {
         assertFalse(candidates.any { it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY && it.reason.contains("электрической силовой") })
     }
 
+    @Test fun ambiguousEvModelNamesRequireTheirManufacturerContext() {
+        val unrelatedLeaf = VehicleProfile(name = "Example Leaf", make = "Example", model = "Leaf")
+        val nissanLeaf = VehicleProfile(name = "Nissan Leaf", make = "Nissan", model = "Leaf")
+        val unrelatedSeal = VehicleProfile(name = "Example Seal", make = "Example", model = "Seal")
+        assertFalse(EcuSystemCatalog.candidatesFor(unrelatedLeaf).any {
+            it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY
+        })
+        assertTrue(EcuSystemCatalog.candidatesFor(nissanLeaf).any {
+            it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY
+        })
+        assertFalse(EcuSystemCatalog.candidatesFor(unrelatedSeal).any {
+            it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY
+        })
+    }
+
     @Test fun electronicFuelInjectionTextDoesNotClassifyCombustionVehicleAsElectric() {
         val vehicle = VehicleProfile(
             name = "Example petrol car",
