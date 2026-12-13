@@ -19,11 +19,11 @@ import androidx.compose.ui.unit.sp
  * cool white typography and luminous cyan accents. Status colors stay semantic.
  */
 object TorqmaxPalette {
-    val background = Color(0xFF0A1019)
+    val background = Color(0xFF0B0E14)
     val backgroundElevated = Color(0xFF0A1019)
-    val surface = Color(0xFF131C2B)
+    val surface = Color(0xFF141923)
     val surfaceRaised = Color(0xFF182438)
-    val surfaceVariant = Color(0xFF1E2C42)
+    val surfaceVariant = Color(0xFF232B3A)
     val border = Color(0xFF1E2C42)
     val borderSubtle = Color(0xFF1E2C42)
     val champagne = Color(0xFF2196F3)
@@ -33,8 +33,8 @@ object TorqmaxPalette {
     val muted = Color(0xFF8A99AD)
     val subdued = Color(0xFF8A99AD)
     val success = Color(0xFF00E676)
-    val warning = Color(0xFFFF9100)
-    val danger = Color(0xFFFF3D00)
+    val warning = Color(0xFFFFAB00)
+    val danger = Color(0xFFFF1744)
     val information = Color(0xFF00E5FF)
 }
 
@@ -43,8 +43,8 @@ fun TorqmaxTheme(content: @Composable () -> Unit) {
     val typography = Typography().copy(
         displayLarge = TextStyle(fontSize = 44.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.4).sp),
         headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.7).sp),
-        headlineMedium = TextStyle(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.45).sp),
-        headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+        headlineMedium = TextStyle(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.45).sp, fontFeatureSettings = "tnum"),
+        headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp, fontFeatureSettings = "tnum"),
         titleLarge = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
         titleMedium = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
         titleSmall = TextStyle(fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
