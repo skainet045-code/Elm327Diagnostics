@@ -3599,6 +3599,9 @@ class MainViewModel : ViewModel() {
 
     /** Snapshot the diagnostic result into the active recording so later exports never borrow live screen state. */
     private fun createDiagnosticSnapshot(snapshotState: ElmUiState): SessionDiagnosticSnapshot {
+        val selectedVehicle = snapshotState.savedVehicles.firstOrNull { it.id == snapshotState.activeVehicleId }
+        val vehicleMatches = selectedVehicle == null || selectedVehicle.vin.isBlank() ||
+            snapshotState.vehicleVin.isNullOrBlank() || selectedVehicle.vin == snapshotState.vehicleVin
         val checkedModes = snapshotState.troubleCodeModesRead.sorted()
         val codes = snapshotState.troubleCodes.map { it.code }.distinct().sorted()
         val conclusion = when {
@@ -3607,7 +3610,7 @@ class MainViewModel : ViewModel() {
             else -> "Обнаружены коды OBD-II: ${codes.joinToString()}. Требуется проверка причин и подтверждение по документации автомобиля."
         }
         return SessionDiagnosticSnapshot(
-            vin = snapshotState.vehicleVin,
+            vin = snapshotState.vehicleVin ?: selectedVehicle?.vin?.takeIf { it.isNotBlank() },
             ecuPartNumber = snapshotState.ecuIdentification?.partNumbers?.firstOrNull(),
             ecuSoftwareVersion = snapshotState.ecuIdentification?.softwareVersions?.firstOrNull(),
             calibrationDate = null,
@@ -3654,7 +3657,7 @@ class MainViewModel : ViewModel() {
                     store.startSession(
                         snapshot.capturedAtMillis,
                         snapshot.vin,
-                        snapshotState.activeVehicleId,
+                        snapshotState.activeVehicleId.takeIf { vehicleMatches },
                         "DIAGNOSTIC_ONLY"
                     )
                 }
