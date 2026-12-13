@@ -48,6 +48,30 @@ class EcuSystemCatalogTest {
         assertTrue(EcuSystemCatalog.candidatesFor(kiaEv).any { it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY })
     }
 
+    @Test fun electronicFuelInjectionTextDoesNotClassifyCombustionVehicleAsElectric() {
+        val vehicle = VehicleProfile(
+            name = "Example petrol car",
+            make = "Example",
+            model = "Compact",
+            engine = "1.6 бензин, электронный впрыск"
+        )
+        val candidates = EcuSystemCatalog.candidatesFor(vehicle)
+        assertFalse(candidates.any { it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY })
+        assertFalse(candidates.any { it.family == EcuSystemFamily.INVERTER_MOTOR })
+    }
+
+    @Test fun explicitElectricDriveInEngineDescriptionAddsHighVoltageSystems() {
+        val vehicle = VehicleProfile(
+            name = "Example EV",
+            make = "Example",
+            model = "Compact",
+            engine = "электродвигатель"
+        )
+        assertTrue(EcuSystemCatalog.candidatesFor(vehicle).any {
+            it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY
+        })
+    }
+
     @Test fun commercialVehicleGetsHeavyDutyCandidates() {
         val truck = VehicleProfile(name = "Iveco Daily", make = "Iveco", model = "Daily")
         assertTrue(EcuSystemCatalog.candidatesFor(truck).any { it.family == EcuSystemFamily.HEAVY_DUTY })
