@@ -165,7 +165,13 @@ object GlobalVehicleCatalog {
         GlobalMakeProfile("Fisker", "США", "Северная Америка", listOf("Ocean", "Karma")),
         GlobalMakeProfile("Karma", "США", "Северная Америка", listOf("Revero", "GS-6")),
         GlobalMakeProfile("Faraday Future", "США", "Северная Америка", listOf("FF 91"))
-    ).distinctBy { it.name.lowercase() }
+    ).groupBy { it.name.trim().lowercase() }.values.map { profiles ->
+        val first = profiles.first()
+        first.copy(
+            models = profiles.flatMap { it.models }.distinct(),
+            aliases = profiles.flatMap { it.aliases }.distinct()
+        )
+    }
 
     val popularMakes: List<GlobalMakeProfile> = makes.filter {
         it.name in setOf("Toyota", "Volkswagen", "BMW", "Mercedes-Benz", "Hyundai", "Kia",
