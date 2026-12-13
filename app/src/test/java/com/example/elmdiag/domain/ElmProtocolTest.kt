@@ -46,9 +46,10 @@ class ElmProtocolTest {
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
-        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2180"), fake.commands)
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2101", "2180"), fake.commands)
         assertEquals("5081", exchanges.first { it.command == "1081" }.response)
-        assertEquals("6180AABB", exchanges.last().response)
+        assertEquals("OK", exchanges.first { it.command == "2101" }.response)
+        assertEquals("6180AABB", exchanges.first { it.command == "2180" }.response)
     }
 
     @Test
@@ -61,7 +62,7 @@ class ElmProtocolTest {
         val exchanges = protocol.readM74KwpEcuPassport()
 
         assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081"), fake.commands)
-        assertTrue(exchanges.none { it.command == "2180" })
+        assertTrue(exchanges.none { it.command == "2101" || it.command == "2180" })
     }
 
     @Test
@@ -205,6 +206,7 @@ class ElmProtocolTest {
         fake.responseFor = { command ->
             when (command) {
                 "1081" -> "BUSINIT:OK5081"
+                "2101" -> "6101AABB"
                 "2180" -> "6180AABB"
                 else -> "OK"
             }
@@ -213,7 +215,7 @@ class ElmProtocolTest {
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
-        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2180"), fake.commands)
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2101", "2180"), fake.commands)
         assertTrue(isM74KwpSessionEstablished(exchanges.first { it.command == "1081" }.response))
         assertEquals("6180AABB", exchanges.last().response)
     }
