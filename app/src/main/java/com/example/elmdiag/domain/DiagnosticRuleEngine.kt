@@ -35,33 +35,39 @@ object DiagnosticRuleEngine {
             input.idle?.readings?.get(pid)?.value.isValidFuelTrim() &&
                 input.loaded?.readings?.get(pid)?.value.isValidFuelTrim()
         }
-        val idleTrim = input.idle?.let { averageFuelTrim(it, comparableTrimPids) }
-        val loadTrim = input.loaded?.let { averageFuelTrim(it, comparableTrimPids) }
+        val idleTrim = input.idle?.let { averageFuelTrim(it, TRIM_PIDS) }
+        val loadTrim = input.loaded?.let { averageFuelTrim(it, TRIM_PIDS) }
+        val idleComparableTrim = input.idle?.let { averageFuelTrim(it, comparableTrimPids) }
+        val loadComparableTrim = input.loaded?.let { averageFuelTrim(it, comparableTrimPids) }
         val trimEvidence = buildList {
             idleTrim?.let { add("Средняя коррекция на ХХ: %.1f%%".format(it)) }
             loadTrim?.let { add("Средняя коррекция под нагрузкой: %.1f%%".format(it)) }
+        }
+        val comparableTrimEvidence = buildList {
+            idleComparableTrim?.let { add("Сопоставимая средняя коррекция на ХХ: %.1f%%".format(it)) }
+            loadComparableTrim?.let { add("Сопоставимая средняя коррекция под нагрузкой: %.1f%%".format(it)) }
         }
         val mixtureCodes = codes.intersect(setOf("P0171", "P0172"))
 
         if ("P0171" in mixtureCodes) {
             val mafRelated = codes.any { it in MAF_CODES }
             when {
-                idleTrim != null && loadTrim != null &&
-                    idleTrim >= POSITIVE_TRIM_THRESHOLD &&
-                    loadTrim <= idleTrim - IDLE_TO_LOAD_DROP_PERCENT -> {
+                idleComparableTrim != null && loadComparableTrim != null &&
+                    idleComparableTrim >= POSITIVE_TRIM_THRESHOLD &&
+                    loadComparableTrim <= idleComparableTrim - IDLE_TO_LOAD_DROP_PERCENT -> {
                     results += insight(
                         title = "Вероятен подсос воздуха во впуске",
                         cause = "Положительная коррекция заметно выше на холостом ходу и уменьшается под нагрузкой. Такой профиль чаще согласуется с неучтённым воздухом после MAF, но сам по себе не доказывает место утечки.",
                         confidence = 75,
-                        evidence = trimEvidence + listOf("Разница коррекций ХХ → нагрузка: %.1f п.п.".format(idleTrim - loadTrim)),
+                        evidence = comparableTrimEvidence + listOf("Разница коррекций ХХ → нагрузка: %.1f п.п.".format(idleComparableTrim - loadComparableTrim)),
                         checks = listOf("Проверить впуск дымогенератором после расходомера.", "Осмотреть вакуумные шланги, PCV, усилитель тормозов и прокладки.", "Повторить замеры коррекций при одинаковой температуре и нагрузке."),
                         codes = listOf("P0171") + if (mafRelated) codes.filter { it in MAF_CODES } else emptyList()
                     )
                 }
-                idleTrim != null && loadTrim != null &&
-                    idleTrim >= POSITIVE_TRIM_THRESHOLD &&
-                    loadTrim >= POSITIVE_TRIM_THRESHOLD &&
-                    loadTrim >= idleTrim - 3.0 -> {
+                idleComparableTrim != null && loadComparableTrim != null &&
+                    idleComparableTrim >= POSITIVE_TRIM_THRESHOLD &&
+                    loadComparableTrim >= POSITIVE_TRIM_THRESHOLD &&
+                    loadComparableTrim >= idleComparableTrim - 3.0 -> {
                     val title = if (mafRelated) "Проверить MAF и подачу топлива" else "Проверить подачу топлива под нагрузкой"
                     val cause = if (mafRelated) {
                         "Положительные коррекции сохраняются под нагрузкой, а вместе с P0171 присутствует код MAF. Возможны занижение расхода воздуха или недостаточная подача топлива; давление насоса по этим данным не измерено."
@@ -70,15 +76,15 @@ object DiagnosticRuleEngine {
                     }
                     results += insight(
                         title, cause, if (mafRelated) 70 else 65,
-                        trimEvidence + listOf("Коррекции остаются положительными при увеличении нагрузки."),
+                        comparableTrimEvidence + listOf("Коррекции остаются положительными при увеличении нагрузки."),
                         listOf("Измерить давление и производительность топлива по процедуре производителя.", "Сравнить MAF с оборотами и нагрузкой; проверить питание и массу датчика.", "Проверить фильтр и герметичность впуска."),
                         listOf("P0171") + if (mafRelated) codes.filter { it in MAF_CODES } else emptyList()
                     )
                 }
-                idleTrim != null && idleTrim >= POSITIVE_TRIM_THRESHOLD -> results += insight(
+                idleComparableTrim != null && idleComparableTrim >= POSITIVE_TRIM_THRESHOLD -> results += insight(
                     "Положительная коррекция на холостом ходу",
                     "На холостом ходу ЭБУ добавляет топливо. Без сопоставимого замера под нагрузкой нельзя уверенно отличить подсос воздуха от недостаточной подачи топлива или ошибки MAF.",
-                    50, trimEvidence,
+                    50, comparableTrimEvidence,
                     listOf("Снять коррекции на холостом ходу и при стабильной нагрузке.", "Проверить герметичность впуска и правдоподобие MAF.", "При сохранении положительной коррекции проверить давление топлива."),
                     listOf("P0171")
                 )
