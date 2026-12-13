@@ -185,7 +185,7 @@ object UdsDtcParser {
         if (payload.length < 14 || (payload.length - 14) % 2 != 0) return null
         val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
         return UdsDtcExtendedData(
-            code = decodeDtc(rawDtc),
+            code = decodeDtc(rawDtc, formatIdentifier),
             rawCode = rawDtc,
             statusByte = status,
             recordNumber = recordNumber,
