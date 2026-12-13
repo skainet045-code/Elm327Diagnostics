@@ -49,6 +49,13 @@ class UdsDtcParserTest {
         ).single()
         assertEquals("923411", format04.code)
 
+        val j1939 = UdsDtcParser.parse(
+            "5902FF7F020E01",
+            UdsDtcFormatIdentifier.SAE_J1939_73
+        ).single()
+        assertEquals("SPN 639 FMI 14", j1939.code)
+        assertEquals("7F020E", j1939.rawCode)
+
         val iso14229 = UdsDtcParser.parse(
             "5902FF92341108",
             UdsDtcFormatIdentifier.ISO_14229_1
