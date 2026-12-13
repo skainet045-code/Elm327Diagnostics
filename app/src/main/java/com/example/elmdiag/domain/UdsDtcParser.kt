@@ -134,13 +134,16 @@ object UdsDtcParser {
         if (payload.length < 16 || (payload.length - 16) % 2 != 0) return null
         val recordNumber = payload.substring(12, 14).toIntOrNull(16) ?: return null
         val identifierCount = payload.substring(14, 16).toIntOrNull(16) ?: return null
+        val rawDataHex = payload.substring(16)
+        // Each identifier contributes a 2-byte DID and at least one data byte.
+        if (rawDataHex.length < identifierCount * 6) return null
         return UdsDtcSnapshot(
             code = decodeDtc(rawDtc),
             rawCode = rawDtc,
             statusByte = status,
             recordNumber = recordNumber,
             identifierCount = identifierCount,
-            rawDataHex = payload.substring(16)
+            rawDataHex = rawDataHex
         )
     }
 
