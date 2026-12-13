@@ -90,6 +90,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.9.6")
+    implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("com.patrykandpatrick.vico:compose-m3:3.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("com.github.mik3y:usb-serial-for-android:3.12.0")
