@@ -71,11 +71,14 @@ class ElmProtocol(
     /** Returns the adapter to automatic standard OBD-II addressing without dropping transport. */
     suspend fun fallbackToStandardObd(): List<ElmExchange> = commandMutex.withLock {
         check(transport.isConnected()) { "ELM327 is not connected" }
-        val commands = listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0")
+        val commands = listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0", "ATST${timingProfile.atst}", "ATCFC1")
         buildList {
             commands.forEachIndexed { index, command ->
                 add(ElmExchange(command, executeCommand(command)))
-                if (index < commands.lastIndex) delay(commandDelayMs.coerceAtLeast(50L))
+                if (index < commands.lastIndex &&
+                    !command.startsWith("ATST", ignoreCase = true) &&
+                    !command.equals("ATCFC1", ignoreCase = true)
+                ) delay(commandDelayMs.coerceAtLeast(50L))
             }
         }
     }
