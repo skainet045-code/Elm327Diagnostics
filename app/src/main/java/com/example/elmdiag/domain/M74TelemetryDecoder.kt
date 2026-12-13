@@ -62,6 +62,11 @@ object M74TelemetryDecoder {
         }
         u8(21)?.let { raw -> values += candidate("Скорость, кандидат A", "21", raw, raw.toDouble(), "км/ч", "byte[21]") }
         u8(22)?.let { raw -> values += candidate("Скорость, кандидат B", "22", raw, raw.toDouble(), "км/ч", "byte[22]") }
+        u8(20)?.let { raw ->
+            values += candidate("Напряжение, кандидат по 0x80 из контрольного лога", "20", raw, raw * 0.05, "В", "byte[20] × 0.05")
+            values += candidate("Напряжение, кандидат по 0x80 + 5.2", "20", raw, 5.2 + raw * 0.05, "В", "5.2 + byte[20] × 0.05")
+            values += candidate("Напряжение, кандидат по 0x80 × 0.1", "20", raw, raw * 0.1, "В", "byte[20] × 0.1")
+        }
         u8(26)?.let { raw ->
             values += candidate("Напряжение, кандидат A", "26", raw, raw * 0.05, "В", "byte[26] × 0.05")
             values += candidate("Напряжение, кандидат A + 5.2", "26", raw, 5.2 + raw * 0.05, "В", "5.2 + byte[26] × 0.05")
