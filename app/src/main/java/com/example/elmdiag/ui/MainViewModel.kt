@@ -1333,19 +1333,15 @@ class MainViewModel : ViewModel() {
                                     )
                                 }
                             }
-                            if (liveReadings.isNotEmpty()) {
-                                val updatedAt = System.currentTimeMillis()
-                                _state.update { current ->
-                                    current.copy(
-                                        ecuResponding = true,
-                                        m74Telemetry = M74TelemetryDecoder.decode(response),
-                                        readings = current.readings + liveReadings.associateBy { it.pid },
-                                        readingUpdatedAtMillis = current.readingUpdatedAtMillis +
-                                            liveReadings.associate { it.pid to updatedAt }
-                                    )
-                                }
-                            } else {
-                                _state.update { it.copy(ecuResponding = true) }
+                            val updatedAt = System.currentTimeMillis()
+                            _state.update { current ->
+                                current.copy(
+                                    ecuResponding = true,
+                                    m74Telemetry = M74TelemetryDecoder.decode(response),
+                                    readings = current.readings + liveReadings.associateBy { it.pid },
+                                    readingUpdatedAtMillis = current.readingUpdatedAtMillis +
+                                        liveReadings.associate { it.pid to updatedAt }
+                                )
                             }
                             if (!catalogPreviewLogged) {
                                 val decodableReferences = m74Definitions.count { it.decodeExpression(response) != null }
