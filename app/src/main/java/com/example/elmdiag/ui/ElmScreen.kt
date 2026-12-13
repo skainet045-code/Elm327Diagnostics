@@ -301,12 +301,12 @@ fun ElmScreen(viewModel: MainViewModel) {
     }
     fun selectDashboardPreset(preset: DashboardPreset) {
         dashboardPreset = preset
-        context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+        com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
             .edit { putString("preset", preset.name) }
     }
     var selectedGraphPids by remember {
         mutableStateOf(
-            context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+            com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
                 .getStringSet("graph_pids", emptySet())?.toSet() ?: emptySet()
         )
     }
@@ -314,12 +314,12 @@ fun ElmScreen(viewModel: MainViewModel) {
         val updated = if (pid in selectedGraphPids) selectedGraphPids - pid
         else if (selectedGraphPids.size < 6) selectedGraphPids + pid else selectedGraphPids
         selectedGraphPids = updated
-        context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+        com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
             .edit { putStringSet("graph_pids", updated) }
     }
     var favoriteSensorPids by remember {
         mutableStateOf(
-            context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+            com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
                 .getStringSet("favorite_pids", emptySet())?.toSet() ?: emptySet()
         )
     }
@@ -328,7 +328,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             else if (favoriteSensorPids.size < 4) favoriteSensorPids + pid
             else { deviceMessage = "На приборке можно выбрать не более четырёх главных датчиков."; favoriteSensorPids }
         favoriteSensorPids = updated
-        context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+        com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
             .edit { putStringSet("favorite_pids", updated) }
     }
 
