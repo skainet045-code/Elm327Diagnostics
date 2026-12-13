@@ -609,7 +609,7 @@ class MainViewModelConnectionTest {
             viewModel.updateElmCommandDelay("0")
             val virtual = VirtualElmTransport(VirtualEcuProfile.COMMERCIAL_J1939)
 
-            viewModel.connectWithTransport(virtual, "demo J1939", protocolSelectionOverride = "0")
+            viewModel.connectWithTransport(virtual, "demo J1939", protocolSelectionOverride = "0", explicitDemoMode = true)
             advanceUntilIdle()
 
             assertTrue(viewModel.state.value.connected)
@@ -618,6 +618,54 @@ class MainViewModelConnectionTest {
             assertEquals(1, viewModel.state.value.j1939Dm1Message?.dtcs?.singleOrNull()?.fmi)
             assertTrue(viewModel.state.value.logs.any { it.text.contains("ATSH18EAFF00") })
             assertTrue(virtual.isConnected())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun physicalBluetoothWifiAndUsbTransportsNeverEnableDemoTelemetryOnNoData() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val cases = listOf("Bluetooth", "Wi-Fi", "USB")
+            cases.forEach { label ->
+                val viewModel = MainViewModel()
+                viewModel.updateElmResetDelay("0")
+                viewModel.updateElmCommandDelay("0")
+                val physical = FakeTransport(responses = mapOf(
+                    "0100" to "NO DATA",
+                    "ATDPN" to "6"
+                ))
+
+                viewModel.connectWithTransport(physical, "$label test adapter")
+                advanceUntilIdle()
+
+                assertFalse("$label must not be tagged as demo", viewModel.state.value.dataSource == TelemetryDataSource.DEMO_SIMULATION)
+                assertEquals(TelemetryDataSource.REAL_ECU, viewModel.state.value.dataSource)
+                assertTrue("$label with NO DATA must not show generated readings", viewModel.state.value.readings.isEmpty())
+                assertFalse("$label must not receive demo transport commands", physical.commands.any { it.contains("DEMO", ignoreCase = true) })
+                viewModel.disconnect()
+                advanceUntilIdle()
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun virtualSimulatorIsRejectedUnlessDemoModeWasExplicitlySelected() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val virtual = VirtualElmTransport(VirtualEcuProfile.MODERN_CAN_UDS)
+
+            viewModel.connectWithTransport(virtual, "unrequested virtual adapter", protocolSelectionOverride = "6")
+            advanceUntilIdle()
+
+            assertFalse(virtual.isConnected())
+            assertFalse(viewModel.state.value.connected)
+            assertEquals(TelemetryDataSource.REAL_ECU, viewModel.state.value.dataSource)
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("Симулятор заблокирован") })
         } finally {
             Dispatchers.resetMain()
         }
