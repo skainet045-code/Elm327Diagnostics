@@ -91,9 +91,9 @@ fun HomeScreen(
             .background(TorqmaxPalette.background)
             .testTag("home_dashboard_list"),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 20.dp, top = 14.dp, end = 20.dp, bottom = 28.dp
+            start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Row(
@@ -104,14 +104,14 @@ fun HomeScreen(
                     Text(
                         "TORQMAX",
                         color = TorqmaxPalette.ivory,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         "СИСТЕМА ДИАГНОСТИКИ АВТОМОБИЛЯ",
                         color = TorqmaxPalette.muted,
-                        fontSize = 9.sp,
-                        letterSpacing = 1.1.sp
+                        fontSize = 10.sp,
+                        letterSpacing = 0.6.sp
                     )
                 }
                 Surface(
@@ -140,7 +140,7 @@ fun HomeScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -152,8 +152,8 @@ fun HomeScreen(
                                 listOf(TorqmaxPalette.surfaceRaised, TorqmaxPalette.surface)
                             )
                         )
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -179,13 +179,13 @@ fun HomeScreen(
                             Text(
                                 if (state.connected) "Подключено" else "Нет подключения",
                                 color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 state.connectionLabel ?: "Подключите адаптер ELM327",
                                 color = TorqmaxPalette.muted,
-                                fontSize = 12.sp
+                                fontSize = 13.sp
                             )
                         }
                         Box(
@@ -674,15 +674,15 @@ private fun OptitronGauge(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(title, color = TorqmaxPalette.muted, fontSize = 9.sp, letterSpacing = 1.sp)
-            Box(Modifier.fillMaxWidth().aspectRatio(1.35f), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1.55f), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize().padding(5.dp)) {
                     val stroke = 7.dp.toPx()
                     val diameter = size.minDimension - stroke
@@ -711,8 +711,8 @@ private fun OptitronGauge(
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(value, color = TorqmaxPalette.ivory, fontSize = 25.sp,
-                        fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(value, color = TorqmaxPalette.ivory, fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
                     Text(unit, color = TorqmaxPalette.muted, fontSize = 9.sp)
                 }
             }
