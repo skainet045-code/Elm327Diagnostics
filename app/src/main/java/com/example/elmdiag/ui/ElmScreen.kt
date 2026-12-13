@@ -1637,10 +1637,19 @@ private fun ConnectionSettingsScreen(
                         state.connectionLabel?.let { Text(it, color = TorqmaxPalette.ivory, fontSize = 12.sp) }
                         if (deviceMessage.isNotBlank()) Text(deviceMessage, color = TorqmaxPalette.muted, fontSize = 11.sp)
                         state.adapterDiagnostics?.let { diagnostics ->
-                            Text("ELM327: " + diagnostics.elmVersion, color = TorqmaxPalette.ivory, fontSize = 12.sp)
+                            Text("Идентификация: " + diagnostics.adapterIdentity, color = TorqmaxPalette.ivory, fontSize = 12.sp)
+                            Text("ATI: " + diagnostics.elmVersion, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            Text("AT@1: " + diagnostics.adapterDescription, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            Text("PPS: " + diagnostics.programmableParameters, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            diagnostics.transportChip?.let {
+                                Text("USB-мост (по метке): " + it, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            }
                             Text("Протокол: " + diagnostics.protocolDescription + " (" + diagnostics.protocolNumber + ")", color = TorqmaxPalette.muted, fontSize = 11.sp)
                             Text("Напряжение ATRV: " + diagnostics.supplyVoltage, color = TorqmaxPalette.muted, fontSize = 11.sp)
                             Text(diagnostics.protocolAssessment, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            diagnostics.compatibilityWarnings.forEach { warning ->
+                                Text("• " + warning, color = TorqmaxPalette.warning, fontSize = 10.sp)
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
