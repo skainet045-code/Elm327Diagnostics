@@ -33,6 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -88,6 +91,26 @@ fun ToolsScreen(
     var udsCanId by remember { mutableStateOf("7E0") }
     var udsDid by remember { mutableStateOf("F190") }
     var terminalCommand by remember { mutableStateOf("ATI") }
+    var showBatteryTools by remember { mutableStateOf(false) }
+    var showCustomPidTools by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val customPidImportJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Не удалось открыть JSON")
+        }.onSuccess(viewModel::importCustomPidsJson)
+            .onFailure { showProtocolNotes = "Импорт пользовательских PID завершился ошибкой: ${it.message}" }
+    }
+    val customPidImportCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Не удалось открыть CSV")
+        }.onSuccess(viewModel::importCustomPidsTorqueCsv)
+            .onFailure { showProtocolNotes = "Импорт Torque CSV завершился ошибкой: ${it.message}" }
+    }
+    val customPidExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(viewModel.exportCustomPidsJson()) } ?: error("Не удалось открыть файл")
+        }.onFailure { showProtocolNotes = "Экспорт пользовательских PID завершился ошибкой: ${it.message}" }
+    }
 
     val actions = listOf(
         ToolAction("Коды ошибок", "Чтение сохранённых DTC", Icons.Filled.WarningAmber, StatusError),
@@ -107,7 +130,11 @@ fun ToolsScreen(
         ToolAction("Терминал AT / OBD", "Ручные read-only команды", Icons.Filled.Info, AccentBlue),
         ToolAction("J1939 • эксперимент", "DM1 / SPN / FMI • статус протокола", Icons.Filled.Info, StatusWarning),
         ToolAction("ISO-TP • эксперимент", "Кадры и сборка многокадровых сообщений", Icons.Filled.Info, StatusWarning),
-        ToolAction("Сброс ошибок • Mode 04", "Только после отдельного подтверждения", Icons.Filled.WarningAmber, StatusWarning)
+        ToolAction("Сброс ошибок • Mode 04", "Только после отдельного подтверждения", Icons.Filled.WarningAmber, StatusWarning),
+        ToolAction("Проверка перед покупкой", "VIN, readiness, pending/permanent DTC", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Тест аккумулятора", "Напряжение покоя, пуск, зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
+        ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue)
     )
 
     Column(
@@ -175,6 +202,10 @@ fun ToolsScreen(
                         "J1939 • эксперимент" -> showProtocolNotes = "J1939 DM1: при обнаружении 29-bit CAN / 250 кбит/с приложение выполняет read-only запрос DM1 и декодирует SPN/FMI. Полноценный J1939 TP/управляющий интерфейс не реализован — режим помечен экспериментальным."
                         "ISO-TP • эксперимент" -> showProtocolNotes = "ISO-TP: в проекте реализованы codec, reassembler, receive router/session и transmit session. Отдельный пользовательский CAN-транспорт и исполнительный экран пока не подключены; доступны только инженерные компоненты и их unit-тесты."
                         "Сброс ошибок • Mode 04" -> showResetConfirmation = true
+                        "Проверка перед покупкой" -> viewModel.runPrePurchaseInspection()
+                        "Тест аккумулятора" -> showBatteryTools = true
+                        "Сканирование ЭБУ" -> viewModel.scanPowertrainEcus()
+                        "Пользовательские PID" -> showCustomPidTools = true
                     }
                 }
             }
@@ -203,6 +234,69 @@ fun ToolsScreen(
         }
     }
 
+
+
+    if (state.prePurchaseInspection != null) {
+        val inspection = state.prePurchaseInspection!!
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ПРОВЕРКА ПЕРЕД ПОКУПКОЙ • ${inspection.verdict}", color = AccentBlue, fontWeight = FontWeight.Bold)
+                Text("VIN: ${inspection.vin ?: "не получен"} • Проверок: ${inspection.supportedChecks.size}", color = PrimaryText, fontSize = 12.sp)
+                Text("Пробег после сброса: ${inspection.distanceSinceClearKm?.let { "$it км" } ?: "нет данных"} • Время после запуска: ${inspection.engineRunTimeMinutes?.let { "$it мин" } ?: "нет данных"}", color = SecondaryText, fontSize = 11.sp)
+                if (inspection.pendingCodes.isNotEmpty()) Text("Pending: ${inspection.pendingCodes.joinToString()}", color = StatusWarning, fontSize = 11.sp)
+                if (inspection.permanentCodes.isNotEmpty()) Text("Permanent: ${inspection.permanentCodes.joinToString()}", color = StatusError, fontSize = 11.sp)
+                inspection.warnings.forEach { Text("• $it", color = StatusWarning, fontSize = 10.sp) }
+            }
+        }
+    }
+    if (showBatteryTools) {
+        AlertDialog(
+            onDismissRequest = { showBatteryTools = false },
+            title = { Text("Тест аккумулятора") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(state.batteryTestMessage)
+                    Text("Источник: ${state.batteryTest.voltageSource ?: "не определён"}", fontSize = 11.sp)
+                    Text("Покой: ${state.batteryTest.restingVoltage?.let { "%.2f V".format(it) } ?: "—"}")
+                    Text("Пуск, минимум: ${state.batteryTest.crankingMinimumVoltage?.let { "%.2f V".format(it) } ?: "—"}")
+                    Text("Зарядка: ${state.batteryTest.chargingVoltage?.let { "%.2f V".format(it) } ?: "—"}")
+                    Text("Оценка ориентировочная. Для этапа пуска нужен помощник; не отвлекайтесь от безопасного управления автомобилем.")
+                }
+            },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = { viewModel.captureBatteryStage("rest") }, enabled = state.connected && !state.busy) { Text("Измерить покой") }
+                    TextButton(onClick = { viewModel.captureBatteryStage("crank") }, enabled = state.connected && !state.busy) { Text("Записать пуск (10 с)") }
+                    TextButton(onClick = { viewModel.captureBatteryStage("idle") }, enabled = state.connected && !state.busy) { Text("Измерить зарядку") }
+                    TextButton(onClick = { showBatteryTools = false }) { Text("Закрыть") }
+                }
+            },
+            dismissButton = {}
+        )
+    }
+    if (showCustomPidTools) {
+        AlertDialog(
+            onDismissRequest = { showCustomPidTools = false },
+            title = { Text("Пользовательские PID • ${state.customPids.size}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Определения пользовательских запросов. При импорте проверяются сервис чтения и префикс положительного ответа.")
+                    state.customPids.forEach { pid ->
+                        Text("${pid.name} • ${pid.request} → ${pid.responsePrefix} • ${pid.unit}", fontSize = 11.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = { customPidImportJson.launch(arrayOf("application/json", "text/*")) }) { Text("Импорт JSON") }
+                    TextButton(onClick = { customPidImportCsv.launch(arrayOf("text/csv", "text/*")) }) { Text("Импорт Torque CSV") }
+                    TextButton(onClick = { customPidExport.launch("torqmax-custom-pids.json") }) { Text("Экспорт JSON") }
+                    TextButton(onClick = { showCustomPidTools = false }) { Text("Закрыть") }
+                }
+            },
+            dismissButton = {}
+        )
+    }
 
     if (showResetConfirmation) {
         AlertDialog(
