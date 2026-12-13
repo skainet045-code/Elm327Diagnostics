@@ -122,7 +122,11 @@ class ElmProtocol(
                 // '?' and NO DATA are non-fatal adapter/ECU replies; only transport exceptions abort.
                 val response = executeCommand(command)
                 add(ElmExchange(command, response))
-                val pause = if (index == 0) resetDelayMs else commandDelayMs
+                val pause = when {
+                    index == 0 -> resetDelayMs
+                    command.startsWith("ATST", ignoreCase = true) || command.equals("ATCFC1", ignoreCase = true) -> 0L
+                    else -> commandDelayMs
+                }
                 if (pause > 0) delay(pause)
             }
         }
