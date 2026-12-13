@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +32,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -93,6 +96,7 @@ fun LiveDataScreen(
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var selectedViewMode by remember { mutableStateOf(LiveDataViewMode.CARDS) }
     var selectedPreset by remember { mutableStateOf(DiagnosticPreset.ALL_ACTIVE) }
+    var favoritePids by remember { mutableStateOf(emptySet<String>()) }
     val selectedTab = LiveDataTab.values()[selectedTabIndex]
 
     Column(
@@ -203,8 +207,8 @@ fun LiveDataScreen(
         Box(modifier = Modifier.weight(1f)) {
             when (selectedViewMode) {
                 LiveDataViewMode.CARDS -> when (selectedTab) {
-                    LiveDataTab.BASIC -> ReadingList(state = state, advanced = false)
-                    LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true)
+                    LiveDataTab.BASIC -> ReadingList(state = state, advanced = false, favoritePids = favoritePids, onFavoriteToggle = { pid -> favoritePids = if (pid in favoritePids) favoritePids - pid else favoritePids + pid })
+                    LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true, favoritePids = favoritePids, onFavoriteToggle = { pid -> favoritePids = if (pid in favoritePids) favoritePids - pid else favoritePids + pid })
                     LiveDataTab.CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
                 }
                 LiveDataViewMode.TABLE -> ReadingEngineeringTable(state = state, onReset = viewModel::resetSessionMinMax)
@@ -303,10 +307,10 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
 }
 
 @Composable
-private fun ReadingList(state: ElmUiState, advanced: Boolean) {
+private fun ReadingList(state: ElmUiState, advanced: Boolean, favoritePids: Set<String>, onFavoriteToggle: (String) -> Unit) {
     val readings = remember(state.readings, advanced) {
         // OEM/factory readings remain visible in both modes; decoder status never hides a channel.
-        state.readings.values.sortedWith(compareBy<ObdReading> { it.name.lowercase() }.thenBy { it.pid })
+        state.readings.values.sortedWith(compareBy<ObdReading> { if (it.pid in favoritePids) 0 else 1 }.thenBy { it.name.lowercase() }.thenBy { it.pid })
     }
 
     LazyColumn(
@@ -326,7 +330,9 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
                     reading = reading,
                     advanced = advanced,
                     updatedAt = state.readingUpdatedAtMillis[reading.pid],
-                    latencyMs = state.readingLatencyMillis[reading.pid]
+                    latencyMs = state.readingLatencyMillis[reading.pid],
+                    isFavorite = reading.pid in favoritePids,
+                    onFavoriteToggle = { onFavoriteToggle(reading.pid) }
                 )
             }
         }
@@ -338,7 +344,9 @@ private fun ReadingCard(
     reading: ObdReading,
     advanced: Boolean,
     updatedAt: Long?,
-    latencyMs: Long?
+    latencyMs: Long?,
+    isFavorite: Boolean,
+    onFavoriteToggle: () -> Unit
 ) {
     val numberFormat = remember { DecimalFormat("#,##0.##") }
     val voltageFormat = remember { DecimalFormat("0.0") }
@@ -365,6 +373,9 @@ private fun ReadingCard(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f).padding(start = 11.dp)
             )
+            IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(34.dp)) {
+                Icon(imageVector = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder, contentDescription = if (isFavorite) "Убрать из избранного" else "Добавить в избранное", tint = if (isFavorite) AccentBlue else SecondaryText)
+            }
             if (reading.normalRangeText.isNotBlank() || reading.diagnosticHint.isNotBlank()) {
                 TextButton(onClick = { showReference = true }) {
                     Text("?", color = AccentBlue, fontWeight = FontWeight.Bold)
