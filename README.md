@@ -56,7 +56,10 @@ No physical adapter or vehicle has been validated by this repository's CI.
 Requires Android Studio, JDK 17 and Android SDK Platform 37.2 (compile API minor level 2). The checked CI toolchain uses Android Gradle Plugin 9.4.1, Gradle 9.9.4, Kotlin 2.5.0 and the stable Jetpack Compose BOM 2026.12.00.
 
 ```bash
-gradle :app:assembleDebug :app:testDebugUnitTest
+gradle :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease
+gradle :app:lintDebug
+# With an Android emulator running:
+gradle :app:connectedDebugAndroidTest
 ```
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution. CI tooling dependencies are pinned in `requirements-dev.txt`; Dependabot checks Gradle plugins, app dependencies, Python tooling and GitHub Actions weekly.
