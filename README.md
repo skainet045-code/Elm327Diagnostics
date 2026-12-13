@@ -28,7 +28,7 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - Telemetry recording supports locally persisted manual and newly observed generic-DTC event markers, with chart overlays and marker navigation in the session journal.
 - Adapter ATRV supply readings above 18 V switch the dashboard voltage gauge to a 24 V scale after adapter diagnostics; this is adapter supply voltage, not ECU PID 42, and does not imply live J1939 transport support.
 - Premium industrial TORQMAX interface, branded launcher icon and splash screen
-- GitHub Actions builds debug and unsigned release APKs, runs JVM unit tests, Android Lint and emulator UI tests for pull requests and pushes to `main`; APK artifacts are retained even when a later UI check fails
+- GitHub Actions builds the debug APK plus release APK/AAB (signed only when all RuStore signing secrets are configured), runs JVM unit tests, Android Lint and emulator UI tests for pull requests and pushes to `main`; test reports and available APK/AAB artifacts are uploaded even when later checks fail
 
 This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter. No physical vehicle/adapter validation is implied by the build.
 
