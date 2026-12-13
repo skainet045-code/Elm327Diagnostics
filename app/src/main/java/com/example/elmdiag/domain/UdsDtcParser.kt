@@ -13,10 +13,12 @@ object UdsDtcParser {
         val payload = responsePayload(rawResponse, "5903") ?: return emptyList()
         // Unlike subfunctions 0x02 and 0x0A, 0x03 has no status-availability
         // mask: the response is a sequence of 3-byte DTC + 1-byte record number.
-        if (payload.length % 8 != 0) return emptyList()
+        // responsePayload retains the 59 03 marker; strip those two bytes
+        // before validating the repeated four-byte DTC/record-number entries.
+        if (payload.length < 4 || (payload.length - 4) % 8 != 0) return emptyList()
 
         val records = mutableListOf<UdsDtcSnapshotIdentification>()
-        var offset = 0
+        var offset = 4
         while (offset < payload.length) {
             val rawDtc = payload.substring(offset, offset + 6)
             val recordNumber = payload.substring(offset + 6, offset + 8).toIntOrNull(16)
