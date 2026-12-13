@@ -494,11 +494,6 @@ fun ElmScreen(viewModel: MainViewModel) {
         scanActive = false
     }
 
-    fun isLikelyElmAdapterName(name: String): Boolean {
-        val normalized = name.uppercase()
-        return listOf("OBD", "ELM", "V-LINK", "VLINK", "VEEPEAK", "KONNWEI").any(normalized::contains)
-    }
-
     @SuppressLint("MissingPermission")
     fun startBluetoothDiscovery() {
         val adapter = bluetoothAdapter
@@ -523,7 +518,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             // Prefer a paired OBD/ELM adapter over unrelated Bluetooth accessories or
             // BLE advertisements; users can still manually select another device.
             selectedBluetooth = bluetoothDevices.firstOrNull {
-                it.kind == BluetoothKind.CLASSIC && isLikelyElmAdapterName(it.displayName)
+                it.kind == BluetoothKind.CLASSIC && com.example.elmdiag.data.BluetoothAdapterNameClassifier.isLikelyObdAdapter(it.displayName)
             }
         } catch (error: SecurityException) {
             deviceMessage = "Разрешите доступ к Bluetooth, чтобы увидеть сопряжённые адаптеры."
@@ -545,7 +540,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     if (bluetoothDevices.none { it.kind == BluetoothKind.CLASSIC && it.device.address == device.address }) {
                         val candidate = BluetoothCandidate(device, BluetoothKind.CLASSIC, name)
                         bluetoothDevices.add(candidate)
-                        if (selectedBluetooth == null && isLikelyElmAdapterName(name)) selectedBluetooth = candidate
+                        if (selectedBluetooth == null && com.example.elmdiag.data.BluetoothAdapterNameClassifier.isLikelyObdAdapter(name)) selectedBluetooth = candidate
                     }
                 }
             }
