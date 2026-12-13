@@ -108,8 +108,11 @@ object EcuSystemCatalog {
     )
     private val commercialModelTokens = listOf(
         "transit", "sprinter", "daily", "ducato", "master", "gazelle", "газель",
-        "tge", "tgl", "tgm", "tgx", "tgs", "fh", "fm", "canter", "eurocargo",
-        "s-way", "sadko", "valдай", "valday"
+        "canter", "eurocargo", "s-way", "sadko", "валдай", "valday"
+    )
+    private val makeScopedCommercialModels = mapOf(
+        "man" to listOf("tge", "tgl", "tgm", "tgx", "tgs"),
+        "volvo trucks" to listOf("fh", "fm", "fmх", "fmx", "fl", "fe")
     )
     private val hybridTokens = listOf(
         "hybrid", "phev", "hev", "prime", "plug-in", "e-power", "i-mmd", "prius",
@@ -180,7 +183,12 @@ object EcuSystemCatalog {
                 .map { EcuSystemCandidate(it, "В названии/описании автомобиля обнаружен признак электрической силовой установки") }
         }
 
-        if (commercialMakeTokens.any { containsVehicleTerm(make, it) } || commercialModelTokens.any { containsVehicleTerm(model, it) }) {
+        val makeScopedCommercialModel = makeScopedCommercialModels.entries.any { (knownMake, models) ->
+            containsVehicleTerm(make, knownMake) && models.any { containsVehicleTerm(model, it) }
+        }
+        if (commercialMakeTokens.any { containsVehicleTerm(make, it) } ||
+            commercialModelTokens.any { containsVehicleTerm(model, it) } || makeScopedCommercialModel
+        ) {
             result += EcuSystemCandidate(EcuSystemFamily.HEAVY_DUTY,
                 "Марка или модель может относиться к коммерческому транспорту; нужен соответствующий VCI")
             result += EcuSystemCandidate(EcuSystemFamily.TRAILER,
