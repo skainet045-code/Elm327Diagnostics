@@ -69,7 +69,14 @@ object DiagnosticSafetyGate {
         "Не удалось подтвердить остановку двигателя: проверьте актуальные обороты"
 
     fun evaluate(category: SafetyCommandCategory, rpm: Double?): SafetyGateResult {
-        if (category !in SafetyCommandCategory.entries) return SafetyGateResult.Blocked(ENGINE_RUNNING_WARNING)
+        // All categories share the same engine-stopped precondition; category is retained
+        // so call sites must classify the operation explicitly before requesting a gate.
+        when (category) {
+            SafetyCommandCategory.DTC_CLEAR,
+            SafetyCommandCategory.ECU_RESET,
+            SafetyCommandCategory.ADAPTATION,
+            SafetyCommandCategory.ACTUATOR_TEST -> Unit
+        }
         if (rpm == null || !rpm.isFinite() || rpm < 0.0) {
             return SafetyGateResult.Blocked(RPM_UNAVAILABLE_WARNING)
         }
