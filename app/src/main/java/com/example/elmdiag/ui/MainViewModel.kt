@@ -26,6 +26,8 @@ import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
+import com.example.elmdiag.domain.AdapterTimingProfile
+import com.example.elmdiag.data.SecurePreferences
 import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.Mode06TestResult
@@ -85,6 +87,8 @@ data class ElmUiState(
     val elmCommandDelayMs: Int = 200,
     val elmResetDelayMs: Int = 1_000,
     val elmCloneCompatibilityMode: Boolean = false,
+    val adapterTimingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD,
+    val connectionFailure: String? = null,
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
     val connectionLabel: String? = null,
@@ -287,7 +291,7 @@ class MainViewModel : ViewModel() {
             .onFailure { error -> log("Не удалось загрузить каталог KWP/UDS: ${error.message ?: "ошибка формата"}") }
             .getOrDefault(emptyList())
         _state.update { it.copy(customPids = customStore.load(), factoryProtocolDefinitions = protocolPidCatalog) }
-        garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
+        garagePreferences = SecurePreferences.open(appContext, "garage_preferences")
         val prefs = garagePreferences!!
         _state.update {
             it.copy(
@@ -295,6 +299,7 @@ class MainViewModel : ViewModel() {
                 elmCommandDelayMs = prefs.getInt("elm_command_delay_ms", 200).coerceIn(0, 5_000),
                 elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000),
                 elmCloneCompatibilityMode = prefs.getBoolean("elm_clone_compatibility_mode", false),
+                adapterTimingProfile = AdapterTimingProfile.fromName(prefs.getString("adapter_timing_profile", AdapterTimingProfile.STANDARD.name)),
                 diagnosticProfiles = diagnosticProfiles,
                 selectedDiagnosticProfileId = prefs.getString("diagnostic_profile_id", DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
                     ?.takeIf { id -> diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
@@ -647,6 +652,12 @@ class MainViewModel : ViewModel() {
         _state.update { it.copy(elmResetDelayMs = parsed) }
     }
 
+    fun updateAdapterTimingProfile(profile: AdapterTimingProfile) {
+        if (_state.value.connected || _state.value.busy) return
+        garagePreferences?.edit { putString("adapter_timing_profile", profile.name) }
+        _state.update { it.copy(adapterTimingProfile = profile) }
+    }
+
     fun updateElmCloneCompatibilityMode(enabled: Boolean) {
         if (_state.value.connected || _state.value.busy) return
         garagePreferences?.edit { putBoolean("elm_clone_compatibility_mode", enabled) }
@@ -695,7 +706,7 @@ class MainViewModel : ViewModel() {
             var adapterResponded = false
             var m74KwpSessionActive = false
             var m74FallbackToObd = false
-            _state.update { it.copy(busy = true, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionFailure = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -719,8 +730,9 @@ class MainViewModel : ViewModel() {
                 activeDiagnosticProfile = selectedProfile
                 val effectiveProtocol = protocolSelectionOverride ?: selectedProfile?.elmProtocolSelection
                     ?: connectionSettings.elmProtocolSelection
-                val compatibilityDelay = if (connectionSettings.elmCloneCompatibilityMode) 100 else 0
-                val effectiveCommandDelay = maxOf(connectionSettings.elmCommandDelayMs, selectedProfile?.commandDelayMs ?: 0, compatibilityDelay)
+                val compatibilityDelay = if (connectionSettings.elmCloneCompatibilityMode && connectionSettings.adapterTimingProfile == AdapterTimingProfile.STANDARD) 100 else 0
+                val profileDelay = connectionSettings.adapterTimingProfile.interRequestDelayMs
+                val effectiveCommandDelay = profileDelay?.toInt() ?: maxOf(connectionSettings.elmCommandDelayMs, selectedProfile?.commandDelayMs ?: 0, compatibilityDelay)
                 val effectiveResetDelay = maxOf(connectionSettings.elmResetDelayMs, selectedProfile?.resetDelayMs ?: 0)
                 val newProtocol = ElmProtocol(
                     selectedTransport,
@@ -728,7 +740,8 @@ class MainViewModel : ViewModel() {
                     commandDelayMs = effectiveCommandDelay.toLong(),
                     resetDelayMs = effectiveResetDelay.toLong(),
                     profileInitializationCommands = selectedProfile?.initializationCommands.orEmpty(),
-                    defaultHeader = selectedProfile?.defaultHeader
+                    defaultHeader = selectedProfile?.defaultHeader,
+                    timingProfile = connectionSettings.adapterTimingProfile
                 )
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
@@ -875,6 +888,7 @@ class MainViewModel : ViewModel() {
                 if (discovery.ecuLinkFailure) {
                     _state.update {
                         it.copy(
+                            connectionFailure = "ЭБУ не отвечает на запрос диагностики (NO DATA). Проверьте зажигание, разъём OBD-II и профиль подключения.",
                             ecuResponding = false,
                             readings = emptyMap(),
                             readingUpdatedAtMillis = emptyMap(),
@@ -994,7 +1008,9 @@ class MainViewModel : ViewModel() {
                         }
                     )
                 }
-                log("Ошибка подключения/инициализации: ${error.message ?: error::class.simpleName}")
+                val failure = error.message ?: error::class.simpleName ?: "неизвестная ошибка"
+                _state.update { it.copy(connectionFailure = "Не удалось подключиться: $failure. Проверьте зажигание, разъём OBD-II, питание адаптера и выбранный профиль.") }
+                log("Ошибка подключения/инициализации: $failure")
             } finally {
                 if (connectingTransport === selectedTransport) connectingTransport = null
                 val isConnected = transport === selectedTransport && selectedTransport.isConnected()
@@ -3318,6 +3334,25 @@ class MainViewModel : ViewModel() {
     fun clearLiveHistory() = _state.update { it.copy(liveHistory = emptyList()) }
 
     fun clearLogs() = _state.update { it.copy(logs = emptyList()) }
+
+    /** Returns a bounded, privacy-filtered support log suitable for sharing with the developer. */
+    fun connectionSupportLog(): String {
+        val snapshot = _state.value
+        val privacyFiltered = snapshot.logs.joinToString("\\n") { it.text }
+            .replace(Regex("(?i)\\b[A-HJ-NPR-Z0-9]{17}\\b"), "[VIN скрыт]")
+            .replace(Regex("\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b"), "[IP скрыт]")
+            .replace(Regex("(?i)\\b(?:[0-9A-F]{2}:){5}[0-9A-F]{2}\\b"), "[MAC скрыт]")
+            .takeLast(300_000)
+        return buildString {
+            appendLine("TORQMAX • журнал подключения")
+            appendLine("Время: ${DateFormat.getDateTimeInstance().format(Date())}")
+            appendLine("Адаптер: ${snapshot.connectionLabel ?: "не определён"}")
+            appendLine("Причина: ${snapshot.connectionFailure ?: "не указана"}")
+            appendLine("Профиль таймингов: ${snapshot.adapterTimingProfile.title}")
+            appendLine("--- События сеанса (VIN, IP и MAC замаскированы) ---")
+            append(privacyFiltered)
+        }
+    }
 
     private fun logExchange(exchange: ElmExchange) {
         log("> ${exchange.command}", command = true)
