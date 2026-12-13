@@ -2,13 +2,17 @@ package com.example.elmdiag.data
 
 /** Stable, spreadsheet-friendly CSV export for recorded ECU samples. */
 object SessionCsvExporter {
-    fun toCsv(samples: List<SessionSample>): String {
+    fun toCsv(samples: List<SessionSample>, dataSource: String = "REAL_ECU"): String {
+        val safeSource = dataSource.takeIf { it == "DEMO_SIMULATION" } ?: "REAL_ECU"
         val pids = samples.flatMap { it.values.keys }.distinct().sorted()
         return buildString {
+            append("# source=$safeSource\n")
             append((listOf("timestamp_epoch_ms") + pids.map { "PID_" + it }).joinToString(",") { escape(it) })
             append('\n')
             samples.forEach { sample ->
-                val fields = listOf(sample.timestampMillis.toString()) + pids.map { sample.values[it]?.toString().orEmpty() }
+                val fields = listOf(sample.timestampMillis.toString()) + pids.map { pid ->
+                    sample.values[pid]?.takeIf { it.isFinite() }?.let { String.format(java.util.Locale.US, "%.2f", it) }.orEmpty()
+                }
                 append(fields.joinToString(",") { escape(it) })
                 append('\n')
             }

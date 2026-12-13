@@ -1,5 +1,7 @@
 package com.example.elmdiag.ui
 
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -12,6 +14,7 @@ import com.example.elmdiag.data.AdapterProtocolClassifier
 import com.example.elmdiag.data.AdapterIdentityClassifier
 import com.example.elmdiag.data.DetectedLinkProtocol
 import com.example.elmdiag.data.SessionStore
+import com.example.elmdiag.data.StoredAdapterLog
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.data.SessionSample
@@ -22,10 +25,20 @@ import com.example.elmdiag.data.CustomPidStore
 import com.example.elmdiag.data.DiagnosticProfileLoader
 import com.example.elmdiag.data.ProtocolPidCatalogLoader
 import com.example.elmdiag.domain.DiagnosticProfile
+import com.example.elmdiag.domain.DiagnosticPreset
+import com.example.elmdiag.domain.MinMaxReading
+import com.example.elmdiag.domain.TelemetryEventMarker
+import com.example.elmdiag.domain.TelemetryMarkerKind
+import com.example.elmdiag.domain.DiagnosticSafetyGate
+import com.example.elmdiag.domain.SafetyCommandCategory
+import com.example.elmdiag.domain.SafetyGateResult
 import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
+import com.example.elmdiag.domain.isM74KwpSessionEstablished
+import com.example.elmdiag.domain.AdapterTimingProfile
+import com.example.elmdiag.data.SecurePreferences
 import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.Mode06TestResult
@@ -53,6 +66,7 @@ import com.example.elmdiag.domain.EcuPidSupport
 import com.example.elmdiag.domain.J1939Dm1Message
 import com.example.elmdiag.domain.J1939Dm1Parser
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +83,17 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 data class TerminalLine(val text: String, val isCommand: Boolean = false, val timestampMillis: Long = System.currentTimeMillis())
+
+private sealed interface AdapterLogWrite {
+    data class Append(val entry: StoredAdapterLog) : AdapterLogWrite
+    data object Clear : AdapterLogWrite
+}
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
+
+enum class TelemetryDataSource(val csvTag: String) {
+    REAL_ECU("REAL_ECU"),
+    DEMO_SIMULATION("DEMO_SIMULATION")
+}
 
 private data class PidSupportDiscoveryResult(
     val supportedPids: Set<String>,
@@ -85,6 +109,9 @@ data class ElmUiState(
     val elmCommandDelayMs: Int = 200,
     val elmResetDelayMs: Int = 1_000,
     val elmCloneCompatibilityMode: Boolean = false,
+    val adapterTimingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD,
+    val connectionFailure: String? = null,
+    val dataSource: TelemetryDataSource = TelemetryDataSource.REAL_ECU,
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
     val connectionLabel: String? = null,
@@ -96,6 +123,8 @@ data class ElmUiState(
     val busy: Boolean = false,
     val logs: List<TerminalLine> = emptyList(),
     val readings: Map<String, ObdReading> = emptyMap(),
+    /** Session-scoped extrema for successfully decoded real telemetry samples. */
+    val minMaxReadings: Map<String, MinMaxReading> = emptyMap(),
     val isPureElectricVehicle: Boolean = false,
     val hvBatterySnapshot: HvBatterySnapshot? = null,
     val readingUpdatedAtMillis: Map<String, Long> = emptyMap(),
@@ -130,6 +159,8 @@ data class ElmUiState(
     val comparisonSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
+    val telemetryEventMarkers: List<TelemetryEventMarker> = emptyList(),
+    val selectedSessionEventMarkers: List<TelemetryEventMarker> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
     val diagnosticProfiles: List<DiagnosticProfile> = emptyList(),
     val selectedDiagnosticProfileId: String = DiagnosticProfileLoader.DEFAULT_PROFILE_ID,
@@ -146,6 +177,8 @@ data class ElmUiState(
     val udsDecodedPayload: String? = null,
     val udsVin: String? = null,
     val udsDtcRecords: List<com.example.elmdiag.domain.UdsDtcRecord> = emptyList(),
+    val udsDtcCount: com.example.elmdiag.domain.UdsDtcCount? = null,
+    val udsDtcFormatCanId: String? = null,
     val udsSnapshotIdentification: List<UdsDtcSnapshotIdentification> = emptyList(),
     val udsDtcSnapshot: UdsDtcSnapshot? = null,
     val udsDtcExtendedData: com.example.elmdiag.domain.UdsDtcExtendedData? = null,
@@ -191,7 +224,7 @@ internal fun parseAtrvVoltage(response: String): Double? {
     val compact = response.trim().uppercase().replace(',', '.')
     if (compact.isBlank() || compact.contains("NODATA") || compact.contains("ERROR") || compact == "?") return null
     val match = Regex("""(?:^|\s)(\d{1,2}(?:\.\d{1,3})?)\s*V?\s*$""").find(compact) ?: return null
-    return match.groupValues[1].toDoubleOrNull()?.takeIf { it in 0.0..30.0 }
+    return match.groupValues[1].toDoubleOrNull()?.takeIf { it in 0.0..40.0 }
 }
 
 internal fun decodeKwpPassportAscii(response: String): String? {
@@ -246,6 +279,9 @@ internal fun ElmUiState.withoutLiveReading(pid: String): ElmUiState {
 }
 
 class MainViewModel : ViewModel() {
+    private companion object { const val MAX_ADAPTER_LOG_EVENTS = 50_000 }
+    private val adapterLogWrites = Channel<AdapterLogWrite>(Channel.UNLIMITED)
+    @Volatile private var adapterLogClearRequested = false
     private val _state = MutableStateFlow(ElmUiState())
     val state: StateFlow<ElmUiState> = _state.asStateFlow()
 
@@ -273,13 +309,57 @@ class MainViewModel : ViewModel() {
     private var sessionStore: SessionStore? = null
     private var customPidStore: CustomPidStore? = null
     private var garagePreferences: SharedPreferences? = null
+    @Volatile private var toneGenerator: ToneGenerator? = null
     @Volatile private var activeSessionId: Long? = null
 
     fun initializeSessionStore(context: Context) {
         if (sessionStore != null) return
         val appContext = context.applicationContext
+        toneGenerator = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70) }.getOrNull()
         val store = SessionStore(appContext)
         sessionStore = store
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            val restored = runCatching { store.loadAdapterLogs() }
+                .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to restore adapter log", error) }
+                .getOrDefault(emptyList())
+            withContext(Dispatchers.Main.immediate) {
+                if (!adapterLogClearRequested && restored.isNotEmpty()) {
+                    _state.update { current ->
+                        current.copy(logs = (restored.map { TerminalLine(it.text, it.isCommand, it.timestampMillis) } + current.logs).takeLast(MAX_ADAPTER_LOG_EVENTS))
+                    }
+                }
+            }
+
+            // Drain adjacent append events together. A Clear command is a strict
+            // ordering barrier: persist preceding appends, clear, then process later appends.
+            for (write in adapterLogWrites) {
+                when (write) {
+                    is AdapterLogWrite.Append -> {
+                        val batch = ArrayList<StoredAdapterLog>(100)
+                        batch += write.entry
+                        var clearAfterBatch = false
+                        while (batch.size < 100) {
+                            val next = adapterLogWrites.tryReceive().getOrNull() ?: break
+                            when (next) {
+                                is AdapterLogWrite.Append -> batch += next.entry
+                                AdapterLogWrite.Clear -> {
+                                    clearAfterBatch = true
+                                    break
+                                }
+                            }
+                        }
+                        runCatching { store.appendAdapterLogs(batch) }
+                            .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to persist adapter log batch", error) }
+                        if (clearAfterBatch) {
+                            runCatching { store.clearAdapterLogs() }
+                                .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to clear adapter log", error) }
+                        }
+                    }
+                    AdapterLogWrite.Clear -> runCatching { store.clearAdapterLogs() }
+                        .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to clear adapter log", error) }
+                }
+            }
+        }
         val customStore = CustomPidStore(appContext)
         customPidStore = customStore
         val diagnosticProfiles = DiagnosticProfileLoader(appContext).load()
@@ -287,7 +367,7 @@ class MainViewModel : ViewModel() {
             .onFailure { error -> log("Не удалось загрузить каталог KWP/UDS: ${error.message ?: "ошибка формата"}") }
             .getOrDefault(emptyList())
         _state.update { it.copy(customPids = customStore.load(), factoryProtocolDefinitions = protocolPidCatalog) }
-        garagePreferences = appContext.getSharedPreferences("garage_preferences", Context.MODE_PRIVATE)
+        garagePreferences = SecurePreferences.open(appContext, "garage_preferences")
         val prefs = garagePreferences!!
         _state.update {
             it.copy(
@@ -295,6 +375,7 @@ class MainViewModel : ViewModel() {
                 elmCommandDelayMs = prefs.getInt("elm_command_delay_ms", 200).coerceIn(0, 5_000),
                 elmResetDelayMs = prefs.getInt("elm_reset_delay_ms", 1_000).coerceIn(0, 10_000),
                 elmCloneCompatibilityMode = prefs.getBoolean("elm_clone_compatibility_mode", false),
+                adapterTimingProfile = AdapterTimingProfile.fromName(prefs.getString("adapter_timing_profile", AdapterTimingProfile.STANDARD.name)),
                 diagnosticProfiles = diagnosticProfiles,
                 selectedDiagnosticProfileId = prefs.getString("diagnostic_profile_id", DiagnosticProfileLoader.DEFAULT_PROFILE_ID)
                     ?.takeIf { id -> diagnosticProfiles.any { it.id == id } } ?: DiagnosticProfileLoader.DEFAULT_PROFILE_ID
@@ -324,6 +405,11 @@ class MainViewModel : ViewModel() {
                 )
             }
         }
+    }
+
+    private fun playDiagnosticTone(success: Boolean) {
+        val tone = if (success) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_NACK
+        runCatching { toneGenerator?.startTone(tone, 120) }
     }
 
     fun selectDiagnosticProfile(profileId: String) {
@@ -371,21 +457,30 @@ class MainViewModel : ViewModel() {
                     setup.forEach(::logExchange)
                     val sessionReply = setup.lastOrNull { it.command == "1081" }?.response.orEmpty()
                         .uppercase().filterNot(Char::isWhitespace)
-                    if (!sessionReply.startsWith("5081")) {
+                    if (!isM74KwpSessionEstablished(sessionReply)) {
                         log("Сессия M74 не подтверждена ответом 50 81; запросы 21 80 и 21 01 не отправлены.")
                         _state.update { it.copy(ecuResponding = false, dashboardMessage = "Сессия M74 не подтверждена ответом 50 81") }
                         if (sessionReply.startsWith("7F10")) fallbackM74ToStandardObd(activeProtocol)
                         return@launch
                     }
+                    playDiagnosticTone(success = true)
                     log("Смена профиля: получен 50 81, KWP-сессия M74 подтверждена.")
                     _state.update { it.copy(ecuResponding = true, dashboardMessage = "M74 KWP2000: сессия подтверждена") }
+                    delay(250L)
+                    val parameters = activeProtocol.execute("2101")
+                    logExchange(parameters)
+                    val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
+                    log(if (parametersConfirmed) "M74 21 01 подтверждён; сырой ответ сохранён без неподтверждённых формул."
+                        else "M74 21 01 не подтверждён; ответ оставлен в журнале без интерпретации.")
+                    // M74 K-Line profile requires at least 250 ms between OEM service requests.
+                    delay(250L)
                     val passport = activeProtocol.execute("2180")
                     logExchange(passport)
                     val passportResponse = passport.response.uppercase().filterNot(Char::isWhitespace)
                     val passportRaw = passportResponse.takeIf { it.contains("6180") }
                         ?.chunked(2)?.joinToString(" ")
                     val passportAscii = decodeKwpPassportAscii(passport.response)
-                    _state.update { it.copy(kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
+                    _state.update { it.copy(kwpRawParameterResponse = parameters.response, kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
                     if (passportResponse.startsWith("7F21")) {
                         val nrc = passportResponse.take(6).takeLast(2)
                         log("ЭБУ отклонил 21 80 (NRC $nrc); это отказ службы паспорта, а не отмена подтверждённой сессии 50 81.")
@@ -394,11 +489,6 @@ class MainViewModel : ViewModel() {
                     } else {
                         log("21 80 не вернул декодируемый паспорт; продолжаем с отдельной проверкой 21 01.")
                     }
-                    val parameters = activeProtocol.execute("2101")
-                    logExchange(parameters)
-                    val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
-                    log(if (parametersConfirmed) "M74 21 01 подтверждён; сырой ответ сохранён без неподтверждённых формул."
-                        else "M74 21 01 не подтверждён; ответ оставлен в журнале без интерпретации.")
                     startM74KwpPolling(activeProtocol, parametersConfirmed)
                 } else if (previousProfile?.id == "lada-m74-kwp2000") {
                     log("Для выбранного профиля нет проверенной процедуры OEM-инициализации. Возвращаем адаптер к стандартному OBD-II.")
@@ -621,9 +711,74 @@ class MainViewModel : ViewModel() {
         onlyPriority: Boolean = false,
         backgroundIntervalMs: Long = 0L
     ) {
-        preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct().take(6)
+        preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct().take(8)
         priorityPollingOnly = onlyPriority
         backgroundPollingIntervalMs = backgroundIntervalMs.coerceAtLeast(0L)
+    }
+
+    /** Select a read-only preset using only PIDs confirmed by the active ECU support bitmap. */
+    fun setDiagnosticPreset(preset: DiagnosticPreset) {
+        val current = _state.value
+        val available = current.supportedPids.map { it.uppercase().padStart(2, '0') }.toSet()
+        val selected = preset.prioritize(available)
+        setPriorityPids(
+            pids = selected.toSet(),
+            onlyPriority = preset != DiagnosticPreset.ALL_ACTIVE,
+            backgroundIntervalMs = if (preset == DiagnosticPreset.ALL_ACTIVE) 0L else 30_000L
+        )
+        log(
+            if (preset == DiagnosticPreset.ALL_ACTIVE) "Опрос всех подтверждённых PID восстановлен"
+            else "Диагностический набор «${preset.title}»: подтверждено PID ${selected.size} из ${preset.readingKeys.size}. OEM-сигналы не подменяются стандартными PID."
+        )
+    }
+
+    fun addTelemetryEventMarker(label: String = "Ручная метка события") {
+        val sessionId = activeSessionId
+        if (!_state.value.isRecording || sessionId == null) {
+            log("Метка доступна только во время активной записи сеанса")
+            return
+        }
+        val marker = TelemetryEventMarker(
+            timestampMillis = System.currentTimeMillis(),
+            kind = TelemetryMarkerKind.MANUAL,
+            label = label.trim().ifBlank { "Ручная метка события" }
+        )
+        _state.update { it.copy(telemetryEventMarkers = it.telemetryEventMarkers + marker) }
+        val store = sessionStore ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { store.appendEventMarker(sessionId, marker) }
+                .onFailure { log("Не удалось сохранить метку события: ${it.message}") }
+        }
+        log("Метка события добавлена в запись")
+    }
+
+    private fun recordNewDtcEvents(codes: List<TroubleCode>) {
+        if (!_state.value.isRecording || activeSessionId == null) return
+        val knownCodes = _state.value.troubleCodes.map { it.code }.toSet()
+        codes.map { it.code.uppercase() }.distinct().filter { it.matches(Regex("[PBCU][0-3][0-9A-F]{3}")) && it !in knownCodes }.forEach { code ->
+            val sessionId = activeSessionId ?: return@forEach
+            val marker = TelemetryEventMarker(
+                timestampMillis = System.currentTimeMillis(),
+                kind = TelemetryMarkerKind.NEW_DTC,
+                label = "Новая ошибка $code",
+                dtcCode = code
+            )
+            val alreadyMarked = _state.value.telemetryEventMarkers.any { it.dtcCode == code }
+            if (!alreadyMarked) {
+                _state.update { it.copy(telemetryEventMarkers = it.telemetryEventMarkers + marker) }
+                sessionStore?.let { store ->
+                    viewModelScope.launch(Dispatchers.IO) {
+                        runCatching { store.appendEventMarker(sessionId, marker) }
+                            .onFailure { log("Не удалось сохранить метку DTC $code: ${it.message}") }
+                    }
+                }
+                log("В записи добавлена автоматическая метка DTC $code")
+            }
+        }
+    }
+
+    fun resetSessionMinMax() {
+        _state.update { it.copy(minMaxReadings = emptyMap()) }
     }
 
     fun updateIp(value: String) = _state.update { it.copy(ip = value) }
@@ -647,6 +802,12 @@ class MainViewModel : ViewModel() {
         _state.update { it.copy(elmResetDelayMs = parsed) }
     }
 
+    fun updateAdapterTimingProfile(profile: AdapterTimingProfile) {
+        if (_state.value.connected || _state.value.busy) return
+        garagePreferences?.edit { putString("adapter_timing_profile", profile.name) }
+        _state.update { it.copy(adapterTimingProfile = profile) }
+    }
+
     fun updateElmCloneCompatibilityMode(enabled: Boolean) {
         if (_state.value.connected || _state.value.busy) return
         garagePreferences?.edit { putBoolean("elm_clone_compatibility_mode", enabled) }
@@ -665,7 +826,7 @@ class MainViewModel : ViewModel() {
         )
         updateElmProtocolSelection("6")
         val label = if (evDemo) "Демо • BEV / HV • виртуальный адаптер" else "Демо • CAN / UDS • виртуальный адаптер"
-        connectWithTransport(demo, label, protocolSelectionOverride = "6")
+        connectWithDemoTransport(demo, label, protocolSelectionOverride = "6")
     }
 
     fun connect() {
@@ -687,15 +848,34 @@ class MainViewModel : ViewModel() {
         selectedTransport: ElmTransport,
         label: String,
         protocolSelectionOverride: String? = null
+    ) = connectWithTransportInternal(selectedTransport, label, protocolSelectionOverride, explicitDemoMode = false)
+
+    internal fun connectWithDemoTransport(
+        selectedTransport: ElmTransport,
+        label: String,
+        protocolSelectionOverride: String? = null
+    ) = connectWithTransportInternal(selectedTransport, label, protocolSelectionOverride, explicitDemoMode = true)
+
+    private fun connectWithTransportInternal(
+        selectedTransport: ElmTransport,
+        label: String,
+        protocolSelectionOverride: String?,
+        explicitDemoMode: Boolean
     ) {
         if (_state.value.busy || _state.value.connected) return
+        val isVirtualTransport = selectedTransport is com.example.elmdiag.data.VirtualElmTransport
+        if (isVirtualTransport != explicitDemoMode) {
+            log(if (isVirtualTransport) "Симулятор заблокирован: виртуальный адаптер доступен только после явного выбора Демо-режима" else "Демо-режим требует виртуальный адаптер; реальный транспорт не может запускать симуляцию")
+            return
+        }
+        val sessionDataSource = if (explicitDemoMode) TelemetryDataSource.DEMO_SIMULATION else TelemetryDataSource.REAL_ECU
         pid42AtrvFallbackRequired = false
         connectingTransport = selectedTransport
         connectionJob = viewModelScope.launch {
             var adapterResponded = false
             var m74KwpSessionActive = false
             var m74FallbackToObd = false
-            _state.update { it.copy(busy = true, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, readings = emptyMap(), readingUpdatedAtMillis = emptyMap(), readingLatencyMillis = emptyMap(), customPidValues = emptyMap(), liveHistory = emptyList(), minMaxReadings = emptyMap(), hvBatterySnapshot = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -719,8 +899,9 @@ class MainViewModel : ViewModel() {
                 activeDiagnosticProfile = selectedProfile
                 val effectiveProtocol = protocolSelectionOverride ?: selectedProfile?.elmProtocolSelection
                     ?: connectionSettings.elmProtocolSelection
-                val compatibilityDelay = if (connectionSettings.elmCloneCompatibilityMode) 100 else 0
-                val effectiveCommandDelay = maxOf(connectionSettings.elmCommandDelayMs, selectedProfile?.commandDelayMs ?: 0, compatibilityDelay)
+                val compatibilityDelay = if (connectionSettings.elmCloneCompatibilityMode && connectionSettings.adapterTimingProfile == AdapterTimingProfile.STANDARD) 100 else 0
+                val profileDelay = connectionSettings.adapterTimingProfile.interRequestDelayMs
+                val effectiveCommandDelay = profileDelay?.toInt() ?: maxOf(connectionSettings.elmCommandDelayMs, selectedProfile?.commandDelayMs ?: 0, compatibilityDelay)
                 val effectiveResetDelay = maxOf(connectionSettings.elmResetDelayMs, selectedProfile?.resetDelayMs ?: 0)
                 val newProtocol = ElmProtocol(
                     selectedTransport,
@@ -728,7 +909,8 @@ class MainViewModel : ViewModel() {
                     commandDelayMs = effectiveCommandDelay.toLong(),
                     resetDelayMs = effectiveResetDelay.toLong(),
                     profileInitializationCommands = selectedProfile?.initializationCommands.orEmpty(),
-                    defaultHeader = selectedProfile?.defaultHeader
+                    defaultHeader = selectedProfile?.defaultHeader,
+                    timingProfile = connectionSettings.adapterTimingProfile
                 )
                 protocol = newProtocol
                 _state.update { it.copy(connected = true) }
@@ -741,7 +923,9 @@ class MainViewModel : ViewModel() {
                     } == true
                 initializationExchanges.forEach { exchange ->
                     logExchange(exchange)
-                    if (com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
+                    if (exchange.command == "ATCFC1" && exchange.response == "?") {
+                        log("Адаптер не распознаёт ATCFC1: аппаратный Flow Control недоступен. Старый чип оставлен в штатном режиме; подключение не прерывается.")
+                    } else if (com.example.elmdiag.domain.isElmSoftResponse(exchange.response)) {
                         log("Необязательная команда ${exchange.command} вернула «${exchange.response}»; подключение продолжается.")
                     }
                 }
@@ -749,7 +933,7 @@ class MainViewModel : ViewModel() {
                     val sessionExchange = newProtocol.startM74KwpSession()
                     logExchange(sessionExchange)
                     val sessionResponse = sessionExchange.response.uppercase().filterNot(Char::isWhitespace)
-                    m74KwpSessionActive = sessionResponse.startsWith("5081")
+                    m74KwpSessionActive = isM74KwpSessionEstablished(sessionResponse)
                     if (m74KwpSessionActive) {
                         log("KWP2000 StartDiagnosticSession подтверждена положительным ответом 50 81.")
                     } else if (sessionResponse.startsWith("7F10")) {
@@ -838,14 +1022,8 @@ class MainViewModel : ViewModel() {
                     }
                     log("Профиль KWP2000 привязан к текущей сессии; стандартный опрос PID 01xx не запускается")
                     if (selectedProfile.id == "lada-m74-kwp2000" && m74KwpSessionActive) {
-                        val passport = newProtocol.execute("2180")
-                        logExchange(passport)
-                        val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
-                            .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
-                        val passportAscii = decodeKwpPassportAscii(passport.response)
-                        _state.update { it.copy(kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
-                        if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
-                        else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
+                        // Keep both OEM reads in the confirmed KWP session and respect K-Line pacing.
+                        delay(250L)
                         val parameters = newProtocol.execute("2101")
                         logExchange(parameters)
                         val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
@@ -854,6 +1032,15 @@ class MainViewModel : ViewModel() {
                         } else {
                             log("M74 21 01: положительный ответ 61 01 не подтверждён.")
                         }
+                        delay(250L)
+                        val passport = newProtocol.execute("2180")
+                        logExchange(passport)
+                        val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                            .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
+                        val passportAscii = decodeKwpPassportAscii(passport.response)
+                        _state.update { it.copy(kwpRawParameterResponse = parameters.response, kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
+                        if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
+                        else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
                         startM74KwpPolling(newProtocol, parametersConfirmed)
                     } else if (selectedProfile.parameters.isEmpty()) {
                         log("Профиль не содержит проверенных формул датчиков; доступны только сырые read-only ответы 21 01 и 21 80")
@@ -861,6 +1048,7 @@ class MainViewModel : ViewModel() {
                 } else {
                 val parser = ObdParser(catalog)
                 val discovery = discoverSupportedPids(newProtocol, parser)
+                if (discovery.baseBitmapAvailable) playDiagnosticTone(success = true)
                 val supported = if (isPureEvSession) discovery.supportedPids.filter { it == "0D" }.toSet() else discovery.supportedPids
                 if (isPureEvSession) log("BEV-профиль: датчики ДВС исключены; разрешён только подтверждённый PID скорости 0D.")
                 _state.update {
@@ -875,6 +1063,7 @@ class MainViewModel : ViewModel() {
                 if (discovery.ecuLinkFailure) {
                     _state.update {
                         it.copy(
+                            connectionFailure = "ЭБУ не отвечает на запрос диагностики (NO DATA). Проверьте зажигание, разъём OBD-II и профиль подключения.",
                             ecuResponding = false,
                             readings = emptyMap(),
                             readingUpdatedAtMillis = emptyMap(),
@@ -994,7 +1183,9 @@ class MainViewModel : ViewModel() {
                         }
                     )
                 }
-                log("Ошибка подключения/инициализации: ${error.message ?: error::class.simpleName}")
+                val failure = error.message ?: error::class.simpleName ?: "неизвестная ошибка"
+                _state.update { it.copy(connectionFailure = "Не удалось подключиться: $failure. Проверьте зажигание, разъём OBD-II, питание адаптера и выбранный профиль.") }
+                log("Ошибка подключения/инициализации: $failure")
             } finally {
                 if (connectingTransport === selectedTransport) connectingTransport = null
                 val isConnected = transport === selectedTransport && selectedTransport.isConnected()
@@ -1099,7 +1290,7 @@ class MainViewModel : ViewModel() {
                         recovery.forEach(::logExchange)
                         val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
                             .uppercase().filterNot(Char::isWhitespace)
-                        if (!sessionReply.startsWith("5081")) {
+                        if (!isM74KwpSessionEstablished(sessionReply)) {
                             log("Восстановление после 7F 21 11 не подтверждено ответом 50 81; KWP-опрос остановлен.")
                             _state.update { it.copy(ecuResponding = false, dashboardMessage = "Не удалось восстановить сессию M74") }
                             return@launch
@@ -1179,7 +1370,7 @@ class MainViewModel : ViewModel() {
                         recovery.forEach(::logExchange)
                         val sessionReply = recovery.lastOrNull { it.command == "1081" }?.response.orEmpty()
                             .uppercase().filterNot(Char::isWhitespace)
-                        if (sessionReply.startsWith("5081")) {
+                        if (isM74KwpSessionEstablished(sessionReply)) {
                             consecutiveNoData = 0
                             lastKeepAliveAt = System.currentTimeMillis()
                             log("Сессия M74 восстановлена; продолжаем чтение 21 01 без удаления списка параметров.")
@@ -1259,9 +1450,6 @@ class MainViewModel : ViewModel() {
             var ecuLinkUnavailable = false
             var consecutiveConfirmedNoData = 0
             var recoveredThisCycle = false
-            // PID 42 is ECU voltage; ATRV is only a clearly labelled adapter/battery fallback.
-            var useAtrvVoltageFallback = pid42AtrvFallbackRequired || "42" !in definitionsByPid
-            var lastAtrvVoltageReadAtMillis = 0L
             val usesSlowKLine = _state.value.detectedLinkProtocol in setOf(
                 DetectedLinkProtocol.ISO9141_2,
                 DetectedLinkProtocol.KWP2000_5_BAUD,
@@ -1275,7 +1463,7 @@ class MainViewModel : ViewModel() {
 
             while (transport?.isConnected() == true && !ecuLinkUnavailable) {
                 val pollingCycleStartedAtNanos = System.nanoTime()
-                (transport as? com.example.elmdiag.data.VirtualElmTransport)?.currentHvBatterySnapshot()?.let { snapshot ->
+                (transport as? com.example.elmdiag.data.VirtualElmTransport)?.takeIf { _state.value.dataSource == TelemetryDataSource.DEMO_SIMULATION }?.currentHvBatterySnapshot()?.let { snapshot ->
                     _state.update { it.copy(hvBatterySnapshot = snapshot) }
                 }
                 var pollingCycleRequestCount = 0
@@ -1283,10 +1471,10 @@ class MainViewModel : ViewModel() {
                 val updatedReadings = linkedMapOf<String, ObdReading>()
                 // Keep the core engine values at the head of every cycle.
                 // User favorites and chart selection follow the core engine values.
-                val requestedPriority = defaultFastPids.take(4) + preferredPollingPids
+                val requestedPriority = if (priorityPollingOnly) preferredPollingPids else defaultFastPids.take(4) + preferredPollingPids
                 val fastPids = (requestedPriority + listOfNotNull(_state.value.selectedChartPid))
                     .distinct().filterNot { activeProtocol.isPidUnsupported(it) }
-                    .mapNotNull { definitionsByPid[it] }.take(4)
+                    .mapNotNull { definitionsByPid[it] }.take(if (priorityPollingOnly) 8 else 4)
                 val fastPidSet = fastPids.map { it.pid.uppercase().padStart(2, '0') }.toSet()
                 val backgroundDefinitions = definitions.filterNot {
                     it.pid.uppercase().padStart(2, '0') in fastPidSet || activeProtocol.isPidUnsupported(it.pid)
@@ -1331,25 +1519,12 @@ class MainViewModel : ViewModel() {
                         // NODATA is a transient K-Line session-loss signal, not PID rejection.
                         val adapterNoData = compactResponse == "?"
                         if (parsedReadings.isEmpty() && (explicitNegative || adapterNoData)) {
-                            if (pid == "42") {
-                                useAtrvVoltageFallback = true
-                                pid42AtrvFallbackRequired = true
-                                activeProtocol.markPidUnsupported("42")
-                                log("PID 42 исключён из опроса: ЭБУ отклонил запрос; дальнейшее чтение напряжения только через ATRV (напряжение адаптера/бортсети)")
-                            }
                             val reason = negative?.let { "NRC %02X".format(it.code) } ?: exchange.response.trim().ifBlank { "пустой ответ" }
                             log("PID $pid заблокирован менеджером ELM327 до разрыва соединения: $reason")
                             _state.update { old -> old.withoutLiveReading(pid) }
                             continue
                         }
                         if (parsedReadings.isEmpty()) {
-                            if (pid == "42" && isElmNoDataResponse(exchange.response)) {
-                                useAtrvVoltageFallback = true
-                                pid42AtrvFallbackRequired = true
-                                activeProtocol.markPidUnsupported("42")
-                                log("PID $pid не поддержан; дальнейшее чтение напряжения выполняется через ATRV")
-                                log("PID 42 исключён из опроса; переключение на ATRV после первого отрицательного ответа")
-                            }
                             val now = System.currentTimeMillis()
                             val response = exchange.response
                             val ecuHasNoData = isElmNoDataResponse(response)
@@ -1479,43 +1654,6 @@ class MainViewModel : ViewModel() {
                 if (recoveredThisCycle) continue
                 if (ecuLinkUnavailable) break
 
-                // ATRV fallback is refreshed at a bounded interval and never presented as ECU PID 42.
-                val atrvNow = System.currentTimeMillis()
-                if (useAtrvVoltageFallback && transport?.isConnected() == true &&
-                    atrvNow - lastAtrvVoltageReadAtMillis >= 5_000L
-                ) {
-                    lastAtrvVoltageReadAtMillis = atrvNow
-                    try {
-                        pollingCycleRequestCount++
-                        val exchange = activeProtocol.execute("ATRV")
-                        logExchange(exchange)
-                        val voltage = parseAtrvVoltage(exchange.response)
-                        if (voltage != null) {
-                            val reading = ObdReading(
-                                pid = "42",
-                                name = "Напряжение адаптера (ATRV)",
-                                value = voltage,
-                                unit = "V"
-                            )
-                            sampleValues["42"] = voltage
-                            updatedReadings["42"] = reading
-                            _state.update { old ->
-                                old.copy(
-                                    readings = old.readings + ("42" to reading),
-                                    readingUpdatedAtMillis = old.readingUpdatedAtMillis + ("42" to atrvNow),
-                                    readingLatencyMillis = old.readingLatencyMillis - "42"
-                                )
-                            }
-                        } else {
-                            log("ATRV не вернул корректное напряжение; значение PID 42 не подменено")
-                        }
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        log("Не удалось прочитать напряжение через ATRV: ${error.message ?: error::class.simpleName}")
-                    }
-                }
-
                 // Poll at most one user-defined read-only PID per cycle. This shares the
                 // serialized ELM command channel with standard telemetry and avoids flooding
                 // slower adapters. ECU-specific headers remain excluded until safe restoration
@@ -1624,6 +1762,16 @@ class MainViewModel : ViewModel() {
                             readings = old.readings + updatedReadings,
                             readingUpdatedAtMillis = old.readingUpdatedAtMillis + updatedReadings.keys.associateWith { sample.timestampMillis },
                             selectedChartPid = selectedPid,
+                            minMaxReadings = old.minMaxReadings + sampleValues.mapNotNull { (key, value) ->
+                                if (!value.isFinite()) null else {
+                                    val previous = old.minMaxReadings[key]
+                                    key to MinMaxReading(
+                                        current = value,
+                                        minimum = previous?.minimum?.let { minOf(it, value) } ?: value,
+                                        maximum = previous?.maximum?.let { maxOf(it, value) } ?: value
+                                    )
+                                }
+                            }.toMap(),
                             liveHistory = if (shouldPersist) {
                                 (old.liveHistory + sample).takeLast(300)
                             } else old.liveHistory
@@ -1688,6 +1836,7 @@ class MainViewModel : ViewModel() {
                         dashboardMessage = "Связь потеряна. Запускаем восстановление подключения…"
                     )
                 }
+                playDiagnosticTone(success = false)
                 log("Связь с адаптером потеряна; опрос остановлен, сеанс закрыт. Запускаю переподключение")
                 refreshSavedSessions()
                 scheduleAutomaticReconnect(disconnectedTransport, lostLabel)
@@ -1704,7 +1853,7 @@ class MainViewModel : ViewModel() {
     private fun scheduleAutomaticReconnect(lostTransport: ElmTransport, label: String) {
         if (reconnectJob?.isActive == true) return
         reconnectJob = viewModelScope.launch {
-            val retryDelays = listOf(1_000L, 2_000L, 4_000L)
+            val retryDelays = listOf(1_000L, 2_000L, 4_000L, 8_000L, 16_000L)
             for ((index, waitMillis) in retryDelays.withIndex()) {
                 delay(waitMillis)
                 if (_state.value.connected || transport != null) {
@@ -1717,10 +1866,10 @@ class MainViewModel : ViewModel() {
                         reconnecting = true,
                         reconnectAttempt = attempt,
                         connectionLabel = label,
-                        dashboardMessage = "Повторное подключение ($attempt/3) через $label…"
+                        dashboardMessage = "Повторное подключение ($attempt/5) через $label…"
                     )
                 }
-                log("Попытка переподключения $attempt/3 через $label")
+                log("Попытка переподключения $attempt/5 через $label")
                 connectWithTransport(lostTransport, label)
                 connectionJob?.join()
                 if (_state.value.connected && lostTransport.isConnected()) {
@@ -1743,7 +1892,7 @@ class MainViewModel : ViewModel() {
                     dashboardMessage = "Не удалось восстановить связь. Проверьте адаптер и подключитесь вручную."
                 )
             }
-            log("Автоматическое переподключение не удалось после 3 попыток")
+            log("Автоматическое переподключение не удалось после 5 попыток")
         }
     }
 
@@ -1754,6 +1903,59 @@ class MainViewModel : ViewModel() {
     fun readUdsVin(requestCanId: String) = runUdsRead(requestCanId, "VIN (DID F190)", "F190")
 
     fun readUdsTroubleCodes(requestCanId: String) = runUdsRead(requestCanId, "DTC (service 19)")
+
+    /** Reads DTCFormatIdentifier and count from the ECU before any format-specific interpretation. */
+    fun readUdsDtcCount(requestCanId: String, statusMask: Int = 0xFF) {
+        if (!ensureManualUdsCanLink()) return
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для чтения формата DTC подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        if (statusMask !in 0x00..0xFF) {
+            log("Маска статусов DTC должна быть в диапазоне 00..FF")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(
+                busy = true,
+                udsDiagnosticMessage = "Чтение формата DTC и количества неисправностей UDS 19 01…",
+                udsRawResponse = null,
+                udsDtcCount = null,
+                udsDtcFormatCanId = null
+            ) }
+            try {
+                val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim()).readDtcCount(statusMask)
+                val info = if (result.positiveResponse) {
+                    com.example.elmdiag.domain.UdsDtcParser.parseNumberOfDtcByStatusMask(result.rawResponse)
+                } else null
+                log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
+                log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
+                val message = when {
+                    info != null -> "UDS 19 01: ${info.count} DTC • формат ${info.formatIdentifier?.label ?: "неизвестный (0x${info.rawFormatIdentifier.toString(16).uppercase().padStart(2, '0')})"}"
+                    result.negativeResponseCode != null -> "UDS 19 01: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
+                    else -> "ЭБУ не вернул корректный ответ 59 01"
+                }
+                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse, udsDtcCount = info, udsDtcFormatCanId = info?.formatIdentifier?.let { requestCanId.trim().uppercase() }) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = error.message ?: error::class.simpleName ?: "ошибка"
+                log("UDS 19 01: $message")
+                _state.update { it.copy(udsDiagnosticMessage = "Не удалось прочитать формат DTC: $message", udsRawResponse = null, udsDtcCount = null, udsDtcFormatCanId = null) }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+
+    private fun udsDtcFormatFor(requestCanId: String): com.example.elmdiag.domain.UdsDtcFormatIdentifier? {
+        val current = _state.value
+        return current.udsDtcCount?.takeIf {
+            current.udsDtcFormatCanId == requestCanId.trim().uppercase()
+        }?.formatIdentifier
+    }
 
     /** Reads the ECU's 0x19/0x03 index so available snapshot records can be shown beside DTCs. */
     fun readUdsSnapshotIdentification(requestCanId: String) {
@@ -1777,7 +1979,7 @@ class MainViewModel : ViewModel() {
             try {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim()).readSnapshotIdentification()
                 val records = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshotIdentification(result.rawResponse)
+                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshotIdentification(result.rawResponse, udsDtcFormatFor(requestCanId))
                 } else emptyList()
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
@@ -1835,12 +2037,13 @@ class MainViewModel : ViewModel() {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                     .readDtcSnapshot(rawDtc, recordNumber)
                 val snapshot = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshot(result.rawResponse)
+                    com.example.elmdiag.domain.UdsDtcParser.parseSnapshot(result.rawResponse, udsDtcFormatFor(requestCanId))
                 } else null
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val message = when {
-                    snapshot != null -> "Стоп-кадр ${snapshot.code}: получено DID — ${snapshot.identifierCount}; значения не декодированы"
+                    snapshot != null && snapshot.recordNumber != null -> "Стоп-кадр ${snapshot.code}: получено DID — ${snapshot.identifierCount}; значения не декодированы"
+                    snapshot != null -> "Для DTC ${snapshot.code} стоп-кадр не сохранён; получен статус DTC"
                     result.negativeResponseCode != null -> "Чтение стоп-кадра: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
                     else -> "ЭБУ не вернул распознаваемый стоп-кадр"
                 }
@@ -1890,12 +2093,13 @@ class MainViewModel : ViewModel() {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                     .readDtcExtendedData(rawDtc, recordNumber)
                 val data = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseExtendedData(result.rawResponse)
+                    com.example.elmdiag.domain.UdsDtcParser.parseExtendedData(result.rawResponse, udsDtcFormatFor(requestCanId))
                 } else null
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val message = when {
-                    data != null -> "Расширенные данные ${data.code}: запись 0x${data.recordNumber.toString(16).uppercase().padStart(2, '0')} получена; формат OEM"
+                    data != null && data.recordNumber != null -> "Расширенные данные ${data.code}: запись 0x${data.recordNumber.toString(16).uppercase().padStart(2, '0')} получена; формат OEM"
+                    data != null -> "Для DTC ${data.code} расширенные данные не сохранены; получен статус DTC"
                     result.negativeResponseCode != null -> "Чтение расширенных данных: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
                     else -> "ЭБУ не вернул распознаваемые расширенные данные"
                 }
@@ -1924,7 +2128,7 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    /** Discover DTCs that advertise one extended-data record (UDS 0x19/0x1A, ISO 2020). */
+    /** Discover DTCs that advertise support for the requested extended-data record (UDS 0x19/0x1A). */
     fun readUdsExtendedRecordSupport(requestCanId: String, recordNumber: Int) {
         if (!ensureManualUdsCanLink()) return
         val activeProtocol = protocol
@@ -1945,12 +2149,12 @@ class MainViewModel : ViewModel() {
                 val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim())
                     .readSupportedDtcExtendedDataRecord(recordNumber)
                 val support = if (result.positiveResponse) {
-                    com.example.elmdiag.domain.UdsDtcParser.parseSupportedExtendedDataRecord(result.rawResponse)
+                    com.example.elmdiag.domain.UdsDtcParser.parseSupportedExtendedDataRecord(result.rawResponse, udsDtcFormatFor(requestCanId))
                 } else null
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
                 val message = when {
-                    support != null -> "ЭБУ сообщил DTC с поддержкой записи 0x${support.recordNumber.toString(16).uppercase().padStart(2, '0')}: ${support.dtcs.size}"
+                    support != null -> "ЭБУ вернул список DTC, поддерживающих расширенные данные: ${support.dtcs.size}"
                     result.negativeResponseCode != null -> "Поиск расширенной записи: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')} (возможно, ЭБУ не поддерживает 19 1A)"
                     else -> "ЭБУ не вернул распознаваемый список поддерживаемых DTC"
                 }
@@ -2016,7 +2220,7 @@ class MainViewModel : ViewModel() {
                 }
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
-                val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse) else emptyList()
+                val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse, udsDtcFormatFor(requestCanId)) else emptyList()
                 val effectiveDid = dataIdentifier ?: if (operation.startsWith("VIN")) "F190" else null
                 val decodedPayload = effectiveDid?.let { UdsDataIdentifierParser.parsePayload(result.rawResponse, it) }
                 val vin = if (effectiveDid?.equals("F190", ignoreCase = true) == true) InspectionObdParser.udsVin(result.rawResponse) else null
@@ -2123,20 +2327,22 @@ class MainViewModel : ViewModel() {
                     passportExchanges.forEach(::logExchange)
                     val sessionReply = passportExchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
                         .uppercase().filterNot(Char::isWhitespace)
+                    val parameters = passportExchanges.firstOrNull { it.command == "2101" }
                     val passport = passportExchanges.firstOrNull { it.command == "2180" }
-                    if (sessionReply.startsWith("5081") && passport != null) {
+                    if (isM74KwpSessionEstablished(sessionReply) && parameters != null && passport != null) {
                         val compact = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                         val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                         val ascii = decodeKwpPassportAscii(passport.response)
                         _state.update {
                             it.copy(
+                                kwpRawParameterResponse = parameters.response,
                                 kwpEcuIdentificationRaw = raw,
                                 kwpEcuIdentificationAscii = ascii,
                                 dashboardMessage = if (raw != null) "Mode 09 и паспорт ВАЗ KWP2000 обновлены" else "Ответ 21 80 получен без подтверждённой структуры паспорта"
                             )
                         }
                     } else {
-                        log("Паспорт ВАЗ KWP2000 пропущен: сессия 10 81 не подтверждена ответом 50 81")
+                        log("Чтение 21 01/21 80 пропущено: сессия 10 81 не подтверждена ответом 50 81")
                     }
                 }
             } catch (error: CancellationException) {
@@ -2151,7 +2357,7 @@ class MainViewModel : ViewModel() {
     }
 
 
-    /** Read KWP 21 80 only on a detected KWP link; keep family-specific payload raw. */
+    /** Read raw KWP 21 01 data and the 21 80 passport only on the selected M74 profile. */
     fun readKwpEcuPassport() {
         val activeProtocol = protocol
         val detected = _state.value.detectedLinkProtocol
@@ -2172,13 +2378,14 @@ class MainViewModel : ViewModel() {
                 exchanges.forEach(::logExchange)
                 val sessionReply = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
                     .uppercase().filterNot(Char::isWhitespace)
-                if (!sessionReply.startsWith("5081")) {
+                if (!isM74KwpSessionEstablished(sessionReply)) {
                     log("Паспорт 21 80 не отправлен: ЭБУ не подтвердил сессию 10 81 ответом 50 81")
                     _state.update { it.copy(dashboardMessage = "Сессия ВАЗ KWP2000 не подтверждена; паспорт не запрашивался") }
                     return@launch
                 }
+                val parameterExchange = exchanges.firstOrNull { it.command == "2101" }
                 val exchange = exchanges.firstOrNull { it.command == "2180" }
-                if (exchange == null) {
+                if (parameterExchange == null || exchange == null) {
                     log("Сессия подтверждена, но ответ на запрос паспорта 21 80 отсутствует")
                     _state.update { it.copy(dashboardMessage = "Паспорт ЭБУ не получен") }
                     return@launch
@@ -2186,7 +2393,7 @@ class MainViewModel : ViewModel() {
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                 val ascii = decodeKwpPassportAscii(exchange.response)
-                _state.update { it.copy(kwpEcuIdentificationRaw = raw, kwpEcuIdentificationAscii = ascii, dashboardMessage = if (raw != null) "Ответ KWP2000 21 80 получен; ASCII-поле паспорта показано без догадки о структуре" else "ЭБУ не подтвердил положительный ответ на 21 80") }
+                _state.update { it.copy(kwpRawParameterResponse = parameterExchange.response, kwpEcuIdentificationRaw = raw, kwpEcuIdentificationAscii = ascii, dashboardMessage = if (raw != null) "Ответы KWP2000 21 01 и 21 80 получены; паспорт показан без догадки о структуре" else "Ответ 21 01 получен; структура паспорта 21 80 не подтверждена") }
                 if (ascii != null) log("Паспорт ЭБУ KWP2000 (ASCII): $ascii")
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
@@ -2317,6 +2524,7 @@ class MainViewModel : ViewModel() {
                     }
                 }
                 if (modeCodes.isNotEmpty()) {
+                    recordNewDtcEvents(modeCodes.values.flatten())
                     _state.update { current ->
                         current.copy(
                             troubleCodes = current.troubleCodes.filterNot { it.mode in modeCodes.keys } + modeCodes.values.flatten(),
@@ -2894,7 +3102,12 @@ class MainViewModel : ViewModel() {
                             programmableParameters = programmableParameters.ifBlank { "Не сообщаются" },
                             adapterIdentity = identity.identity,
                             transportChip = identity.transportChip,
-                            compatibilityWarnings = identity.warnings
+                            compatibilityWarnings = identity.warnings,
+                            documentedCompatibilitySummary = identity.documentedProfile?.let { profile ->
+                                "${profile.model}: ELM327 AT=${profile.supportsElm327AtCommandSet}, ST=${profile.supportsExtendedStCommandSet}, MS/SW-CAN=${profile.supportsMsCanAndSwCan}"
+                            },
+                            documentedProtocols = identity.documentedProfile?.documentedProtocols?.toList().orEmpty(),
+                            documentedCompatibilityEvidence = identity.documentedProfile?.evidence
                         ),
                         detectedLinkProtocol = assessment.linkProtocol,
                         dashboardMessage = ecuLinkFailureMessage ?: "Самопроверка адаптера завершена"
@@ -2917,6 +3130,18 @@ class MainViewModel : ViewModel() {
         if (activeProtocol == null || _state.value.busy) {
             log("Для сброса Mode 04 подключите адаптер")
             return
+        }
+        val snapshot = _state.value
+        val rpmTimestamp = snapshot.readingUpdatedAtMillis["0C"]
+        val rpmIsFresh = rpmTimestamp != null && System.currentTimeMillis() - rpmTimestamp in 0L..3_000L
+        val rpm = snapshot.readings["0C"]?.value.takeIf { rpmIsFresh }
+        when (val gate = DiagnosticSafetyGate.evaluate(SafetyCommandCategory.DTC_CLEAR, rpm)) {
+            SafetyGateResult.Allowed -> Unit
+            is SafetyGateResult.Blocked -> {
+                log(gate.reason)
+                _state.update { it.copy(dashboardMessage = gate.reason) }
+                return
+            }
         }
         viewModelScope.launch {
             _state.update { it.copy(busy = true, dashboardMessage = "Запрос сброса экологических ошибок…") }
@@ -3020,6 +3245,7 @@ class MainViewModel : ViewModel() {
                     10 -> parser.parseMode0A(exchange.response)
                     else -> emptyList()
                 }.map(DtcCatalog::enrich)
+                recordNewDtcEvents(codes)
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; 10 -> "4A"; else -> "" }
                 val confirmedResponse = codes.isNotEmpty() || compact.contains(positiveService + "0000")
@@ -3039,6 +3265,41 @@ class MainViewModel : ViewModel() {
                     throw error
                 } catch (error: Exception) {
                 log("Ошибка чтения кодов Mode $mode: ${error.message ?: error::class.simpleName}")
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /**
+     * Manual terminal entry is intentionally read-only: adapter queries and
+     * diagnostic read services are accepted; ECU writes, resets and actuator
+     * routines are rejected even when entered manually.
+     */
+    fun executeManualReadOnlyCommand(rawCommand: String) {
+        val command = rawCommand.uppercase().filterNot(Char::isWhitespace)
+        val adapterQuery = command in setOf("ATI", "ATZ", "ATDP", "ATDPN", "ATRV", "AT@1", "AT@2")
+        val adapterSetting = Regex("AT(?:SP[0-9A-C]|H[01]|S[01]|E[01]|L[01]|CAF[01]|CFC[01])").matches(command)
+        val obdRead = Regex("(?:01[0-9A-F]{2}|02[0-9A-F]{4}|03|05|06|07|09[0-9A-F]{2}|0A|21(?:01|80)|22[0-9A-F]{4}|19(?:02|03|04|06|1A))").matches(command)
+        if (!(adapterQuery || adapterSetting || obdRead)) {
+            log("Терминал: команда отклонена — разрешены только AT-настройки и read-only OBD/KWP/UDS запросы")
+            return
+        }
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Терминал: подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            try {
+                val exchange = activeProtocol.execute(command)
+                logExchange(exchange)
+                _state.update { it.copy(dashboardMessage = "Терминал: получен ответ на $command") }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                log("Терминал $command: ${error.message ?: error::class.simpleName}")
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -3149,9 +3410,9 @@ class MainViewModel : ViewModel() {
                     val vehicleMatches = selectedVehicle == null || selectedVehicle.vin.isBlank() ||
                         current.vehicleVin.isNullOrBlank() || selectedVehicle.vin == current.vehicleVin
                     val sessionVehicleId = current.activeVehicleId.takeIf { vehicleMatches }
-                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, sessionVehicleId) }
+                    val id = withContext(Dispatchers.IO) { store.startSession(startedAt, sessionVin, sessionVehicleId, current.dataSource.csvTag) }
                     activeSessionId = id
-                    _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList()) }
+                    _state.update { it.copy(isRecording = true, busy = false, liveHistory = emptyList(), minMaxReadings = emptyMap(), telemetryEventMarkers = emptyList()) }
                     log("Запись параметров начата • сеанс №" + id)
                     refreshSavedSessions()
                 } catch (error: CancellationException) {
@@ -3196,8 +3457,18 @@ class MainViewModel : ViewModel() {
         val store = sessionStore ?: return
         viewModelScope.launch {
             try {
-                val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                _state.update { it.copy(selectedSessionId = sessionId, selectedSessionSamples = samples, comparisonSessionId = null, comparisonSessionSamples = emptyList()) }
+                val (samples, markers) = withContext(Dispatchers.IO) {
+                    store.loadSamples(sessionId) to store.loadEventMarkers(sessionId)
+                }
+                _state.update {
+                    it.copy(
+                        selectedSessionId = sessionId,
+                        selectedSessionSamples = samples,
+                        selectedSessionEventMarkers = markers,
+                        comparisonSessionId = null,
+                        comparisonSessionSamples = emptyList()
+                    )
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -3232,7 +3503,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun closeSavedSession() = _state.update {
-        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(),
+        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(), selectedSessionEventMarkers = emptyList(),
             comparisonSessionId = null, comparisonSessionSamples = emptyList())
     }
 
@@ -3251,6 +3522,7 @@ class MainViewModel : ViewModel() {
                         savedSessions = remaining,
                         selectedSessionId = null,
                         selectedSessionSamples = emptyList(),
+                        selectedSessionEventMarkers = emptyList(),
                         comparisonSessionId = null,
                         comparisonSessionSamples = emptyList()
                     ) else if (it.comparisonSessionId == sessionId) it.copy(
@@ -3272,7 +3544,8 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val samples = withContext(Dispatchers.IO) { store.loadSamples(sessionId) }
-                val csv = SessionCsvExporter.toCsv(samples)
+                val source = _state.value.savedSessions.firstOrNull { it.id == sessionId }?.dataSource ?: TelemetryDataSource.REAL_ECU.csvTag
+                val csv = SessionCsvExporter.toCsv(samples, source)
                 onReady(csv)
             } catch (error: CancellationException) {
                 throw error
@@ -3317,7 +3590,28 @@ class MainViewModel : ViewModel() {
 
     fun clearLiveHistory() = _state.update { it.copy(liveHistory = emptyList()) }
 
-    fun clearLogs() = _state.update { it.copy(logs = emptyList()) }
+    fun clearLogs() {
+        adapterLogClearRequested = true
+        _state.update { it.copy(logs = emptyList()) }
+        adapterLogWrites.trySend(AdapterLogWrite.Clear)
+    }
+
+    /** Returns a bounded, privacy-filtered support log suitable for sharing with the developer. */
+    fun connectionSupportLog(): String {
+        val snapshot = _state.value
+        val privacyFiltered = com.example.elmdiag.domain.SupportLogRedactor
+            .redact(snapshot.logs.joinToString("\n") { it.text })
+            .takeLast(300_000)
+        return buildString {
+            appendLine("TORQMAX • журнал подключения")
+            appendLine("Время: ${DateFormat.getDateTimeInstance().format(Date())}")
+            appendLine("Адаптер: ${com.example.elmdiag.domain.SupportLogRedactor.redact(snapshot.connectionLabel ?: "не определён")}")
+            appendLine("Причина: ${com.example.elmdiag.domain.SupportLogRedactor.redact(snapshot.connectionFailure ?: "не указана")}")
+            appendLine("Профиль таймингов: ${snapshot.adapterTimingProfile.title}")
+            appendLine("--- События сеанса (VIN, IP и MAC замаскированы) ---")
+            append(privacyFiltered)
+        }
+    }
 
     private fun logExchange(exchange: ElmExchange) {
         log("> ${exchange.command}", command = true)
@@ -3325,12 +3619,15 @@ class MainViewModel : ViewModel() {
     }
 
     private fun log(message: String, command: Boolean = false) {
-        _state.update {
-            it.copy(logs = (it.logs + TerminalLine(message, command)).takeLast(20_000))
-        }
+        val line = TerminalLine(message, command)
+        _state.update { it.copy(logs = (it.logs + line).takeLast(MAX_ADAPTER_LOG_EVENTS)) }
+        adapterLogWrites.trySend(AdapterLogWrite.Append(StoredAdapterLog(line.timestampMillis, line.text, line.isCommand)))
     }
 
     override fun onCleared() {
+        adapterLogWrites.close()
+        runCatching { toneGenerator?.release() }
+        toneGenerator = null
         pollingJob?.cancel()
         val oldTransport = transport
         transport = null

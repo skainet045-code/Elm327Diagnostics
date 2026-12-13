@@ -12,7 +12,8 @@ class IsoTpReceiveRouter(
     responseToRequestCanIds: Map<Int, Int>,
     private val maxPduLength: Int = IsoTpFrameCodec.MAX_12_BIT_PDU_LENGTH,
     private val receiveBlockSize: Int = 0,
-    private val receiveStMinRaw: Int = 0
+    private val receiveStMinRaw: Int = 0,
+    val isExtendedId: Boolean = false
 ) {
     data class RoutedResult(
         val responseCanId: Int,
@@ -29,8 +30,15 @@ class IsoTpReceiveRouter(
             "At least one explicit ECU response-to-request CAN ID mapping is required"
         }
         this.responseToRequestCanIds.forEach { (responseId, requestId) ->
-            require(responseId in 0x000..0x7FF) { "ECU response CAN ID must be an 11-bit identifier" }
-            require(requestId in 0x000..0x7FF) { "ECU request CAN ID must be an 11-bit identifier" }
+            val maximum = if (isExtendedId) 0x1FFFFFFF else 0x7FF
+            require(responseId in 0..maximum) {
+                if (isExtendedId) "ECU response CAN ID must be a 29-bit identifier"
+                else "ECU response CAN ID must be an 11-bit identifier"
+            }
+            require(requestId in 0..maximum) {
+                if (isExtendedId) "ECU request CAN ID must be a 29-bit identifier"
+                else "ECU request CAN ID must be an 11-bit identifier"
+            }
         }
         sessions = this.responseToRequestCanIds.mapValues {
             IsoTpReceiveSession(maxPduLength, receiveBlockSize, receiveStMinRaw)
@@ -40,7 +48,11 @@ class IsoTpReceiveRouter(
     /** Routes one frame by its received CAN ID and returns the explicit FC transmit ID. */
     @Synchronized
     fun accept(responseCanId: Int, classicCanData: ByteArray): RoutedResult {
-        require(responseCanId in 0x000..0x7FF) { "Received CAN ID must be an 11-bit identifier" }
+        val maximum = if (isExtendedId) 0x1FFFFFFF else 0x7FF
+        require(responseCanId in 0..maximum) {
+            if (isExtendedId) "Received CAN ID must be a 29-bit identifier"
+            else "Received CAN ID must be an 11-bit identifier"
+        }
         val session = sessions[responseCanId]
             ?: throw IllegalArgumentException(
                 "No ISO-TP ECU route is configured for response CAN ID 0x" +

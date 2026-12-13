@@ -29,9 +29,16 @@ class UdsDiagnosticClient(
         return executeRead("22$normalized", 0x62, "22$normalized")
     }
 
+    /** Read DTC count and the ECU-reported DTCFormatIdentifier (service 0x19/0x01). */
+    suspend fun readDtcCount(statusMask: Int = 0xFF): UdsReadResult {
+        require(statusMask in 0x00..0xFF) { "DTC status mask must be one byte" }
+        val mask = statusMask.toString(16).uppercase().padStart(2, '0')
+        return executeRead("1901$mask", 0x59, "1901")
+    }
+
     /** Read DTC information (service 0x19, subfunction 0x02, status mask 0xFF). */
     suspend fun readTroubleCodes(): UdsReadResult =
-        executeRead("1902FF", 0x59, "1902FF")
+        executeRead("1902FF", 0x59, "1902")
 
     /** Read the ECU's DTC-to-snapshot-record index (0x19 0x03). */
     suspend fun readSnapshotIdentification(): UdsReadResult =
@@ -44,9 +51,9 @@ class UdsDiagnosticClient(
     /** Read one ECU snapshot record for a six-digit DTC and record number (0x19 0x04). */
     suspend fun readDtcSnapshot(dtc: String, recordNumber: Int): UdsReadResult {
         val code = normalizeDtc(dtc)
-        require(recordNumber in 0x01..0xFF) { "Snapshot record number must be 1..255" }
+        require(recordNumber in 0x01..0xFE) { "A single snapshot record must be in 0x01..0xFE; 0x00 is reserved and 0xFF requests multiple records" }
         val request = "1904$code" + recordNumber.toString(16).uppercase().padStart(2, '0')
-        return executeRead(request, 0x59, request)
+        return executeRead(request, 0x59, "5904$code")
     }
 
     /** Read one ECU extended-data record for a six-digit DTC (0x19 0x06). */
@@ -57,12 +64,13 @@ class UdsDiagnosticClient(
         return executeRead(request, 0x59, "5906$code")
     }
 
-    /** ReadDTCInformation 0x1A (ISO 14229-1:2020): list DTCs supporting one record. */
+    /** ReadDTCInformation 0x1A: list DTCs supporting the requested extended-data record. */
     suspend fun readSupportedDtcExtendedDataRecord(recordNumber: Int): UdsReadResult {
         require(recordNumber in 0x01..0xEF) {
             "Extended-data record number must be in 0x01..0xEF"
         }
-        val request = "191A" + recordNumber.toString(16).uppercase().padStart(2, '0')
+        val recordHex = recordNumber.toString(16).uppercase().padStart(2, '0')
+        val request = "191A$recordHex"
         return executeRead(request, 0x59, "591A")
     }
 
@@ -74,7 +82,12 @@ class UdsDiagnosticClient(
         return normalized
     }
 
-    private suspend fun executeRead(request: String, positiveService: Int, echoPrefix: String): UdsReadResult {
+    private suspend fun executeRead(
+        request: String,
+        positiveService: Int,
+        echoPrefix: String,
+        positiveResponseMatcher: ((String) -> Boolean)? = null
+    ): UdsReadResult {
         val exchanges = protocol.executeSequence(
             commands = listOf(
                 "ATSP$protocolSelection", // caller selects the detected 11-bit CAN speed
@@ -90,7 +103,8 @@ class UdsDiagnosticClient(
         val prefix = positiveHex + echoPrefix.uppercase().drop(2)
         // Payload bytes may legitimately contain 0x7F. Only treat a service-level
         // negative response as NRC, and never let payload data override a positive reply.
-        if (compact.contains(prefix)) return UdsReadResult(request, response, true)
+        val positiveResponseMatched = positiveResponseMatcher?.invoke(compact) ?: compact.contains(prefix)
+        if (positiveResponseMatched) return UdsReadResult(request, response, true)
         val negativePrefix = "7F" + request.take(2).uppercase()
         val negative = compact.indexOf(negativePrefix)
         if (negative >= 0 && compact.length >= negative + 6) {

@@ -140,6 +140,8 @@ class MainViewModelConnectionTest {
     fun parsesAtrvVoltageAndRejectsAdapterErrors() {
         assertEquals(12.6, parseAtrvVoltage("12.6V")!!, 0.001)
         assertEquals(13.8, parseAtrvVoltage("13,8 V")!!, 0.001)
+        assertEquals(24.8, parseAtrvVoltage("24.8V")!!, 0.001)
+        assertEquals(31.2, parseAtrvVoltage("31.2V")!!, 0.001)
         assertNull(parseAtrvVoltage("NO DATA"))
         assertNull(parseAtrvVoltage("?"))
         assertNull(parseAtrvVoltage("CAN ERROR"))
@@ -196,7 +198,7 @@ class MainViewModelConnectionTest {
     }
 
     @Test
-    fun mode04AcknowledgementClearsCachedMode05Results() = runTest {
+    fun mode04IsBlockedWhenFreshZeroRpmCannotBeConfirmed() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val viewModel = MainViewModel()
@@ -215,7 +217,9 @@ class MainViewModelConnectionTest {
 
             viewModel.clearStoredAndPendingCodes()
             advanceUntilIdle()
-            assertTrue(viewModel.state.value.mode05Results.isEmpty())
+            assertEquals(1, viewModel.state.value.mode05Results.size)
+            assertFalse(fake.commands.contains("04"))
+            assertTrue(viewModel.state.value.dashboardMessage.contains("обороты", ignoreCase = true))
         } finally {
             Dispatchers.resetMain()
         }
@@ -324,10 +328,9 @@ class MainViewModelConnectionTest {
             runCurrent()
 
             assertEquals(1, fake.commands.count { it == "0142" })
-            assertTrue(viewModel.state.value.logs.any { it.text.contains("PID 42 исключён") })
-            assertTrue("Unsupported PID 42 should trigger the adapter-voltage fallback", fake.commands.contains("ATRV"))
-            assertEquals("Напряжение адаптера (ATRV)", viewModel.state.value.readings["42"]?.name)
-            assertEquals(12.4, viewModel.state.value.readings["42"]?.value ?: -1.0, 0.001)
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("PID 42 заблокирован") })
+            assertTrue("An unsupported ECU PID must not be replaced by adapter voltage", viewModel.state.value.readings["42"] == null)
+            assertTrue("Adapter diagnostics may read ATRV separately, but must not publish it as ECU PID 42", fake.commands.contains("ATRV"))
             viewModel.disconnect()
             advanceUntilIdle()
         } finally {
@@ -609,7 +612,7 @@ class MainViewModelConnectionTest {
             viewModel.updateElmCommandDelay("0")
             val virtual = VirtualElmTransport(VirtualEcuProfile.COMMERCIAL_J1939)
 
-            viewModel.connectWithTransport(virtual, "demo J1939", protocolSelectionOverride = "0")
+            viewModel.connectWithDemoTransport(virtual, "demo J1939", protocolSelectionOverride = "0")
             advanceUntilIdle()
 
             assertTrue(viewModel.state.value.connected)
@@ -618,6 +621,54 @@ class MainViewModelConnectionTest {
             assertEquals(1, viewModel.state.value.j1939Dm1Message?.dtcs?.singleOrNull()?.fmi)
             assertTrue(viewModel.state.value.logs.any { it.text.contains("ATSH18EAFF00") })
             assertTrue(virtual.isConnected())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun physicalBluetoothWifiAndUsbTransportsNeverEnableDemoTelemetryOnNoData() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val cases = listOf("Bluetooth", "Wi-Fi", "USB")
+            cases.forEach { label ->
+                val viewModel = MainViewModel()
+                viewModel.updateElmResetDelay("0")
+                viewModel.updateElmCommandDelay("0")
+                val physical = FakeTransport(responses = mapOf(
+                    "0100" to "NO DATA",
+                    "ATDPN" to "6"
+                ))
+
+                viewModel.connectWithTransport(physical, "$label test adapter")
+                advanceUntilIdle()
+
+                assertFalse("$label must not be tagged as demo", viewModel.state.value.dataSource == TelemetryDataSource.DEMO_SIMULATION)
+                assertEquals(TelemetryDataSource.REAL_ECU, viewModel.state.value.dataSource)
+                assertTrue("$label with NO DATA must not show generated readings", viewModel.state.value.readings.isEmpty())
+                assertFalse("$label must not receive demo transport commands", physical.commands.any { it.contains("DEMO", ignoreCase = true) })
+                viewModel.disconnect()
+                advanceUntilIdle()
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun virtualSimulatorIsRejectedUnlessDemoModeWasExplicitlySelected() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            val virtual = VirtualElmTransport(VirtualEcuProfile.MODERN_CAN_UDS)
+
+            viewModel.connectWithTransport(virtual, "unrequested virtual adapter", protocolSelectionOverride = "6")
+            advanceUntilIdle()
+
+            assertFalse(virtual.isConnected())
+            assertFalse(viewModel.state.value.connected)
+            assertEquals(TelemetryDataSource.REAL_ECU, viewModel.state.value.dataSource)
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("Симулятор заблокирован") })
         } finally {
             Dispatchers.resetMain()
         }

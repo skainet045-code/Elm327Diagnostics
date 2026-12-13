@@ -106,24 +106,59 @@ object EcuSystemCatalog {
         "truck", "trucks", "fuso", "iveco", "scania", "daf", "man", "ashok leyland",
         "foton", "jmc", "gaz", "газ", "уаз", "volvo trucks", "renault trucks"
     )
-    private val commercialModelTokens = listOf(
-        "transit", "sprinter", "daily", "ducato", "master", "gazelle", "газель",
-        "tge", "tgl", "tgm", "tgx", "tgs", "fh", "fm", "canter", "eurocargo",
-        "s-way", "sadko", "valдай", "valday"
+    // Commercial van/truck model names are not globally unique. Scope them to
+    // manufacturers so a passenger-car model called "Daily" or "Master" is not
+    // enough evidence to suggest heavy-duty systems.
+    private val makeScopedCommercialModels = mapOf(
+        "ford" to listOf("transit"),
+        "mercedes-benz" to listOf("sprinter"),
+        "iveco" to listOf("daily", "eurocargo", "s-way", "t-way"),
+        "fiat" to listOf("ducato"),
+        "renault" to listOf("master"),
+        "gaz" to listOf("gazelle", "газель", "sadko", "валдай", "valday"),
+        "fuso" to listOf("canter"),
+        "mitsubishi fuso" to listOf("canter"),
+        "man" to listOf("tge", "tgl", "tgm", "tgx", "tgs"),
+        "volvo trucks" to listOf("fh", "fm", "fmх", "fmx", "fl", "fe")
     )
-    private val hybridTokens = listOf("hybrid", "phev", "hev", "prime", "plug-in", "e-power", "i-mmd", "prius")
-    private val electricTokens = listOf(
-        "electric", "bev", "e-tron", "ioniq 5", "ioniq 6", "leaf", "ariya", "ev6", "ev9", "ev3", "ev5", "ev4",
-        "model 3", "model s", "model x", "model y", "seal", "dolphin", "atto 3",
-        "taycan", "id.3", "id.4", "id.7", "polestar", "rivian", "lucid", "vf "
+    // Generic powertrain descriptors are safe across makes. Branded system/model
+    // names are scoped below to avoid interpreting unrelated trim names as hybrids.
+    private val hybridTokens = listOf("hybrid", "phev", "hev", "plug-in")
+    private val makeScopedHybridMarkers = mapOf(
+        "toyota" to listOf("prius", "prime"),
+        "nissan" to listOf("e-power"),
+        "honda" to listOf("i-mmd", "i mmd"),
+        "byd" to listOf("dm-i", "dm-p", "dmi", "dmp")
+    )
+    // Unambiguous powertrain descriptors may be matched across manufacturers.
+    private val electricTokens = listOf("electric", "bev")
+
+    // Model names that are meaningful EV signals only in the context of their make.
+    private val makeScopedElectricModels = mapOf(
+        "nissan" to listOf("leaf", "ariya"),
+        "kia" to listOf("ev3", "ev4", "ev5", "ev6", "ev9"),
+        "hyundai" to listOf("ioniq 5", "ioniq 6"),
+        "tesla" to listOf("model 3", "model s", "model x", "model y"),
+        "byd" to listOf("seal", "dolphin", "atto 3"),
+        "porsche" to listOf("taycan"),
+        "audi" to listOf("e-tron"),
+        "volkswagen" to listOf("id.3", "id.4", "id.7"),
+        "polestar" to listOf("polestar", "2", "3", "4"),
+        "rivian" to listOf("r1t", "r1s", "edv"),
+        "lucid" to listOf("air", "gravity"),
+        "vinfast" to listOf("vf 3", "vf 5", "vf 6", "vf 7", "vf 8", "vf 9")
     )
 
     private fun containsVehicleTerm(text: String, term: String): Boolean {
-        return if (term.length <= 4 && term.all { it.isLetterOrDigit() }) {
-            Regex("(^|[^a-z0-9])" + Regex.escape(term) + "([^a-z0-9]|$)").containsMatchIn(text)
-        } else {
-            text.contains(term)
-        }
+        // Match whole words/phrases using Unicode letter and digit boundaries.
+        // ASCII-only boundaries incorrectly treat Cyrillic letters as separators
+        // (for example, "газ" would match the start of "Газпром").
+        val normalizedTerm = term.trim()
+        if (normalizedTerm.isEmpty()) return false
+        val pattern = "(?<![\\p{L}\\p{N}])" +
+            Regex.escape(normalizedTerm) +
+            "(?![\\p{L}\\p{N}])"
+        return Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(text)
     }
 
     fun candidatesFor(vehicle: VehicleProfile): List<EcuSystemCandidate> {
@@ -135,9 +170,23 @@ object EcuSystemCatalog {
             EcuSystemCandidate(family, "Типовой кандидат для проверки на этом автомобиле")
         }.toMutableList()
 
-        val isHybrid = hybridTokens.any { containsVehicleTerm(identity, it) }
-        val isElectric = electricTokens.any { containsVehicleTerm(identity, it) } ||
-            (engine.contains("элект") && !isHybrid)
+        val makeScopedHybrid = makeScopedHybridMarkers.entries.any { (knownMake, markers) ->
+            containsVehicleTerm(make, knownMake) && markers.any { containsVehicleTerm(identity, it) }
+        }
+        val isHybrid = hybridTokens.any { containsVehicleTerm(identity, it) } || makeScopedHybrid
+        // Avoid matching unrelated engine descriptions such as "электронный впрыск".
+        // Only explicit electric-drive terminology may classify a vehicle as a BEV.
+        val engineIndicatesElectricDrive = listOf(
+            "электродвигатель", "электрический двигатель", "электропривод",
+            "electric motor", "electric drive"
+        ).any { containsVehicleTerm(engine, it) }
+        val makeScopedElectricModel = makeScopedElectricModels.entries.any { (knownMake, models) ->
+            containsVehicleTerm(make, knownMake) && models.any { containsVehicleTerm(model, it) }
+        }
+        val isElectric = !isHybrid && (
+            electricTokens.any { containsVehicleTerm(identity, it) } ||
+                makeScopedElectricModel || engineIndicatesElectricDrive
+        )
         if (isHybrid) {
             result += listOf(EcuSystemFamily.HYBRID, EcuSystemFamily.HIGH_VOLTAGE_BATTERY,
                 EcuSystemFamily.INVERTER_MOTOR, EcuSystemFamily.CHARGING, EcuSystemFamily.THERMAL)
@@ -148,7 +197,10 @@ object EcuSystemCatalog {
                 .map { EcuSystemCandidate(it, "В названии/описании автомобиля обнаружен признак электрической силовой установки") }
         }
 
-        if (commercialMakeTokens.any { containsVehicleTerm(make, it) } || commercialModelTokens.any { containsVehicleTerm(model, it) }) {
+        val makeScopedCommercialModel = makeScopedCommercialModels.entries.any { (knownMake, models) ->
+            containsVehicleTerm(make, knownMake) && models.any { containsVehicleTerm(model, it) }
+        }
+        if (commercialMakeTokens.any { containsVehicleTerm(make, it) } || makeScopedCommercialModel) {
             result += EcuSystemCandidate(EcuSystemFamily.HEAVY_DUTY,
                 "Марка или модель может относиться к коммерческому транспорту; нужен соответствующий VCI")
             result += EcuSystemCandidate(EcuSystemFamily.TRAILER,

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,6 +35,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +67,7 @@ fun ErrorsScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    var showClearConfirmation by remember { mutableStateOf(false) }
     val currentLocale = LocalLocale.current.platformLocale
     val hasReadDtc = state.troubleCodeModesRead.isNotEmpty()
     val hasCompletedScan = state.healthScanCompletedAtMillis != null
@@ -113,6 +118,43 @@ fun ErrorsScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(14.dp))
+                        .border(1.dp, CardBorder, RoundedCornerShape(14.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("РАЗДЕЛЬНЫЕ РЕЖИМЫ DTC", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("03 • Сохранённые") }
+                        OutlinedButton(onClick = viewModel::readPendingTroubleCodes, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("07 • Ожидающие") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("0A • Постоянные") }
+                        Button(onClick = { showClearConfirmation = true }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = StatusError)) { Text("04 • Сброс") }
+                    }
+                    Text("Подтверждённые режимы: " + state.troubleCodeModesRead.sorted().joinToString().ifBlank { "нет" }, color = SecondaryText, fontSize = 11.sp)
+                }
+            }
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(14.dp))
+                        .border(1.dp, CardBorder, RoundedCornerShape(14.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("ТЕСТЫ КИСЛОРОДНЫХ ДАТЧИКОВ • MODE 05", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Записей: ${state.mode05Results.size}", color = PrimaryText, modifier = Modifier.weight(1f))
+                        TextButton(onClick = viewModel::readMode05, enabled = state.connected && !state.busy) { Text("Считать") }
+                    }
+                    if (state.mode05Results.isEmpty()) Text("Данные ещё не получены. Некоторые CAN-ЭБУ не поддерживают Mode 05.", color = SecondaryText, fontSize = 12.sp)
+                    state.mode05Results.forEach { result ->
+                        Text("Датчик ${result.sensorId.toString(16).uppercase()} • тест ${result.testId.toString(16).uppercase()} • raw=${result.measuredValue} • пределы=${result.minimumLimit ?: "—"}…${result.maximumLimit ?: "—"} • ${result.passed?.let { if (it) "OK" else "OUT" } ?: "без шкалы"}", color = PrimaryText, fontSize = 11.sp)
+                    }
+                }
+            }
+
             item {
                 if (hasVerifiedResult && !hasErrors) {
                     VerifiedNoErrorsCard()
@@ -356,6 +398,15 @@ fun ErrorsScreen(
                 }
             }
         }
+    }
+    if (showClearConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirmation = false },
+            title = { Text("Подтвердить сброс Mode 04") },
+            text = { Text("Будут очищены сохранённые и ожидающие emissions DTC и данные стоп-кадра; readiness-мониторы будут сброшены. Постоянные коды Mode 0A не очищаются. Сохраните нужные данные заранее. Выполняйте только при включённом зажигании, заглушённом двигателе и неподвижном автомобиле.") },
+            confirmButton = { TextButton(onClick = { showClearConfirmation = false; viewModel.clearStoredAndPendingCodes() }, enabled = state.connected && !state.busy) { Text("Выполнить сброс") } },
+            dismissButton = { TextButton(onClick = { showClearConfirmation = false }) { Text("Отмена") } }
+        )
     }
 }
 

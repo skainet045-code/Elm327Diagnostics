@@ -1,9 +1,24 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val releaseSigningProperties = Properties().apply {
+    val propertiesFile = rootProject.file("keystore.properties")
+    if (propertiesFile.isFile) propertiesFile.inputStream().use { load(it) }
+}
+
+fun releaseSigningValue(environmentName: String, propertyName: String): String? =
+    System.getenv(environmentName)?.takeIf { it.isNotBlank() }
+        ?: releaseSigningProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+
+val releaseStorePath = releaseSigningValue("RUSTORE_KEYSTORE_PATH", "storeFile")
+val releaseStorePassword = releaseSigningValue("RUSTORE_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = releaseSigningValue("RUSTORE_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = releaseSigningValue("RUSTORE_KEY_PASSWORD", "keyPassword")
 android {
     namespace = "com.example.elmdiag"
     compileSdk = 37
@@ -26,6 +41,17 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Signing is opt-in: local builds remain possible without private credentials.
+            if (releaseStorePath != null && releaseStorePassword != null &&
+                releaseKeyAlias != null && releaseKeyPassword != null
+            ) {
+                signingConfig = signingConfigs.create("releaseRuStore") {
+                    storeFile = file(releaseStorePath)
+                    storePassword = releaseStorePassword
+                    keyAlias = releaseKeyAlias
+                    keyPassword = releaseKeyPassword
+                }
+            }
             buildConfigField("boolean", "ENABLE_DIAGNOSTIC_LOGS", "false")
         }
         getByName("debug") {
@@ -46,6 +72,9 @@ kotlin {
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.core:core:1.19.1")
+    implementation("androidx.security:security-crypto:1.1.0")
+    implementation("com.google.errorprone:error_prone_annotations:2.53.0")
+    implementation("com.google.code.findbugs:jsr305:3.0.2")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.11.1")
     implementation("androidx.compose.animation:animation")
@@ -54,7 +83,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.navigation:navigation-compose:2.9.6")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("com.patrykandpatrick.vico:compose-m3:3.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("com.github.mik3y:usb-serial-for-android:3.12.0")

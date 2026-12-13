@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
 import org.json.JSONObject
+import com.example.elmdiag.domain.TelemetryEventMarker
+import com.example.elmdiag.domain.TelemetryMarkerKind
 
 data class VehicleProfile(
     val id: Long = 0,
@@ -38,7 +40,8 @@ data class RecordedSession(
     val endedAtMillis: Long?,
     val vin: String?,
     val sampleCount: Int,
-    val vehicleId: Long? = null
+    val vehicleId: Long? = null,
+    val dataSource: String = "REAL_ECU"
 )
 
 data class SessionSample(
@@ -46,10 +49,16 @@ data class SessionSample(
     val values: Map<String, Double>
 )
 
+data class StoredAdapterLog(
+    val timestampMillis: Long,
+    val text: String,
+    val isCommand: Boolean
+)
+
 /** Local-only SQLite storage for garage profiles, recording sessions and actual ECU samples. */
-class SessionStore(context: Context) : SQLiteOpenHelper(
+class SessionStore(context: Context, databaseName: String = DATABASE_NAME) : SQLiteOpenHelper(
     context.applicationContext,
-    DATABASE_NAME,
+    databaseName,
     null,
     DATABASE_VERSION
 ) {
@@ -62,6 +71,8 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         createVehiclesTable(db)
         createSessionsTable(db)
         createSamplesTable(db)
+        createEventMarkersTable(db)
+        createAdapterLogsTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -70,6 +81,11 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE sessions ADD COLUMN vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL")
             db.execSQL("CREATE INDEX idx_sessions_vehicle ON sessions(vehicle_id)")
         }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE sessions ADD COLUMN data_source TEXT NOT NULL DEFAULT 'REAL_ECU'")
+        }
+        if (oldVersion < 4) createEventMarkersTable(db)
+        if (oldVersion < 5) createAdapterLogsTable(db)
     }
 
     private fun createVehiclesTable(db: SQLiteDatabase) {
@@ -95,7 +111,8 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
                 ended_at INTEGER,
                 vin TEXT,
                 sample_count INTEGER NOT NULL DEFAULT 0,
-                vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL
+                vehicle_id INTEGER REFERENCES vehicles(_id) ON DELETE SET NULL,
+                data_source TEXT NOT NULL DEFAULT 'REAL_ECU'
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX idx_sessions_vehicle ON sessions(vehicle_id)")
@@ -112,6 +129,70 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX idx_samples_session_time ON samples(session_id, timestamp)")
+    }
+
+    private fun createAdapterLogsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE adapter_logs (
+                _id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp INTEGER NOT NULL,
+                text TEXT NOT NULL,
+                is_command INTEGER NOT NULL DEFAULT 0
+            )""".trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_adapter_logs_timestamp ON adapter_logs(timestamp)")
+    }
+
+    fun appendAdapterLog(entry: StoredAdapterLog) = appendAdapterLogs(listOf(entry))
+
+    /** Persists a group of terminal events in one transaction to reduce SQLite write overhead. */
+    fun appendAdapterLogs(entries: List<StoredAdapterLog>) {
+        if (entries.isEmpty()) return
+        val db = writableDatabase
+        db.transaction {
+            var lastInsertedId = 0L
+            entries.forEach { entry ->
+                val values = ContentValues().apply {
+                    put("timestamp", entry.timestampMillis)
+                    put("text", entry.text)
+                    put("is_command", if (entry.isCommand) 1 else 0)
+                }
+                lastInsertedId = insertOrThrow("adapter_logs", null, values)
+            }
+            // Prune after crossing a 250-row boundary, not once per event.
+            if (lastInsertedId % 250L < entries.size || lastInsertedId % 250L == 0L) {
+                execSQL("DELETE FROM adapter_logs WHERE _id NOT IN (SELECT _id FROM adapter_logs ORDER BY _id DESC LIMIT 50000)")
+            }
+        }
+    }
+
+    fun loadAdapterLogs(): List<StoredAdapterLog> {
+        val newestFirst = mutableListOf<StoredAdapterLog>()
+        readableDatabase.rawQuery("SELECT timestamp, text, is_command FROM adapter_logs ORDER BY _id DESC LIMIT 50000", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                newestFirst += StoredAdapterLog(cursor.getLong(0), cursor.getString(1), cursor.getInt(2) != 0)
+            }
+        }
+        return newestFirst.asReversed()
+    }
+
+    fun clearAdapterLogs() {
+        writableDatabase.delete("adapter_logs", null, null)
+    }
+
+    private fun createEventMarkersTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE event_markers (
+                _id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id INTEGER NOT NULL,
+                timestamp INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                label TEXT NOT NULL,
+                dtc_code TEXT,
+                FOREIGN KEY(session_id) REFERENCES sessions(_id) ON DELETE CASCADE
+            )""".trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_event_markers_session_time ON event_markers(session_id, timestamp)")
     }
 
     fun saveVehicle(vehicle: VehicleProfile): Long {
@@ -165,11 +246,12 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         writableDatabase.update("vehicles", values, "_id = ?", arrayOf(vehicleId.toString()))
     }
 
-    fun startSession(startedAtMillis: Long, vin: String?, vehicleId: Long?): Long {
+    fun startSession(startedAtMillis: Long, vin: String?, vehicleId: Long?, dataSource: String = "REAL_ECU"): Long {
         val values = ContentValues().apply {
             put("started_at", startedAtMillis)
             if (vin == null) putNull("vin") else put("vin", vin)
             if (vehicleId == null) putNull("vehicle_id") else put("vehicle_id", vehicleId)
+            put("data_source", dataSource.takeIf { it == "DEMO_SIMULATION" } ?: "REAL_ECU")
         }
         val db = writableDatabase
         val id = db.insertOrThrow("sessions", null, values)
@@ -206,7 +288,7 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         val result = mutableListOf<RecordedSession>()
         readableDatabase.query(
             "sessions",
-            arrayOf("_id", "started_at", "ended_at", "vin", "sample_count", "vehicle_id"),
+            arrayOf("_id", "started_at", "ended_at", "vin", "sample_count", "vehicle_id", "data_source"),
             null, null, null, null, "started_at DESC", "100"
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -216,7 +298,8 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
                     endedAtMillis = if (cursor.isNull(2)) null else cursor.getLong(2),
                     vin = if (cursor.isNull(3)) null else cursor.getString(3),
                     sampleCount = cursor.getInt(4),
-                    vehicleId = if (cursor.isNull(5)) null else cursor.getLong(5)
+                    vehicleId = if (cursor.isNull(5)) null else cursor.getLong(5),
+                    dataSource = cursor.getString(6) ?: "REAL_ECU"
                 )
             }
         }
@@ -246,12 +329,43 @@ class SessionStore(context: Context) : SQLiteOpenHelper(
         return result
     }
 
+    fun appendEventMarker(sessionId: Long, marker: TelemetryEventMarker) {
+        val values = ContentValues().apply {
+            put("session_id", sessionId)
+            put("timestamp", marker.timestampMillis)
+            put("kind", marker.kind.name)
+            put("label", marker.label)
+            if (marker.dtcCode == null) putNull("dtc_code") else put("dtc_code", marker.dtcCode)
+        }
+        writableDatabase.insertOrThrow("event_markers", null, values)
+    }
+
+    fun loadEventMarkers(sessionId: Long): List<TelemetryEventMarker> {
+        val result = mutableListOf<TelemetryEventMarker>()
+        readableDatabase.query(
+            "event_markers",
+            arrayOf("timestamp", "kind", "label", "dtc_code"),
+            "session_id = ?", arrayOf(sessionId.toString()),
+            null, null, "timestamp ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val kind = runCatching { TelemetryMarkerKind.valueOf(cursor.getString(1)) }.getOrNull() ?: continue
+                val dtcCode = if (cursor.isNull(3)) null else cursor.getString(3)
+                val marker = runCatching {
+                    TelemetryEventMarker(cursor.getLong(0), kind, cursor.getString(2), dtcCode)
+                }.getOrNull() ?: continue
+                result += marker
+            }
+        }
+        return result
+    }
+
     fun deleteSession(sessionId: Long) {
         writableDatabase.delete("sessions", "_id = ?", arrayOf(sessionId.toString()))
     }
 
     companion object {
         private const val DATABASE_NAME = "elm_diagnostics_sessions.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 5
     }
 }

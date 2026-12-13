@@ -12,7 +12,8 @@ class ElmProtocol(
     private val commandDelayMs: Long = 200L,
     private val resetDelayMs: Long = 1_000L,
     private val profileInitializationCommands: List<String> = emptyList(),
-    private val defaultHeader: String? = null
+    private val defaultHeader: String? = null,
+    private val timingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD
 ) {
     init {
         require(protocolSelection in "0".."9") { "ELM protocol must be ATSP0 through ATSP9" }
@@ -22,6 +23,8 @@ class ElmProtocol(
     private val commandMutex = Mutex()
     /** Rejected Mode 01 PIDs are remembered for this protocol/session only. */
     private val unsupportedPids = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    internal fun isTransportConnected(): Boolean = transport.isConnected()
 
     fun isPidUnsupported(pid: String): Boolean =
         unsupportedPids.contains(pid.uppercase().padStart(2, '0'))
@@ -39,17 +42,18 @@ class ElmProtocol(
     }
 
     /**
-     * Enters the M74 session and reads the ECU passport as one atomic operation.
-     * Polling and TesterPresent cannot interleave between 10 81 and 21 80.
-     * The passport request is sent only after a positive 50 81 session response.
+     * Enters the M74 session, then reads raw 21 01 data and the 21 80 ECU passport atomically.
+     * The two OEM requests are separated by the M74 K-Line minimum 250 ms interval.
+     * Neither request is sent unless 10 81 receives a positive 50 81 response.
      */
     suspend fun readM74KwpEcuPassport(): List<ElmExchange> = commandMutex.withLock {
         val exchanges = reinitializeM74KwpSessionLocked().toMutableList()
         val sessionResponse = exchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
-            .uppercase().filterNot(Char::isWhitespace)
-        if (!sessionResponse.startsWith("5081")) return@withLock exchanges
+        if (!isM74KwpSessionEstablished(sessionResponse)) return@withLock exchanges
 
-        delay(commandDelayMs.coerceAtLeast(100L))
+        delay(250L)
+        exchanges += ElmExchange("2101", executeCommand("2101"))
+        delay(250L)
         exchanges += ElmExchange("2180", executeCommand("2180"))
         exchanges
     }
@@ -70,11 +74,14 @@ class ElmProtocol(
     /** Returns the adapter to automatic standard OBD-II addressing without dropping transport. */
     suspend fun fallbackToStandardObd(): List<ElmExchange> = commandMutex.withLock {
         check(transport.isConnected()) { "ELM327 is not connected" }
-        val commands = listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0")
+        val commands = listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0", "ATST${timingProfile.atst}", "ATCFC1")
         buildList {
             commands.forEachIndexed { index, command ->
                 add(ElmExchange(command, executeCommand(command)))
-                if (index < commands.lastIndex) delay(commandDelayMs.coerceAtLeast(50L))
+                if (index < commands.lastIndex &&
+                    !command.startsWith("ATST", ignoreCase = true) &&
+                    !command.equals("ATCFC1", ignoreCase = true)
+                ) delay(commandDelayMs.coerceAtLeast(50L))
             }
         }
     }
@@ -111,6 +118,9 @@ class ElmProtocol(
                 if (command !in this && !command.startsWith("ATSP", ignoreCase = true)) add(command)
             }
             add("ATSP$protocolSelection")
+            add("ATST${timingProfile.atst}")
+            // Auto protocol selection may resolve to CAN; older K-Line chips safely answer "?".
+            if (protocolSelection == "0" || protocolSelection in "6".."9") add("ATCFC1")
             defaultHeader?.let { add("ATSH${it.uppercase()}") }
         }
         buildList {
@@ -118,7 +128,11 @@ class ElmProtocol(
                 // '?' and NO DATA are non-fatal adapter/ECU replies; only transport exceptions abort.
                 val response = executeCommand(command)
                 add(ElmExchange(command, response))
-                val pause = if (index == 0) resetDelayMs else commandDelayMs
+                val pause = when {
+                    index == 0 -> resetDelayMs
+                    command.startsWith("ATST", ignoreCase = true) || command.equals("ATCFC1", ignoreCase = true) -> 0L
+                    else -> commandDelayMs
+                }
                 if (pause > 0) delay(pause)
             }
         }
@@ -171,11 +185,25 @@ class ElmProtocol(
         executePidCommand(command)
     }
 
+    private fun isPermanentMode01PidRejection(response: String): Boolean {
+        val compact = response.uppercase().filterNot(Char::isWhitespace)
+        if (compact == "?") return true
+
+        // A negative response may include a CAN header before 7F 01 NRC.
+        // Only explicit "not supported"/"out of range" NRCs are permanent:
+        // 0x21/0x22/0x78 and session/security NRCs must remain retryable.
+        val negativeStart = compact.indexOf("7F01")
+        if (negativeStart < 0 || compact.length < negativeStart + 6) return false
+        val nrc = compact.substring(negativeStart + 4, negativeStart + 6).toIntOrNull(16)
+            ?: return false
+        return nrc == 0x11 || nrc == 0x12 || nrc == 0x31
+    }
+
     private suspend fun executeCommand(command: String): String {
         check(transport.isConnected()) { "ELM327 is not connected" }
         val response = cleanResponse(transport.sendCommand(command))
         val pid = pidFromMode01Command(command)
-        if (pid != null && (response == "?" || response.startsWith("7F01"))) {
+        if (pid != null && isPermanentMode01PidRejection(response)) {
             unsupportedPids.add(pid)
         }
         return response
@@ -183,6 +211,40 @@ class ElmProtocol(
 
     internal fun cleanResponse(response: String): String =
         response.replace(">", "").filterNot(Char::isWhitespace).trim()
+}
+
+/**
+ * Removes ELM status chatter before treating the remaining characters as KWP bytes.
+ * Keep ERROR/NODATA visible so callers can distinguish a failed bus initialization
+ * from a response that merely lacks the usual whitespace.
+ */
+internal fun normalizeKwpResponseHex(response: String): String {
+    // Check failures before removing adapter chatter: an error must never become
+    // a false-positive hex payload (for example BUS INIT: ...ERROR).
+    val original = response.uppercase()
+    if (original.contains("ERROR") || original.contains("UNABLE TO CONNECT") ||
+        original.contains("UNABLETOCONNECT") || original.contains("NO DATA") ||
+        original.contains("NODATA")
+    ) return ""
+
+    val withoutStatus = response
+        // ATS0 may concatenate the positive ECU response directly to BUSINIT:OK.
+        .replace(Regex("""(?i)BUS\s*INIT\s*:\s*(?:OK|\.{3}|[A-Z ]+)?"""), "")
+        .replace(Regex("""(?i)SEARCHING\s*\.{3}"""), "")
+        .replace(Regex("""(?i)STOPPED"""), "")
+        .replace("?", "")
+        .replace(">", "")
+    return withoutStatus.uppercase()
+        .filter { it in '0'..'9' || it in 'A'..'F' }
+}
+
+/** True only when a cleaned positive 10 81 response contains 50 81, not ELM error text. */
+internal fun isM74KwpSessionEstablished(response: String): Boolean {
+    val upper = response.uppercase()
+    if (upper.contains("ERROR") || upper.contains("UNABLE TO CONNECT") ||
+        upper.contains("UNABLETOCONNECT") || upper.contains("NODATA")
+    ) return false
+    return normalizeKwpResponseHex(response).contains("5081")
 }
 
 

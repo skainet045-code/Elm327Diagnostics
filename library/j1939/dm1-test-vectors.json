@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "kind": "j1939_dm1_parser_test_vectors",
   "source_test": "app/src/test/java/com/example/elmdiag/domain/J1939Dm1ParserTest.kt",
-  "scope": "Exact parser inputs and expected outputs mirrored from the repository's J1939Dm1ParserTest assertions.",
+  "scope": "Parser regression fixtures mirrored from J1939Dm1ParserTest; an additional independently published SAE J1939-73 DM1 trace is asserted directly by the test.",
   "limitations": [
     "These fixtures verify the current payload parser only; they do not validate CAN identifiers, PGN extraction, J1939 transport-protocol reassembly or live vehicle behavior.",
     "Lamp values are raw two-bit states as exposed by the current parser; this fixture does not assign operational meaning beyond the tested bit extraction.",
@@ -13,19 +13,20 @@
   "cases": [
     {
       "id": "dm1-one-dtc-and-lamps",
-      "input_hex": "1B 00 39 30 28 0F",
+      "input_hex": "1B 00 39 30 05 87",
       "expected": {
-        "malfunction_indicator_lamp": 3,
-        "red_stop_lamp": 2,
-        "amber_warning_lamp": 1,
-        "protect_lamp": 0,
+        "malfunction_indicator_lamp": 0,
+        "red_stop_lamp": 1,
+        "amber_warning_lamp": 2,
+        "protect_lamp": 3,
         "lamp_flash_status": 0,
         "dtcs": [
           {
-            "spn": 12345,
-            "fmi": 5,
+            "spn": null,
+            "fmi": null,
             "conversion_method": 1,
-            "occurrence_count": 7
+            "occurrence_count": 7,
+            "raw_dtc_hex": "39300587"
           }
         ]
       },
@@ -33,7 +34,7 @@
     },
     {
       "id": "dm1-multiple-dtcs",
-      "input_hex": "00 00 01 00 08 06 08 06 00 02",
+      "input_hex": "00 00 01 00 01 03 08 06 00 01",
       "expected": {
         "malfunction_indicator_lamp": 0,
         "red_stop_lamp": 0,
@@ -45,13 +46,15 @@
             "spn": 1,
             "fmi": 1,
             "conversion_method": 0,
-            "occurrence_count": 3
+            "occurrence_count": 3,
+            "raw_dtc_hex": "01000103"
           },
           {
             "spn": 1544,
             "fmi": 0,
             "conversion_method": 0,
-            "occurrence_count": 1
+            "occurrence_count": 1,
+            "raw_dtc_hex": "08060001"
           }
         ]
       },
@@ -85,7 +88,7 @@
     },
     {
       "id": "dm1-trailing-can-padding",
-      "input_hex": "00 00 39 30 28 0F FF FF",
+      "input_hex": "00 00 39 30 05 87 FF FF",
       "expected": {
         "malfunction_indicator_lamp": 0,
         "red_stop_lamp": 0,
@@ -94,10 +97,11 @@
         "lamp_flash_status": 0,
         "dtcs": [
           {
-            "spn": 12345,
-            "fmi": 5,
+            "spn": null,
+            "fmi": null,
             "conversion_method": 1,
-            "occurrence_count": 7
+            "occurrence_count": 7,
+            "raw_dtc_hex": "39300587"
           }
         ]
       },
@@ -115,6 +119,19 @@
       ],
       "expected_parse_result": null,
       "source_test_method": "rejectsMalformedOrIncompletePayloads"
+    },
+    {
+      "id": "dm1-no-active-dtc-zero-record",
+      "input_hex": "03 FF 00 00 00 00 FF FF",
+      "expected": {
+        "malfunction_indicator_lamp": 0,
+        "red_stop_lamp": 0,
+        "amber_warning_lamp": 0,
+        "protect_lamp": 3,
+        "lamp_flash_status": 255,
+        "dtcs": []
+      },
+      "source_test_method": "ignoresZeroDtcRecordInPublishedNoActiveFaultDm1Trace"
     }
   ]
 }

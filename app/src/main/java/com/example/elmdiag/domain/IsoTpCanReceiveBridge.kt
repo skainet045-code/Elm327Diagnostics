@@ -18,15 +18,16 @@ class IsoTpCanReceiveBridge(
     /** Processes one received frame and transmits its Flow Control response if due. */
     suspend fun accept(frame: CanFrame): IsoTpReceiveRouter.RoutedResult {
         check(transport.isConnected()) { "Raw CAN transport is not connected" }
-        require(!frame.isExtendedId) {
-            "This ISO-TP bridge currently supports standard 11-bit CAN identifiers only"
+        require(frame.isExtendedId == router.isExtendedId) {
+            "CAN identifier width does not match the configured ISO-TP route"
         }
         val result = router.accept(frame.identifier, frame.data)
         result.flowControlResponse?.let { flowControl ->
             transport.sendFrame(
                 CanFrame(
                     identifier = result.flowControlCanId,
-                    data = flowControl
+                    data = flowControl,
+                    isExtendedId = router.isExtendedId
                 )
             )
         }

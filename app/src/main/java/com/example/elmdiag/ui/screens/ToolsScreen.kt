@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -33,6 +36,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.ui.MainViewModel
+import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AppBackground
 import com.example.elmdiag.ui.theme.CardBorder
@@ -72,17 +82,73 @@ fun ToolsScreen(
     onNavigateToErrors: () -> Unit,
     onNavigateToReadiness: () -> Unit,
     onNavigateToOverview: () -> Unit,
+    onNavigateToSessions: () -> Unit,
     onAdapterClick: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     var showSafetyInfo by remember { mutableStateOf(false) }
+    var showAdaptationInfo by remember { mutableStateOf(false) }
+    var showResetConfirmation by remember { mutableStateOf(false) }
+    var showUdsTools by remember { mutableStateOf(false) }
+    var showTerminal by remember { mutableStateOf(false) }
+    var showProtocolNotes by remember { mutableStateOf<String?>(null) }
+    var udsCanId by remember { mutableStateOf("7E0") }
+    var udsDid by remember { mutableStateOf("F190") }
+    var udsRawDtc by remember { mutableStateOf("000000") }
+    var udsRecordNumber by remember { mutableStateOf("01") }
+    var terminalCommand by remember { mutableStateOf("ATI") }
+    var showBatteryTools by remember { mutableStateOf(false) }
+    var showCustomPidTools by remember { mutableStateOf(false) }
+    var showDiagnosticProfiles by remember { mutableStateOf(false) }
+    var customPidId by remember { mutableStateOf("") }
+    var customPidName by remember { mutableStateOf("") }
+    var customPidRequest by remember { mutableStateOf("010C") }
+    var customPidPrefix by remember { mutableStateOf("410C") }
+    var customPidFormula by remember { mutableStateOf("A*256+B") }
+    var customPidUnit by remember { mutableStateOf("rpm") }
+    val context = LocalContext.current
+    val customPidImportJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Не удалось открыть JSON")
+        }.onSuccess(viewModel::importCustomPidsJson)
+            .onFailure { showProtocolNotes = "Импорт пользовательских PID завершился ошибкой: ${it.message}" }
+    }
+    val customPidImportCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Не удалось открыть CSV")
+        }.onSuccess(viewModel::importCustomPidsTorqueCsv)
+            .onFailure { showProtocolNotes = "Импорт Torque CSV завершился ошибкой: ${it.message}" }
+    }
+    val customPidExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(viewModel.exportCustomPidsJson()) } ?: error("Не удалось открыть файл")
+        }.onFailure { showProtocolNotes = "Экспорт пользовательских PID завершился ошибкой: ${it.message}" }
+    }
 
     val actions = listOf(
         ToolAction("Коды ошибок", "Чтение сохранённых DTC", Icons.Filled.WarningAmber, StatusError),
         ToolAction("Готовность систем", "Мониторы OBD-II", Icons.Filled.Checklist, StatusSuccess),
         ToolAction("Идентификация ЭБУ", "VIN и данные блока", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
-        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue)
+        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
+        ToolAction("Обучение и адаптации", "Условия выполнения и поддержка ЭБУ", Icons.Filled.Checklist, StatusWarning),
+        ToolAction("Журнал диагностики", "История сеансов, сравнение и отчёты", Icons.Filled.Info, AccentBlue),
+        ToolAction("Ожидающие ошибки • Mode 07", "Отдельный запрос pending DTC", Icons.Filled.WarningAmber, StatusWarning),
+        ToolAction("Постоянные ошибки • Mode 0A", "Отдельный запрос permanent DTC", Icons.Filled.WarningAmber, StatusError),
+        ToolAction("Тесты O₂ • Mode 05", "Результаты кислородных датчиков", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Тесты мониторов • Mode 06", "Бортовые тесты и сырые значения", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Информация авто • Mode 09", "VIN, CALID, CVN и имя ЭБУ", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Профиль ВАЗ M74", "KWP2000 • 21 01 / 21 80", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Лаборатория UDS", "DID, VIN, DTC и стоп-кадры", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Терминал AT / OBD", "Ручные read-only команды", Icons.Filled.Info, AccentBlue),
+        ToolAction("J1939 • эксперимент", "DM1 / SPN / FMI • статус протокола", Icons.Filled.Info, StatusWarning),
+        ToolAction("ISO-TP • эксперимент", "Кадры и сборка многокадровых сообщений", Icons.Filled.Info, StatusWarning),
+        ToolAction("Сброс ошибок • Mode 04", "Только после отдельного подтверждения", Icons.Filled.WarningAmber, StatusWarning),
+        ToolAction("Проверка перед покупкой", "VIN, readiness, pending/permanent DTC", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Тест аккумулятора", "Напряжение покоя, пуск, зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
+        ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue),
+        ToolAction("Профили ЭБУ", "Выбор профиля и просмотр статуса проверки", Icons.Filled.Memory, AccentBlue)
     )
 
     Column(
@@ -109,7 +175,7 @@ fun ToolsScreen(
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).testTag("tools_actions_grid"),
             contentPadding = PaddingValues(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -137,11 +203,53 @@ fun ToolsScreen(
                             viewModel.readFreezeFrame()
                         }
                         "Адаптер" -> onAdapterClick()
+                        "Обучение и адаптации" -> showAdaptationInfo = true
+                        "Журнал диагностики" -> onNavigateToSessions()
+                        "Ожидающие ошибки • Mode 07" -> { onNavigateToErrors(); viewModel.readPendingTroubleCodes() }
+                        "Постоянные ошибки • Mode 0A" -> { onNavigateToErrors(); viewModel.readPermanentTroubleCodes() }
+                        "Тесты O₂ • Mode 05" -> { onNavigateToErrors(); viewModel.readMode05() }
+                        "Тесты мониторов • Mode 06" -> { onNavigateToErrors(); viewModel.readMode06() }
+                        "Информация авто • Mode 09" -> { onNavigateToOverview(); viewModel.readVehicleInfo() }
+                        "Профиль ВАЗ M74" -> { onNavigateToOverview(); viewModel.readKwpEcuPassport() }
+                        "Лаборатория UDS" -> showUdsTools = true
+                        "Терминал AT / OBD" -> showTerminal = true
+                        "J1939 • эксперимент" -> showProtocolNotes = "J1939 DM1: при обнаружении 29-bit CAN / 250 кбит/с приложение выполняет read-only запрос DM1 и декодирует SPN/FMI. Полноценный J1939 TP/управляющий интерфейс не реализован — режим помечен экспериментальным."
+                        "ISO-TP • эксперимент" -> showProtocolNotes = "ISO-TP: в проекте реализованы codec, reassembler, receive router/session и transmit session. Отдельный пользовательский CAN-транспорт и исполнительный экран пока не подключены; доступны только инженерные компоненты и их unit-тесты."
+                        "Сброс ошибок • Mode 04" -> showResetConfirmation = true
+                        "Проверка перед покупкой" -> viewModel.runPrePurchaseInspection()
+                        "Тест аккумулятора" -> showBatteryTools = true
+                        "Сканирование ЭБУ" -> viewModel.scanPowertrainEcus()
+                        "Пользовательские PID" -> showCustomPidTools = true
+                        "Профили ЭБУ" -> showDiagnosticProfiles = true
                     }
                 }
             }
         }
 
+    if (state.powertrainEcus.isNotEmpty()) {
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ОТВЕТЧИКИ OBD POWERTRAIN • ${state.powertrainEcus.size}", color = AccentBlue, fontWeight = FontWeight.Bold)
+                state.powertrainEcus.forEach { ecu ->
+                    Text("ECU ${ecu.address} • PID bitmap: ${ecu.supportedPids.sorted().joinToString()}", color = PrimaryText, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+
+    if (state.prePurchaseInspection != null) {
+        val inspection = state.prePurchaseInspection!!
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ПРОВЕРКА ПЕРЕД ПОКУПКОЙ • ${inspection.verdict}", color = AccentBlue, fontWeight = FontWeight.Bold)
+                Text("VIN: ${inspection.vin ?: "не получен"} • Проверок: ${inspection.supportedChecks.size}", color = PrimaryText, fontSize = 12.sp)
+                Text("Пробег после сброса: ${inspection.distanceSinceClearKm?.let { "$it км" } ?: "нет данных"} • Время после запуска: ${inspection.engineRunTimeMinutes?.let { "$it мин" } ?: "нет данных"}", color = SecondaryText, fontSize = 11.sp)
+                if (inspection.pendingCodes.isNotEmpty()) Text("Pending: ${inspection.pendingCodes.joinToString()}", color = StatusWarning, fontSize = 11.sp)
+                if (inspection.permanentCodes.isNotEmpty()) Text("Permanent: ${inspection.permanentCodes.joinToString()}", color = StatusError, fontSize = 11.sp)
+                inspection.warnings.forEach { Text("• $it", color = StatusWarning, fontSize = 10.sp) }
+            }
+        }
+    }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -163,6 +271,198 @@ fun ToolsScreen(
                 overflow = TextOverflow.Clip
             )
         }
+    }
+
+
+
+
+    if (showBatteryTools) {
+        AlertDialog(
+            onDismissRequest = { showBatteryTools = false },
+            title = { Text("Тест аккумулятора") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(state.batteryTestMessage)
+                    Text("Источник: ${state.batteryTest.voltageSource ?: "не определён"}", fontSize = 11.sp)
+                    Text("Покой: ${state.batteryTest.restingVoltage?.let { "%.2f V".format(it) } ?: "—"}")
+                    Text("Пуск, минимум: ${state.batteryTest.crankingMinimumVoltage?.let { "%.2f V".format(it) } ?: "—"}")
+                    Text("Зарядка: ${state.batteryTest.chargingVoltage?.let { "%.2f V".format(it) } ?: "—"}")
+                    Text("Оценка ориентировочная. Для этапа пуска нужен помощник; не отвлекайтесь от безопасного управления автомобилем.")
+                }
+            },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = { viewModel.captureBatteryStage("rest") }, enabled = state.connected && !state.busy) { Text("Измерить покой") }
+                    TextButton(onClick = { viewModel.captureBatteryStage("crank") }, enabled = state.connected && !state.busy) { Text("Записать пуск (10 с)") }
+                    TextButton(onClick = { viewModel.captureBatteryStage("idle") }, enabled = state.connected && !state.busy) { Text("Измерить зарядку") }
+                    TextButton(onClick = { showBatteryTools = false }) { Text("Закрыть") }
+                }
+            },
+            dismissButton = {}
+        )
+    }
+
+    if (showDiagnosticProfiles) {
+        AlertDialog(
+            onDismissRequest = { showDiagnosticProfiles = false },
+            title = { Text("Профили диагностики • ${state.diagnosticProfiles.size}") },
+            text = {
+                Column(Modifier.heightIn(max = 450.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Непроверенные профили доступны для выбора и просмотра. Автоматические OEM-запросы выполняются только для профилей с явно реализованной процедурой; статус проверки не скрывает карточки и сырые ответы.")
+                    state.diagnosticProfiles.forEach { profile ->
+                        Column(Modifier.fillMaxWidth().clickable { viewModel.selectDiagnosticProfile(profile.id) }.padding(vertical = 5.dp)) {
+                            Text("${if (profile.id == state.selectedDiagnosticProfileId) "✓ " else ""}${profile.name}", color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            Text("${profile.protocol.uppercase()} • ${if (profile.verified) "проверен" else "не проверен на физическом авто"} • ${profile.parameters.size} параметров", color = if (profile.verified) StatusSuccess else StatusWarning, fontSize = 10.sp)
+                            Text(profile.description, color = SecondaryText, fontSize = 10.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDiagnosticProfiles = false }) { Text("Закрыть") } },
+            dismissButton = {}
+        )
+    }
+
+    if (showCustomPidTools) {
+        AlertDialog(
+            onDismissRequest = { showCustomPidTools = false },
+            title = { Text("Пользовательские PID • ${state.customPids.size}") },
+            text = {
+                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Создание и редактирование пользовательских запросов. Разрешены только read-only сервисы.")
+                    OutlinedTextField(value = customPidId, onValueChange = { customPidId = it.take(64) }, label = { Text("ID") }, singleLine = true)
+                    OutlinedTextField(value = customPidName, onValueChange = { customPidName = it.take(80) }, label = { Text("Название") }, singleLine = true)
+                    OutlinedTextField(value = customPidRequest, onValueChange = { customPidRequest = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(12) }, label = { Text("Запрос HEX") }, singleLine = true)
+                    OutlinedTextField(value = customPidPrefix, onValueChange = { customPidPrefix = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(12) }, label = { Text("Префикс ответа HEX") }, singleLine = true)
+                    OutlinedTextField(value = customPidFormula, onValueChange = { customPidFormula = it.take(160) }, label = { Text("Формула (A, B, C...)") }, singleLine = true)
+                    OutlinedTextField(value = customPidUnit, onValueChange = { customPidUnit = it.take(24) }, label = { Text("Единица") }, singleLine = true)
+                    TextButton(onClick = {
+                        viewModel.saveCustomPid(CustomPidDefinition(
+                            id = customPidId.trim(), name = customPidName.trim(), request = customPidRequest,
+                            responsePrefix = customPidPrefix, formula = customPidFormula, unit = customPidUnit
+                        ))
+                    }, enabled = customPidId.isNotBlank() && customPidName.isNotBlank()) { Text("Сохранить / обновить PID") }
+                    state.customPids.forEach { pid ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Text("${pid.name} • ${pid.request} → ${pid.responsePrefix} • ${pid.unit}", fontSize = 11.sp)
+                            state.customPidValues[pid.id]?.let { Text("Последнее значение: $it ${pid.unit}", fontSize = 10.sp, color = AccentBlue) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(onClick = {
+                                    customPidId = pid.id; customPidName = pid.name; customPidRequest = pid.request
+                                    customPidPrefix = pid.responsePrefix; customPidFormula = pid.formula; customPidUnit = pid.unit
+                                }) { Text("Изменить") }
+                                TextButton(onClick = { viewModel.readCustomPid(pid.id) }, enabled = state.connected && !state.busy) { Text("Считать") }
+                                TextButton(onClick = { viewModel.deleteCustomPid(pid.id) }) { Text("Удалить") }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { customPidImportJson.launch(arrayOf("application/json", "text/*")) }) { Text("Импорт JSON") }
+                    TextButton(onClick = { customPidImportCsv.launch(arrayOf("text/csv", "text/*")) }) { Text("Импорт Torque CSV") }
+                    TextButton(onClick = { customPidExport.launch("torqmax-custom-pids.json") }) { Text("Экспорт JSON") }
+                    TextButton(onClick = { showCustomPidTools = false }) { Text("Закрыть") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {}
+        )
+    }
+
+    if (showResetConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirmation = false },
+            title = { Text("Сбросить ошибки Mode 04?") },
+            text = { Text("Команда удаляет сохранённые и ожидающие emissions DTC, может удалить стоп-кадр и сбросить readiness-мониторы. Постоянные Mode 0A коды не очищаются. Сохраните отчёт до сброса. Выполняйте только на неподвижном автомобиле при включённом зажигании и заглушённом двигателе.") },
+            confirmButton = { TextButton(onClick = { showResetConfirmation = false; viewModel.clearStoredAndPendingCodes() }, enabled = state.connected && !state.busy) { Text("Подтвердить Mode 04") } },
+            dismissButton = { TextButton(onClick = { showResetConfirmation = false }) { Text("Отмена") } }
+        )
+    }
+    if (showUdsTools) {
+        AlertDialog(
+            onDismissRequest = { showUdsTools = false },
+            title = { Text("UDS • лаборатория read-only") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Только CAN 11 бит. Укажите физический CAN ID ЭБУ из документации; адрес не подбирается автоматически.")
+                    OutlinedTextField(value = udsCanId, onValueChange = { udsCanId = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(3) }, label = { Text("CAN ID запроса (например, 7E0)") }, singleLine = true)
+                    OutlinedTextField(value = udsDid, onValueChange = { udsDid = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(4) }, label = { Text("DID (например, F190)") }, singleLine = true)
+                    Text(state.udsDiagnosticMessage ?: "Ответы появятся в карточке заводских параметров на экране «Датчики».")
+                    state.udsVin?.let { Text("VIN: $it") }
+                    state.udsDtcCount?.let { info ->
+                        Text("DTC format: ${info.formatIdentifier?.label ?: "неизвестный"} (0x${info.rawFormatIdentifier.toString(16).uppercase().padStart(2, '0')}) • количество: ${info.count} • status mask: 0x${info.statusAvailabilityMask.toString(16).uppercase().padStart(2, '0')}")
+                    }
+                    state.udsDtcRecords.forEach { Text(it.toString(), fontSize = 11.sp) }
+                    OutlinedTextField(value = udsRawDtc, onValueChange = { udsRawDtc = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(6) }, label = { Text("Raw DTC (6 HEX)") }, singleLine = true)
+                    OutlinedTextField(value = udsRecordNumber, onValueChange = { udsRecordNumber = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(2) }, label = { Text("Номер записи (HEX)") }, singleLine = true)
+                    state.udsSnapshotIdentification.forEach { record ->
+                        Text("Стоп-кадр: ${record.code} • raw=${record.rawCode} • запись=0x${record.recordNumber.toString(16).uppercase().padStart(2, '0')}", fontSize = 11.sp)
+                    }
+                    state.udsDtcSnapshot?.let { Text("Стоп-кадр ${it.code}: запись=${it.recordNumber?.let { number -> "0x${number.toString(16).uppercase().padStart(2, '0')}" } ?: "нет данных"} • DID=${it.identifierCount ?: "нет"} • raw=${it.rawDataHex}", fontSize = 11.sp) }
+                    state.udsDtcExtendedData?.let { Text("Extended data ${it.code}: ${it.recordNumber?.let { number -> "0x${number.toString(16).uppercase()}" } ?: "нет данных"} • raw=${it.rawDataHex}", fontSize = 11.sp) }
+                    state.udsExtendedRecordSupport?.let { support -> Text("DTC с поддержкой расширенных данных: ${support.dtcs.joinToString { it.code }}", fontSize = 11.sp) }
+                }
+            },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = { viewModel.readUdsVin(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Прочитать VIN F190") }
+                    TextButton(onClick = { viewModel.readUdsDtcCount(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length == 3) { Text("Формат и количество DTC 19 01") }
+                    TextButton(onClick = { viewModel.readUdsTroubleCodes(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Прочитать DTC 19 02") }
+                    TextButton(onClick = { viewModel.readUdsDataIdentifier(udsCanId, udsDid) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3 && udsDid.length == 4) { Text("Прочитать DID $udsDid") }
+                    TextButton(onClick = { viewModel.readUdsSnapshotIdentification(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length == 3) { Text("Список стоп-кадров 19 03") }
+                    TextButton(onClick = { viewModel.readUdsDtcSnapshot(udsCanId, udsRawDtc, udsRecordNumber.toIntOrNull(16) ?: 1) }, enabled = state.connected && !state.busy && udsCanId.length == 3 && udsRawDtc.length == 6 && udsRecordNumber.length == 2) { Text("Прочитать стоп-кадр 19 04") }
+                    TextButton(onClick = { viewModel.readUdsDtcExtendedData(udsCanId, udsRawDtc, udsRecordNumber.toIntOrNull(16) ?: 1) }, enabled = state.connected && !state.busy && udsCanId.length == 3 && udsRawDtc.length == 6 && udsRecordNumber.length == 2) { Text("Расширенные данные 19 06") }
+                    TextButton(onClick = { viewModel.readUdsExtendedRecordSupport(udsCanId, udsRecordNumber.toIntOrNull(16) ?: 1) }, enabled = state.connected && !state.busy && udsCanId.length == 3 && udsRecordNumber.length == 2) { Text("Поддержка записи 19 1A") }
+                    TextButton(onClick = { viewModel.scanVehicleSystems() }, enabled = state.connected && !state.busy) { Text("Сканировать стандартные адреса") }
+                    TextButton(onClick = { showUdsTools = false }) { Text("Закрыть") }
+                }
+            },
+            dismissButton = {}
+        )
+    }
+    if (showTerminal) {
+        AlertDialog(
+            onDismissRequest = { showTerminal = false },
+            title = { Text("Терминал AT / OBD • read-only") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = terminalCommand, onValueChange = { terminalCommand = it.uppercase().filter { ch -> ch in "0123456789ABCDEFAT@ " }.take(12) }, label = { Text("Команда, например ATI или 010C") }, singleLine = true)
+                    Text("Разрешены только AT-настройки и запросы чтения OBD-II/KWP/UDS. Сбросы и команды управления отклоняются.")
+                    Text("Последние ответы находятся в журнале диагностики.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.executeManualReadOnlyCommand(terminalCommand); showTerminal = false }, enabled = state.connected && !state.busy && terminalCommand.isNotBlank()) { Text("Отправить") }
+            },
+            dismissButton = { TextButton(onClick = { showTerminal = false }) { Text("Закрыть") } }
+        )
+    }
+    showProtocolNotes?.let { note ->
+        AlertDialog(onDismissRequest = { showProtocolNotes = null }, title = { Text("Экспериментальный режим") }, text = { Text(note) }, confirmButton = { TextButton(onClick = { showProtocolNotes = null }) { Text("Понятно") } })
+    }
+
+    if (showAdaptationInfo) {
+        AlertDialog(
+            onDismissRequest = { showAdaptationInfo = false },
+            title = { Text("Обучение и адаптации") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Подготовка автомобиля", fontWeight = FontWeight.SemiBold)
+                    Text("1. Автомобиль надёжно зафиксирован, коробка в P/N или нейтрали, стояночный тормоз включён.")
+                    Text("2. Зажигание включено, двигатель заглушён. Перед любой процедурой требуется подтверждённое актуальное значение RPM = 0.")
+                    Text("3. Температура охлаждающей жидкости должна соответствовать заводской процедуре; условие выше 75 °C применимо не ко всем блокам.")
+                    Text("4. Поддержка адаптации дросселя, ДПКВ, ЭУР и трансмиссии зависит от точного номера ЭБУ и версии ПО.")
+                    Text(
+                        "Запуск команд сброса и обучения пока недоступен: в приложении нет проверенных OEM-процедур для выбранного блока. Не выполняйте адаптацию по универсальной инструкции.",
+                        color = StatusWarning
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAdaptationInfo = false }) { Text("Понятно") }
+            },
+            containerColor = CardSurface,
+            titleContentColor = PrimaryText,
+            textContentColor = SecondaryText
+        )
     }
 
     if (showSafetyInfo) {

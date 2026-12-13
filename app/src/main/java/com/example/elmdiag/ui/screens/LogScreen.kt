@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,11 +39,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.data.RecordedSession
+import com.example.elmdiag.data.SessionReport
+import com.example.elmdiag.domain.TelemetryEventMarker
+import com.example.elmdiag.ui.components.TorqmaxChartSeries
+import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.ui.TerminalLogRow
 import com.example.elmdiag.ui.TorqmaxPalette
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.abs
 
 @Composable
 fun LogScreen(
@@ -49,11 +57,60 @@ fun LogScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val clipboard = LocalClipboardManager.current
-    var pendingDelete by remember { mutableStateOf<RecordedSession?>(null) }
+    val context = LocalContext.current
     var exportMessage by remember { mutableStateOf<String?>(null) }
+    var pendingCsvContent by remember { mutableStateOf("") }
+    var pendingPdfReport by remember { mutableStateOf<SessionReport?>(null) }
+    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsvContent) } }
+            .onFailure { exportMessage = "Ошибка сохранения CSV: ${it.message}" }
+    }
+    val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val report = pendingPdfReport
+        if (uri != null && report != null) runCatching {
+            val pdf = android.graphics.pdf.PdfDocument()
+            try {
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 11f }
+                val bold = android.graphics.Paint(paint).apply { typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD); textSize = 15f }
+                val lines = buildList {
+                    add("TORQMAX • ОТЧЁТ ДИАГНОСТИКИ" to true)
+                    add("Сеанс #${report.session.id} • ${DateFormat.getDateTimeInstance().format(Date(report.session.startedAtMillis))}" to false)
+                    add("Автомобиль: ${report.vehicle?.displayName ?: "не привязан"}" to false)
+                    add("VIN: ${report.session.vin ?: "не указан"}" to false)
+                    add("Отсчётов: ${report.session.sampleCount}" to false)
+                    add("СВОДКА PID" to true)
+                    report.metrics.forEach { add("PID ${it.pid}: N=${it.sampleCount}, min=${it.minimum}, avg=${it.average}, max=${it.maximum}" to false) }
+                    report.diagnosticSnapshot?.let { snap ->
+                        add("ДИАГНОСТИКА" to true)
+                        add("DTC: ${snap.dtcCodes.joinToString().ifBlank { "нет в считанных режимах" }}" to false)
+                        add(snap.mainConclusion to false)
+                        snap.moduleStatuses.forEach { (name, status) -> add("$name: $status" to false) }
+                    }
+                    add("Создано: ${DateFormat.getDateTimeInstance().format(Date())}" to false)
+                    add("Показаны только измеренные значения; отсутствие записи не означает отсутствие неисправности." to false)
+                }
+                var pageNo = 1
+                var page = pdf.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, pageNo).create())
+                var y = 48f
+                lines.forEach { (line, heading) ->
+                    if (y > 790f) { pdf.finishPage(page); pageNo++; page = pdf.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, pageNo).create()); y = 48f }
+                    page.canvas.drawText(line.take(105), 40f, y, if (heading) bold else paint)
+                    y += if (heading) 28f else 19f
+                }
+                pdf.finishPage(page)
+                context.contentResolver.openOutputStream(uri)?.use { pdf.writeTo(it) } ?: error("Не удалось открыть файл PDF")
+            } finally { pdf.close() }
+        }.onSuccess { exportMessage = "PDF-отчёт сохранён" }.onFailure { exportMessage = "Ошибка сохранения PDF: ${it.message}" }
+    }
+    var visibleAdapterLogCount by remember { mutableStateOf(100) }
+    var pendingDelete by remember { mutableStateOf<RecordedSession?>(null) }
+    var selectedMarker by remember { mutableStateOf<TelemetryEventMarker?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.refreshSavedSessions()
+    }
+    LaunchedEffect(state.selectedSessionId) {
+        selectedMarker = null
     }
 
     LazyColumn(
@@ -146,12 +203,50 @@ fun LogScreen(
                     onOpen = { viewModel.openSavedSession(session.id) },
                     onExport = {
                         viewModel.exportSessionCsv(session.id) { csv ->
+                            pendingCsvContent = csv
+                            csvLauncher.launch("torqmax-session-${session.id}.csv")
                             clipboard.setText(AnnotatedString(csv))
-                            exportMessage = "CSV сеанса скопирован"
                         }
                     },
+                    onExportPdf = {
+                        viewModel.exportSessionReport(session.id) { report ->
+                            pendingPdfReport = report
+                            pdfLauncher.launch("torqmax-session-${session.id}.pdf")
+                        }
+                    },
+                    onCompare = { viewModel.compareSavedSessions(session.id) },
+                    canCompare = state.selectedSessionId != null && state.selectedSessionId != session.id,
                     onDelete = { pendingDelete = session }
                 )
+            }
+        }
+
+
+        if (state.comparisonSessionId != null) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("session_comparison_details"),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.35f))
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("СРАВНЕНИЕ СЕАНСОВ", color = TorqmaxPalette.champagne, fontSize = 10.sp)
+                        Text("Основной: #${state.selectedSessionId} • сравнение: #${state.comparisonSessionId}", color = TorqmaxPalette.ivory)
+                        Text("Отсчётов: ${state.selectedSessionSamples.size} / ${state.comparisonSessionSamples.size}", color = TorqmaxPalette.muted, fontSize = 12.sp)
+                        val primary = state.selectedSessionSamples.lastOrNull()?.values.orEmpty()
+                        val secondary = state.comparisonSessionSamples.lastOrNull()?.values.orEmpty()
+                        (primary.keys intersect secondary.keys).sorted().take(12).forEach { pid ->
+                            val a = primary[pid] ?: return@forEach
+                            val b = secondary[pid] ?: return@forEach
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("PID $pid", color = TorqmaxPalette.muted, fontSize = 12.sp)
+                                Text("%.2f → %.2f (Δ %.2f)".format(b, a, a - b), color = TorqmaxPalette.ivory, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                            }
+                        }
+                        TextButton(onClick = viewModel::clearSessionComparison) { Text("Закрыть сравнение") }
+                    }
+                }
             }
         }
 
@@ -182,9 +277,84 @@ fun LogScreen(
                                 }
                             }
                         }
-                        OutlinedButton(onClick = viewModel::closeSavedSession) {
+                        if (state.selectedSessionEventMarkers.isNotEmpty()) {
+                            HorizontalDivider(color = TorqmaxPalette.border)
+                            Text("МЕТКИ СОБЫТИЙ • ${state.selectedSessionEventMarkers.size}", color = TorqmaxPalette.champagne, fontSize = 10.sp)
+                            state.selectedSessionEventMarkers.forEach { marker ->
+                                TextButton(
+                                    onClick = { selectedMarker = marker },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        DateFormat.getTimeInstance().format(Date(marker.timestampMillis)) +
+                                            " • " + marker.label,
+                                        color = if (selectedMarker == marker) TorqmaxPalette.champagneBright else TorqmaxPalette.ivory,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                            selectedMarker?.let { marker ->
+                                val nearest = state.selectedSessionSamples.minByOrNull {
+                                    abs(it.timestampMillis - marker.timestampMillis)
+                                }
+                                Text(
+                                    "Переход к событию • ${DateFormat.getTimeInstance().format(Date(marker.timestampMillis))}",
+                                    color = TorqmaxPalette.champagneBright, fontSize = 11.sp
+                                )
+                                nearest?.values?.entries?.take(6)?.forEach { (pid, value) ->
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("PID $pid", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                                        Text("%.2f".format(value), color = TorqmaxPalette.ivory, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                        val chartPid = state.selectedSessionSamples.firstOrNull()?.values?.keys?.firstOrNull()
+                        if (chartPid != null) {
+                            TorqmaxTelemetryChart(
+                                chartSeries = listOf(
+                                    TorqmaxChartSeries(
+                                        chartPid,
+                                        state.selectedSessionSamples.mapNotNull { sample ->
+                                            sample.values[chartPid]?.let { sample.timestampMillis to it }
+                                        }
+                                    )
+                                ),
+                                eventMarkers = state.selectedSessionEventMarkers,
+                                chartHeight = 170.dp
+                            )
+                        }
+                        OutlinedButton(onClick = {
+                            selectedMarker = null
+                            viewModel.closeSavedSession()
+                        }) {
                             Text("Закрыть сеанс")
                         }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("session_recording_controls"),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (state.isRecording) "ЗАПИСЬ ТЕЛЕМЕТРИИ АКТИВНА" else "ЗАПИСЬ ДИАГНОСТИЧЕСКОЙ СЕССИИ", color = if (state.isRecording) TorqmaxPalette.success else TorqmaxPalette.champagne, fontSize = 10.sp)
+                    Text("Параметры сохраняются локально в историю сессий. События DTC и ручные метки привязываются ко времени.", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { viewModel.setRecording(!state.isRecording) },
+                            enabled = !state.busy && (state.isRecording || state.connected),
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (state.isRecording) "Остановить запись" else "Начать запись") }
+                        TextButton(
+                            onClick = { viewModel.addTelemetryEventMarker() },
+                            enabled = state.isRecording && !state.busy,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Метка события") }
                     }
                 }
             }
@@ -216,10 +386,15 @@ fun LogScreen(
                     modifier = Modifier.fillMaxWidth().background(TorqmaxPalette.surface, RoundedCornerShape(16.dp)).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    state.logs.takeLast(20).asReversed().forEachIndexed { index, line ->
+                    state.logs.takeLast(visibleAdapterLogCount).asReversed().forEachIndexed { index, line ->
                         TerminalLogRow(line)
-                        if (index != minOf(state.logs.size, 20) - 1) {
+                        if (index != minOf(state.logs.size, visibleAdapterLogCount) - 1) {
                             HorizontalDivider(color = TorqmaxPalette.border)
+                        }
+                    }
+                    if (state.logs.size > visibleAdapterLogCount) {
+                        TextButton(onClick = { visibleAdapterLogCount += 100 }) {
+                            Text("Показать ещё 100 (${state.logs.size - visibleAdapterLogCount} осталось)")
                         }
                     }
                     TextButton(onClick = viewModel::clearLogs) {
@@ -261,6 +436,9 @@ private fun SessionCard(
     selected: Boolean,
     onOpen: () -> Unit,
     onExport: () -> Unit,
+    onExportPdf: () -> Unit,
+    onCompare: () -> Unit,
+    canCompare: Boolean,
     onDelete: () -> Unit
 ) {
     Card(
@@ -305,6 +483,8 @@ private fun SessionCard(
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Button(onClick = onOpen) { Text(if (selected) "Открыт" else "Открыть") }
                 TextButton(onClick = onExport) { Text("CSV") }
+                TextButton(onClick = onExportPdf) { Text("PDF") }
+                if (canCompare) TextButton(onClick = onCompare) { Text("Сравнить") }
                 TextButton(onClick = onDelete) { Text("Удалить") }
             }
         }

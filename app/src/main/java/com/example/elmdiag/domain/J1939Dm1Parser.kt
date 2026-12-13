@@ -7,10 +7,13 @@ package com.example.elmdiag.domain
  * it spans multiple CAN frames. This parser does not perform CAN/TP reassembly.
  */
 data class J1939Dtc(
-    val spn: Int,
-    val fmi: Int,
+    /** Null when CM=1 because the legacy SPN conversion is not decoded here. */
+    val spn: Int?,
+    /** Null when CM=1 because the legacy FMI field layout is not decoded here. */
+    val fmi: Int?,
     val conversionMethod: Int,
-    val occurrenceCount: Int
+    val occurrenceCount: Int,
+    val rawDtcHex: String
 )
 
 /** Lamp status bytes are retained raw because lamp semantics are bit-coded by J1939. */
@@ -46,18 +49,31 @@ object J1939Dm1Parser {
 
         val lamp1 = bytes[0]
         val lamp2 = bytes[1]
-        val dtcs = dtcPayload.chunked(4).filterNot { record -> record.all { it == 0xFF } }.map { record ->
-            val spn = record[0] or (record[1] shl 8) or ((record[2] and 0x07) shl 16)
-            val fmi = (record[2] shr 3) and 0x1F
-            val conversionMethod = record[3] and 0x01
-            val occurrenceCount = (record[3] shr 1) and 0x7F
-            J1939Dtc(spn, fmi, conversionMethod, occurrenceCount)
+        // A zeroed four-byte DTC is the J1939 no-active-DTC indication; 0xFF is padding.
+        val dtcs = dtcPayload.chunked(4).filterNot { record ->
+            record.all { it == 0xFF } || record.all { it == 0x00 }
+        }.map { record ->
+            // CM is the most significant bit; OC occupies the lower seven bits.
+            val conversionMethod = (record[3] shr 7) and 0x01
+            val occurrenceCount = record[3] and 0x7F
+            // For CM=1, legacy SPN conversion differs; preserve raw bytes and do not
+            // expose a potentially incorrect modern SPN/FMI interpretation.
+            val encodedSpn = record[0] or (record[1] shl 8) or ((record[2] and 0xE0) shl 11)
+            val encodedFmi = record[2] and 0x1F
+            val rawDtcHex = record.joinToString("") { it.toString(16).uppercase().padStart(2, '0') }
+            J1939Dtc(
+                spn = encodedSpn.takeIf { conversionMethod == 0 },
+                fmi = encodedFmi.takeIf { conversionMethod == 0 },
+                conversionMethod = conversionMethod,
+                occurrenceCount = occurrenceCount,
+                rawDtcHex = rawDtcHex
+            )
         }
         return J1939Dm1Message(
-            malfunctionIndicatorLamp = lamp1 and 0x03,
-            redStopLamp = (lamp1 shr 2) and 0x03,
-            amberWarningLamp = (lamp1 shr 4) and 0x03,
-            protectLamp = (lamp1 shr 6) and 0x03,
+            malfunctionIndicatorLamp = (lamp1 shr 6) and 0x03,
+            redStopLamp = (lamp1 shr 4) and 0x03,
+            amberWarningLamp = (lamp1 shr 2) and 0x03,
+            protectLamp = lamp1 and 0x03,
             lampFlashStatus = lamp2,
             dtcs = dtcs
         )

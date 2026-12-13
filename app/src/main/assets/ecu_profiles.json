@@ -19,64 +19,6 @@
     "elmProtocolSelection": "0"
   },
   {
-    "id": "lada-m74-kwp2000",
-    "name": "ВАЗ / Lada — М74 KWP2000",
-    "protocol": "kwp2000",
-    "description": "M74 KWP2000 fast-init: ATSP5, ATSH 81 10 F1 и вход 10 81 с проверкой положительного ответа 50 81. Доступны только сырые read-only ответы 21 80 и 21 01; формулы 61 01 не подтверждены до анализа логов конкретной прошивки.",
-    "parameters": [],
-    "initialization": [
-      "ATE0",
-      "ATL0",
-      "ATS0"
-    ],
-    "capabilities": [
-      "read-only"
-    ],
-    "verified": false,
-    "elmProtocolSelection": "5",
-    "commandDelayMs": 250,
-    "resetDelayMs": 1500,
-    "defaultHeader": "8110F1"
-  },
-  {
-    "id": "lada-bosch-m797",
-    "name": "ВАЗ / Lada — Bosch M7.9.7",
-    "protocol": "kwp2000",
-    "description": "Непроверенный профиль-шаблон. Нет подтверждённых каналов, масштабов, адресов и исполнительных команд.",
-    "parameters": [],
-    "initialization": [
-      "ATE0",
-      "ATL0",
-      "ATS0"
-    ],
-    "capabilities": [
-      "read-only"
-    ],
-    "verified": false,
-    "elmProtocolSelection": "0",
-    "commandDelayMs": 250,
-    "resetDelayMs": 1500
-  },
-  {
-    "id": "lada-janvar72",
-    "name": "ВАЗ / Lada — Январь 7.2",
-    "protocol": "kwp2000",
-    "description": "Непроверенный профиль-шаблон. Нет подтверждённых каналов, масштабов, адресов и исполнительных команд.",
-    "parameters": [],
-    "initialization": [
-      "ATE0",
-      "ATL0",
-      "ATS0"
-    ],
-    "capabilities": [
-      "read-only"
-    ],
-    "verified": false,
-    "elmProtocolSelection": "0",
-    "commandDelayMs": 250,
-    "resetDelayMs": 1500
-  },
-  {
     "id": "vag-uds",
     "name": "VAG (UDS)",
     "protocol": "uds",

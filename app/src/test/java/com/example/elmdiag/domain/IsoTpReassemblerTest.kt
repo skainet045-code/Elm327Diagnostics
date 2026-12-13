@@ -28,6 +28,26 @@ class IsoTpReassemblerTest {
         assertFalse(reassembler.isInProgress)
     }
 
+    @Test
+    fun reassemblesVendorPublishedIsoTpMode09VinTrace() {
+        // OBDLink FRPM manual, ISO 15765 example with ATH1/ATCAF1 (section 12):
+        // 7E8 10 14 49 02 01 31 47 31 / 7E8 21 4A 43 35 34 34 34 52 /
+        // 7E8 22 37 32 35 32 33 36 37. The CAN ID is stripped before reassembly.
+        fun bytes(hex: String) = hex.split(" ").map { it.toInt(16).toByte() }.toByteArray()
+        val reassembler = IsoTpReassembler()
+
+        val started = reassembler.accept(bytes("10 14 49 02 01 31 47 31"))
+        assertTrue(started is IsoTpReassembler.Event.Started)
+        val first = reassembler.accept(bytes("21 4A 43 35 34 34 34 52"))
+        assertTrue(first is IsoTpReassembler.Event.Progress)
+        val complete = reassembler.accept(bytes("22 37 32 35 32 33 36 37"))
+        assertTrue(complete is IsoTpReassembler.Event.Complete)
+        assertArrayEquals(
+            bytes("49 02 01 31 47 31 4A 43 35 34 34 34 52 37 32 35 32 33 36 37"),
+            (complete as IsoTpReassembler.Event.Complete).payload
+        )
+    }
+
     @Test fun rejectsUnexpectedSequenceAndResetsTransfer() {
         val reassembler = IsoTpReassembler()
         reassembler.accept(IsoTpFrameCodec.encodeFirst(12, byteArrayOf(1, 2, 3, 4, 5, 6)))

@@ -52,13 +52,19 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.ObdReading
+import com.example.elmdiag.domain.DiagnosticPreset
+import com.example.elmdiag.domain.VehicleElectricalSystem
+import com.example.elmdiag.domain.VehicleElectricalSystemDetector
+import com.example.elmdiag.domain.EcuPassportFamilyClassifier
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
+import com.example.elmdiag.ui.parseAtrvVoltage
 import com.example.elmdiag.ui.components.TorqmaxChartSeries
 import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
 import com.example.elmdiag.ui.theme.AccentBlue
@@ -69,6 +75,8 @@ import com.example.elmdiag.ui.theme.CardSurface
 import com.example.elmdiag.ui.theme.PrimaryText
 import com.example.elmdiag.ui.theme.SecondaryText
 import java.text.DecimalFormat
+
+private enum class LiveDataViewMode(val title: String) { CARDS("Карточки"), TABLE("Инженерная таблица"), MULTI_CHART("Мульти-график") }
 
 private enum class LiveDataTab(val title: String) {
     BASIC("Основные"),
@@ -83,6 +91,8 @@ fun LiveDataScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
+    var selectedViewMode by remember { mutableStateOf(LiveDataViewMode.CARDS) }
+    var selectedPreset by remember { mutableStateOf(DiagnosticPreset.ALL_ACTIVE) }
     val selectedTab = LiveDataTab.values()[selectedTabIndex]
 
     Column(
@@ -151,27 +161,80 @@ fun LiveDataScreen(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
 
+        Text("ДИАГНОСТИЧЕСКИЕ НАБОРЫ", color = AccentBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("live_diagnostic_presets"),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DiagnosticPreset.values().forEach { preset ->
+                FilterChip(
+                    selected = selectedPreset == preset,
+                    onClick = {
+                        selectedPreset = preset
+                        viewModel.setDiagnosticPreset(preset)
+                    },
+                    enabled = state.connected && !state.busy,
+                    label = { Text(preset.title, maxLines = 1) }
+                )
+            }
+        }
+        Text(
+            "Опрос использует только PID, подтверждённые текущим ЭБУ. Иммобилайзер, пропуски по цилиндрам и другие OEM-каналы требуют отдельного проверенного профиля.",
+            color = SecondaryText, fontSize = 10.sp
+        )
+
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("live_data_view_modes"),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            LiveDataViewMode.values().forEach { mode ->
+                FilterChip(
+                    selected = selectedViewMode == mode,
+                    onClick = { selectedViewMode = mode },
+                    label = { Text(mode.title, maxLines = 1) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
         Box(modifier = Modifier.weight(1f)) {
-            when (selectedTab) {
-                LiveDataTab.BASIC -> ReadingList(state = state, advanced = false)
-                LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true)
-                LiveDataTab.CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
+            when (selectedViewMode) {
+                LiveDataViewMode.CARDS -> when (selectedTab) {
+                    LiveDataTab.BASIC -> ReadingList(state = state, advanced = false)
+                    LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true)
+                    LiveDataTab.CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
+                }
+                LiveDataViewMode.TABLE -> ReadingEngineeringTable(state = state, onReset = viewModel::resetSessionMinMax)
+                LiveDataViewMode.MULTI_CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
             }
         }
 
         Spacer(Modifier.height(12.dp))
 
         if (state.isRecording) {
-            Button(
-                onClick = { viewModel.setRecording(false) },
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CardSurface, contentColor = StatusRed),
-                shape = RoundedCornerShape(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Filled.Stop, contentDescription = null)
-                Text("Остановить запись", modifier = Modifier.padding(start = 8.dp))
+                OutlinedButton(
+                    onClick = { viewModel.addTelemetryEventMarker() },
+                    modifier = Modifier.weight(1f).testTag("telemetry_add_event_marker"),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Метка события", fontSize = 12.sp)
+                }
+                Button(
+                    onClick = { viewModel.setRecording(false) },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = CardSurface, contentColor = StatusRed),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Filled.Stop, contentDescription = null)
+                    Text("Остановить", modifier = Modifier.padding(start = 6.dp), fontSize = 12.sp)
+                }
             }
         } else {
             OutlinedButton(
@@ -188,6 +251,58 @@ fun LiveDataScreen(
 }
 
 @Composable
+private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
+    val readings = remember(state.readings) { state.readings.values.sortedBy { it.pid } }
+    val number = remember { DecimalFormat("#,##0.##") }
+    Column(
+        modifier = Modifier.fillMaxSize().testTag("live_engineering_table")
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+            .padding(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("ТЕКУЩЕЕ • MIN • MAX", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Экстремумы с начала текущей записи/сессии", color = SecondaryText, fontSize = 10.sp)
+            }
+            TextButton(onClick = onReset) { Text("Сбросить Min/Max") }
+        }
+        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Text("Параметр", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1.5f))
+            Text("Текущее", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            Text("Min", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
+            Text("Max", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
+        }
+        androidx.compose.material3.HorizontalDivider(color = CardBorder)
+        if (readings.isEmpty()) {
+            Text(
+                if (state.connected) "Ожидание подтверждённых показаний ЭБУ…" else "Подключите адаптер для получения данных.",
+                color = SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp)
+            )
+        } else {
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(readings, key = { it.pid }) { reading ->
+                    val extrema = state.minMaxReadings[reading.pid]
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1.5f)) {
+                            Text(reading.name, color = PrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text("PID ${reading.pid} • ${reading.unit}", color = SecondaryText, fontSize = 9.sp)
+                        }
+                        Text(number.format(reading.value), color = AccentCyan, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(extrema?.let { number.format(it.minimum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
+                        Text(extrema?.let { number.format(it.maximum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ReadingList(state: ElmUiState, advanced: Boolean) {
     val readings = remember(state.readings, advanced) {
         state.readings.values
@@ -196,13 +311,13 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("live_readings_list"),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (advanced) {
             item { FactoryProtocolDataCard(state) }
-        } else if (readings.isNotEmpty()) {
-            item { DigitalCockpitPanel(readings) }
+        } else {
+            item { DigitalCockpitPanel(readings, isTwentyFourVolt = VehicleElectricalSystemDetector.fromAdapterVoltage(state.adapterDiagnostics?.supplyVoltage?.let(::parseAtrvVoltage)) == VehicleElectricalSystem.TWENTY_FOUR_VOLT) }
         }
         if (readings.isEmpty()) {
             item { EmptyReadings(connected = state.connected) }
@@ -312,18 +427,18 @@ private fun ReadingCard(
 }
 
 @Composable
-private fun DigitalCockpitPanel(readings: List<ObdReading>) {
+private fun DigitalCockpitPanel(readings: List<ObdReading>, isTwentyFourVolt: Boolean) {
     val specs = listOf(
         Triple("ОБОРОТЫ", "0C", 8_000.0),
         Triple("СКОРОСТЬ", "0D", 240.0),
         Triple("ОЖ", "05", 140.0),
         Triple("НАПРЯЖЕНИЕ", "42", 18.0),
         Triple("НАГРУЗКА", "04", 100.0),
+        Triple("O2 1", "14", 1.0),
+        Triple("O2 2", "15", 1.0),
+        Triple("O2 3", "16", 1.0),
+        Triple("O2 4", "17", 1.0),
     )
-    val available = specs.mapNotNull { spec ->
-        readings.firstOrNull { it.pid == spec.second }?.let { spec to it }
-    }
-    if (available.isEmpty()) return
     Column(
         modifier = Modifier.fillMaxWidth()
             .background(CardSurface, RoundedCornerShape(16.dp))
@@ -336,16 +451,23 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>) {
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            available.forEach { (spec, reading) ->
-                CircularGaugeCard(
-                    label = spec.first,
-                    reading = reading,
-                    maximum = spec.third,
-                )
+            specs.forEach { spec ->
+                val reading = readings.firstOrNull { it.pid == spec.second }
+                if (reading == null) {
+                    UnavailableGaugeCard(spec.first)
+                } else {
+                    CircularGaugeCard(
+                        label = spec.first,
+                        reading = reading,
+                        minimum = if (reading.pid == "42" && isTwentyFourVolt) 18.0 else 0.0,
+                        maximum = if (reading.pid == "42" && isTwentyFourVolt) 32.0 else spec.third,
+                        isTwentyFourVolt = isTwentyFourVolt,
+                    )
+                }
             }
         }
         Text(
-            "КРАСНАЯ ЗОНА: ОЖ >105 °C • НАПРЯЖЕНИЕ <11,8 V ИЛИ >15,0 V",
+            if (isTwentyFourVolt) "24V • ШКАЛА 18–32 V • НОРМА 24,0–28,4 V • ПРОВЕРЬТЕ J1939" else "12V • КРАСНАЯ ЗОНА: ОЖ >105 °C • НАПРЯЖЕНИЕ <11,8 V ИЛИ >15,0 V",
             color = SecondaryText,
             fontSize = 9.sp,
         )
@@ -353,23 +475,54 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>) {
 }
 
 @Composable
+private fun UnavailableGaugeCard(label: String) {
+    Surface(
+        modifier = Modifier.size(width = 126.dp, height = 156.dp),
+        color = AppBackground,
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(label, color = SecondaryText, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("—", color = SecondaryText, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text("Н/Д", color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Text("НЕТ ОТВЕТА ЭБУ", color = SecondaryText, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
 private fun CircularGaugeCard(
     label: String,
     reading: ObdReading,
+    minimum: Double = 0.0,
     maximum: Double,
+    isTwentyFourVolt: Boolean = false,
 ) {
     val critical = when (reading.pid) {
         "05" -> reading.value > 105.0
-        "42" -> reading.value < 11.8 || reading.value > 15.0
+        "42" -> if (isTwentyFourVolt) reading.value < 24.0 || reading.value > 28.4 else reading.value < 11.8 || reading.value > 15.0
         else -> false
     }
     val valueColor = if (critical) StatusRed else AccentCyan
     val progress by animateFloatAsState(
-        targetValue = (reading.value / maximum).toFloat().coerceIn(0f, 1f),
+        targetValue = ((reading.value - minimum) / (maximum - minimum)).toFloat().coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 350),
         label = "cockpit-${reading.pid}",
     )
-    val valueText = if (reading.pid == "42") "%.1f".format(reading.value) else "%.0f".format(reading.value)
+    val valueText = when (reading.pid) {
+        "42" -> "%.1f".format(reading.value)
+        "14", "15", "16", "17" -> "%.2f".format(reading.value)
+        else -> "%.0f".format(reading.value)
+    }
     Surface(
         modifier = Modifier.size(width = 126.dp, height = 156.dp),
         color = AppBackground,
@@ -422,7 +575,8 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
     val hasFactoryData = state.factoryProtocolDefinitions.isNotEmpty() ||
         state.kwpRawParameterResponse != null || state.kwpEcuIdentificationRaw != null ||
         state.udsRawResponse != null || state.udsDecodedPayload != null ||
-        state.vehicleEcuPassports.isNotEmpty()
+        state.vehicleEcuPassports.isNotEmpty() || state.j1939Dm1Message != null ||
+        state.vehicleVin != null || state.ecuIdentification != null
     Column(
         modifier = Modifier.fillMaxWidth()
             .background(CardSurface, RoundedCornerShape(16.dp))
@@ -464,10 +618,38 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
                 )
             }
         }
+        state.vehicleVin?.let { RawProtocolValue("OBD-II / UDS • VIN", it) }
+        state.ecuIdentification?.let { identity ->
+            identity.ecuName?.let { RawProtocolValue("MODE 09 • ECU NAME", it) }
+            identity.calibrationIds.forEach { RawProtocolValue("MODE 09 • CALID", it) }
+            identity.calibrationVerificationNumbers.forEach { RawProtocolValue("MODE 09 • CVN", it) }
+            identity.partNumbers.forEach { RawProtocolValue("ECU • PART NUMBER", it) }
+            identity.softwareVersions.forEach { RawProtocolValue("ECU • SOFTWARE", it) }
+        }
+        state.kwpEcuIdentificationAscii?.let { passport ->
+            val candidate = EcuPassportFamilyClassifier.classify(passport)
+            Text(
+                "Кандидат семейства по префиксу: ${candidate.label}. Это предварительная подсказка; сверяйте полный номер ЭБУ и ПО.",
+                color = SecondaryText,
+                fontSize = 11.sp
+            )
+        }
         state.kwpRawParameterResponse?.let { RawProtocolValue("KWP2000 • 21 01 • RAW HEX", it) }
         state.kwpEcuIdentificationRaw?.let { RawProtocolValue("KWP2000 • 21 80", it) }
         state.udsRawResponse?.let { RawProtocolValue("UDS • RAW", it) }
         state.udsDecodedPayload?.let { RawProtocolValue("UDS • DECODED", it) }
+        state.j1939Dm1Message?.let { dm1 ->
+            Text("J1939 • DM1 / PGN 65226", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("SPN/FMI записей: ${dm1.dtcs.size} • лампы: MIL=${dm1.malfunctionIndicatorLamp}, STOP=${dm1.redStopLamp}, WARN=${dm1.amberWarningLamp}, PROTECT=${dm1.protectLamp}", color = PrimaryText, fontSize = 11.sp)
+            dm1.dtcs.forEach { dtc ->
+                val dtcLabel = if (dtc.conversionMethod == 0) {
+                    "SPN ${dtc.spn} • FMI ${dtc.fmi} • OC ${dtc.occurrenceCount}"
+                } else {
+                    "Legacy J1939 CM=1 • raw=${dtc.rawDtcHex} • OC ${dtc.occurrenceCount}"
+                }
+                Text(dtcLabel, color = PrimaryText, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            }
+        }
         state.vehicleEcuPassports.forEach { (address, identifiers) ->
             identifiers.forEach { (did, raw) ->
                 RawProtocolValue("ECU $address • DID $did", raw)
@@ -545,6 +727,7 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
             TorqmaxTelemetryChart(
                 chartSeries = listOf(TorqmaxChartSeries(pid ?: "telemetry", points)),
                 chartHeight = 170.dp,
+                eventMarkers = state.telemetryEventMarkers,
             )
             Text(
                 text = "Мин. ${formatNumber(minValue)}  •  Макс. ${formatNumber(maxValue)}",
@@ -590,6 +773,7 @@ private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
                 TorqmaxTelemetryChart(
                     chartSeries = listOf(TorqmaxChartSeries(selectedPid, samples)),
                     chartHeight = 145.dp,
+                    eventMarkers = state.telemetryEventMarkers,
                 )
             }
         }

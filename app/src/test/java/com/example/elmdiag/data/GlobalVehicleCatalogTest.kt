@@ -11,7 +11,7 @@ class GlobalVehicleCatalogTest {
         assertTrue(GlobalVehicleCatalog.makes.size >= 90)
         val regions = GlobalVehicleCatalog.makes.map { it.region }.toSet()
         assertTrue(regions.containsAll(setOf("Европа", "Азия", "Северная Америка", "Океания", "Южная Америка")))
-        listOf("Toyota", "BMW", "Ford", "BYD", "Hyundai", "LADA / ВАЗ", "Tata", "VinFast")
+        listOf("Toyota", "BMW", "Ford", "BYD", "Hyundai", "LADA / ВАЗ", "Tata", "VinFast", "Exeed", "Omoda", "Lifan", "Ravon", "КАМАЗ", "ЯМЗ", "Cummins")
             .forEach { make -> assertNotNull("Missing make: $make", GlobalVehicleCatalog.makes.firstOrNull { it.name == make }) }
     }
 
@@ -20,13 +20,27 @@ class GlobalVehicleCatalogTest {
         assertTrue(GlobalVehicleCatalog.search("Япония").any { it.name == "Honda" })
         assertTrue(GlobalVehicleCatalog.search("Land Cruiser").any { it.name == "Toyota" })
         assertTrue(GlobalVehicleCatalog.search("VW").any { it.name == "Volkswagen" })
+        assertEquals(listOf("Москвич"), GlobalVehicleCatalog.search("3").map { it.name })
     }
 
     @Test fun returnsRepresentativeModelsAndKeepsManualEntryPossible() {
         assertTrue(GlobalVehicleCatalog.modelsFor("Toyota").contains("Land Cruiser"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("VW").contains("Golf"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("АвтоВАЗ").contains("Kalina"))
         assertTrue(GlobalVehicleCatalog.modelsFor("Mercedes-Benz").contains("Sprinter"))
         assertTrue(GlobalVehicleCatalog.modelsFor("BYD").contains("Seal"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("КАМАЗ").contains("54901 K5"))
+        assertTrue(GlobalVehicleCatalog.modelsFor("Lifan").contains("Solano"))
         assertTrue(GlobalVehicleCatalog.modelsFor("Unknown manufacturer").isEmpty())
+    }
+
+
+    @Test fun duplicateManufacturerEntriesMergeTheirModelListsAndAliases() {
+        val buick = GlobalVehicleCatalog.makes.first { it.name == "Buick" }
+        assertTrue(buick.models.containsAll(listOf("Encore", "Envision", "Enclave", "Encore GX", "Envista")))
+
+        val mahindra = GlobalVehicleCatalog.makes.first { it.name == "Mahindra" }
+        assertTrue(mahindra.models.containsAll(listOf("Thar", "Scorpio", "Bolero", "Scorpio N", "XUV 3XO")))
     }
 
     @Test fun makeNamesAreUniqueAndModelListsAreNotEmpty() {

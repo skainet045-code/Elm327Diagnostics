@@ -7,10 +7,70 @@ import org.junit.Test
 
 class UdsDtcParserTest {
     @Test
+    fun parsesDtcCountAndAllStandardFormatIdentifiers() {
+        val cases = listOf(
+            0x00 to UdsDtcFormatIdentifier.SAE_J2012_DA_00,
+            0x01 to UdsDtcFormatIdentifier.ISO_14229_1,
+            0x02 to UdsDtcFormatIdentifier.SAE_J1939_73,
+            0x03 to UdsDtcFormatIdentifier.ISO_11992_4,
+            0x04 to UdsDtcFormatIdentifier.SAE_J2012_DA_04
+        )
+        cases.forEach { (format, expected) ->
+            val response = "5901FF" + format.toString(16).uppercase().padStart(2, '0') + "0123"
+            val parsed = UdsDtcParser.parseNumberOfDtcByStatusMask(response)
+            assertEquals(0xFF, parsed?.statusAvailabilityMask)
+            assertEquals(expected, parsed?.formatIdentifier)
+            assertEquals(0x0123, parsed?.count)
+        }
+    }
+
+    @Test
+    fun preservesUnknownFormatIdentifierAndRejectsMalformedCountResponses() {
+        val unknown = UdsDtcParser.parseNumberOfDtcByStatusMask("5901FF7E0001")
+        assertEquals(0x7E, unknown?.rawFormatIdentifier)
+        assertEquals(null, unknown?.formatIdentifier)
+        assertEquals(null, UdsDtcParser.parseNumberOfDtcByStatusMask("5901FF01"))
+        assertEquals(null, UdsDtcParser.parseNumberOfDtcByStatusMask("5901FF01000100"))
+        assertEquals(null, UdsDtcParser.parseNumberOfDtcByStatusMask("7F1911"))
+    }
+
+    @Test
+    fun decodesThreeByteSaEJ2012DtcOnlyWhenEcuFormatWasReported() {
+        val format00 = UdsDtcParser.parse(
+            "5902FF92341108",
+            UdsDtcFormatIdentifier.SAE_J2012_DA_00
+        ).single()
+        assertEquals("B1234-11", format00.code)
+        assertEquals("923411", format00.rawCode)
+
+        val format04 = UdsDtcParser.parse(
+            "5902FF92341108",
+            UdsDtcFormatIdentifier.SAE_J2012_DA_04
+        ).single()
+        assertEquals("923411", format04.code)
+
+        val j1939 = UdsDtcParser.parse(
+            "5902FF7F020E01",
+            UdsDtcFormatIdentifier.SAE_J1939_73
+        ).single()
+        assertEquals("SPN 639 FMI 14", j1939.code)
+        assertEquals("7F020E", j1939.rawCode)
+
+        val iso14229 = UdsDtcParser.parse(
+            "5902FF92341108",
+            UdsDtcFormatIdentifier.ISO_14229_1
+        ).single()
+        assertEquals("923411", iso14229.code)
+
+        val unknownFormat = UdsDtcParser.parse("5902FF92341108")
+        assertEquals("923411", unknownFormat.single().code)
+    }
+
+    @Test
     fun parsesMultipleDtcRecordsAndAllStatusBits() {
         val records = UdsDtcParser.parse("5902FF000001FF0123452D")
         assertEquals(2, records.size)
-        assertEquals("P000001", records[0].code)
+        assertEquals("000001", records[0].code)
         assertTrue(records[0].testFailed)
         assertTrue(records[0].testFailedThisOperationCycle)
         assertTrue(records[0].pending)
@@ -19,7 +79,7 @@ class UdsDtcParserTest {
         assertTrue(records[0].testFailedSinceLastClear)
         assertTrue(records[0].testNotCompletedThisOperationCycle)
         assertTrue(records[0].warningIndicatorRequested)
-        assertEquals("P012345", records[1].code)
+        assertEquals("012345", records[1].code)
         assertTrue(records[1].pending)
         assertTrue(records[1].confirmed)
         assertFalse(records[1].warningIndicatorRequested)
@@ -27,8 +87,8 @@ class UdsDtcParserTest {
 
     @Test
     fun acceptsAValidResponseWithNoDtcRecords() {
+        // 0x02 returns only the availability mask when no DTC matches.
         assertTrue(UdsDtcParser.parse("5902FF").isEmpty())
-        assertTrue(UdsDtcParser.parse("5902FF00000000").isEmpty())
     }
 
     @Test
@@ -39,41 +99,54 @@ class UdsDtcParserTest {
 
     @Test
     fun parsesSnapshotEnvelopeAndKeepsEcuDataRaw() {
-        val snapshot = UdsDtcParser.parseSnapshot("5904D300010881020F1234AABB")
-        assertEquals("U130001", snapshot?.code)
+        val snapshot = UdsDtcParser.parseSnapshot("5904D300010881020F1234AABBCC")
+        assertEquals("D30001", snapshot?.code)
         assertEquals(0x08, snapshot?.statusByte)
         assertEquals(0x81, snapshot?.recordNumber)
         assertEquals(0x02, snapshot?.identifierCount)
-        assertEquals("0F1234AABB", snapshot?.rawDataHex)
+        assertEquals("0F1234AABBCC", snapshot?.rawDataHex)
     }
 
     @Test
-    fun handlesMissingAndMalformedSnapshotRecords() {
+    fun handlesSnapshotStatusWithoutStoredSnapshotData() {
+        val noSnapshot = UdsDtcParser.parseSnapshot("5904D30001FF")
+        assertEquals("D30001", noSnapshot?.code)
+        assertEquals(0xFF, noSnapshot?.statusByte)
+        assertEquals(null, noSnapshot?.recordNumber)
+        assertEquals(null, noSnapshot?.identifierCount)
+        assertEquals("", noSnapshot?.rawDataHex)
         assertEquals(null, UdsDtcParser.parseSnapshot("5904"))
         assertEquals(null, UdsDtcParser.parseSnapshot("5904D300010802"))
+        assertEquals(null, UdsDtcParser.parseSnapshot("5904D300010881020F1234AABB"))
     }
 
     @Test
     fun parsesExtendedDataEnvelopeWithoutGuessingItsMeaning() {
         val data = UdsDtcParser.parseExtendedData("5906D30001088127A0")
-        assertEquals("U130001", data?.code)
+        assertEquals("D30001", data?.code)
         assertEquals(0x08, data?.statusByte)
         assertEquals(0x81, data?.recordNumber)
         assertEquals("27A0", data?.rawDataHex)
     }
 
     @Test
-    fun rejectsTruncatedExtendedDataEnvelope() {
-        assertEquals(null, UdsDtcParser.parseExtendedData("5906D3000108"))
+    fun acceptsDtcStatusWhenNoExtendedDataIsStoredAndRejectsMalformedEnvelope() {
+        val noData = UdsDtcParser.parseExtendedData("5906D3000108")
+        assertEquals("D30001", noData?.code)
+        assertEquals(0x08, noData?.statusByte)
+        assertEquals(null, noData?.recordNumber)
+        assertEquals("", noData?.rawDataHex)
+        assertEquals(null, UdsDtcParser.parseExtendedData("5906D30001FF0"))
     }
 
     @Test
     fun parsesSnapshotIdentificationRecords() {
+        // 0x03 has no availability-mask byte: each record is DTC (3 bytes) + record number.
         val records = UdsDtcParser.parseSnapshotIdentification("590312345601AABBCC02")
         assertEquals(2, records.size)
-        assertEquals("P123456", records[0].code)
+        assertEquals("123456", records[0].code)
         assertEquals(0x01, records[0].recordNumber)
-        assertEquals("B2ABBCC", records[1].code)
+        assertEquals("AABBCC", records[1].code)
         assertEquals(0x02, records[1].recordNumber)
     }
 
@@ -84,27 +157,30 @@ class UdsDtcParserTest {
     }
 
     @Test
-    fun parsesSupportedExtendedDataRecordAndStatusBits() {
-        val support = UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90000001FF0123452D")
-        assertEquals(0xFF, support?.statusAvailabilityMask)
-        assertEquals(0x90, support?.recordNumber)
+    fun parsesSupportedExtendedDataRecordAsDtcAndStatusEntriesWithoutEchoFields() {
+        val emptySupport = UdsDtcParser.parseSupportedExtendedDataRecord("591A")
+        assertTrue(emptySupport?.dtcs?.isEmpty() == true)
+
+        val support = UdsDtcParser.parseSupportedExtendedDataRecord("591A000001FF0123452D")
         assertEquals(2, support?.dtcs?.size)
-        assertEquals("P000001", support?.dtcs?.get(0)?.code)
+        assertEquals("000001", support?.dtcs?.get(0)?.code)
         assertTrue(support?.dtcs?.get(0)?.confirmed == true)
-        assertEquals("P012345", support?.dtcs?.get(1)?.code)
+        assertEquals("012345", support?.dtcs?.get(1)?.code)
     }
 
     @Test
     fun rejectsMalformedSupportedExtendedDataRecord() {
-        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591AFF90AA"))
+        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591AAA"))
+        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591A000001"))
+        assertEquals(null, UdsDtcParser.parseSupportedExtendedDataRecord("591A000001FF0123452"))
     }
 
     @Test
     fun parsesSupportedDtcResponseWithAvailabilityMask() {
         val records = UdsDtcParser.parseSupportedDtc("590AFF0000010801234504")
         assertEquals(2, records.size)
-        assertEquals("P000001", records[0].code)
-        assertEquals("P012345", records[1].code)
+        assertEquals("000001", records[0].code)
+        assertEquals("012345", records[1].code)
         assertTrue(records[1].pending)
     }
 

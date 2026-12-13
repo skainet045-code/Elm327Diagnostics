@@ -1,5 +1,9 @@
 package com.example.elmdiag.ui
 
+import java.io.File
+import androidx.core.content.FileProvider
+import com.example.elmdiag.domain.AdapterTimingProfile
+
 import com.example.elmdiag.ui.screens.HomeScreen
 import com.example.elmdiag.ui.screens.LiveDataScreen
 import com.example.elmdiag.ui.screens.ErrorsScreen
@@ -187,9 +191,9 @@ fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
     val udsCanTransportReady = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K
     val context = LocalContext.current
-    val onboardingPreferences = remember(context) { context.getSharedPreferences("onboarding", Context.MODE_PRIVATE) }
+    val onboardingPreferences = remember(context) { com.example.elmdiag.data.SecurePreferences.open(context, "onboarding") }
     var showWelcomeDialog by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
-    val confirmWelcome = { onboardingPreferences.edit().putBoolean("privacy_safety_confirmed", true).apply(); showWelcomeDialog = false }
+    val confirmWelcome = { onboardingPreferences.edit { putBoolean("privacy_safety_confirmed", true) }; showWelcomeDialog = false }
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val pageListState = rememberLazyListState()
@@ -207,7 +211,6 @@ fun ElmScreen(viewModel: MainViewModel) {
     var technicalInfo by remember { mutableStateOf<String?>(null) }
     var selectedVehicleNode by remember { mutableStateOf("Двигатель") }
     var showLanguageMenu by remember { mutableStateOf(false) }
-    var showAppMenu by remember { mutableStateOf(false) }
     var showAddVehicleDialog by remember { mutableStateOf(false) }
     var showVehicleEcuCatalog by remember { mutableStateOf(false) }
     val navigateToTab: (AppTab) -> Unit = { tab ->
@@ -215,7 +218,6 @@ fun ElmScreen(viewModel: MainViewModel) {
         showSettingsScreen = false
         showConnectionSettingsScreen = false
         connectionReturnToSettings = false
-        showAppMenu = false
         showAddVehicleDialog = false
         showVehicleEcuCatalog = false
         technicalInfo = null
@@ -266,7 +268,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         }
     }
     var showNavigationMenu by remember { mutableStateOf(false) }
-    var language by remember { mutableStateOf(runCatching { UiLanguage.valueOf(context.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("language", "RU") ?: "RU") }.getOrDefault(UiLanguage.RU)) }
+    var language by remember { mutableStateOf(runCatching { UiLanguage.valueOf(com.example.elmdiag.data.SecurePreferences.open(context, "ui").getString("language", "RU") ?: "RU") }.getOrDefault(UiLanguage.RU)) }
     var selectedTransport by remember { mutableStateOf(TransportChoice.WIFI) }
     var selectedBluetooth by remember { mutableStateOf<BluetoothCandidate?>(null) }
     var selectedUsb by remember { mutableStateOf<UsbDevice?>(null) }
@@ -291,18 +293,18 @@ fun ElmScreen(viewModel: MainViewModel) {
     var selectedSensorDetails by remember { mutableStateOf<com.example.elmdiag.domain.ObdReading?>(null) }
     var dashboardPreset by remember {
         mutableStateOf(runCatching {
-            DashboardPreset.valueOf(context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+            DashboardPreset.valueOf(com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
                 .getString("preset", "DAILY") ?: "DAILY")
         }.getOrDefault(DashboardPreset.DAILY))
     }
     fun selectDashboardPreset(preset: DashboardPreset) {
         dashboardPreset = preset
-        context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+        com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
             .edit { putString("preset", preset.name) }
     }
     var selectedGraphPids by remember {
         mutableStateOf(
-            context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+            com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
                 .getStringSet("graph_pids", emptySet())?.toSet() ?: emptySet()
         )
     }
@@ -310,12 +312,12 @@ fun ElmScreen(viewModel: MainViewModel) {
         val updated = if (pid in selectedGraphPids) selectedGraphPids - pid
         else if (selectedGraphPids.size < 6) selectedGraphPids + pid else selectedGraphPids
         selectedGraphPids = updated
-        context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+        com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
             .edit { putStringSet("graph_pids", updated) }
     }
     var favoriteSensorPids by remember {
         mutableStateOf(
-            context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+            com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
                 .getStringSet("favorite_pids", emptySet())?.toSet() ?: emptySet()
         )
     }
@@ -324,7 +326,7 @@ fun ElmScreen(viewModel: MainViewModel) {
             else if (favoriteSensorPids.size < 4) favoriteSensorPids + pid
             else { deviceMessage = "На приборке можно выбрать не более четырёх главных датчиков."; favoriteSensorPids }
         favoriteSensorPids = updated
-        context.getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+        com.example.elmdiag.data.SecurePreferences.open(context, "dashboard")
             .edit { putStringSet("favorite_pids", updated) }
     }
 
@@ -513,6 +515,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                 val name = runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: device.address
                 bluetoothDevices.add(BluetoothCandidate(device, BluetoothKind.CLASSIC, name))
             }
+            // Prefer a paired OBD/ELM adapter over unrelated Bluetooth accessories or
+            // BLE advertisements; users can still manually select another device.
+            selectedBluetooth = bluetoothDevices.firstOrNull {
+                it.kind == BluetoothKind.CLASSIC && com.example.elmdiag.data.BluetoothAdapterNameClassifier.isLikelyObdAdapter(it.displayName)
+            }
         } catch (error: SecurityException) {
             deviceMessage = "Разрешите доступ к Bluetooth, чтобы увидеть сопряжённые адаптеры."
             return
@@ -533,7 +540,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     if (bluetoothDevices.none { it.kind == BluetoothKind.CLASSIC && it.device.address == device.address }) {
                         val candidate = BluetoothCandidate(device, BluetoothKind.CLASSIC, name)
                         bluetoothDevices.add(candidate)
-                        if (selectedBluetooth == null) selectedBluetooth = candidate
+                        if (selectedBluetooth == null && com.example.elmdiag.data.BluetoothAdapterNameClassifier.isLikelyObdAdapter(name)) selectedBluetooth = candidate
                     }
                 }
             }
@@ -567,7 +574,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                         val candidate = BluetoothCandidate(device, BluetoothKind.BLE, name, profileHint)
                         bluetoothDevices.add(candidate)
-                        if (selectedBluetooth == null) selectedBluetooth = candidate
+                        if (selectedBluetooth == null && com.example.elmdiag.data.BluetoothAdapterNameClassifier.isLikelyObdAdapter(name)) selectedBluetooth = candidate
                     }
                 }
             }
@@ -693,32 +700,14 @@ fun ElmScreen(viewModel: MainViewModel) {
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Box {
-                                TextButton(
-                                    onClick = { showAppMenu = true },
-                                    modifier = Modifier.testTag("app_navigation_menu"),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
-                                    Text("☰", color = TorqmaxPalette.champagneBright,
-                                        style = MaterialTheme.typography.titleLarge)
-                                }
-                                DropdownMenu(
-                                    expanded = showAppMenu,
-                                    onDismissRequest = { showAppMenu = false }
-                                ) {
-                                    listOf(
-                                        AppTab.OVERVIEW to "Главная",
-                                        AppTab.DATA to "Датчики",
-                                        AppTab.FAULTS to "Ошибки",
-                                        AppTab.SESSIONS to "Журнал",
-                                        AppTab.SERVICE to "Ещё"
-                                    ).forEach { (tab, label) ->
-                                        DropdownMenuItem(
-                                            text = { Text(label) },
-                                            onClick = { navigateToTab(tab) }
-                                        )
-                                    }
-                                }
+                            Surface(
+                                color = TorqmaxPalette.surfaceRaised,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(7.dp),
+                                border = BorderStroke(1.dp, TorqmaxPalette.border)
+                            ) {
+                                Text("T", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.titleMedium,
+                                    fontFamily = FontFamily.Monospace)
                             }
                             Surface(color = TorqmaxPalette.surfaceRaised,
                                 shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
@@ -747,11 +736,10 @@ fun ElmScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             val tabItems = listOf(
-                AppTab.OVERVIEW to "Главная",
+                AppTab.OVERVIEW to "Кокпит",
                 AppTab.DATA to "Датчики",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SESSIONS to "Журнал",
-                AppTab.SERVICE to "Еще"
+                AppTab.SERVICE to "Ещё"
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -881,6 +869,23 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onProtocolSelected = viewModel::updateElmProtocolSelection,
                         onResetDelayChanged = viewModel::updateElmResetDelay,
                         onCommandDelayChanged = viewModel::updateElmCommandDelay,
+                        onTimingProfileSelected = viewModel::updateAdapterTimingProfile,
+                        onShareConnectionLog = {
+                            runCatching {
+                                val logFile = File(context.cacheDir, "torqmax-connection-session.log")
+                                logFile.writeText(viewModel.connectionSupportLog())
+                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", logFile)
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "TORQMAX — журнал подключения")
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Поделиться логом сеанса"))
+                            }.onFailure { error ->
+                                Toast.makeText(context, "Не удалось подготовить лог: ${error.message}", Toast.LENGTH_LONG).show()
+                            }
+                        },
                         onCompatibilityToggle = { viewModel.updateElmCloneCompatibilityMode(!state.elmCloneCompatibilityMode) },
                         onIpChanged = viewModel::updateIp,
                         onPortChanged = viewModel::updatePort,
@@ -889,12 +894,19 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 TransportChoice.WIFI -> viewModel.connect()
                                 TransportChoice.BLUETOOTH -> {
                                     val candidate = selectedBluetooth
-                                    if (candidate == null) deviceMessage = "Сначала найдите и выберите Bluetooth-адаптер."
-                                    else if (candidate.kind == BluetoothKind.CLASSIC) viewModel.connectWithTransport(
-                                        BluetoothClassicTransport(candidate.device), "Bluetooth " + candidate.device.address
-                                    ) else viewModel.connectWithTransport(
-                                        BluetoothBleTransport(context, candidate.device), "Bluetooth " + candidate.device.address
-                                    )
+                                    if (candidate == null) {
+                                        deviceMessage = "Сначала найдите и выберите Bluetooth-адаптер."
+                                    } else {
+                                        // Android recommends stopping discovery before opening an RFCOMM
+                                        // socket; ongoing Classic/BLE scans can delay or fail SPP setup.
+                                        stopBleScan()
+                                        runCatching { bluetoothAdapter?.cancelDiscovery() }
+                                        if (candidate.kind == BluetoothKind.CLASSIC) viewModel.connectWithTransport(
+                                            BluetoothClassicTransport(candidate.device), "Bluetooth " + candidate.device.address
+                                        ) else viewModel.connectWithTransport(
+                                            BluetoothBleTransport(context, candidate.device), "Bluetooth " + candidate.device.address
+                                        )
+                                    }
                                 }
                                 TransportChoice.USB -> {
                                     val device = selectedUsb
@@ -979,6 +991,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onNavigateToErrors = { navigateToTab(AppTab.FAULTS) },
                         onNavigateToReadiness = { navigateToTab(AppTab.OVERVIEW) },
                         onNavigateToOverview = { navigateToTab(AppTab.OVERVIEW) },
+                        onNavigateToSessions = { navigateToTab(AppTab.SESSIONS) },
                         onAdapterClick = {
                             settingsReturnTab = selectedTab
                             connectionReturnToSettings = false
@@ -1059,6 +1072,21 @@ fun ElmScreen(viewModel: MainViewModel) {
                 title = { Text(tr("Добавить автомобиль в гараж", language)) },
                 text = {
                     Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (state.savedVehicles.isNotEmpty()) {
+                            Text("СОХРАНЁННЫЕ АВТОМОБИЛИ • ${state.savedVehicles.size}", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
+                            state.savedVehicles.forEach { vehicle ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(vehicle.displayName, color = TorqmaxPalette.ivory, fontSize = 12.sp)
+                                        Text(if (vehicle.id == state.activeVehicleId) "Активный профиль" else vehicle.engine.ifBlank { vehicle.year }, color = TorqmaxPalette.muted, fontSize = 10.sp)
+                                    }
+                                    TextButton(onClick = { viewModel.selectVehicle(vehicle.id); showAddVehicleDialog = false }) {
+                                        Text(if (vehicle.id == state.activeVehicleId) "Выбран" else "Выбрать")
+                                    }
+                                    TextButton(onClick = { viewModel.deleteVehicle(vehicle.id) }) { Text("Удалить") }
+                                }
+                            }
+                        }
                         Text("МИРОВОЙ КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
                         Text("Популярные марки показаны сразу. Введите название, страну или модель для поиска по расширенному каталогу.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
@@ -1360,6 +1388,8 @@ private fun ConnectionSettingsScreen(
     onProtocolSelected: (String) -> Unit,
     onResetDelayChanged: (String) -> Unit,
     onCommandDelayChanged: (String) -> Unit,
+    onTimingProfileSelected: (AdapterTimingProfile) -> Unit,
+    onShareConnectionLog: () -> Unit,
     onCompatibilityToggle: () -> Unit,
     onIpChanged: (String) -> Unit,
     onPortChanged: (String) -> Unit,
@@ -1582,6 +1612,30 @@ private fun ConnectionSettingsScreen(
                                 }
                             }
                         }
+                        Text("ПРОФИЛЬ ТАЙМИНГОВ ШИНЫ", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AdapterTimingProfile.entries.forEach { profile ->
+                                FilterChip(
+                                    selected = state.adapterTimingProfile == profile,
+                                    onClick = { onTimingProfileSelected(profile) },
+                                    enabled = !state.connected && !state.busy,
+                                    label = {
+                                        Column {
+                                            Text(profile.title)
+                                            Text(
+                                                "ATST ${profile.atst}" + when (profile.interRequestDelayMs) {
+                                                    40L -> " • пауза 40 мс"
+                                                    0L -> " • без дополнительной паузы"
+                                                    else -> " • штатный интервал"
+                                                },
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TorqmaxPalette.muted
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth().clickable(
                                 enabled = !state.connected && !state.busy,
@@ -1636,6 +1690,12 @@ private fun ConnectionSettingsScreen(
                         )
                         state.connectionLabel?.let { Text(it, color = TorqmaxPalette.ivory, fontSize = 12.sp) }
                         if (deviceMessage.isNotBlank()) Text(deviceMessage, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                        state.connectionFailure?.let { failure ->
+                            Text(failure, color = TorqmaxPalette.warning, fontSize = 12.sp)
+                            OutlinedButton(onClick = onShareConnectionLog, modifier = Modifier.fillMaxWidth()) {
+                                Text("Поделиться логом сеанса")
+                            }
+                        }
                         state.adapterDiagnostics?.let { diagnostics ->
                             Text("Идентификация: " + diagnostics.adapterIdentity, color = TorqmaxPalette.ivory, fontSize = 12.sp)
                             Text("ATI: " + diagnostics.elmVersion, color = TorqmaxPalette.muted, fontSize = 11.sp)
@@ -1647,6 +1707,13 @@ private fun ConnectionSettingsScreen(
                             Text("Протокол: " + diagnostics.protocolDescription + " (" + diagnostics.protocolNumber + ")", color = TorqmaxPalette.muted, fontSize = 11.sp)
                             Text("Напряжение ATRV: " + diagnostics.supplyVoltage, color = TorqmaxPalette.muted, fontSize = 11.sp)
                             Text(diagnostics.protocolAssessment, color = TorqmaxPalette.muted, fontSize = 11.sp)
+                            diagnostics.documentedCompatibilitySummary?.let { summary ->
+                                Text("По документации производителя: " + summary, color = TorqmaxPalette.ivory, fontSize = 11.sp)
+                                Text("Заявленные протоколы IC: " + diagnostics.documentedProtocols.joinToString(), color = TorqmaxPalette.muted, fontSize = 10.sp)
+                                diagnostics.documentedCompatibilityEvidence?.let { evidence ->
+                                    Text("Источник: " + evidence, color = TorqmaxPalette.muted, fontSize = 9.sp)
+                                }
+                            }
                             diagnostics.compatibilityWarnings.forEach { warning ->
                                 Text("• " + warning, color = TorqmaxPalette.warning, fontSize = 10.sp)
                             }

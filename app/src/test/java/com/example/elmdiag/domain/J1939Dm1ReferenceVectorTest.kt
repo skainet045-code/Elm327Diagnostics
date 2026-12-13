@@ -16,7 +16,7 @@ class J1939Dm1ReferenceVectorTest {
             ?: error("Canonical library/j1939/dm1-test-vectors.json was not added to test resources")
         val json = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         val cases = extractObjectsFromArray(json, "cases")
-        assertEquals("All canonical DM1 cases must be executed", 6, cases.size)
+        assertEquals("All canonical DM1 cases must be executed", 7, cases.size)
 
         cases.forEach { case ->
             val id = stringField(case, "id")
@@ -24,13 +24,14 @@ class J1939Dm1ReferenceVectorTest {
             if (input != null) {
                 val expected = objectField(case, "expected")
                 val expectedDtcs = Regex(
-                    """\{\s*"spn":\s*(\d+),\s*"fmi":\s*(\d+),\s*"conversion_method":\s*(\d+),\s*"occurrence_count":\s*(\d+)\s*\}"""
+                    """\{\s*"spn":\s*(\d+|null),\s*"fmi":\s*(\d+|null),\s*"conversion_method":\s*(\d+),\s*"occurrence_count":\s*(\d+),\s*"raw_dtc_hex":\s*"([0-9A-F]+)"\s*\}"""
                 ).findAll(expected).map { match ->
                     J1939Dtc(
-                        match.groupValues[1].toInt(),
-                        match.groupValues[2].toInt(),
+                        match.groupValues[1].takeUnless { it == "null" }?.toInt(),
+                        match.groupValues[2].takeUnless { it == "null" }?.toInt(),
                         match.groupValues[3].toInt(),
-                        match.groupValues[4].toInt()
+                        match.groupValues[4].toInt(),
+                        match.groupValues[5]
                     )
                 }.toList()
                 val expectedMessage = J1939Dm1Message(

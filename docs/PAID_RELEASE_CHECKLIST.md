@@ -10,9 +10,13 @@ This checklist is a launch gate, not a claim that the items are already complete
 
 ## Engineering
 - [ ] Add Gradle wrapper and pin dependency/plugin versions.
-- [ ] Configure release signing using protected CI secrets; never commit keystores or passwords.
-- [ ] Build a minified release variant and validate startup, permissions, Bluetooth, BLE, USB and Wi-Fi.
-- [ ] Run unit, instrumentation, lint and dependency vulnerability/license checks.
+- [x] Add optional RuStore release-signing configuration for local properties/environment variables and protected GitHub Actions secrets; signing credentials are not yet configured in the repository.
+- [x] Enable R8 code shrinking and resource shrinking for the release variant; CI now attempts release APK and AAB builds.
+- [ ] Configure protected signing secrets, then verify that the CI release APK/AAB are actually signed; never commit keystores or passwords.
+- [ ] Complete a successful CI run for minified release APK/AAB, JVM unit tests, Android Lint and emulator UI tests.
+- [ ] Validate startup, permissions, Bluetooth, BLE, USB and Wi-Fi on physical devices.
+- [x] Add dependency review to pull requests; the latest Dependency Review run completed successfully with no reported vulnerability/license/Scorecard findings.
+- [ ] Triage any CodeQL or Dependabot alerts and verify account-level security settings.
 - [ ] Validate protocol behavior against physical adapters and vehicles; publish tested compatibility.
 - [ ] Test malformed replies, disconnects, timeouts, reconnects, app backgrounding and process recreation.
 - [ ] Verify all diagnostic values, DTC definitions, units and formulas.

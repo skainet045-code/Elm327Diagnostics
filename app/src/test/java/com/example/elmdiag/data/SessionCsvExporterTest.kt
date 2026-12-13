@@ -12,7 +12,7 @@ class SessionCsvExporterTest {
             )
         )
         assertEquals(
-            "timestamp_epoch_ms,PID_0C,PID_0D\n1000,850.0,0.0\n2000,1000.0,\n",
+            "# source=REAL_ECU\ntimestamp_epoch_ms,PID_0C,PID_0D\n1000,850.00,0.00\n2000,1000.00,\n",
             csv
         )
     }
@@ -22,11 +22,19 @@ class SessionCsvExporterTest {
         val csv = SessionCsvExporter.toCsv(
             listOf(SessionSample(3_000L, mapOf(pid to 12.0)))
         )
-        val expectedHeader = "timestamp_epoch_ms," + "\"PID_0C," + '\r' + '\n' + "\"\"x\""
-        assertEquals(expectedHeader + "\n3000,12.0\n", csv)
+        val expectedHeader = "# source=REAL_ECU\ntimestamp_epoch_ms," + "\"PID_0C," + '\r' + '\n' + "\"\"x\""
+        assertEquals(expectedHeader + "\n3000,12.00\n", csv)
+    }
+
+    @Test fun roundsValuesAndMarksDemoSource() {
+        val csv = SessionCsvExporter.toCsv(
+            listOf(SessionSample(4_000L, mapOf("0C" to 11.764705882352942))),
+            "DEMO_SIMULATION"
+        )
+        assertEquals("# source=DEMO_SIMULATION\ntimestamp_epoch_ms,PID_0C\n4000,11.76\n", csv)
     }
 
     @Test fun exportsEmptySessionWithTimestampColumn() {
-        assertEquals("timestamp_epoch_ms\n", SessionCsvExporter.toCsv(emptyList()))
+        assertEquals("# source=REAL_ECU\ntimestamp_epoch_ms\n", SessionCsvExporter.toCsv(emptyList()))
     }
 }

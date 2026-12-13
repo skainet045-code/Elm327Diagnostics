@@ -23,8 +23,12 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - ISO-TP Classical CAN receive-side PDU reassembler/Flow Control policy wrapper and deterministic sender state machine with sequence validation, FC WAIT/OVERFLOW/CTS, block-size handling, STmin pacing deadlines and caller-driven FC timeouts; still protocol building blocks only, not wired to CAN hardware or live ECU scans
 - Vehicle profiles, saved diagnostic sessions, CSV/PDF exports and session comparison
 - Curated generic DTC explanations plus a broad vehicle-make catalog and candidate ECU/sensor catalogs; catalog entries do not imply that a specific vehicle exposes those signals
+- Domestic candidate ECU templates are stored separately in `app/src/main/assets/domestic_ecus.json`; unverified templates are read-only and do not enable guessed KWP/UDS addresses, byte maps, actuator commands or resets.
+- Live-data diagnostic presets prioritize only Mode 01 PIDs confirmed by the active ECU support bitmap; engineering Min/Max values are tracked from decoded readings.
+- Telemetry recording supports locally persisted manual and newly observed generic-DTC event markers, with chart overlays and marker navigation in the session journal.
+- Adapter ATRV supply readings above 18 V switch the dashboard voltage gauge to a 24 V scale after adapter diagnostics; this is adapter supply voltage, not ECU PID 42, and does not imply live J1939 transport support.
 - Premium industrial TORQMAX interface, branded launcher icon and splash screen
-- GitHub Actions builds a debug APK and runs unit tests for pull requests and pushes to `main`
+- GitHub Actions builds the debug APK plus release APK/AAB (signed only when all RuStore signing secrets are configured), runs JVM unit tests, Android Lint and emulator UI tests for pull requests and pushes to `main`; test reports and available APK/AAB artifacts are uploaded even when later checks fail
 
 This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter. No physical vehicle/adapter validation is implied by the build.
 
@@ -52,10 +56,19 @@ No physical adapter or vehicle has been validated by this repository's CI.
 Requires Android Studio, JDK 17 and Android SDK Platform 37.2 (compile API minor level 2). The checked CI toolchain uses Android Gradle Plugin 9.4.1, Gradle 9.9.4, Kotlin 2.5.0 and the stable Jetpack Compose BOM 2026.12.00.
 
 ```bash
-gradle :app:assembleDebug :app:testDebugUnitTest
+gradle :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease
+gradle :app:lintDebug
+# With an Android emulator running:
+gradle :app:connectedDebugAndroidTest
 ```
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution. CI tooling dependencies are pinned in `requirements-dev.txt`; Dependabot checks Gradle plugins, app dependencies, Python tooling and GitHub Actions weekly.
+
+### RuStore release signing
+
+Release shrinking is enabled with R8 and resource shrinking. A local signed build can read an ignored root-level `keystore.properties` file; copy `keystore.properties.example` and replace its placeholders. Never commit the real properties file or keystore. The same values can be supplied as environment variables: `RUSTORE_KEYSTORE_PATH`, `RUSTORE_KEYSTORE_PASSWORD`, `RUSTORE_KEY_ALIAS`, and `RUSTORE_KEY_PASSWORD`.
+
+GitHub Actions can create signed APK/AAB artifacts when these repository Actions secrets are configured: `RUSTORE_KEYSTORE_BASE64` (base64-encoded JKS/keystore), `RUSTORE_KEYSTORE_PASSWORD`, `RUSTORE_KEY_ALIAS`, and `RUSTORE_KEY_PASSWORD`. Without all signing credentials the release tasks remain unsigned, which is suitable for CI verification but not store submission. Keep the signing key backed up securely; do not upload it as a build artifact.
 
 ## Extending the PID catalog
 
@@ -95,3 +108,15 @@ The Android dashboard labels, generic sensor catalog, and common fault-code expl
 - [Security policy](SECURITY.md)
 - [Contribution and verification guide](CONTRIBUTING.md)
 - [GitHub automation and administrator setup](docs/GITHUB_PROJECT_SETUP.md)
+
+## Diagnostic feature access map
+
+The main bottom navigation is **Cockpit · Sensors · Errors · More**. The **More / Tools** grid is the direct directory for diagnostics and service modules; it links to the existing stateful screens and ViewModel operations rather than hiding them behind profile-verification labels.
+
+- **Errors:** Mode 03 stored DTC, Mode 07 pending DTC, Mode 0A permanent DTC, explicit Mode 04 confirmation, Mode 02 freeze-frame and Mode 05 oxygen-sensor test results; Mode 06 monitor tests remain on this screen.
+- **More / Tools:** Mode 02, Mode 05, Mode 06, Mode 09, M74 KWP2000 passport (21 01 / 21 80), UDS laboratory (DID F190 / custom DID / DTC / snapshot index / standard address scan), read-only AT/OBD terminal, adapter diagnostics, session history, J1939 and ISO-TP experimental entries.
+- **Sensors:** cards, engineering table, multi-chart, live telemetry, raw M74/UDS values, ECU passports and detected J1939 DM1 SPN/FMI records.
+- **Session history:** open and delete saved sessions, compare two sessions, save CSV and PDF reports through Android's document picker, review event markers and adapter log.
+- **Profiles and safety:** vehicle garage, diagnostic profile selection, custom PID import/export, adapter timing and transport settings remain available. Physical verification status is metadata, not a reason to hide raw responses or the diagnostic screen.
+
+The manual terminal is intentionally restricted to adapter AT settings and read-only OBD-II/KWP/UDS services. Mode 04, programming, actuator control and other ECU-write services are not accepted from free-form input. J1939 DM1 is read-only; ISO-TP codec/reassembly/transmit classes are experimental building blocks and do not imply a fully implemented vehicle CAN transport.

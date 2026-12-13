@@ -67,7 +67,7 @@ A generic OBD-II scan is not a full-system scan. ABS, SRS, TCM, BCM, EPS, ADAS, 
 
 ## 4. Standardized Mode 01 PID coverage
 
-The bundled `app/src/main/assets/pids.json` contains 89 display definitions. It includes core engine parameters, fuel trims, pressures, temperatures, throttle/pedal position, fuel use, oxygen sensors, catalyst temperatures, EGR/EVAP values and emissions-related counters.
+The bundled `app/src/main/assets/pids.json` contains 92 display definitions. It includes core engine parameters, fuel trims, pressures, temperatures, throttle/pedal position, fuel use, oxygen sensors, catalyst temperatures, EGR/EVAP values and emissions-related counters.
 
 Recently added groups:
 
@@ -98,7 +98,7 @@ When ELM headers are enabled, `parseEcuMode01Readings(response, pid)` can decode
 This parser capability is not yet wired into continuous live polling. The current polling path uses functional requests with headers disabled; it must not label a headerless value as belonging to a particular ECU. Address-specific polling requires a separately validated, atomic header/filter selection and restoration strategy. Until that work and physical multi-ECU tests exist, the responder parser is a tested building block, not a claim of per-module live telemetry.
 
 
-The decoder's 36 supported formulas and their minimum payload lengths are defined once in `ObdPidFormula`; both decoding and catalog validation consume this registry. Unit tests exercise every supported formula and reject truncated payloads for each required length. An Android instrumentation test loads the bundled asset itself and verifies all 89 entries, unique PID identifiers, required display metadata and validator acceptance. CI can verify these deterministic software contracts, but it cannot establish vehicle-specific ECU support or physical adapter compatibility.
+The decoder's 39 supported formulas and their minimum payload lengths are defined once in `ObdPidFormula`; both decoding and catalog validation consume this registry. Unit tests exercise every supported formula and reject truncated payloads for each required length. An Android instrumentation test loads the bundled asset itself and verifies all 92 entries, unique PID identifiers, required display metadata and validator acceptance. CI can verify these deterministic software contracts, but it cannot establish vehicle-specific ECU support or physical adapter compatibility.
 
 ## 5. Diagnostic and safety boundaries
 
@@ -136,7 +136,7 @@ Do not copy GPL-licensed source into this MIT-licensed app. Before adding any li
 
 ## 7. Next engineering priorities
 
-1. Completed: add fixtures for all 36 supported formulas, reject truncated payloads, and validate the bundled 89-entry PID asset in CI.
+1. Completed: add fixtures for all 39 supported formulas, reject truncated payloads, and validate the bundled 92-entry PID asset in CI.
 2. Add a structured Mode 01 PID metadata model (byte count, formula provenance, minimum/maximum, optional/unsupported state) without changing known formulas.
 3. Partially completed: add a tested header-aware per-responder Mode 01 parser; live address-specific polling remains gated on atomic header/filter selection, restoration and physical multi-ECU validation.
 4. Add adapter compatibility profiles only for measured/documented BLE UART services and USB serial chipsets.

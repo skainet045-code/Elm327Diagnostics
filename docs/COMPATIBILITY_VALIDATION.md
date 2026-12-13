@@ -14,6 +14,12 @@ TORQMAX targets many vehicle makes, but a make/model list is not proof of diagno
 | ECU observed | A specific ECU answered a specific read-only request | Only the observed service/PID/identifier is confirmed |
 | Vehicle validated | Repeated test on the exact vehicle configuration with recorded evidence | Exact tested configuration and functions only |
 
+## Current project validation target (not yet vehicle-validated)
+
+- Lada Kalina I, 8-valve engine, electronic throttle, Itelma M74 ECU.
+- Adapter reported by the owner as Bluetooth ELM327 v1.5; the actual chipset/firmware has not been independently identified.
+- Current M74 KWP2000 profile is a read-only candidate. CI verifies parsing, command sequencing and safety gates only; no physical ECU/adapter test has been recorded. Do not promote this configuration to verified until the exact model year, engine code, ECU hardware/software identifiers and repeatable raw responses are captured.
+
 ## Required test record
 
 - Vehicle make, model, model year, market/region, engine code and fuel type. Do not publish the VIN.

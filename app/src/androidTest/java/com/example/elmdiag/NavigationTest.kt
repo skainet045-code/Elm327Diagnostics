@@ -3,13 +3,16 @@ package com.example.elmdiag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -52,8 +55,27 @@ class NavigationTest {
     fun dataTabShowsTelemetryContentInsteadOfOnlyItsHeader() {
         composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
         composeRule.onNodeWithText("Живые данные").assertIsDisplayed()
+        composeRule.onNodeWithTag("live_readings_list").performScrollToIndex(1)
         composeRule.onNodeWithText("Нет подключения к адаптеру").assertIsDisplayed()
-        composeRule.onNodeWithText("Подключите ELM327 и установите связь с автомобилем.").assertIsDisplayed()
+        composeRule.onNodeWithText("Подключите ELM327 и установите связь с автомобилем.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun liveDataExposesPresetAndEngineeringTableControls() {
+        composeRule.onNodeWithTag("navigation_tab_parameters").performClick()
+        composeRule.onNodeWithTag("live_diagnostic_presets").assertIsDisplayed()
+        composeRule.onNodeWithTag("live_data_view_modes").assertIsDisplayed()
+        composeRule.onNodeWithText("Инженерная таблица").performClick()
+        composeRule.onNodeWithTag("live_engineering_table").assertIsDisplayed()
+        composeRule.onNodeWithText("Сбросить Min/Max").assertIsDisplayed()
+    }
+
+    @Test
+    fun learningAndAdaptationCardExplainsSafePreconditions() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithText("Обучение и адаптации").performScrollTo().performClick()
+        composeRule.onNodeWithText("Подготовка автомобиля").assertIsDisplayed()
+        composeRule.onNodeWithText("RPM = 0", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -69,22 +91,23 @@ class NavigationTest {
     }
 
     @Test
-    fun topMenuContainsTheFivePrimarySectionsAndRoutesToTools() {
-        composeRule.onNodeWithTag("app_navigation_menu").performClick()
-        composeRule.onAllNodesWithText("Главная").onFirst().assertIsDisplayed()
-        composeRule.onAllNodesWithText("Датчики").onFirst().assertIsDisplayed()
-        composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
-        composeRule.onAllNodesWithText("Журнал").onFirst().assertIsDisplayed()
-        composeRule.onNodeWithText("Ещё").assertIsDisplayed()
-
-        composeRule.onNodeWithText("Ещё").performClick()
+    fun fourBottomDestinationsReplaceTheHamburgerMenu() {
+        composeRule.onNodeWithTag("navigation_tab_information").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_parameters").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_faults").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_tab_service").assertIsDisplayed()
+        assertTrue(
+            "Legacy hamburger menu must not be present",
+            composeRule.onAllNodesWithTag("app_navigation_menu").fetchSemanticsNodes().isEmpty()
+        )
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
     }
 
     @Test
     fun homeDataTileOpensLiveDataPage() {
         openHomeDashboard()
-        composeRule.onNodeWithTag("home_dashboard_list").performScrollToIndex(4)
+        composeRule.onNodeWithTag("home_dashboard_list").performScrollToIndex(6)
         composeRule.onNodeWithText("Данные").performClick()
         composeRule.onNodeWithText("Живые данные").assertIsDisplayed()
     }
@@ -94,17 +117,63 @@ class NavigationTest {
         openHomeDashboard()
         composeRule.onNodeWithText("TORQMAX").assertIsDisplayed()
         val homeList = composeRule.onNodeWithTag("home_dashboard_list")
-        homeList.performScrollToIndex(4)
+        homeList.performScrollToIndex(6)
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
-        homeList.performScrollToIndex(7)
+        homeList.performScrollToIndex(9)
         composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
-        homeList.performScrollToIndex(2)
+        homeList.performScrollToIndex(4)
         composeRule.onNodeWithText("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ").assertIsDisplayed()
         composeRule.onNodeWithText("Двигатель").assertIsDisplayed()
         composeRule.onNodeWithText("Трансмиссия").assertIsDisplayed()
         composeRule.onNodeWithText("ABS").assertIsDisplayed()
         composeRule.onNodeWithText("Электрика").assertIsDisplayed()
+    }
+
+
+    @Test
+    fun toolsExposeImplementedDiagnosticModesAndProtocolLaboratories() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        val toolsGrid = composeRule.onNodeWithTag("tools_actions_grid")
+        listOf(
+            "Ожидающие ошибки • Mode 07",
+            "Постоянные ошибки • Mode 0A",
+            "Тесты O₂ • Mode 05",
+            "Тесты мониторов • Mode 06",
+            "Информация авто • Mode 09",
+            "Профиль ВАЗ M74",
+            "Лаборатория UDS",
+            "Терминал AT / OBD",
+            "J1939 • эксперимент",
+            "ISO-TP • эксперимент",
+            "Сброс ошибок • Mode 04"
+        ).forEachIndexed { index, label ->
+            toolsGrid.performScrollToIndex(index + 7)
+            composeRule.onNodeWithText(label).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun toolsOpenUdsAndReadOnlyTerminalPanels() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(13)
+        composeRule.onNodeWithText("Лаборатория UDS").performClick()
+        composeRule.onNodeWithText("UDS • лаборатория read-only").assertIsDisplayed()
+        composeRule.onNodeWithText("Прочитать VIN F190").assertIsDisplayed()
+        composeRule.onNodeWithText("Закрыть").performClick()
+        composeRule.onNodeWithText("Терминал AT / OBD").performScrollTo().performClick()
+        composeRule.onNodeWithText("Терминал AT / OBD • read-only").assertIsDisplayed()
+        composeRule.onNodeWithText("Отправить").assertIsDisplayed()
+    }
+
+    @Test
+    fun errorsScreenExposesSeparateDtcModesAndOxygenTests() {
+        composeRule.onNodeWithTag("navigation_tab_faults").performClick()
+        composeRule.onNodeWithText("03 • Сохранённые").assertIsDisplayed()
+        composeRule.onNodeWithText("07 • Ожидающие").assertIsDisplayed()
+        composeRule.onNodeWithText("0A • Постоянные").assertIsDisplayed()
+        composeRule.onNodeWithText("04 • Сброс").assertIsDisplayed()
+        composeRule.onNodeWithText("ТЕСТЫ КИСЛОРОДНЫХ ДАТЧИКОВ • MODE 05").assertIsDisplayed()
     }
 
     private fun openHomeDashboard() {
@@ -124,10 +193,15 @@ class NavigationTest {
     }
 
     @Test
-    fun bottomNavigationOpensSessionHistory() {
-        composeRule.onNodeWithTag("navigation_sessions_item").performClick()
+    fun serviceSectionOpensSessionHistory() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(6)
+        composeRule.onNodeWithText("Журнал диагностики").performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
         composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
+        composeRule.onNodeWithTag("session_recording_controls").assertIsDisplayed()
+        composeRule.onNodeWithText("Начать запись").assertIsDisplayed()
+        composeRule.onNodeWithText("Метка события").assertIsDisplayed()
     }
 
     @Test

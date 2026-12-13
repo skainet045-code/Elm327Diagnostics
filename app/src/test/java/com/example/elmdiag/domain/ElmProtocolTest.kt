@@ -41,14 +41,22 @@ class ElmProtocolTest {
     fun m74PassportReadKeepsSessionAndRequestInOneSerializedSequence() = runBlocking {
         val fake = FakeTransport()
         fake.connect()
-        fake.responseFor = { command -> if (command == "1081") "5081" else "6180AABB" }
+        fake.responseFor = { command ->
+            when (command) {
+                "1081" -> "5081"
+                "2101" -> "6101AABB"
+                "2180" -> "6180AABB"
+                else -> "OK"
+            }
+        }
         val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
-        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2180"), fake.commands)
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2101", "2180"), fake.commands)
         assertEquals("5081", exchanges.first { it.command == "1081" }.response)
-        assertEquals("6180AABB", exchanges.last().response)
+        assertEquals("6101AABB", exchanges.first { it.command == "2101" }.response)
+        assertEquals("6180AABB", exchanges.first { it.command == "2180" }.response)
     }
 
     @Test
@@ -61,7 +69,7 @@ class ElmProtocolTest {
         val exchanges = protocol.readM74KwpEcuPassport()
 
         assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081"), fake.commands)
-        assertTrue(exchanges.none { it.command == "2180" })
+        assertTrue(exchanges.none { it.command == "2101" || it.command == "2180" })
     }
 
     @Test
@@ -72,7 +80,7 @@ class ElmProtocolTest {
 
         protocol.fallbackToStandardObd()
 
-        assertEquals(listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0"), fake.commands)
+        assertEquals(listOf("ATD", "ATE0", "ATL0", "ATS0", "ATSP0", "ATST19", "ATCFC1"), fake.commands)
         assertTrue(fake.isConnected())
     }
 
@@ -83,8 +91,8 @@ class ElmProtocolTest {
 
         val exchanges = ElmProtocol(fake).initialize()
 
-        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP0"), fake.commands)
-        assertEquals(5, exchanges.size)
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP0", "ATST19", "ATCFC1"), fake.commands)
+        assertEquals(7, exchanges.size)
         assertEquals("ELM327v1.5", exchanges.first().response)
     }
 
@@ -103,8 +111,8 @@ class ElmProtocolTest {
             }
         }
         val exchanges = ElmProtocol(fake, protocolSelection = "3", commandDelayMs = 0, resetDelayMs = 0).initialize()
-        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP3"), fake.commands)
-        assertEquals(5, exchanges.size)
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATSP3", "ATST19"), fake.commands)
+        assertEquals(6, exchanges.size)
         assertEquals("?", exchanges[1].response)
         assertEquals("NODATA", exchanges[3].response)
         assertTrue(isElmSoftResponse(exchanges[1].response))
@@ -132,10 +140,112 @@ class ElmProtocolTest {
             profileInitializationCommands = listOf("ATH1")
         ).initialize()
 
-        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH1", "ATSP0"), fake.commands)
-        assertEquals(6, exchanges.size)
+        assertEquals(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH1", "ATSP0", "ATST19", "ATCFC1"), fake.commands)
+        assertEquals(8, exchanges.size)
         assertTrue(isElmSoftResponse("ERROR"))
         assertTrue(fake.isConnected())
+    }
+
+    @Test
+    fun canInitializationEnablesHardwareFlowControlAndContinuesWhenUnsupported() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "ATCFC1") "?>" else "OK>" }
+
+        val exchanges = ElmProtocol(
+            fake,
+            protocolSelection = "6",
+            commandDelayMs = 0,
+            resetDelayMs = 0
+        ).initialize()
+
+        assertTrue(fake.commands.contains("ATCFC1"))
+        assertEquals("?", exchanges.first { it.command == "ATCFC1" }.response)
+        assertTrue(fake.isConnected())
+        assertTrue(isElmSoftResponse(exchanges.first { it.command == "ATCFC1" }.response))
+    }
+
+    @Test
+    fun explicitKLineInitializationDoesNotEnableCanFlowControl() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+
+        val exchanges = ElmProtocol(
+            fake,
+            protocolSelection = "3",
+            commandDelayMs = 0,
+            resetDelayMs = 0
+        ).initialize()
+
+        assertTrue(!fake.commands.contains("ATCFC1"))
+        assertEquals("ATST19", exchanges.first { it.command.startsWith("ATST") }.command)
+    }
+
+    @Test
+    fun m74SessionParserRemovesGenericBusInitAndAdapterNoise() {
+        val samples = listOf(
+            "BUS INIT: ... 50 81" to "5081",
+            "searching...BUSINIT:OK5081>" to "5081",
+            "BUS INIT: ERROR" to ""
+        )
+        samples.forEach { (raw, expected) ->
+            assertEquals(expected, normalizeKwpResponseHex(raw))
+        }
+    }
+
+    @Test
+    fun m74SessionParserRemovesElmBusInitStatusBeforeReadingHexBytes() {
+        val samples = listOf(
+            "BUSINIT:OK5081" to "5081",
+            "BUS INIT: OK 50 81" to "5081",
+            "BUS INIT: OK\r50 81\r>" to "5081",
+            "BUSINIT:OK83F111508106" to "83F111508106"
+        )
+
+        val protocol = ElmProtocol(FakeTransport())
+        samples.forEach { (raw, expectedHex) ->
+            assertEquals(expectedHex, normalizeKwpResponseHex(raw))
+            assertTrue("Expected positive M74 session in: $raw", isM74KwpSessionEstablished(raw))
+        }
+    }
+
+    @Test
+    fun m74SessionParserRejectsBusInitializationError() {
+        val raw = "BUS INIT: ...ERROR"
+
+        assertEquals("BUSINIT:...ERROR", ElmProtocol(FakeTransport()).cleanResponse(raw))
+        assertEquals("", normalizeKwpResponseHex(raw))
+        assertTrue(!isM74KwpSessionEstablished(raw))
+    }
+
+    @Test
+    fun m74PassportRequestIsSentAfterConcatenatedBusInitAndPositiveSessionReply() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command ->
+            when (command) {
+                "1081" -> "BUSINIT:OK5081"
+                "2101" -> "6101AABB"
+                "2180" -> "6180AABB"
+                else -> "OK"
+            }
+        }
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+
+        val exchanges = protocol.readM74KwpEcuPassport()
+
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2101", "2180"), fake.commands)
+        assertTrue(isM74KwpSessionEstablished(exchanges.first { it.command == "1081" }.response))
+        assertEquals("6180AABB", exchanges.last().response)
+    }
+
+    @Test
+    fun timingProfilesExposeRequestedAtstAndPacingValues() {
+        assertEquals("32", AdapterTimingProfile.COMPATIBLE.atst)
+        assertEquals(40L, AdapterTimingProfile.COMPATIBLE.interRequestDelayMs)
+        assertEquals("19", AdapterTimingProfile.STANDARD.atst)
+        assertEquals("0A", AdapterTimingProfile.TURBO.atst)
+        assertEquals(0L, AdapterTimingProfile.TURBO.interRequestDelayMs)
     }
 
     @Test
@@ -167,6 +277,54 @@ class ElmProtocolTest {
         assertTrue(protocol.isPidUnsupported("42"))
         assertEquals("?", protocol.execute("0142").response)
         assertEquals(listOf("0142"), fake.commands)
+    }
+
+    @Test
+    fun responsePendingDoesNotBlacklistMode01Pid() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        var attempts = 0
+        fake.responseFor = { command ->
+            if (command == "0142") {
+                attempts++
+                if (attempts == 1) "7E8 03 7F 01 78>" else "410D64>"
+            } else "OK>"
+        }
+        val protocol = ElmProtocol(fake)
+
+        assertEquals("7E8037F0178", protocol.execute("0142").response)
+        assertTrue(!protocol.isPidUnsupported("42"))
+        assertEquals("410D64", protocol.execute("0142").response)
+        assertTrue(!protocol.isPidUnsupported("42"))
+        assertEquals(listOf("0142", "0142"), fake.commands)
+    }
+
+    @Test
+    fun transientMode01NegativeResponseDoesNotBlacklistPid() = runBlocking {
+        for (nrc in listOf("21", "22", "33", "37", "7E", "7F", "78")) {
+            val fake = FakeTransport()
+            fake.connect()
+            fake.responseFor = { if (it == "0142") "7F 01 $nrc>" else "OK>" }
+            val protocol = ElmProtocol(fake)
+
+            protocol.execute("0142")
+
+            assertTrue("NRC 0x$nrc", !protocol.isPidUnsupported("42"))
+        }
+    }
+
+    @Test
+    fun permanentMode01NegativeResponsesBlacklistPid() = runBlocking {
+        for (nrc in listOf("11", "12", "31")) {
+            val fake = FakeTransport()
+            fake.connect()
+            fake.responseFor = { if (it == "0142") "7F 01 $nrc>" else "OK>" }
+            val protocol = ElmProtocol(fake)
+
+            protocol.execute("0142")
+
+            assertTrue("NRC 0x$nrc", protocol.isPidUnsupported("42"))
+        }
     }
 
     @Test

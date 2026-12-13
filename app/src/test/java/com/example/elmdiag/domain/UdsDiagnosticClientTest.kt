@@ -39,6 +39,46 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
+    fun readsDtcCountAndFormatIdentifierUsing19_01() = runBlocking {
+        val transport = FakeTransport { command ->
+            if (command == "1901FF") "7E8 06 59 01 FF 01 00 2A>" else "OK>"
+        }
+        transport.connect()
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0").readDtcCount()
+        assertTrue(result.positiveResponse)
+        assertEquals("1901FF", result.request)
+        assertTrue(result.rawResponse.contains("5901"))
+    }
+
+    @Test
+    fun rejectsInvalidDtcStatusMaskBeforeSendingRequest() = runBlocking {
+        val transport = FakeTransport { "NO DATA>" }
+        transport.connect()
+        val failure = runCatching {
+            UdsDiagnosticClient(ElmProtocol(transport), "7E0").readDtcCount(0x100)
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(transport.commands.isEmpty())
+    }
+
+    @Test
+    fun acceptsStandardPositiveReadDtcByStatusMaskResponse() = runBlocking {
+        // ISO 14229 response: 59 02 + status-availability mask + DTC/status record.
+        // The request's FF status mask is not echoed in the positive response.
+        val transport = FakeTransport { command ->
+            if (command == "1902FF") "7E8 07 59 02 FF 01 00 00 00>"
+            else "OK>"
+        }
+        transport.connect()
+
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0").readTroubleCodes()
+
+        assertTrue(result.positiveResponse)
+        assertNull(result.negativeResponseService)
+        assertNull(result.negativeResponseCode)
+    }
+
+    @Test
     fun parsesNegativeResponseAndNrc() = runBlocking {
         val transport = FakeTransport { command ->
             if (command == "1902FF") "7E8 03 7F 19 11>" else "OK>"
@@ -99,6 +139,37 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
+    fun rejectsReservedAndMultiRecordSnapshotSelectorsForSingleRecordApi() = runBlocking {
+        for (recordNumber in listOf(0x00, 0xFF)) {
+            val transport = FakeTransport { "NO DATA>" }
+            transport.connect()
+
+            val failure = runCatching {
+                UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+                    .readDtcSnapshot("D30001", recordNumber)
+            }.exceptionOrNull()
+
+            assertTrue("record 0x${recordNumber.toString(16)}", failure is IllegalArgumentException)
+            assertTrue(transport.commands.isEmpty())
+        }
+    }
+
+    @Test
+    fun readSnapshotAcceptsMandatoryDtcStatusWhenNoSnapshotRecordExists() = runBlocking {
+        val transport = FakeTransport { command ->
+            if (command == "1904D3000181") "7E8 06 59 04 D3 00 01 08>"
+            else "OK>"
+        }
+        transport.connect()
+
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+            .readDtcSnapshot("D30001", 0x81)
+
+        assertTrue(result.positiveResponse)
+        assertEquals("1904D3000181", result.request)
+    }
+
+    @Test
     fun readExtendedDtcDataUsesService1906AndRestoresDefaultHeader() = runBlocking {
         val transport = FakeTransport { command ->
             if (command == "1906D3000108") "7E8 06 59 06 D3 00 01 08 01 27 A0>"
@@ -153,7 +224,7 @@ class UdsDiagnosticClientTest {
     @Test
     fun readSupportedExtendedDataRecordUsesService191A() = runBlocking {
         val transport = FakeTransport { command ->
-            if (command == "191A90") "7E8 06 59 1A FF 90 D3 00 01 08>"
+            if (command == "191A90") "7E8 06 59 1A D3 00 01 08>"
             else "OK>"
         }
         transport.connect()
@@ -167,6 +238,22 @@ class UdsDiagnosticClientTest {
             listOf("ATSP6", "ATCAF1", "ATSH7E0", "191A90", "ATSH7DF", "ATSP0"),
             transport.commands
         )
+    }
+
+
+    @Test
+    fun rejectsNegativeResponseForUnsupported191A() = runBlocking {
+        val transport = FakeTransport { command ->
+            if (command == "191A90") "7E8 03 7F 19 12>"
+            else "OK>"
+        }
+        transport.connect()
+
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+            .readSupportedDtcExtendedDataRecord(0x90)
+
+        assertFalse(result.positiveResponse)
+        assertEquals(0x12, result.negativeResponseCode)
     }
 
     @Test

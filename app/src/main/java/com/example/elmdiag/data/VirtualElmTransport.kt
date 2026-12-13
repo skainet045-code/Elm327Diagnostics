@@ -268,7 +268,7 @@ class VirtualElmTransport(
         }
     }
 
-    private fun j1939Dm1Frame(): String = "18FECA00 08 000001000802FFFF"
+    private fun j1939Dm1Frame(): String = "18FECA00 08 000001000102FFFF"
 
     private fun adapterVoltage(): String = "%.1fV".format(
         (13.85 + 0.18 * wave(0.12)).coerceIn(12.0, 15.0)

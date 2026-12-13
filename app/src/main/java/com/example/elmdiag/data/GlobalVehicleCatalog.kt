@@ -16,9 +16,20 @@ data class GlobalMakeProfile(
 ) {
     fun matches(query: String): Boolean {
         val q = query.trim().lowercase()
-        return q.isEmpty() || name.lowercase().contains(q) ||
-            country.lowercase().contains(q) || aliases.any { it.lowercase().contains(q) } ||
-            models.any { it.lowercase().contains(q) }
+        if (q.isEmpty()) return true
+        val exactIdentityMatch = name.equals(q, ignoreCase = true) ||
+            aliases.any { it.equals(q, ignoreCase = true) }
+        if (exactIdentityMatch) return true
+
+        // Avoid noisy one-character substring matches (e.g. model "3" matching
+        // every model containing that digit). Exact short model names remain searchable.
+        val partialMatchAllowed = q.length >= 2
+        return (partialMatchAllowed && (
+            name.contains(q, ignoreCase = true) ||
+                country.contains(q, ignoreCase = true) ||
+                aliases.any { it.contains(q, ignoreCase = true) } ||
+                models.any { it.contains(q, ignoreCase = true) }
+        )) || models.any { it.equals(q, ignoreCase = true) }
     }
 }
 
@@ -53,6 +64,13 @@ object GlobalVehicleCatalog {
         GlobalMakeProfile("BYD", "Китай", "Азия", listOf("Dolphin", "Atto 3 / Yuan Plus", "Seal", "Seal U", "Han", "Tang", "Song Plus", "Qin Plus", "Seagull"), listOf("Build Your Dreams")),
         GlobalMakeProfile("Geely", "Китай", "Азия", listOf("Coolray", "Atlas", "Monjaro", "Tugella", "Emgrand", "Preface", "Geometry C", "Galaxy E5")),
         GlobalMakeProfile("Chery", "Китай", "Азия", listOf("Tiggo 4", "Tiggo 7", "Tiggo 8", "Arrizo 8", "Omoda C5", "Jaecoo J7")),
+        GlobalMakeProfile("Exeed", "Китай", "Азия", listOf("LX", "TXL", "VX", "RX", "ES"), listOf("Эксид")),
+        GlobalMakeProfile("Omoda", "Китай", "Азия", listOf("C5", "C7", "S5"), listOf("Омода")),
+        GlobalMakeProfile("Lifan", "Китай", "Азия", listOf("Solano", "X60", "X50", "Myway", "Murman", "Smily"), listOf("Лифан")),
+        GlobalMakeProfile("Ravon", "Узбекистан", "Азия", listOf("R2", "R3 Nexia", "R4", "Gentra"), listOf("Равон")),
+        GlobalMakeProfile("КАМАЗ", "Россия", "Европа", listOf("5490", "54901 K5", "6520", "65115", "43118", "НЕФАЗ", "Компасс"), listOf("KAMAZ")),
+        GlobalMakeProfile("ЯМЗ", "Россия", "Европа", listOf("530", "534", "536", "650", "656", "658"), listOf("Ярославский моторный завод")),
+        GlobalMakeProfile("Cummins", "США", "Северная Америка", listOf("ISF 2.8", "ISF 3.8", "ISB 6.7", "ISL", "X12", "X15"), listOf("Камминз")),
         GlobalMakeProfile("Haval", "Китай", "Азия", listOf("Jolion", "F7", "F7x", "Dargo", "H6", "H9", "H3", "H5")),
         GlobalMakeProfile("Great Wall", "Китай", "Азия", listOf("Poer", "Wingle", "Cannon", "Tank 300", "Tank 500"), listOf("GWM")),
         GlobalMakeProfile("Changan", "Китай", "Азия", listOf("CS35 Plus", "CS55 Plus", "CS75 Plus", "UNI-T", "UNI-K", "Eado", "Deepal S07")),
@@ -158,13 +176,19 @@ object GlobalVehicleCatalog {
         GlobalMakeProfile("Fisker", "США", "Северная Америка", listOf("Ocean", "Karma")),
         GlobalMakeProfile("Karma", "США", "Северная Америка", listOf("Revero", "GS-6")),
         GlobalMakeProfile("Faraday Future", "США", "Северная Америка", listOf("FF 91"))
-    ).distinctBy { it.name.lowercase() }
+    ).groupBy { it.name.trim().lowercase() }.values.map { profiles ->
+        val first = profiles.first()
+        first.copy(
+            models = profiles.flatMap { it.models }.distinct(),
+            aliases = profiles.flatMap { it.aliases }.distinct()
+        )
+    }
 
     val popularMakes: List<GlobalMakeProfile> = makes.filter {
         it.name in setOf("Toyota", "Volkswagen", "BMW", "Mercedes-Benz", "Hyundai", "Kia",
             "Nissan", "Honda", "Ford", "Chevrolet", "Renault", "Skoda", "Audi", "LADA / ВАЗ",
-            "Geely", "Chery", "Haval", "BYD", "Tesla", "Mazda", "Mitsubishi", "Subaru",
-            "Volvo", "Porsche")
+            "Geely", "Chery", "Haval", "Exeed", "Omoda", "Lifan", "Ravon", "BYD", "Tesla", "Mazda", "Mitsubishi", "Subaru",
+            "Volvo", "Porsche", "КАМАЗ", "ЯМЗ", "Cummins")
     }
 
     fun search(query: String): List<GlobalMakeProfile> =
@@ -173,6 +197,12 @@ object GlobalVehicleCatalog {
     fun findMake(query: String): GlobalMakeProfile? =
         makes.firstOrNull { it.matches(query) && (it.name.equals(query.trim(), true) || it.aliases.any { a -> a.equals(query.trim(), true) }) }
 
-    fun modelsFor(make: String): List<String> =
-        makes.firstOrNull { it.name.equals(make.trim(), true) }?.models.orEmpty()
+    fun modelsFor(make: String): List<String> {
+        val query = make.trim()
+        if (query.isEmpty()) return emptyList()
+        return makes.firstOrNull { profile ->
+            profile.name.equals(query, ignoreCase = true) ||
+                profile.aliases.any { it.equals(query, ignoreCase = true) }
+        }?.models.orEmpty()
+    }
 }

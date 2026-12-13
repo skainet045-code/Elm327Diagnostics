@@ -30,6 +30,18 @@ class DiagnosticRuleEngineTest {
     }
 
     @Test
+    fun doesNotCompareDifferentTrimChannelsBetweenOperatingPoints() {
+        val result = DiagnosticRuleEngine.analyze(
+            DiagnosticRuleInput(
+                troubleCodes = listOf(TroubleCode("P0171")),
+                idle = point("06" to 20.0),
+                loaded = point("07" to 0.0)
+            )
+        )
+        assertEquals("Положительная коррекция на холостом ходу", result.single().title)
+    }
+
+    @Test
     fun mafFaultAddsEvidenceToLeanMixtureHypothesisWithoutDeclaringItRootCause() {
         val result = DiagnosticRuleEngine.analyze(
             DiagnosticRuleInput(

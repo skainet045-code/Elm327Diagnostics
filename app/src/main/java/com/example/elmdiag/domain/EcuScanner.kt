@@ -1,5 +1,8 @@
 package com.example.elmdiag.domain
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+
 /**
  * Read-only ECU discovery over ELM327 text transports.
  *
@@ -20,19 +23,29 @@ class EcuScanner(private val protocol: ElmProtocol) {
     )
 
     /**
-     * Enables verbose headers and long messages, then probes the selected bus.
+     * Temporarily enables verbose headers and long messages, then probes the selected bus.
+     * Adapter display settings are restored even if a probe fails or the scan is cancelled.
      * This method intentionally does not start diagnostic/programming sessions,
      * send TesterPresent, clear DTCs, or write ECU data.
      */
     suspend fun scan(protocolNumber: Int): List<Ecu> {
         require(protocolNumber in 3..9) { "Supported discovery protocols are 3 through 9" }
-        protocol.executeSequence(listOf("ATH1", "ATS0", "ATAL"))
+        try {
+            protocol.executeSequence(listOf("ATH1", "ATS0", "ATAL"))
 
-        return when (protocolNumber) {
-            6, 8 -> scanCan11()
-            7, 9 -> scanCan29()
-            3, 4, 5 -> scanKLine()
-            else -> emptyList()
+            return when (protocolNumber) {
+                6, 8 -> scanCan11()
+                7, 9 -> scanCan29()
+                3, 4, 5 -> scanKLine()
+                else -> emptyList()
+            }
+        } finally {
+            // Do not leave verbose headers / long-message mode enabled for normal polling.
+            withContext(NonCancellable) {
+                if (protocol.isTransportConnected()) {
+                    protocol.executeSequence(listOf("ATH0", "ATAL0"))
+                }
+            }
         }
     }
 
@@ -41,8 +54,12 @@ class EcuScanner(private val protocol: ElmProtocol) {
             listOf("ATSH7DF", "0100"),
             cleanupCommands = listOf("ATAR")
         ).getOrNull(1)?.response.orEmpty()
-        val ids = Regex("""(?i)(7E[8-9A-F])""").findAll(response)
-            .map { it.value.uppercase() }.distinct().toList()
+        // A CAN response header alone is not proof of an ECU reply. Require
+        // either positive Mode 01 PID support (41 00) or a service-level
+        // negative response (7F 01) after the optional ISO-TP length byte.
+        val ids = Regex("""(?i)(7E[8-9A-F])\s*(?:[0-9A-F]{2}\s*)?(?:41\s*00|7F\s*01)""")
+            .findAll(response)
+            .map { it.groupValues[1].uppercase() }.distinct().toList()
         return ids.map { responseId ->
             val index = responseId.last().digitToInt(16) - 8
             Ecu(
@@ -62,8 +79,11 @@ class EcuScanner(private val protocol: ElmProtocol) {
             listOf("ATSH18DB33F1", "0100"),
             cleanupCommands = listOf("ATAR")
         ).getOrNull(1)?.response.orEmpty()
-        val ids = Regex("""(?i)(18DAF1[0-9A-F]{2})""").findAll(response)
-            .map { it.value.uppercase() }.distinct().toList()
+        // Require an actual OBD service response after the responder's
+        // physical address; a stray header/frame is not an ECU discovery.
+        val ids = Regex("""(?i)(18DAF1[0-9A-F]{2})\s*(?:[0-9A-F]{2}\s*)?(?:41\s*00|7F\s*01)""")
+            .findAll(response)
+            .map { it.groupValues[1].uppercase() }.distinct().toList()
         return ids.map { responseId ->
             val target = responseId.takeLast(2)
             Ecu(
@@ -92,10 +112,12 @@ class EcuScanner(private val protocol: ElmProtocol) {
                     listOf("ATSH$header", "0100"),
                     cleanupCommands = listOf("ATAR")
                 ).getOrNull(1)?.response.orEmpty()
-                val normalized = response.uppercase()
-                // A positive Mode 01 support response or an explicit negative ECU
-                // response proves that something answered; NO DATA/adapter errors do not.
-                if (normalized.contains("4100") || normalized.startsWith("7F01")) {
+                // Headers may precede the ECU payload when ATH1 is enabled.
+                // Search for the service response anywhere instead of requiring
+                // a bare 7F 01 response at character zero.
+                val hasPositiveReply = Regex("""(?i)41\s*00""").containsMatchIn(response)
+                val hasNegativeReply = Regex("""(?i)7F\s*01""").containsMatchIn(response)
+                if (hasPositiveReply || hasNegativeReply) {
                     add(
                         Ecu(
                             bus = Bus.K_LINE,

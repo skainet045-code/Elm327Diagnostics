@@ -35,6 +35,7 @@ object Kwp2000PidDecoder {
         val word = b?.let { a * 256 + it }
 
         val value = when (formula) {
+            "A * B / 5" -> (a * (b ?: return null)) / 5.0
             "signed(A) * 0.5" -> (if (a >= 0x80) a - 0x100 else a) * 0.5
             "5.2 + A * 0.05" -> 5.2 + a * 0.05
             "((A * 256) + B) / 125" -> (word ?: return null) / 125.0
