@@ -140,6 +140,7 @@ import com.example.elmdiag.data.VirtualElmCloneVersion
 import com.example.elmdiag.data.VirtualElmFaultMode
 import com.example.elmdiag.data.UsbElmTransport
 import com.example.elmdiag.data.VehicleProfile
+import com.example.elmdiag.data.VehicleReferenceCatalog
 import com.example.elmdiag.data.RussianVehicleCatalog
 import com.example.elmdiag.data.GlobalVehicleCatalog
 import com.example.elmdiag.data.EcuSystemCatalog
@@ -1289,6 +1290,13 @@ private fun ConnectionSettingsScreen(
     onAdapterTest: () -> Unit
 ) {
     var protocolMenuExpanded by remember { mutableStateOf(false) }
+    val referenceContext = LocalContext.current
+    val vehicleReferences = remember(referenceContext) { VehicleReferenceCatalog(referenceContext) }
+    val activeVehicle = state.savedVehicles.firstOrNull { it.id == state.activeVehicleId }
+    val obdLocation = remember(activeVehicle?.make, activeVehicle?.model) {
+        activeVehicle?.let { vehicleReferences.obdLocation(it.make, it.model) }
+    }
+    var showObdLocation by remember { mutableStateOf(false) }
     val protocolOptions = listOf(
         "0" to "Автоопределение",
         "1" to "SAE J1850 PWM",
@@ -1319,6 +1327,25 @@ private fun ConnectionSettingsScreen(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
+            )
+        }
+        OutlinedButton(
+            onClick = { showObdLocation = true },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Где разъём OBD-II?") }
+        if (showObdLocation) {
+            AlertDialog(
+                onDismissRequest = { showObdLocation = false },
+                title = { Text("Расположение разъёма OBD-II") },
+                text = {
+                    Text(
+                        obdLocation?.location
+                            ?: "Для выбранной модели нет подтверждённой записи. Проверьте под рулевой колонкой, над педалями, за крышкой нижней панели водителя или в центральной консоли. Точное место зависит от года и комплектации."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { showObdLocation = false }) { Text("Понятно") }
+                }
             )
         }
         LazyColumn(
