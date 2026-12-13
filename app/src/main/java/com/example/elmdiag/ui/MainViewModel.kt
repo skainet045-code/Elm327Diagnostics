@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elmdiag.data.WifiElmTransport
 import com.example.elmdiag.data.AdapterProtocolClassifier
+import com.example.elmdiag.data.AdapterIdentityClassifier
 import com.example.elmdiag.data.DetectedLinkProtocol
 import com.example.elmdiag.data.SessionStore
 import com.example.elmdiag.data.VehicleProfile
@@ -2840,7 +2841,7 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    /** Reads adapter identity, negotiated protocol and adapter-reported supply voltage. */
+    /** Reads adapter identity, reported settings and negotiated protocol without changing adapter state. */
     fun readAdapterDiagnostics() {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
@@ -2860,30 +2861,48 @@ class MainViewModel : ViewModel() {
                 )
             }
             try {
-                val version = activeProtocol.execute("ATI")
-                val description = activeProtocol.execute("ATDP")
-                val number = activeProtocol.execute("ATDPN")
-                val voltage = activeProtocol.execute("ATRV")
-                listOf(version, description, number, voltage).forEach(::logExchange)
-                val assessment = AdapterProtocolClassifier.assess(number.response)
+                // One atomic sequence: live PID polling cannot interleave these adapter queries.
+                // All commands are read-only; stateful ATAL/ATSP5 probes are intentionally omitted.
+                val exchanges = activeProtocol.executeSequence(
+                    listOf("ATI", "AT@1", "ATPPS", "ATDP", "ATDPN", "ATRV")
+                )
+                exchanges.forEach(::logExchange)
+                val responses = exchanges.associate { it.command.uppercase() to it.response }
+                val version = responses["ATI"].orEmpty()
+                val adapterDescription = responses["AT@1"].orEmpty()
+                val programmableParameters = responses["ATPPS"].orEmpty()
+                val description = responses["ATDP"].orEmpty()
+                val number = responses["ATDPN"].orEmpty()
+                val voltage = responses["ATRV"].orEmpty()
+                val assessment = AdapterProtocolClassifier.assess(number)
+                val identity = AdapterIdentityClassifier.assess(
+                    version,
+                    adapterDescription,
+                    _state.value.connectionLabel.orEmpty()
+                )
                 _state.update {
                     it.copy(
                         adapterDiagnostics = AdapterDiagnostics(
-                            elmVersion = version.response.ifBlank { "Не сообщается" },
-                            protocolDescription = description.response.ifBlank { "Не сообщается" },
-                            protocolNumber = number.response.ifBlank { "Не сообщается" },
-                            supplyVoltage = voltage.response.ifBlank { "Не сообщается" },
+                            elmVersion = version.ifBlank { "Не сообщается" },
+                            protocolDescription = description.ifBlank { "Не сообщается" },
+                            protocolNumber = number.ifBlank { "Не сообщается" },
+                            supplyVoltage = voltage.ifBlank { "Не сообщается" },
                             measuredAtMillis = System.currentTimeMillis(),
                             protocolAssessment = assessment.explanation,
-                            adapterCapabilities = assessment.capabilities
+                            adapterCapabilities = assessment.capabilities,
+                            adapterDescription = adapterDescription.ifBlank { "Не сообщается" },
+                            programmableParameters = programmableParameters.ifBlank { "Не сообщаются" },
+                            adapterIdentity = identity.identity,
+                            transportChip = identity.transportChip,
+                            compatibilityWarnings = identity.warnings
                         ),
                         detectedLinkProtocol = assessment.linkProtocol,
                         dashboardMessage = ecuLinkFailureMessage ?: "Самопроверка адаптера завершена"
                     )
                 }
             } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
+                throw error
+            } catch (error: Exception) {
                 log("Ошибка самопроверки адаптера: " + (error.message ?: error::class.simpleName))
                 _state.update { it.copy(dashboardMessage = "Не удалось проверить адаптер") }
             } finally {
