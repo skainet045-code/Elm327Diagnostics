@@ -56,13 +56,19 @@ No physical adapter or vehicle has been validated by this repository's CI.
 Requires Android Studio, JDK 17 and Android SDK Platform 37.2 (compile API minor level 2). The checked CI toolchain uses Android Gradle Plugin 9.4.1, Gradle 9.9.4, Kotlin 2.5.0 and the stable Jetpack Compose BOM 2026.12.00.
 
 ```bash
-gradle :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease
+gradle :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease
 gradle :app:lintDebug
 # With an Android emulator running:
 gradle :app:connectedDebugAndroidTest
 ```
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution. CI tooling dependencies are pinned in `requirements-dev.txt`; Dependabot checks Gradle plugins, app dependencies, Python tooling and GitHub Actions weekly.
+
+### RuStore release signing
+
+Release shrinking is enabled with R8 and resource shrinking. A local signed build can read an ignored root-level `keystore.properties` file; copy `keystore.properties.example` and replace its placeholders. Never commit the real properties file or keystore. The same values can be supplied as environment variables: `RUSTORE_KEYSTORE_PATH`, `RUSTORE_KEYSTORE_PASSWORD`, `RUSTORE_KEY_ALIAS`, and `RUSTORE_KEY_PASSWORD`.
+
+GitHub Actions can create signed APK/AAB artifacts when these repository Actions secrets are configured: `RUSTORE_KEYSTORE_BASE64` (base64-encoded JKS/keystore), `RUSTORE_KEYSTORE_PASSWORD`, `RUSTORE_KEY_ALIAS`, and `RUSTORE_KEY_PASSWORD`. Without all signing credentials the release tasks remain unsigned, which is suitable for CI verification but not store submission. Keep the signing key backed up securely; do not upload it as a build artifact.
 
 ## Extending the PID catalog
 
