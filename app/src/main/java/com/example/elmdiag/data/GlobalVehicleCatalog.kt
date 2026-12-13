@@ -53,6 +53,13 @@ object GlobalVehicleCatalog {
         GlobalMakeProfile("BYD", "Китай", "Азия", listOf("Dolphin", "Atto 3 / Yuan Plus", "Seal", "Seal U", "Han", "Tang", "Song Plus", "Qin Plus", "Seagull"), listOf("Build Your Dreams")),
         GlobalMakeProfile("Geely", "Китай", "Азия", listOf("Coolray", "Atlas", "Monjaro", "Tugella", "Emgrand", "Preface", "Geometry C", "Galaxy E5")),
         GlobalMakeProfile("Chery", "Китай", "Азия", listOf("Tiggo 4", "Tiggo 7", "Tiggo 8", "Arrizo 8", "Omoda C5", "Jaecoo J7")),
+        GlobalMakeProfile("Exeed", "Китай", "Азия", listOf("LX", "TXL", "VX", "RX", "ES"), listOf("Эксид")),
+        GlobalMakeProfile("Omoda", "Китай", "Азия", listOf("C5", "C7", "S5"), listOf("Омода")),
+        GlobalMakeProfile("Lifan", "Китай", "Азия", listOf("Solano", "X60", "X50", "Myway", "Murman", "Smily"), listOf("Лифан")),
+        GlobalMakeProfile("Ravon", "Узбекистан", "Азия", listOf("R2", "R3 Nexia", "R4", "Gentra"), listOf("Равон")),
+        GlobalMakeProfile("КАМАЗ", "Россия", "Европа", listOf("5490", "54901 K5", "6520", "65115", "43118", "НЕФАЗ", "Компасс"), listOf("KAMAZ")),
+        GlobalMakeProfile("ЯМЗ", "Россия", "Европа", listOf("530", "534", "536", "650", "656", "658"), listOf("Ярославский моторный завод")),
+        GlobalMakeProfile("Cummins", "США", "Северная Америка", listOf("ISF 2.8", "ISF 3.8", "ISB 6.7", "ISL", "X12", "X15"), listOf("Камминз"))
         GlobalMakeProfile("Haval", "Китай", "Азия", listOf("Jolion", "F7", "F7x", "Dargo", "H6", "H9", "H3", "H5")),
         GlobalMakeProfile("Great Wall", "Китай", "Азия", listOf("Poer", "Wingle", "Cannon", "Tank 300", "Tank 500"), listOf("GWM")),
         GlobalMakeProfile("Changan", "Китай", "Азия", listOf("CS35 Plus", "CS55 Plus", "CS75 Plus", "UNI-T", "UNI-K", "Eado", "Deepal S07")),
@@ -163,8 +170,8 @@ object GlobalVehicleCatalog {
     val popularMakes: List<GlobalMakeProfile> = makes.filter {
         it.name in setOf("Toyota", "Volkswagen", "BMW", "Mercedes-Benz", "Hyundai", "Kia",
             "Nissan", "Honda", "Ford", "Chevrolet", "Renault", "Skoda", "Audi", "LADA / ВАЗ",
-            "Geely", "Chery", "Haval", "BYD", "Tesla", "Mazda", "Mitsubishi", "Subaru",
-            "Volvo", "Porsche")
+            "Geely", "Chery", "Haval", "Exeed", "Omoda", "Lifan", "Ravon", "BYD", "Tesla", "Mazda", "Mitsubishi", "Subaru",
+            "Volvo", "Porsche", "КАМАЗ", "ЯМЗ", "Cummins")
     }
 
     fun search(query: String): List<GlobalMakeProfile> =
