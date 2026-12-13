@@ -47,7 +47,7 @@ class UdsDiagnosticClientTest {
         val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0").readDtcCount()
         assertTrue(result.positiveResponse)
         assertEquals("1901FF", result.request)
-        assertTrue(result.rawResponse.contains("59 01"))
+        assertTrue(result.rawResponse.contains("5901"))
     }
 
     @Test
