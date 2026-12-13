@@ -17,6 +17,11 @@ object SessionPdfExporter {
             add("Начало: ${DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis))}" to false)
             add("Окончание: ${session.endedAtMillis?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "Сеанс не завершён"}" to false)
             add("Автомобиль: ${report.vehicle?.displayName ?: "не привязан"}" to false)
+            add("Госномер: ${session.licensePlate?.takeIf { it.isNotBlank() } ?: "не указан"}" to false)
+            add("Клиент: ${session.customerContact?.takeIf { it.isNotBlank() } ?: "не указан"}" to false)
+            add("Жалоба: ${session.customerComplaint?.takeIf { it.isNotBlank() } ?: "не указана"}" to false)
+            add("Сервис: ${report.branding.serviceName.ifBlank { "не указан" }}" to false)
+            add("Диагност: ${report.branding.diagnosticianName.ifBlank { "не указан" }}" to false)
             add("VIN: ${session.vin ?: "не указан"}" to false)
             add("Отсчётов: ${session.sampleCount}" to false)
             report.diagnosticSnapshot?.let { snapshot ->
