@@ -69,6 +69,7 @@ internal fun TorqmaxTelemetryChart(
             style = MaterialTheme.typography.bodySmall,
         )
     } else {
+        val markerColor = MaterialTheme.colorScheme.tertiary
         val firstTimestamp = validSeries.flatMap { it.samples }.minOf { it.first }
         val lastTimestamp = validSeries.flatMap { it.samples }.maxOf { it.first }
         Box(modifier = modifier.fillMaxWidth().height(chartHeight)) {
@@ -91,7 +92,7 @@ internal fun TorqmaxTelemetryChart(
                             (lastTimestamp - firstTimestamp).toDouble()).toFloat().coerceIn(0f, 1f)
                         val x = leftInset + plotWidth * fraction
                         drawLine(
-                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.9f),
+                            color = markerColor.copy(alpha = 0.9f),
                             start = Offset(x, 8.dp.toPx()),
                             end = Offset(x, size.height - 26.dp.toPx()),
                             strokeWidth = 1.5.dp.toPx(),
