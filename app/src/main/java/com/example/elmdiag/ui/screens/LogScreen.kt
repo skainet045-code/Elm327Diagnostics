@@ -77,12 +77,16 @@ fun LogScreen(
                     add("Сеанс #${report.session.id} • ${DateFormat.getDateTimeInstance().format(Date(report.session.startedAtMillis))}" to false)
                     add("Автомобиль: ${report.vehicle?.displayName ?: "не привязан"}" to false)
                     add("VIN: ${report.session.vin ?: "не указан"}" to false)
-                    add("Отсчётов: ${report.session.sampleCount}" to false)
+                    add(if (report.session.dataSource == "DIAGNOSTIC_ONLY") "Тип записи: только результат диагностики DTC" else "Отсчётов параметров: ${report.session.sampleCount}" to false)
                     add("СВОДКА PID" to true)
                     report.metrics.forEach { add("PID ${it.pid}: N=${it.sampleCount}, min=${it.minimum}, avg=${it.average}, max=${it.maximum}" to false) }
                     report.diagnosticSnapshot?.let { snap ->
                         add("ДИАГНОСТИКА" to true)
-                        add("DTC: ${snap.dtcCodes.joinToString().ifBlank { "нет в считанных режимах" }}" to false)
+                        val engineStatus = snap.moduleStatuses["Двигатель (OBD-II)"].orEmpty()
+                        val dtcSummary = snap.dtcCodes.joinToString().ifBlank {
+                            if (engineStatus == "Не проверен" || engineStatus.contains("не сохранён", ignoreCase = true)) "не проверены" else "не получены в проверенных режимах"
+                        }
+                        add("DTC: $dtcSummary" to false)
                         add(snap.mainConclusion to false)
                         snap.moduleStatuses.forEach { (name, status) -> add("$name: $status" to false) }
                     }
@@ -466,14 +470,22 @@ private fun SessionCard(
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        if (session.endedAtMillis == null) "ЗАПИСЬ" else "ЗАВЕРШЁН",
+                        when {
+                            session.dataSource == "DIAGNOSTIC_ONLY" -> "DTC • ДИАГНОСТИКА"
+                            session.endedAtMillis == null -> "ЗАПИСЬ"
+                            else -> "ЗАВЕРШЁН"
+                        },
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
                         color = if (session.endedAtMillis == null) TorqmaxPalette.warning else TorqmaxPalette.success,
                         fontSize = 9.sp
                     )
                 }
             }
-            Text("Отсчётов: ${session.sampleCount}", color = TorqmaxPalette.champagneBright, fontSize = 14.sp)
+            Text(
+                if (session.dataSource == "DIAGNOSTIC_ONLY") "Сохранённый результат DTC" else "Отсчётов параметров: ${session.sampleCount}",
+                color = TorqmaxPalette.champagneBright,
+                fontSize = 14.sp
+            )
             Text(
                 session.vin?.takeIf { it.isNotBlank() }?.let { "VIN  $it" } ?: "VIN не указан",
                 color = TorqmaxPalette.muted,
