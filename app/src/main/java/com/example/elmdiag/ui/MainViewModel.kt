@@ -413,10 +413,15 @@ class MainViewModel : ViewModel() {
                     log("Смена профиля: получен 50 81, KWP-сессия M74 подтверждена.")
                     _state.update { it.copy(ecuResponding = true, dashboardMessage = "M74 KWP2000: сессия подтверждена") }
                     delay(250L)
-                    val passport = activeProtocol.execute("2180")
-                    logExchange(passport)
+                    val parameters = activeProtocol.execute("2101")
+                    logExchange(parameters)
+                    val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
+                    log(if (parametersConfirmed) "M74 21 01 подтверждён; сырой ответ сохранён без неподтверждённых формул."
+                        else "M74 21 01 не подтверждён; ответ оставлен в журнале без интерпретации.")
                     // M74 K-Line profile requires at least 250 ms between OEM service requests.
                     delay(250L)
+                    val passport = activeProtocol.execute("2180")
+                    logExchange(passport)
                     val passportResponse = passport.response.uppercase().filterNot(Char::isWhitespace)
                     val passportRaw = passportResponse.takeIf { it.contains("6180") }
                         ?.chunked(2)?.joinToString(" ")
@@ -430,11 +435,6 @@ class MainViewModel : ViewModel() {
                     } else {
                         log("21 80 не вернул декодируемый паспорт; продолжаем с отдельной проверкой 21 01.")
                     }
-                    val parameters = activeProtocol.execute("2101")
-                    logExchange(parameters)
-                    val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
-                    log(if (parametersConfirmed) "M74 21 01 подтверждён; сырой ответ сохранён без неподтверждённых формул."
-                        else "M74 21 01 не подтверждён; ответ оставлен в журнале без интерпретации.")
                     startM74KwpPolling(activeProtocol, parametersConfirmed)
                 } else if (previousProfile?.id == "lada-m74-kwp2000") {
                     log("Для выбранного профиля нет проверенной процедуры OEM-инициализации. Возвращаем адаптер к стандартному OBD-II.")
@@ -968,16 +968,8 @@ class MainViewModel : ViewModel() {
                     }
                     log("Профиль KWP2000 привязан к текущей сессии; стандартный опрос PID 01xx не запускается")
                     if (selectedProfile.id == "lada-m74-kwp2000" && m74KwpSessionActive) {
-                        val passport = newProtocol.execute("2180")
-                        logExchange(passport)
-                        // Respect the M74 K-Line inter-request interval before 21 01.
+                        // Keep both OEM reads in the confirmed KWP session and respect K-Line pacing.
                         delay(250L)
-                        val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
-                            .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
-                        val passportAscii = decodeKwpPassportAscii(passport.response)
-                        _state.update { it.copy(kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
-                        if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
-                        else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
                         val parameters = newProtocol.execute("2101")
                         logExchange(parameters)
                         val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
@@ -986,6 +978,15 @@ class MainViewModel : ViewModel() {
                         } else {
                             log("M74 21 01: положительный ответ 61 01 не подтверждён.")
                         }
+                        delay(250L)
+                        val passport = newProtocol.execute("2180")
+                        logExchange(passport)
+                        val passportRaw = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                            .takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
+                        val passportAscii = decodeKwpPassportAscii(passport.response)
+                        _state.update { it.copy(kwpRawParameterResponse = parameters.response, kwpEcuIdentificationRaw = passportRaw, kwpEcuIdentificationAscii = passportAscii) }
+                        if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
+                        else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
                         startM74KwpPolling(newProtocol, parametersConfirmed)
                     } else if (selectedProfile.parameters.isEmpty()) {
                         log("Профиль не содержит проверенных формул датчиков; доступны только сырые read-only ответы 21 01 и 21 80")
@@ -2217,20 +2218,22 @@ class MainViewModel : ViewModel() {
                     passportExchanges.forEach(::logExchange)
                     val sessionReply = passportExchanges.lastOrNull { it.command == "1081" }?.response.orEmpty()
                         .uppercase().filterNot(Char::isWhitespace)
+                    val parameters = passportExchanges.firstOrNull { it.command == "2101" }
                     val passport = passportExchanges.firstOrNull { it.command == "2180" }
-                    if (isM74KwpSessionEstablished(sessionReply) && passport != null) {
+                    if (isM74KwpSessionEstablished(sessionReply) && parameters != null && passport != null) {
                         val compact = passport.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                         val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                         val ascii = decodeKwpPassportAscii(passport.response)
                         _state.update {
                             it.copy(
+                                kwpRawParameterResponse = parameters.response,
                                 kwpEcuIdentificationRaw = raw,
                                 kwpEcuIdentificationAscii = ascii,
                                 dashboardMessage = if (raw != null) "Mode 09 и паспорт ВАЗ KWP2000 обновлены" else "Ответ 21 80 получен без подтверждённой структуры паспорта"
                             )
                         }
                     } else {
-                        log("Паспорт ВАЗ KWP2000 пропущен: сессия 10 81 не подтверждена ответом 50 81")
+                        log("Чтение 21 01/21 80 пропущено: сессия 10 81 не подтверждена ответом 50 81")
                     }
                 }
             } catch (error: CancellationException) {
@@ -2245,7 +2248,7 @@ class MainViewModel : ViewModel() {
     }
 
 
-    /** Read KWP 21 80 only on a detected KWP link; keep family-specific payload raw. */
+    /** Read raw KWP 21 01 data and the 21 80 passport only on the selected M74 profile. */
     fun readKwpEcuPassport() {
         val activeProtocol = protocol
         val detected = _state.value.detectedLinkProtocol
@@ -2271,8 +2274,9 @@ class MainViewModel : ViewModel() {
                     _state.update { it.copy(dashboardMessage = "Сессия ВАЗ KWP2000 не подтверждена; паспорт не запрашивался") }
                     return@launch
                 }
+                val parameterExchange = exchanges.firstOrNull { it.command == "2101" }
                 val exchange = exchanges.firstOrNull { it.command == "2180" }
-                if (exchange == null) {
+                if (parameterExchange == null || exchange == null) {
                     log("Сессия подтверждена, но ответ на запрос паспорта 21 80 отсутствует")
                     _state.update { it.copy(dashboardMessage = "Паспорт ЭБУ не получен") }
                     return@launch
@@ -2280,7 +2284,7 @@ class MainViewModel : ViewModel() {
                 val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
                 val raw = compact.takeIf { it.contains("6180") }?.chunked(2)?.joinToString(" ")
                 val ascii = decodeKwpPassportAscii(exchange.response)
-                _state.update { it.copy(kwpEcuIdentificationRaw = raw, kwpEcuIdentificationAscii = ascii, dashboardMessage = if (raw != null) "Ответ KWP2000 21 80 получен; ASCII-поле паспорта показано без догадки о структуре" else "ЭБУ не подтвердил положительный ответ на 21 80") }
+                _state.update { it.copy(kwpRawParameterResponse = parameterExchange.response, kwpEcuIdentificationRaw = raw, kwpEcuIdentificationAscii = ascii, dashboardMessage = if (raw != null) "Ответы KWP2000 21 01 и 21 80 получены; паспорт показан без догадки о структуре" else "Ответ 21 01 получен; структура паспорта 21 80 не подтверждена") }
                 if (ascii != null) log("Паспорт ЭБУ KWP2000 (ASCII): $ascii")
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
