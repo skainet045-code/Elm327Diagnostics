@@ -14,3 +14,23 @@
 # usb-serial-for-android discovers driver implementations and USB interfaces reflectively.
 -keep class com.hoho.android.usbserial.** { *; }
 -dontwarn com.hoho.android.usbserial.**
+
+
+# Kotlin Coroutines: preserve coroutine debug metadata and reflective runtime helpers.
+-keepattributes SourceFile,LineNumberTable,RuntimeVisibleAnnotations,RuntimeInvisibleAnnotations
+-keep class kotlinx.coroutines.** { *; }
+-dontwarn kotlinx.coroutines.**
+
+# Kotlin serialization generated serializers (kept for optional protocol/catalog payloads).
+-keep class kotlinx.serialization.** { *; }
+-keepclassmembers class **$$serializer { *; }
+
+# Room rules are intentionally defensive: Room is not currently a direct app dependency.
+# If Room is introduced, generated database/DAO implementations must remain discoverable.
+-keep class androidx.room.** { *; }
+-dontwarn androidx.room.**
+
+# Keep diagnostic parsers and protocol model metadata stable under R8.
+-keepclassmembers class com.example.elmdiag.domain.** {
+    *** Companion;
+}
