@@ -2159,7 +2159,7 @@ class MainViewModel : ViewModel() {
                 }
                 log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
                 log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
-                val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse) else emptyList()
+                val dtcRecords = if (operation.startsWith("DTC")) com.example.elmdiag.domain.UdsDtcParser.parse(result.rawResponse, _state.value.udsDtcCount?.formatIdentifier) else emptyList()
                 val effectiveDid = dataIdentifier ?: if (operation.startsWith("VIN")) "F190" else null
                 val decodedPayload = effectiveDid?.let { UdsDataIdentifierParser.parsePayload(result.rawResponse, it) }
                 val vin = if (effectiveDid?.equals("F190", ignoreCase = true) == true) InspectionObdParser.udsVin(result.rawResponse) else null
