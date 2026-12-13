@@ -266,16 +266,16 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("ТЕКУЩЕЕ • MIN • MAX", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("НАЗВАНИЕ • ЗНАЧЕНИЕ • ЕДИНИЦА", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Экстремумы с начала текущей записи/сессии", color = SecondaryText, fontSize = 10.sp)
             }
             TextButton(onClick = onReset) { Text("Сбросить Min/Max") }
         }
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            Text("Параметр", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1.5f))
-            Text("Текущее", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
-            Text("Min", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
-            Text("Max", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
+            Text("Название", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(1.5f))
+            Text("Значение", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.9f))
+            Text("Ед.", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.55f))
+            Text("Min / Max", color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(1.2f))
         }
         androidx.compose.material3.HorizontalDivider(color = CardBorder)
         if (readings.isEmpty()) {
@@ -308,7 +308,7 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
 
 @Composable
 private fun ReadingList(state: ElmUiState, advanced: Boolean, favoritePids: Set<String>, onFavoriteToggle: (String) -> Unit) {
-    val readings = remember(state.readings, advanced) {
+    val readings = remember(state.readings, advanced, favoritePids) {
         // OEM/factory readings remain visible in both modes; decoder status never hides a channel.
         state.readings.values.sortedWith(compareBy<ObdReading> { if (it.pid in favoritePids) 0 else 1 }.thenBy { it.name.lowercase() }.thenBy { it.pid })
     }
