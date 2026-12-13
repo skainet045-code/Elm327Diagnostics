@@ -12,7 +12,8 @@ class ElmProtocol(
     private val commandDelayMs: Long = 200L,
     private val resetDelayMs: Long = 1_000L,
     private val profileInitializationCommands: List<String> = emptyList(),
-    private val defaultHeader: String? = null
+    private val defaultHeader: String? = null,
+    private val timingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD
 ) {
     init {
         require(protocolSelection in "0".."9") { "ELM protocol must be ATSP0 through ATSP9" }
@@ -111,6 +112,9 @@ class ElmProtocol(
                 if (command !in this && !command.startsWith("ATSP", ignoreCase = true)) add(command)
             }
             add("ATSP$protocolSelection")
+            add("ATST${timingProfile.atst}")
+            // Auto protocol selection may resolve to CAN; older K-Line chips safely answer "?".
+            if (protocolSelection == "0" || protocolSelection in "6".."9") add("ATCFC1")
             defaultHeader?.let { add("ATSH${it.uppercase()}") }
         }
         buildList {
