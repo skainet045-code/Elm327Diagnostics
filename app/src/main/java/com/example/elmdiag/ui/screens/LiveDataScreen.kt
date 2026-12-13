@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.ObdReading
 import com.example.elmdiag.domain.DiagnosticPreset
+import com.example.elmdiag.domain.VehicleElectricalSystem
+import com.example.elmdiag.domain.VehicleElectricalSystemDetector
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
@@ -313,7 +315,7 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
         if (advanced) {
             item { FactoryProtocolDataCard(state) }
         } else {
-            item { DigitalCockpitPanel(readings, isTwentyFourVolt = state.adapterDiagnostics?.supplyVoltage?.let(::parseAtrvVoltage)?.let { it > 18.0 } == true) }
+            item { DigitalCockpitPanel(readings, isTwentyFourVolt = VehicleElectricalSystemDetector.fromAdapterVoltage(state.adapterDiagnostics?.supplyVoltage?.let(::parseAtrvVoltage)) == VehicleElectricalSystem.TWENTY_FOUR_VOLT) }
         }
         if (readings.isEmpty()) {
             item { EmptyReadings(connected = state.connected) }
