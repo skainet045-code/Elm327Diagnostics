@@ -41,14 +41,21 @@ class ElmProtocolTest {
     fun m74PassportReadKeepsSessionAndRequestInOneSerializedSequence() = runBlocking {
         val fake = FakeTransport()
         fake.connect()
-        fake.responseFor = { command -> if (command == "1081") "5081" else "6180AABB" }
+        fake.responseFor = { command ->
+            when (command) {
+                "1081" -> "5081"
+                "2101" -> "6101AABB"
+                "2180" -> "6180AABB"
+                else -> "OK"
+            }
+        }
         val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
         assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2101", "2180"), fake.commands)
         assertEquals("5081", exchanges.first { it.command == "1081" }.response)
-        assertEquals("OK", exchanges.first { it.command == "2101" }.response)
+        assertEquals("6101AABB", exchanges.first { it.command == "2101" }.response)
         assertEquals("6180AABB", exchanges.first { it.command == "2180" }.response)
     }
 
