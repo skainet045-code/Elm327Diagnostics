@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TORQMAX Диагностика</string>
+    <string name="torqmax_widget_description">Статус автомобиля, моточасы до ТО и напряжение аккумулятора</string>
 </resources>
