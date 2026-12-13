@@ -31,12 +31,15 @@ class DbcParserTest {
             """
             BO_ 100 SignedData: 2 ECU
              SG_ BigEndian : 7|8@0+ (1,0) [0|255] "raw" ECU
-             SG_ SignedLittle : 8|8@1- (1,0) [-128|127] "raw" ECU
+             SG_ BigEndian16 : 7|16@0+ (1,0) [0|65535] "raw" ECU
+             SG_ SignedLittle : 16|8@1- (1,0) [-128|127] "raw" ECU
             """.trimIndent()
         )
         val signals = result.messages.single().signals
-        assertEquals(0xA5.toDouble(), signals[0].decode(byteArrayOf(0xA5.toByte(), 0xFF.toByte()))!!, 0.0)
-        assertEquals(-1.0, signals[1].decode(byteArrayOf(0xA5.toByte(), 0xFF.toByte()))!!, 0.0)
+        val payload = byteArrayOf(0xA5.toByte(), 0x5A, 0xFF.toByte())
+        assertEquals(0xA5.toDouble(), signals[0].decode(payload)!!, 0.0)
+        assertEquals(0xA55A.toDouble(), signals[1].decode(payload)!!, 0.0)
+        assertEquals(-1.0, signals[2].decode(payload)!!, 0.0)
     }
 
     @Test
