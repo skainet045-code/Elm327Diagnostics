@@ -1060,6 +1060,21 @@ fun ElmScreen(viewModel: MainViewModel) {
                 title = { Text(tr("Добавить автомобиль в гараж", language)) },
                 text = {
                     Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (state.savedVehicles.isNotEmpty()) {
+                            Text("СОХРАНЁННЫЕ АВТОМОБИЛИ • ${state.savedVehicles.size}", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
+                            state.savedVehicles.forEach { vehicle ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(vehicle.displayName, color = TorqmaxPalette.ivory, fontSize = 12.sp)
+                                        Text(if (vehicle.id == state.activeVehicleId) "Активный профиль" else vehicle.engine.ifBlank { vehicle.year }, color = TorqmaxPalette.muted, fontSize = 10.sp)
+                                    }
+                                    TextButton(onClick = { viewModel.selectVehicle(vehicle.id); showAddVehicleDialog = false }) {
+                                        Text(if (vehicle.id == state.activeVehicleId) "Выбран" else "Выбрать")
+                                    }
+                                    TextButton(onClick = { viewModel.deleteVehicle(vehicle.id) }) { Text("Удалить") }
+                                }
+                            }
+                        }
                         Text("МИРОВОЙ КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
                         Text("Популярные марки показаны сразу. Введите название, страну или модель для поиска по расширенному каталогу.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
