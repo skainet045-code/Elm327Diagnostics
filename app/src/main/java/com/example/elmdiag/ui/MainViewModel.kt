@@ -27,6 +27,8 @@ import com.example.elmdiag.data.ProtocolPidCatalogLoader
 import com.example.elmdiag.domain.DiagnosticProfile
 import com.example.elmdiag.domain.DiagnosticPreset
 import com.example.elmdiag.domain.MinMaxReading
+import com.example.elmdiag.domain.M74TelemetryDecoder
+import com.example.elmdiag.domain.M74TelemetrySnapshot
 import com.example.elmdiag.domain.TelemetryEventMarker
 import com.example.elmdiag.domain.TelemetryMarkerKind
 import com.example.elmdiag.domain.DiagnosticSafetyGate
@@ -141,6 +143,7 @@ data class ElmUiState(
     val kwpEcuIdentificationRaw: String? = null,
     val kwpEcuIdentificationAscii: String? = null,
     val kwpRawParameterResponse: String? = null,
+    val m74Telemetry: M74TelemetrySnapshot? = null,
     val factoryProtocolDefinitions: List<ProtocolPidDefinition> = emptyList(),
     val readiness: ReadinessStatus? = null,
     val freezeFrame: FreezeFrameSnapshot? = null,
@@ -1335,6 +1338,7 @@ class MainViewModel : ViewModel() {
                                 _state.update { current ->
                                     current.copy(
                                         ecuResponding = true,
+                                        m74Telemetry = M74TelemetryDecoder.decode(response),
                                         readings = current.readings + liveReadings.associateBy { it.pid },
                                         readingUpdatedAtMillis = current.readingUpdatedAtMillis +
                                             liveReadings.associate { it.pid to updatedAt }
