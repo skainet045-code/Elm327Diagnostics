@@ -75,16 +75,15 @@ object UdsDtcParser {
 
     private fun parseDtcRecords(rawResponse: String, marker: String): List<UdsDtcRecord> {
         val payload = responsePayload(rawResponse, marker) ?: return emptyList()
-        // 59 02 / 59 0A response header: one-byte status-availability mask,
-        // followed by zero or more 3-byte DTC + 1-byte status records.
-        // DTCFormatIdentifier and DTCCount belong to the 0x19 0x01
-        // "reportNumberOfDTCByStatusMask" response, not these subfunctions.
-        if (payload.length < 4) return emptyList()
-        val recordsHex = payload.length - 4
+        // The response marker is followed by the mandatory one-byte status-
+        // availability mask, then zero or more 3-byte DTC + 1-byte status records.
+        // DTCFormatIdentifier and DTCCount belong to subfunction 0x01, not 0x02/0x0A.
+        if (payload.length < 6) return emptyList()
+        val recordsHex = payload.length - 6
         if (recordsHex % 8 != 0) return emptyList()
 
         val records = mutableListOf<UdsDtcRecord>()
-        var offset = 4
+        var offset = 6
         while (offset < payload.length) {
             val dtcHex = payload.substring(offset, offset + 6)
             val status = payload.substring(offset + 6, offset + 8).toIntOrNull(16)
