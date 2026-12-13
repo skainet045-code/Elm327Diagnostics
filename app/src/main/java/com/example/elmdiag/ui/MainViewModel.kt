@@ -170,6 +170,7 @@ data class ElmUiState(
     val udsDecodedPayload: String? = null,
     val udsVin: String? = null,
     val udsDtcRecords: List<com.example.elmdiag.domain.UdsDtcRecord> = emptyList(),
+    val udsDtcCount: com.example.elmdiag.domain.UdsDtcCount? = null,
     val udsSnapshotIdentification: List<UdsDtcSnapshotIdentification> = emptyList(),
     val udsDtcSnapshot: UdsDtcSnapshot? = null,
     val udsDtcExtendedData: com.example.elmdiag.domain.UdsDtcExtendedData? = null,
@@ -1849,6 +1850,51 @@ class MainViewModel : ViewModel() {
     fun readUdsVin(requestCanId: String) = runUdsRead(requestCanId, "VIN (DID F190)", "F190")
 
     fun readUdsTroubleCodes(requestCanId: String) = runUdsRead(requestCanId, "DTC (service 19)")
+
+    /** Reads DTCFormatIdentifier and count from the ECU before any format-specific interpretation. */
+    fun readUdsDtcCount(requestCanId: String, statusMask: Int = 0xFF) {
+        if (!ensureManualUdsCanLink()) return
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для чтения формата DTC подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        if (statusMask !in 0x00..0xFF) {
+            log("Маска статусов DTC должна быть в диапазоне 00..FF")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(
+                busy = true,
+                udsDiagnosticMessage = "Чтение формата DTC и количества неисправностей UDS 19 01…",
+                udsRawResponse = null,
+                udsDtcCount = null
+            ) }
+            try {
+                val result = UdsDiagnosticClient(activeProtocol, requestCanId.trim()).readDtcCount(statusMask)
+                val info = if (result.positiveResponse) {
+                    com.example.elmdiag.domain.UdsDtcParser.parseNumberOfDtcByStatusMask(result.rawResponse)
+                } else null
+                log("UDS TX: ${result.request} • CAN ${requestCanId.trim().uppercase()}")
+                log("UDS RX: ${result.rawResponse.ifBlank { "<пустой ответ>" }}")
+                val message = when {
+                    info != null -> "UDS 19 01: ${info.count} DTC • формат ${info.formatIdentifier?.label ?: "неизвестный (0x${info.rawFormatIdentifier.toString(16).uppercase().padStart(2, '0')})"}"
+                    result.negativeResponseCode != null -> "UDS 19 01: NRC 0x${result.negativeResponseCode.toString(16).uppercase().padStart(2, '0')}"
+                    else -> "ЭБУ не вернул корректный ответ 59 01"
+                }
+                _state.update { it.copy(udsDiagnosticMessage = message, udsRawResponse = result.rawResponse, udsDtcCount = info) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = error.message ?: error::class.simpleName ?: "ошибка"
+                log("UDS 19 01: $message")
+                _state.update { it.copy(udsDiagnosticMessage = "Не удалось прочитать формат DTC: $message", udsRawResponse = null, udsDtcCount = null) }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
 
     /** Reads the ECU's 0x19/0x03 index so available snapshot records can be shown beside DTCs. */
     fun readUdsSnapshotIdentification(requestCanId: String) {
