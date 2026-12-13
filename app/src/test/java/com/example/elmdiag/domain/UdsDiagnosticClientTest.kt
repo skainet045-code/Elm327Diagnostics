@@ -116,6 +116,22 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
+    fun rejectsReservedAndMultiRecordSnapshotSelectorsForSingleRecordApi() = runBlocking {
+        for (recordNumber in listOf(0x00, 0xFF)) {
+            val transport = FakeTransport { "NO DATA>" }
+            transport.connect()
+
+            val failure = runCatching {
+                UdsDiagnosticClient(ElmProtocol(transport), "7E0")
+                    .readDtcSnapshot("D30001", recordNumber)
+            }.exceptionOrNull()
+
+            assertTrue("record 0x${recordNumber.toString(16)}", failure is IllegalArgumentException)
+            assertTrue(transport.commands.isEmpty())
+        }
+    }
+
+    @Test
     fun readSnapshotAcceptsMandatoryDtcStatusWhenNoSnapshotRecordExists() = runBlocking {
         val transport = FakeTransport { command ->
             if (command == "1904D3000181") "7E8 06 59 04 D3 00 01 08>"
