@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -164,7 +165,7 @@ fun LiveDataScreen(
 
         Text("ДИАГНОСТИЧЕСКИЕ НАБОРЫ", color = AccentBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("live_diagnostic_presets"),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             DiagnosticPreset.values().forEach { preset ->
@@ -186,7 +187,7 @@ fun LiveDataScreen(
 
         Spacer(Modifier.height(8.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("live_data_view_modes"),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             LiveDataViewMode.values().forEach { mode ->
@@ -220,7 +221,7 @@ fun LiveDataScreen(
             ) {
                 OutlinedButton(
                     onClick = { viewModel.addTelemetryEventMarker() },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("telemetry_add_event_marker"),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text("Метка события", fontSize = 12.sp)
@@ -254,7 +255,7 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
     val readings = remember(state.readings) { state.readings.values.sortedBy { it.pid } }
     val number = remember { DecimalFormat("#,##0.##") }
     Column(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize().testTag("live_engineering_table")
             .background(CardSurface, RoundedCornerShape(16.dp))
             .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
             .padding(12.dp)
