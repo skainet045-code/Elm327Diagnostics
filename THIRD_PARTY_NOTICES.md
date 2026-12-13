@@ -55,6 +55,7 @@ The following direct runtime dependencies are used by the Android app. The liste
 |---|---:|---|---|
 | [Vico Compose Material 3](https://github.com/patrykandpatrick/vico) | 3.4.0 | Apache-2.0 | [LICENSE](https://github.com/patrykandpatrick/vico/blob/v3.4.0/LICENSE) |
 | [AndroidX Navigation Compose](https://github.com/androidx/androidx) | 2.9.6 | Apache-2.0 | [AndroidX LICENSE](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt) |
+| [Jetpack Glance AppWidget](https://github.com/androidx/androidx) | 1.1.1 | Apache-2.0 | [AndroidX LICENSE](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt) |
 | [Jetpack Compose, Material 3, Activity and Core](https://github.com/androidx/androidx) | Compose BOM 2026.12.00; versions resolved by BOM | Apache-2.0 | [AndroidX LICENSE](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt) |
 | [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) | 1.11.0 | Apache-2.0 | [LICENSE.txt](https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt) |
 | [usb-serial-for-android](https://github.com/mik3y/usb-serial-for-android) | 3.12.0 | MIT | [LICENSE.txt](https://github.com/mik3y/usb-serial-for-android/blob/master/LICENSE.txt) |
