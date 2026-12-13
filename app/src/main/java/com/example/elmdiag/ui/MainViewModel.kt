@@ -687,7 +687,7 @@ class MainViewModel : ViewModel() {
     private fun recordNewDtcEvents(codes: List<TroubleCode>) {
         if (!_state.value.isRecording || activeSessionId == null) return
         val knownCodes = _state.value.troubleCodes.map { it.code }.toSet()
-        codes.map { it.code }.distinct().filter { it !in knownCodes }.forEach { code ->
+        codes.map { it.code.uppercase() }.distinct().filter { it.matches(Regex("[PBCU][0-3][0-9A-F]{3}")) && it !in knownCodes }.forEach { code ->
             val sessionId = activeSessionId ?: return@forEach
             val marker = TelemetryEventMarker(
                 timestampMillis = System.currentTimeMillis(),
