@@ -29,7 +29,7 @@ class ElmProtocolTest {
         val fake = FakeTransport()
         fake.connect()
         fake.responseFor = { command -> if (command == "1081") "5081" else "OK" }
-        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, delayMillis = {})
 
         val exchanges = protocol.reinitializeM74KwpSession()
 
@@ -49,7 +49,7 @@ class ElmProtocolTest {
                 else -> "OK"
             }
         }
-        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, delayMillis = {})
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
@@ -64,12 +64,88 @@ class ElmProtocolTest {
         val fake = FakeTransport()
         fake.connect()
         fake.responseFor = { command -> if (command == "1081") "7F1083" else "OK" }
-        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, delayMillis = {})
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
         assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081"), fake.commands)
         assertTrue(exchanges.none { it.command == "2101" || it.command == "2180" })
+    }
+
+    @Test
+    fun m74ReinitializationHonorsP3AndRetriesAfterBusInitError() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        var sessionAttempts = 0
+        fake.responseFor = { command ->
+            if (command == "1081") {
+                sessionAttempts++
+                if (sessionAttempts == 1) "BUSINIT:ERROR" else "5081"
+            } else "OK"
+        }
+        val delays = mutableListOf<Long>()
+        val protocol = ElmProtocol(
+            fake,
+            commandDelayMs = 0,
+            resetDelayMs = 0,
+            delayMillis = { delays += it }
+        )
+
+        val exchanges = protocol.reinitializeM74KwpSession()
+
+        assertEquals(
+            listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "ATSP5", "ATSH8110F1", "1081"),
+            fake.commands
+        )
+        assertEquals(2, delays.count { it >= 3_500L })
+        assertEquals(3_500L, delays.first())
+        assertEquals("5081", exchanges.last().response)
+    }
+
+    @Test
+    fun confirmedM74SessionBlocksStandardObdModesButAllowsKwpRequests() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "1081") "5081" else "6101AABB" }
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, delayMillis = {})
+
+        protocol.reinitializeM74KwpSession()
+        val blocked = protocol.execute("010C")
+        val kwp = protocol.execute("2101")
+
+        assertTrue(blocked.response.contains("M74_KWP_SESSION_ACTIVE"))
+        assertEquals("6101AABB", kwp.response)
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081", "2101"), fake.commands)
+    }
+
+    @Test
+    fun normalizesConcatenatedElmStatusPrefixToExactKwpBytes() {
+        val normalized = normalizeKwpResponseHex("BUSINIT:OK5081")
+        assertEquals("5081", normalized)
+        assertEquals(listOf(0x50, 0x81), normalized.chunked(2).map { it.toInt(16) })
+        assertEquals("5081", normalizeKwpResponseHex("SEARCHING...BUS INIT: OK 50 81>"))
+        assertEquals("", normalizeKwpResponseHex("BUS INIT: ERROR"))
+        assertEquals("", normalizeKwpResponseHex("NO DATA"))
+    }
+
+    @Test
+    fun optionalTimingCommandFailureFallsBackWithoutDisconnectingClone() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "ATST32") "?" else "OK" }
+
+        val exchanges = ElmProtocol(
+            fake,
+            protocolSelection = "5",
+            commandDelayMs = 0,
+            resetDelayMs = 0,
+            profileInitializationCommands = listOf("ATST32"),
+            delayMillis = {}
+        ).initialize()
+
+        assertTrue(fake.commands.contains("ATST19"))
+        assertEquals("OK", exchanges.first { it.command == "ATST19" }.response)
+        assertTrue(fake.isConnected())
     }
 
     @Test
@@ -230,7 +306,7 @@ class ElmProtocolTest {
                 else -> "OK"
             }
         }
-        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0)
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, delayMillis = {})
 
         val exchanges = protocol.readM74KwpEcuPassport()
 
