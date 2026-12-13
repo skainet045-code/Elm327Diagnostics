@@ -39,6 +39,29 @@ class UdsDiagnosticClientTest {
     }
 
     @Test
+    fun readsDtcCountAndFormatIdentifierUsing19_01() = runBlocking {
+        val transport = FakeTransport { command ->
+            if (command == "1901FF") "7E8 06 59 01 FF 01 00 2A>" else "OK>"
+        }
+        transport.connect()
+        val result = UdsDiagnosticClient(ElmProtocol(transport), "7E0").readDtcCount()
+        assertTrue(result.positiveResponse)
+        assertEquals("1901FF", result.request)
+        assertTrue(result.rawResponse.contains("59 01"))
+    }
+
+    @Test
+    fun rejectsInvalidDtcStatusMaskBeforeSendingRequest() = runBlocking {
+        val transport = FakeTransport { "NO DATA>" }
+        transport.connect()
+        val failure = runCatching {
+            UdsDiagnosticClient(ElmProtocol(transport), "7E0").readDtcCount(0x100)
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(transport.commands.isEmpty())
+    }
+
+    @Test
     fun acceptsStandardPositiveReadDtcByStatusMaskResponse() = runBlocking {
         // ISO 14229 response: 59 02 + status-availability mask + DTC/status record.
         // The request's FF status mask is not echoed in the positive response.
