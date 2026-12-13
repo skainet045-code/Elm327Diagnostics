@@ -263,6 +263,7 @@ class MainViewModel : ViewModel() {
     private var protocol: ElmProtocol? = null
     /** Immutable vehicle diagnostic profile snapshot for the active adapter session. */
     @Volatile private var activeDiagnosticProfile: DiagnosticProfile? = null
+    @Volatile private var pid42AtrvFallbackRequired: Boolean = false
     private var catalog: List<PidDefinition> = emptyList()
     @Volatile private var protocolPidCatalog: List<ProtocolPidDefinition> = emptyList()
     private var pollingJob: Job? = null
@@ -681,7 +682,7 @@ class MainViewModel : ViewModel() {
         )
         updateElmProtocolSelection("6")
         val label = if (evDemo) "Демо • BEV / HV • виртуальный адаптер" else "Демо • CAN / UDS • виртуальный адаптер"
-        connectWithTransport(demo, label, protocolSelectionOverride = "6", explicitDemoMode = true)
+        connectWithDemoTransport(demo, label, protocolSelectionOverride = "6")
     }
 
     fun connect() {
@@ -702,8 +703,20 @@ class MainViewModel : ViewModel() {
     fun connectWithTransport(
         selectedTransport: ElmTransport,
         label: String,
-        protocolSelectionOverride: String? = null,
-        explicitDemoMode: Boolean = false
+        protocolSelectionOverride: String? = null
+    ) = connectWithTransportInternal(selectedTransport, label, protocolSelectionOverride, explicitDemoMode = false)
+
+    internal fun connectWithDemoTransport(
+        selectedTransport: ElmTransport,
+        label: String,
+        protocolSelectionOverride: String? = null
+    ) = connectWithTransportInternal(selectedTransport, label, protocolSelectionOverride, explicitDemoMode = true)
+
+    private fun connectWithTransportInternal(
+        selectedTransport: ElmTransport,
+        label: String,
+        protocolSelectionOverride: String?,
+        explicitDemoMode: Boolean
     ) {
         if (_state.value.busy || _state.value.connected) return
         val isVirtualTransport = selectedTransport is com.example.elmdiag.data.VirtualElmTransport
