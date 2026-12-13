@@ -1508,9 +1508,11 @@ class MainViewModel : ViewModel() {
                                 receivedNoData
                             )
                             delay(maxOf(
-                        kLineInterCommandDelayMs,
-                        if (_state.value.elmCloneCompatibilityMode) 100L else 0L
-                    ))
+                                kLineInterCommandDelayMs,
+                                if (_state.value.elmCloneCompatibilityMode) 100L else 0L
+                            ))
+                        } else if (_state.value.adapterTimingProfile == AdapterTimingProfile.COMPATIBLE) {
+                            delay(AdapterTimingProfile.COMPATIBLE.interRequestDelayMs)
                         }
                     }
                 }
