@@ -73,15 +73,25 @@ class EcuSystemCatalogTest {
     }
 
     @Test fun explicitElectricDriveInEngineDescriptionAddsHighVoltageSystems() {
-        val vehicle = VehicleProfile(
-            name = "Example EV",
-            make = "Example",
-            model = "Compact",
-            engine = "электродвигатель"
+        val vehicles = listOf(
+            VehicleProfile(
+                name = "Example EV",
+                make = "Example",
+                model = "Compact",
+                engine = "ЭЛЕКТРОДВИГАТЕЛЬ"
+            ),
+            VehicleProfile(
+                name = "Example electric vehicle",
+                make = "Example",
+                model = "Compact",
+                engine = "ELECTRIC MOTOR"
+            )
         )
-        assertTrue(EcuSystemCatalog.candidatesFor(vehicle).any {
-            it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY
-        })
+        vehicles.forEach { vehicle ->
+            assertTrue(EcuSystemCatalog.candidatesFor(vehicle).any {
+                it.family == EcuSystemFamily.HIGH_VOLTAGE_BATTERY
+            })
+        }
     }
 
 
