@@ -140,6 +140,8 @@ class MainViewModelConnectionTest {
     fun parsesAtrvVoltageAndRejectsAdapterErrors() {
         assertEquals(12.6, parseAtrvVoltage("12.6V")!!, 0.001)
         assertEquals(13.8, parseAtrvVoltage("13,8 V")!!, 0.001)
+        assertEquals(24.8, parseAtrvVoltage("24.8V")!!, 0.001)
+        assertEquals(31.2, parseAtrvVoltage("31.2V")!!, 0.001)
         assertNull(parseAtrvVoltage("NO DATA"))
         assertNull(parseAtrvVoltage("?"))
         assertNull(parseAtrvVoltage("CAN ERROR"))
