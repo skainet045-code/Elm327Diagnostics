@@ -147,6 +147,7 @@ data class ElmUiState(
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
     val telemetryEventMarkers: List<TelemetryEventMarker> = emptyList(),
+    val selectedSessionEventMarkers: List<TelemetryEventMarker> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
     val diagnosticProfiles: List<DiagnosticProfile> = emptyList(),
     val selectedDiagnosticProfileId: String = DiagnosticProfileLoader.DEFAULT_PROFILE_ID,
@@ -3277,7 +3278,7 @@ class MainViewModel : ViewModel() {
                     it.copy(
                         selectedSessionId = sessionId,
                         selectedSessionSamples = samples,
-                        telemetryEventMarkers = markers,
+                        selectedSessionEventMarkers = markers,
                         comparisonSessionId = null,
                         comparisonSessionSamples = emptyList()
                     )
@@ -3316,7 +3317,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun closeSavedSession() = _state.update {
-        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(), telemetryEventMarkers = emptyList(),
+        it.copy(selectedSessionId = null, selectedSessionSamples = emptyList(), selectedSessionEventMarkers = emptyList(),
             comparisonSessionId = null, comparisonSessionSamples = emptyList())
     }
 
