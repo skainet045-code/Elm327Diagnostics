@@ -72,6 +72,25 @@ class EcuSystemCatalogTest {
         })
     }
 
+
+    @Test fun cyrillicCommercialMakeMarkersRequireWholeWordMatches() {
+        val unrelated = VehicleProfile(name = "Gazprom sedan", make = "Газпром", model = "Sedan")
+        val actualGaz = VehicleProfile(name = "GAZ truck", make = "ГАЗ", model = "Truck")
+        assertFalse(EcuSystemCatalog.candidatesFor(unrelated).any {
+            it.family == EcuSystemFamily.HEAVY_DUTY
+        })
+        assertTrue(EcuSystemCatalog.candidatesFor(actualGaz).any {
+            it.family == EcuSystemFamily.HEAVY_DUTY
+        })
+    }
+
+    @Test fun latinCommercialMarkersDoNotMatchInsideUnrelatedWords() {
+        val unrelated = VehicleProfile(name = "Manifold coupe", make = "Manifold", model = "Coupe")
+        assertFalse(EcuSystemCatalog.candidatesFor(unrelated).any {
+            it.family == EcuSystemFamily.HEAVY_DUTY
+        })
+    }
+
     @Test fun commercialVehicleGetsHeavyDutyCandidates() {
         val truck = VehicleProfile(name = "Iveco Daily", make = "Iveco", model = "Daily")
         assertTrue(EcuSystemCatalog.candidatesFor(truck).any { it.family == EcuSystemFamily.HEAVY_DUTY })
