@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.ui.MainViewModel
+import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AppBackground
 import com.example.elmdiag.ui.theme.CardBorder
@@ -93,10 +94,18 @@ fun ToolsScreen(
     var showProtocolNotes by remember { mutableStateOf<String?>(null) }
     var udsCanId by remember { mutableStateOf("7E0") }
     var udsDid by remember { mutableStateOf("F190") }
+    var udsRawDtc by remember { mutableStateOf("000000") }
+    var udsRecordNumber by remember { mutableStateOf("01") }
     var terminalCommand by remember { mutableStateOf("ATI") }
     var showBatteryTools by remember { mutableStateOf(false) }
     var showCustomPidTools by remember { mutableStateOf(false) }
     var showDiagnosticProfiles by remember { mutableStateOf(false) }
+    var customPidId by remember { mutableStateOf("") }
+    var customPidName by remember { mutableStateOf("") }
+    var customPidRequest by remember { mutableStateOf("010C") }
+    var customPidPrefix by remember { mutableStateOf("410C") }
+    var customPidFormula by remember { mutableStateOf("A*256+B") }
+    var customPidUnit by remember { mutableStateOf("rpm") }
     val context = LocalContext.current
     val customPidImportJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
@@ -319,21 +328,41 @@ fun ToolsScreen(
             onDismissRequest = { showCustomPidTools = false },
             title = { Text("Пользовательские PID • ${state.customPids.size}") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Определения пользовательских запросов. При импорте проверяются сервис чтения и префикс положительного ответа.")
+                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Создание и редактирование пользовательских запросов. Разрешены только read-only сервисы.")
+                    OutlinedTextField(value = customPidId, onValueChange = { customPidId = it.take(64) }, label = { Text("ID") }, singleLine = true)
+                    OutlinedTextField(value = customPidName, onValueChange = { customPidName = it.take(80) }, label = { Text("Название") }, singleLine = true)
+                    OutlinedTextField(value = customPidRequest, onValueChange = { customPidRequest = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(12) }, label = { Text("Запрос HEX") }, singleLine = true)
+                    OutlinedTextField(value = customPidPrefix, onValueChange = { customPidPrefix = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(12) }, label = { Text("Префикс ответа HEX") }, singleLine = true)
+                    OutlinedTextField(value = customPidFormula, onValueChange = { customPidFormula = it.take(160) }, label = { Text("Формула (A, B, C...)") }, singleLine = true)
+                    OutlinedTextField(value = customPidUnit, onValueChange = { customPidUnit = it.take(24) }, label = { Text("Единица") }, singleLine = true)
+                    TextButton(onClick = {
+                        viewModel.saveCustomPid(CustomPidDefinition(
+                            id = customPidId.trim(), name = customPidName.trim(), request = customPidRequest,
+                            responsePrefix = customPidPrefix, formula = customPidFormula, unit = customPidUnit
+                        ))
+                    }, enabled = customPidId.isNotBlank() && customPidName.isNotBlank()) { Text("Сохранить / обновить PID") }
                     state.customPids.forEach { pid ->
-                        Text("${pid.name} • ${pid.request} → ${pid.responsePrefix} • ${pid.unit}", fontSize = 11.sp)
+                        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Text("${pid.name} • ${pid.request} → ${pid.responsePrefix} • ${pid.unit}", fontSize = 11.sp)
+                            state.customPidValues[pid.id]?.let { Text("Последнее значение: $it ${pid.unit}", fontSize = 10.sp, color = AccentBlue) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(onClick = {
+                                    customPidId = pid.id; customPidName = pid.name; customPidRequest = pid.request
+                                    customPidPrefix = pid.responsePrefix; customPidFormula = pid.formula; customPidUnit = pid.unit
+                                }) { Text("Изменить") }
+                                TextButton(onClick = { viewModel.readCustomPid(pid.id) }, enabled = state.connected && !state.busy) { Text("Считать") }
+                                TextButton(onClick = { viewModel.deleteCustomPid(pid.id) }) { Text("Удалить") }
+                            }
+                        }
                     }
-                }
-            },
-            confirmButton = {
-                Column {
                     TextButton(onClick = { customPidImportJson.launch(arrayOf("application/json", "text/*")) }) { Text("Импорт JSON") }
                     TextButton(onClick = { customPidImportCsv.launch(arrayOf("text/csv", "text/*")) }) { Text("Импорт Torque CSV") }
                     TextButton(onClick = { customPidExport.launch("torqmax-custom-pids.json") }) { Text("Экспорт JSON") }
                     TextButton(onClick = { showCustomPidTools = false }) { Text("Закрыть") }
                 }
             },
+            confirmButton = {},
             dismissButton = {}
         )
     }
@@ -359,6 +388,14 @@ fun ToolsScreen(
                     Text(state.udsDiagnosticMessage ?: "Ответы появятся в карточке заводских параметров на экране «Датчики».")
                     state.udsVin?.let { Text("VIN: $it") }
                     state.udsDtcRecords.forEach { Text(it.toString(), fontSize = 11.sp) }
+                    OutlinedTextField(value = udsRawDtc, onValueChange = { udsRawDtc = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(6) }, label = { Text("Raw DTC (6 HEX)") }, singleLine = true)
+                    OutlinedTextField(value = udsRecordNumber, onValueChange = { udsRecordNumber = it.uppercase().filter { ch -> ch in "0123456789ABCDEF" }.take(2) }, label = { Text("Номер записи (HEX)") }, singleLine = true)
+                    state.udsSnapshotIdentification.forEach { record ->
+                        Text("Стоп-кадр: ${record.code} • raw=${record.rawCode} • запись=0x${record.recordNumber.toString(16).uppercase().padStart(2, '0')}", fontSize = 11.sp)
+                    }
+                    state.udsDtcSnapshot?.let { Text("Стоп-кадр ${it.code}: DID=${it.identifierCount} • raw=${it.rawDataHex}", fontSize = 11.sp) }
+                    state.udsDtcExtendedData?.let { Text("Extended data ${it.code}: 0x${it.recordNumber.toString(16).uppercase()} • raw=${it.rawDataHex}", fontSize = 11.sp) }
+                    state.udsExtendedRecordSupport?.let { support -> Text("Запись 0x${support.recordNumber.toString(16).uppercase()}: ${support.dtcs.joinToString { it.code }}", fontSize = 11.sp) }
                 }
             },
             confirmButton = {
@@ -366,7 +403,10 @@ fun ToolsScreen(
                     TextButton(onClick = { viewModel.readUdsVin(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Прочитать VIN F190") }
                     TextButton(onClick = { viewModel.readUdsTroubleCodes(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Прочитать DTC 19 02") }
                     TextButton(onClick = { viewModel.readUdsDataIdentifier(udsCanId, udsDid) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3 && udsDid.length == 4) { Text("Прочитать DID $udsDid") }
-                    TextButton(onClick = { viewModel.readUdsSnapshotIdentification(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length in 1..3) { Text("Список стоп-кадров 19 03") }
+                    TextButton(onClick = { viewModel.readUdsSnapshotIdentification(udsCanId) }, enabled = state.connected && !state.busy && udsCanId.length == 3) { Text("Список стоп-кадров 19 03") }
+                    TextButton(onClick = { viewModel.readUdsDtcSnapshot(udsCanId, udsRawDtc, udsRecordNumber.toIntOrNull(16) ?: 1) }, enabled = state.connected && !state.busy && udsCanId.length == 3 && udsRawDtc.length == 6 && udsRecordNumber.length == 2) { Text("Прочитать стоп-кадр 19 04") }
+                    TextButton(onClick = { viewModel.readUdsDtcExtendedData(udsCanId, udsRawDtc, udsRecordNumber.toIntOrNull(16) ?: 1) }, enabled = state.connected && !state.busy && udsCanId.length == 3 && udsRawDtc.length == 6 && udsRecordNumber.length == 2) { Text("Расширенные данные 19 06") }
+                    TextButton(onClick = { viewModel.readUdsExtendedRecordSupport(udsCanId, udsRecordNumber.toIntOrNull(16) ?: 1) }, enabled = state.connected && !state.busy && udsCanId.length == 3 && udsRecordNumber.length == 2) { Text("Поддержка записи 19 1A") }
                     TextButton(onClick = { viewModel.scanVehicleSystems() }, enabled = state.connected && !state.busy) { Text("Сканировать стандартные адреса") }
                     TextButton(onClick = { showUdsTools = false }) { Text("Закрыть") }
                 }
