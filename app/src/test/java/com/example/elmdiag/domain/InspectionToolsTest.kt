@@ -16,8 +16,8 @@ class InspectionToolsTest {
 
     @Test fun batteryVerdictRequiresAllThreeStages() {
         assertEquals("Измерения неполные", BatteryTestResult(12.6, null, null).verdict())
-        assertTrue(BatteryTestResult(11.8, 9.1, 14.1).verdict().contains("разряженная"))
-        assertTrue(BatteryTestResult(12.6, 10.2, 15.4).verdict().contains("перенапряжение"))
+        assertTrue(BatteryTestResult(11.8, 9.1, 14.1).verdict().contains("подзарядить"))
+        assertTrue(BatteryTestResult(12.6, 10.2, 15.4).verdict().contains("перезаряд"))
     }
 
     @Test fun batteryAndChargingVerdictsUseAgreedThresholds() {
