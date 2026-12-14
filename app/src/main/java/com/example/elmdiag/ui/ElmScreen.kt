@@ -144,7 +144,6 @@ import com.example.elmdiag.data.VirtualElmFaultMode
 import com.example.elmdiag.data.UsbElmTransport
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RussianVehicleCatalog
-import com.example.elmdiag.data.RussianVehicleCatalog
 import com.example.elmdiag.data.EcuSystemCatalog
 import com.example.elmdiag.data.elm327Access
 import com.example.elmdiag.data.VehicleSensorCatalog
@@ -1084,13 +1083,13 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 }
                             }
                         }
-                        Text("МИРОВОЙ КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
-                        Text("Каталог автомобилей российского автопрома: только ВАЗ / Lada, ГАЗ и УАЗ.",
+                        Text("КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
+                        Text("Каталог отечественных марок, российских производителей и исторических марок СНГ. Наличие марки в каталоге не означает подтверждённую поддержку её ЭБУ.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         OutlinedTextField(
                             value = vehicleCatalogSearch,
                             onValueChange = { vehicleCatalogSearch = it },
-                            label = { Text("Поиск ВАЗ / ГАЗ / УАЗ или модели") },
+                            label = { Text("Поиск марки или модели") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -1104,7 +1103,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 FilterChip(selected = vehicleMake == make.name, onClick = { vehicleMake = make.name; vehicleModel = "" }, label = { Text(make.name) })
                             }
                         }
-                        Text("Марок в каталоге: ${RussianVehicleCatalog.makes.size} • 100% российский автопром.",
+                        Text("Марок и исторических профилей: ${RussianVehicleCatalog.makes.size}",
                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                         val selectedRussianMake = RussianVehicleCatalog.makes.firstOrNull { it.name == vehicleMake }
                         val catalogModels = RussianVehicleCatalog.modelsFor(vehicleMake)
