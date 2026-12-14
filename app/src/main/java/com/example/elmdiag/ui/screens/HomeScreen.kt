@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,8 +77,11 @@ fun HomeScreen(
     onToggleRecording: () -> Unit,
     onScanVehicleSystems: () -> Unit,
     onReadVehicleEcuPassport: (String) -> Unit,
-    onReadM74EcuPassport: () -> Unit
+    onReadM74EcuPassport: () -> Unit,
+    onSelectDiagnosticProfile: (String) -> Unit
 ) {
+    var showDomesticEcuPicker by remember { mutableStateOf(false) }
+    var selectedDomesticMake by remember { mutableStateOf("ВАЗ / Lada") }
     var selectedModule by remember { mutableStateOf<HomeModule?>(null) }
     val modules = listOf(
         HomeModule("D", "Двигатель", "Параметры и ошибки двигателя"),
@@ -149,6 +154,37 @@ fun HomeScreen(
                     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.Settings, contentDescription = "Настройки", tint = TorqmaxPalette.ivory)
                     }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("ВЫБОР ОТЕЧЕСТВЕННОГО АВТОМОБИЛЯ И ЭБУ", color = TorqmaxPalette.champagneBright, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        state.diagnosticProfiles.firstOrNull { it.id == state.selectedDiagnosticProfileId }?.name ?: "Стандартный OBD-II",
+                        color = TorqmaxPalette.ivory, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                    )
+                    Text("ВАЗ / Lada • ГАЗ • УАЗ. Выбор профиля не означает, что ЭБУ уже обнаружен.", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                    Button(onClick = { showDomesticEcuPicker = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Марка и блок управления")
+                    }
+                    val selectedProfile = state.diagnosticProfiles.firstOrNull { it.id == state.selectedDiagnosticProfileId }
+                    Text(
+                        when {
+                            selectedProfile == null -> "Профиль не найден"
+                            selectedProfile.verified -> "ПРОФИЛЬ ПРОВЕРЕН • ${selectedProfile.protocol.uppercase()}"
+                            else -> "ПРОФИЛЬ-КАНДИДАТ • ${selectedProfile.protocol.uppercase()} • требуется проверка на автомобиле"
+                        },
+                        color = if (selectedProfile?.verified == true) TorqmaxPalette.success else TorqmaxPalette.warning,
+                        fontSize = 10.sp
+                    )
                 }
             }
         }
@@ -575,6 +611,58 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showDomesticEcuPicker) {
+        val profilesForMake = state.diagnosticProfiles.filter { profile ->
+            val name = profile.name.lowercase()
+            when (selectedDomesticMake) {
+                "ВАЗ / Lada" -> name.contains("ваз") || name.contains("lada") || name.contains("renault-lada")
+                "ГАЗ" -> name.contains("газ") || name.contains("газ / уаз")
+                "УАЗ" -> name.contains("уаз") || name.contains("газ / уаз") || name.contains("uaz")
+                else -> false
+            }
+        }.distinctBy { it.id }
+        AlertDialog(
+            onDismissRequest = { showDomesticEcuPicker = false },
+            title = { Text("Марка и блок управления") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().height(440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("ВАЗ / Lada", "ГАЗ", "УАЗ").forEach { make ->
+                        Button(onClick = { selectedDomesticMake = make }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (selectedDomesticMake == make) "✓ $make" else make)
+                        }
+                    }
+                    Text("ДОСТУПНЫЕ ПРОФИЛИ", color = TorqmaxPalette.champagneBright, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    profilesForMake.forEach { profile ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                onSelectDiagnosticProfile(profile.id)
+                                showDomesticEcuPicker = false
+                            },
+                            colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (profile.id == state.selectedDiagnosticProfileId) TorqmaxPalette.champagneBright else TorqmaxPalette.border
+                            )
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(profile.name, color = TorqmaxPalette.ivory, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("${profile.protocol.uppercase()} • ${if (profile.verified) "ПРОВЕРЕН" else "КАНДИДАТ / НЕ ВЕРИФИЦИРОВАН"}", color = if (profile.verified) TorqmaxPalette.success else TorqmaxPalette.warning, fontSize = 9.sp)
+                            }
+                        }
+                    }
+                    if (profilesForMake.isEmpty()) {
+                        Text("Для этой марки профили ещё не загружены. Не отправляйте команды ЭБУ по неподтверждённым адресам.", color = TorqmaxPalette.muted, fontSize = 12.sp)
+                    }
+                    Text("Автоопределение по паспорту KWP 21 80 и UDS F190/F187 будет доступно после реализации безопасного опроса для соответствующего профиля. Сейчас выбор профиля не подменяет факт обнаружения ЭБУ.", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDomesticEcuPicker = false }) { Text("Закрыть") } }
+        )
     }
 
     selectedModule?.let { module ->
