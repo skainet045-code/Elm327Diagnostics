@@ -84,7 +84,7 @@ fun ErrorsScreen(
         if (!state.connected) autoReadStarted = false
         else if (!state.busy && !autoReadStarted && state.troubleCodeModesRead.isEmpty()) {
             autoReadStarted = true
-            viewModel.readTroubleCodes()
+            viewModel.readAllTroubleCodes()
         }
     }
     val russianDtcDatabase = remember(context) {
@@ -129,7 +129,7 @@ fun ErrorsScreen(
                 modifier = Modifier.weight(1f)
             )
             IconButton(
-                onClick = { viewModel.runHealthCheck() },
+                onClick = { viewModel.readAllTroubleCodes() },
                 enabled = state.connected && !state.busy
             ) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Проверить ошибки", tint = AccentBlue)
