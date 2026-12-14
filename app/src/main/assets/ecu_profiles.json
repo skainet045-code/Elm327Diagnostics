@@ -16,6 +16,12 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "0"
+    "elmProtocolSelection": "0",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "Двигатель"
   }
 ]
