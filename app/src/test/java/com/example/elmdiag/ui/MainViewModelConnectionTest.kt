@@ -385,6 +385,61 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun initialNoDataDoesNotTriggerFallbackPidProbesOrClaimLinkFailure() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertTrue(fake.connected)
+            assertFalse("NO DATA must not trigger speculative fallback PID requests", fake.commands.contains("010C"))
+            assertNull("NO DATA does not prove whether the ECU link is down", viewModel.state.value.ecuResponding)
+            assertTrue(viewModel.state.value.dashboardMessage.contains("NO DATA"))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun repeatedKwpLinkFailuresStopPollingWithoutStartingSessionRecovery() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "4100BE1FB811",
+                "ATDPN" to "A5",
+                "010C" to "SEARCHING...UNABLETOCONNECT"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            runCurrent()
+            repeat(20) {
+                if (viewModel.state.value.logs.any { line -> line.text.contains("двух последовательных ошибок связи") }) return@repeat
+                advanceTimeBy(50L)
+                runCurrent()
+            }
+
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("двух последовательных ошибок связи") })
+            assertEquals("UNABLE TO CONNECT is not NODATA recovery evidence", 0, fake.commands.count { it == "ATPC" })
+            assertEquals(false, viewModel.state.value.ecuResponding)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun busInitErrorWithEllipsisStopsEcuPollingWithoutDisconnectingAdapter() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -482,8 +537,8 @@ class MainViewModelConnectionTest {
             assertEquals(2, fake.commands.count { it == "0100" })
             assertFalse(fake.commands.contains("0101"))
             assertFalse(fake.commands.contains("03"))
-            assertTrue(viewModel.state.value.healthScanMessage.contains("ЭБУ не отвечает"))
-            assertEquals(false, viewModel.state.value.ecuResponding)
+            assertTrue(viewModel.state.value.healthScanMessage.contains("NO DATA"))
+            assertNull("NO DATA is distinct from an explicit ELM link failure", viewModel.state.value.ecuResponding)
             assertEquals(null, viewModel.state.value.healthScanCompletedAtMillis)
             assertFalse(viewModel.state.value.busy)
         } finally {
