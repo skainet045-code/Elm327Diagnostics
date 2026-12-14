@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
@@ -148,6 +149,39 @@ fun LogScreen(
                     color = TorqmaxPalette.muted,
                     fontSize = 12.sp
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        color = if (state.connected) TorqmaxPalette.success.copy(alpha = 0.14f) else TorqmaxPalette.surfaceRaised,
+                        shape = RoundedCornerShape(50),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (state.connected) TorqmaxPalette.success.copy(alpha = 0.55f) else TorqmaxPalette.border
+                        )
+                    ) {
+                        Text(
+                            if (state.connected) "АДАПТЕР ONLINE" else "АДАПТЕР OFFLINE",
+                            color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.muted,
+                            fontSize = 9.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    OutlinedButton(
+                        onClick = {
+                            val text = state.logs.joinToString("\\n") { "${Date(it.timestampMillis)}  ${it.text}" }
+                            clipboard.setText(AnnotatedString(text))
+                            Toast.makeText(context, "Журнал скопирован", Toast.LENGTH_SHORT).show()
+                        },
+                        enabled = state.logs.isNotEmpty(),
+                        modifier = Modifier.testTag("copy_all_adapter_log_top")
+                    ) {
+                        Text("Копировать всё")
+                    }
+                }
             }
         }
 
@@ -373,15 +407,6 @@ fun LogScreen(
                 Text("${state.logs.size} событий", color = TorqmaxPalette.muted, fontSize = 11.sp)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        val text = state.logs.joinToString("\n") { "${Date(it.timestampMillis)}  ${it.text}" }
-                        clipboard.setText(AnnotatedString(text))
-                        Toast.makeText(context, "Журнал скопирован", Toast.LENGTH_SHORT).show()
-                    },
-                    enabled = state.logs.isNotEmpty(),
-                    modifier = Modifier.weight(1f)
-                ) { Text("Копировать всё") }
                 OutlinedButton(
                     onClick = {
                         runCatching {
