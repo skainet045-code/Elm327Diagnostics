@@ -2372,6 +2372,61 @@ class MainViewModel : ViewModel() {
     }
 
 
+    /**
+     * Evidence-based domestic ECU identification. M74 KWP uses its confirmed session;
+     * CAN/UDS probes only the conventional engine request ID 7E0. No unknown address is scanned.
+     */
+    fun autoDetectDomesticEcu() {
+        val snapshot = _state.value
+        val activeProtocol = protocol
+        if (activeProtocol == null || !snapshot.connected) {
+            log("Автоопределение ЭБУ: сначала подключите адаптер")
+            return
+        }
+        if (snapshot.busy) return
+        when {
+            snapshot.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
+                snapshot.detectedLinkProtocol in setOf(DetectedLinkProtocol.KWP2000_FAST_INIT, DetectedLinkProtocol.KWP2000_5_BAUD) -> readKwpEcuPassport()
+            snapshot.detectedLinkProtocol in setOf(DetectedLinkProtocol.CAN_11BIT_500K, DetectedLinkProtocol.CAN_11BIT_250K) -> {
+                val protocolNumber = if (snapshot.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_250K) "8" else "6"
+                viewModelScope.launch {
+                    _state.update { it.copy(busy = true, dashboardMessage = "Автоопределение ЭБУ: чтение UDS F187 / F190 на CAN 7E0…") }
+                    val passport = linkedMapOf<String, String>()
+                    try {
+                        val client = UdsDiagnosticClient(activeProtocol, "7E0", protocolSelection = protocolNumber, restoreProtocolSelection = protocolNumber)
+                        listOf("F187", "F190").forEach { did ->
+                            try {
+                                val result = client.readDataByIdentifier(did)
+                                log("UDS TX 7E0: 22$did")
+                                log("UDS RX 7E8: ${result.rawResponse.ifBlank { "<нет ответа>" }}")
+                                if (result.positiveResponse) passport[did] = result.rawResponse
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                log("UDS DID $did: ${error.message ?: "нет ответа"}")
+                            }
+                        }
+                        val message = if (passport.isEmpty()) "UDS F187/F190 на CAN 7E0 не подтверждены. Другие адреса автоматически не угадываются."
+                            else "Получен паспорт UDS ЭБУ на 7E0: " + passport.keys.joinToString()
+                        _state.update { it.copy(vehicleEcuPassports = it.vehicleEcuPassports + ("7E0" to passport), dashboardMessage = message, udsDiagnosticMessage = message) }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        log("Автоопределение UDS: ${error.message ?: error::class.simpleName}")
+                        _state.update { it.copy(dashboardMessage = "Не удалось выполнить автоопределение UDS") }
+                    } finally {
+                        _state.update { it.copy(busy = false) }
+                    }
+                }
+            }
+            snapshot.detectedLinkProtocol in setOf(DetectedLinkProtocol.KWP2000_FAST_INIT, DetectedLinkProtocol.KWP2000_5_BAUD) -> {
+                log("Автоопределение KWP: для этого ЭБУ нет подтверждённой процедуры паспорта. Запросы 21 xx не отправлялись.")
+                _state.update { it.copy(dashboardMessage = "KWP обнаружен; паспорт доступен только для подтверждённого профиля M74") }
+            }
+            else -> readVehicleInfo()
+        }
+    }
+
     /** Read raw KWP 21 01 data and the 21 80 passport only on the selected M74 profile. */
     fun readKwpEcuPassport() {
         val activeProtocol = protocol
