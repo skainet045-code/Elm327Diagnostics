@@ -18,7 +18,7 @@ data class RussianEcuCatalogEntry(
     val passportRequest: String?,
     val limitation: String
 )
-data class RussianVehicleCatalog(
+data class RussianVehicleCatalogData(
     val makes: List<RussianVehicleMake>,
     val ecuFamilies: List<RussianEcuCatalogEntry>
 )
@@ -32,14 +32,14 @@ data class RussianDtcEntry(
 )
 
 /** Strict parsers for bundled, offline Russian automotive reference assets. */
-class RussianVehicleCatalogLoader(private val context: Context) {
-    fun load(): RussianVehicleCatalog =
+class RussianVehicleCatalogDataLoader(private val context: Context) {
+    fun load(): RussianVehicleCatalogData =
         parse(context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() })
 
     companion object {
         const val ASSET_NAME = "rus_vehicles_catalog.json"
 
-        fun parse(json: String): RussianVehicleCatalog {
+        fun parse(json: String): RussianVehicleCatalogData {
             val root = JSONObject(json)
             require(root.optInt("schemaVersion") == 1) { "Unsupported Russian vehicle catalog schema" }
             val makesJson = root.getJSONArray("makes")
@@ -86,7 +86,7 @@ class RussianVehicleCatalogLoader(private val context: Context) {
                 }
             }
             require(ecus.map { it.id }.distinct().size == ecus.size)
-            return RussianVehicleCatalog(makes, ecus)
+            return RussianVehicleCatalogData(makes, ecus)
         }
     }
 }
