@@ -20,7 +20,14 @@ class RussianOfflineCatalogTest {
 
         assertEquals(setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers"), catalog.makes.map { it.id }.toSet())
         assertTrue(catalog.makes.sumOf { it.vehicles.size } >= 50)
-        assertTrue(catalog.ecuFamilies.size >= 60)\n        val makeIds = setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers")\n        assertTrue(catalog.ecuFamilies.map { it.make }.containsAll(makeIds))\n        val evFamily = catalog.ecuFamilies.single { it.make == "evolute" && it.name.startsWith("BMS") }\n        assertEquals("ATSP0", evFamily.elmProtocol)\n        assertNull(evFamily.elmHeader)\n        assertNull(evFamily.telemetryRequest)\n        assertNull(evFamily.sessionOpen)
+        assertTrue(catalog.ecuFamilies.size >= 60)
+        val makeIds = setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers")
+        assertTrue(catalog.ecuFamilies.map { it.make }.containsAll(makeIds))
+        val evFamily = catalog.ecuFamilies.single { it.make == "evolute" && it.name.startsWith("BMS") }
+        assertEquals("ATSP0", evFamily.elmProtocol)
+        assertNull(evFamily.elmHeader)
+        assertNull(evFamily.telemetryRequest)
+        assertNull(evFamily.sessionOpen)
         val m74 = catalog.ecuFamilies.single { it.name == "М74 (K-Line)" }
         assertEquals("ATSP5", m74.elmProtocol)
         assertEquals("81 10 F1", m74.elmHeader)
