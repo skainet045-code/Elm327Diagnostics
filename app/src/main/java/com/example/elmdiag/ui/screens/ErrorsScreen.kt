@@ -178,6 +178,20 @@ fun ErrorsScreen(
                 }
             }
 
+            state.dashboardMessage.takeIf { it.startsWith("DTC:") }?.let { notice ->
+                item {
+                    Text(
+                        notice.removePrefix("DTC:").trim(),
+                        color = SecondaryText,
+                        fontSize = 12.sp,
+                        modifier = Modifier.fillMaxWidth()
+                            .background(CardSurface, RoundedCornerShape(12.dp))
+                            .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
+                            .padding(12.dp)
+                    )
+                }
+            }
+
             item {
                 Column(
                     modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(14.dp))
