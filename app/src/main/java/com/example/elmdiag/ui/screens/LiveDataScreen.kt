@@ -374,8 +374,8 @@ private fun M74RawByteDumpTable(rawResponse: String?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CardSurface, RoundedCornerShape(14.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(14.dp))
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
             .padding(12.dp)
             .testTag("m74_raw_byte_table"),
         verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -621,7 +621,7 @@ private fun UnavailableGaugeCard(label: String) {
     Surface(
         modifier = Modifier.size(width = 126.dp, height = 156.dp),
         color = AppBackground,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder),
     ) {
         Column(
@@ -668,7 +668,7 @@ private fun CircularGaugeCard(
     Surface(
         modifier = Modifier.size(width = 126.dp, height = 156.dp),
         color = AppBackground,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder),
     ) {
         Column(
