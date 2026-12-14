@@ -289,7 +289,7 @@ fun ErrorsScreen(
             item {
                 Column(
                     modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(16.dp))
-                        .border(1.dp, CardBorder, RoundedCornerShape(14.dp)).padding(14.dp),
+                        .border(1.dp, CardBorder, RoundedCornerShape(16.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("ТЕСТЫ КИСЛОРОДНЫХ ДАТЧИКОВ • MODE 05", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -324,7 +324,7 @@ fun ErrorsScreen(
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = CardSurface),
                         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
                     ) {
@@ -382,7 +382,7 @@ fun ErrorsScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = CardSurface),
                     border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
                 ) {
@@ -482,7 +482,7 @@ fun ErrorsScreen(
                 items(selectedCodes, key = { "${it.mode}-${it.code}" }) { troubleCode ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = CardSurface),
                         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
                     ) {
@@ -521,8 +521,8 @@ fun ErrorsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CardSurface, RoundedCornerShape(14.dp))
-                        .border(1.dp, CardBorder, RoundedCornerShape(14.dp))
+                        .background(CardSurface, RoundedCornerShape(16.dp))
+                        .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
                         .padding(16.dp)
                 ) {
                     Text("Последняя проверка", color = SecondaryText, fontSize = 12.sp)
@@ -547,7 +547,7 @@ fun ErrorsScreen(
                     onClick = { viewModel.runHealthCheck() },
                     enabled = state.connected && !state.busy,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.Filled.Refresh, contentDescription = null)
                     Text(
@@ -576,7 +576,7 @@ private fun DiagnosticInsightsCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = CardSurface),
         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
     ) {
@@ -630,8 +630,8 @@ private fun VerifiedNoErrorsCard() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CardSurface, RoundedCornerShape(20.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
             .padding(horizontal = 20.dp, vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -657,8 +657,8 @@ private fun ErrorSummaryCard(count: Int) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CardSurface, RoundedCornerShape(20.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -674,8 +674,8 @@ private fun NotCheckedCard(connected: Boolean, busy: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CardSurface, RoundedCornerShape(20.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
+            .background(CardSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
