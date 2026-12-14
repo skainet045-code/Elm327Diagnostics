@@ -130,7 +130,8 @@ fun HomeScreen(
                         "ПАНЕЛЬ ДИАГНОСТИКИ",
                         color = TorqmaxPalette.ivory,
                         fontSize = 19.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("home_product_title")
                     )
                     Text(
                         "СИСТЕМА ДИАГНОСТИКИ АВТОМОБИЛЯ",
@@ -524,7 +525,7 @@ fun HomeScreen(
                     onClick = onRunHealthCheck
                 )
                 DashboardTile(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("home_tools_action"),
                     title = "Инструменты",
                     subtitle = "Диагностика и сервис",
                     icon = Icons.Default.Tune,
