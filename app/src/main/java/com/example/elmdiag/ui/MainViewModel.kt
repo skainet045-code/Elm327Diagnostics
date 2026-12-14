@@ -41,6 +41,9 @@ import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.isM74KwpSessionEstablished
 import com.example.elmdiag.domain.AdapterTimingProfile
 import com.example.elmdiag.data.SecurePreferences
+import com.example.elmdiag.data.DrivingToolsStore
+import com.example.elmdiag.data.AccelerationRecords
+import com.example.elmdiag.data.TripComputerSettings
 import com.example.elmdiag.domain.ElmTransport
 import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.Mode06TestResult
@@ -164,6 +167,9 @@ data class ElmUiState(
     val comparisonSessionSamples: List<SessionSample> = emptyList(),
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
+    val latestLiveSample: LiveSample? = null,
+    val accelerationRecords: AccelerationRecords = AccelerationRecords(),
+    val tripComputerSettings: TripComputerSettings = TripComputerSettings(),
     val telemetryEventMarkers: List<TelemetryEventMarker> = emptyList(),
     val selectedSessionEventMarkers: List<TelemetryEventMarker> = emptyList(),
     val supportedPids: Set<String> = emptySet(),
@@ -326,6 +332,7 @@ class MainViewModel : ViewModel() {
     @Volatile private var backgroundPollingIntervalMs: Long = 0L
     private var sessionStore: SessionStore? = null
     private var customPidStore: CustomPidStore? = null
+    private var drivingToolsStore: DrivingToolsStore? = null
     private var garagePreferences: SharedPreferences? = null
     @Volatile private var toneGenerator: ToneGenerator? = null
     @Volatile private var activeSessionId: Long? = null
@@ -336,6 +343,18 @@ class MainViewModel : ViewModel() {
         toneGenerator = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70) }.getOrNull()
         val store = SessionStore(appContext)
         sessionStore = store
+        val drivingStore = DrivingToolsStore(appContext)
+        drivingToolsStore = drivingStore
+        viewModelScope.launch {
+            drivingStore.preferences.collect { saved ->
+                _state.update { current ->
+                    current.copy(
+                        accelerationRecords = saved.accelerationRecords,
+                        tripComputerSettings = saved.tripComputerSettings
+                    )
+                }
+            }
+        }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             val restored = runCatching { store.loadAdapterLogs() }
                 .onFailure { error -> android.util.Log.e("TORQMAX", "Unable to restore adapter log", error) }
@@ -893,7 +912,7 @@ class MainViewModel : ViewModel() {
             var adapterResponded = false
             var m74KwpSessionActive = false
             var m74FallbackToObd = false
-            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, readings = emptyMap(), readingUpdatedAtMillis = emptyMap(), readingLatencyMillis = emptyMap(), customPidValues = emptyMap(), liveHistory = emptyList(), minMaxReadings = emptyMap(), hvBatterySnapshot = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, readings = emptyMap(), readingUpdatedAtMillis = emptyMap(), readingLatencyMillis = emptyMap(), customPidValues = emptyMap(), liveHistory = emptyList(), latestLiveSample = null, minMaxReadings = emptyMap(), hvBatterySnapshot = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -1825,6 +1844,7 @@ class MainViewModel : ViewModel() {
                                     )
                                 }
                             }.toMap(),
+                            latestLiveSample = sample,
                             liveHistory = if (shouldPersist) {
                                 (old.liveHistory + sample).takeLast(300)
                             } else old.liveHistory
@@ -3619,6 +3639,28 @@ class MainViewModel : ViewModel() {
             refreshSavedSessions()
         }
     }
+
+    fun saveBestAccelerationRecord(targetKmh: Int, elapsedMillis: Long) {
+        if (targetKmh !in setOf(60, 80, 100) || elapsedMillis <= 0L) return
+        val store = drivingToolsStore ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { store.saveBestAccelerationRecord(targetKmh, elapsedMillis) }
+                .onFailure { log("Не удалось сохранить рекорд разгона: ${it.message}") }
+        }
+    }
+
+    fun updateTripComputerSettings(settings: TripComputerSettings) {
+        if (!settings.fuelPriceRublesPerUnit.isFinite() || settings.fuelPriceRublesPerUnit < 0.0 ||
+            !settings.fuelFlowCorrectionFactor.isFinite() || settings.fuelFlowCorrectionFactor !in 0.1..3.0
+        ) return
+        _state.update { it.copy(tripComputerSettings = settings) }
+        val store = drivingToolsStore ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { store.saveTripComputerSettings(settings) }
+                .onFailure { log("Не удалось сохранить настройки борткомпьютера: ${it.message}") }
+        }
+    }
+
     fun setRecording(enabled: Boolean) {
         if (enabled) {
             if (_state.value.isRecording || _state.value.busy) return

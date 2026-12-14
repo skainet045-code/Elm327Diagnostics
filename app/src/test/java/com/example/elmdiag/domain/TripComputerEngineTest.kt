@@ -127,6 +127,16 @@ class TripComputerEngineTest {
     }
 
     @Test
+    fun averageSpeedUsesIntegratedTripDistanceAndElapsedTime() {
+        val engine = TripComputerEngine()
+        engine.addSample(TripComputerInput(1_000, 60.0, 1_500.0, mafGramsPerSecond = 1.0))
+        val result = engine.addSample(TripComputerInput(2_000, 0.0, 800.0, mafGramsPerSecond = 1.0))
+
+        assertEquals(1_000L, result.tripElapsedMillis)
+        assertEquals(30.0, result.averageSpeedKmh!!, 1e-9)
+    }
+
+    @Test
     fun resetClearsTripTotalsButKeepsFuelPrice() {
         val engine = TripComputerEngine(75.0)
         engine.addSample(TripComputerInput(1_000, 50.0, 1_500.0, mafGramsPerSecond = 1.0))

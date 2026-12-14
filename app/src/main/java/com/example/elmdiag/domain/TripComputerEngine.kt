@@ -24,6 +24,8 @@ data class TripComputerSnapshot(
     val fuelUsedLiters: Double,
     val tripCostRubles: Double,
     val engineRunningSeconds: Long,
+    val averageSpeedKmh: Double?,
+    val tripElapsedMillis: Long,
     val fuelRateSource: FuelRateSource
 )
 
@@ -46,6 +48,7 @@ class TripComputerEngine(
     private var distanceKm = 0.0
     private var fuelUsedLiters = 0.0
     private var engineRunningMillis = 0L
+    private var tripElapsedMillis = 0L
     private var lastFuelRateLitersPerHour: Double? = null
     private var lastSpeedKmh: Double? = null
 
@@ -75,6 +78,7 @@ class TripComputerEngine(
             val elapsedMillis = input.timestampMillis - prior.timestampMillis
             // Ignore large telemetry gaps; integrating across them would fabricate trip totals.
             if (elapsedMillis <= MAX_INTEGRATION_GAP_MILLIS) {
+                tripElapsedMillis += elapsedMillis
                 val hours = elapsedMillis / MILLIS_PER_HOUR
                 val oldRate = lastFuelRateLitersPerHour
                 val currentRateValue = currentRate.first
@@ -109,6 +113,8 @@ class TripComputerEngine(
             fuelUsedLiters = fuelUsedLiters,
             tripCostRubles = fuelUsedLiters * fuelPrice,
             engineRunningSeconds = engineRunningMillis / 1_000L,
+            averageSpeedKmh = if (tripElapsedMillis > 0L) distanceKm / (tripElapsedMillis / MILLIS_PER_HOUR) else null,
+            tripElapsedMillis = tripElapsedMillis,
             fuelRateSource = currentRate.second
         )
     }
@@ -127,6 +133,8 @@ class TripComputerEngine(
             fuelUsedLiters = fuelUsedLiters,
             tripCostRubles = fuelUsedLiters * fuelPrice,
             engineRunningSeconds = engineRunningMillis / 1_000L,
+            averageSpeedKmh = if (tripElapsedMillis > 0L) distanceKm / (tripElapsedMillis / MILLIS_PER_HOUR) else null,
+            tripElapsedMillis = tripElapsedMillis,
             fuelRateSource = rate?.second ?: FuelRateSource.UNAVAILABLE
         )
     }
@@ -136,6 +144,7 @@ class TripComputerEngine(
         distanceKm = 0.0
         fuelUsedLiters = 0.0
         engineRunningMillis = 0L
+        tripElapsedMillis = 0L
         lastFuelRateLitersPerHour = null
         lastSpeedKmh = null
     }
