@@ -170,11 +170,12 @@ class MainViewModelConnectionTest {
     }
 
     @Test
-    fun recognizesWhitespaceCompactedElmConnectionErrors() {
-        assertTrue(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
+    fun distinguishesEcuNoDataFromAdapterLinkFailures() {
         assertTrue(isElmNoDataResponse("NO DATA"))
-        assertTrue(isElmNoDataResponse("BUS INIT: ERROR"))
-        assertTrue(isElmNoDataResponse("BUS INIT: ... ERROR"))
+        assertTrue(isElmNoDataResponse("NODATA"))
+        assertFalse(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
+        assertFalse(isElmNoDataResponse("BUS INIT: ERROR"))
+        assertFalse(isElmNoDataResponse("BUS INIT: ... ERROR"))
         assertTrue(isElmLinkFailureResponse("BUS INIT: ... ERROR"))
         assertTrue(isElmLinkFailureResponse("SEARCHING...UNABLETOCONNECT"))
         assertFalse(isElmLinkFailureResponse("NODATA"))
