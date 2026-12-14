@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.data.DetectedLinkProtocol
 import com.example.elmdiag.ui.ElmUiState
+import com.example.elmdiag.ui.components.TorqmaxChartSeries
+import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
 import com.example.elmdiag.ui.TorqmaxPalette
 
 /**
@@ -269,6 +271,74 @@ fun HomeScreen(
                     metrics.drop(2).forEach { metric ->
                         DashboardMetricCard(metric, Modifier.weight(1f))
                     }
+                }
+            }
+        }
+
+        item {
+            val chartPids = listOf("0C", "0D", "05", "0F", "11", "42")
+                .filter { pid -> state.readings.containsKey(pid) }
+                .take(4)
+            val chartSeries = chartPids.map { pid ->
+                TorqmaxChartSeries(
+                    key = state.readings[pid]?.name ?: "PID $pid",
+                    samples = state.liveHistory.mapNotNull { sample ->
+                        sample.values[pid]?.let { sample.timestampMillis to it }
+                    }
+                )
+            }
+            val secondaryReadings = state.readings.values
+                .filterNot { it.pid in setOf("0C", "0D", "05", "42") }
+                .sortedBy { it.pid }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("ТЕКУЩАЯ ТЕЛЕМЕТРИЯ", color = TorqmaxPalette.champagneBright, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text("Один поток • реальные ответы ЭБУ", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                        }
+                        Text(state.liveHistory.size.toString() + " отсчётов", color = TorqmaxPalette.muted, fontSize = 10.sp)
+                    }
+                    if (chartSeries.isEmpty() || chartSeries.none { it.samples.size >= 2 }) {
+                        Text(
+                            if (!state.connected) "График недоступен: адаптер не подключён."
+                            else if (state.ecuResponding != true) "График ожидает подтверждённого ответа ЭБУ."
+                            else "Накопление реальных отсчётов. Для графика нужны минимум две точки.",
+                            color = TorqmaxPalette.muted, fontSize = 12.sp
+                        )
+                    } else {
+                        TorqmaxTelemetryChart(chartSeries = chartSeries, chartHeight = 190.dp, eventMarkers = state.telemetryEventMarkers)
+                        Text(chartPids.joinToString("  •  ") { pid -> state.readings[pid]?.name ?: "PID $pid" }, color = TorqmaxPalette.muted, fontSize = 10.sp)
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = TorqmaxPalette.border)
+                    Text("ОСТАЛЬНЫЕ ПАРАМЕТРЫ", color = TorqmaxPalette.muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    if (secondaryReadings.isEmpty()) {
+                        Text("Другие параметры пока не получены от ЭБУ.", color = TorqmaxPalette.subdued, fontSize = 11.sp)
+                    } else {
+                        secondaryReadings.forEach { reading ->
+                            val updatedAt = state.readingUpdatedAtMillis[reading.pid]
+                            val age = updatedAt?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(reading.name, color = TorqmaxPalette.ivory, fontSize = 12.sp)
+                                    Text("PID " + reading.pid, color = TorqmaxPalette.subdued, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                                }
+                                Text("%.2f %s".format(reading.value, reading.unit), color = if (age == null || age >= 15_000L) TorqmaxPalette.warning else TorqmaxPalette.ivory, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                                Text(age?.let { if (it < 2_000L) "LIVE" else (it / 1_000L).toString() + "с" } ?: "—", color = TorqmaxPalette.muted, fontSize = 9.sp)
+                            }
+                        }
+                    }
+                    state.kwpRawParameterResponse?.let { raw ->
+                        androidx.compose.material3.HorizontalDivider(color = TorqmaxPalette.border)
+                        Text("M74 • RAW 21 01", color = TorqmaxPalette.champagneBright, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(raw, color = TorqmaxPalette.ivory, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    }
+                    TextButton(onClick = onLiveDataClick, modifier = Modifier.align(Alignment.End)) { Text("Все датчики и графики") }
                 }
             }
         }
