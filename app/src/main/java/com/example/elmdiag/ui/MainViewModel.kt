@@ -169,6 +169,7 @@ data class ElmUiState(
     val isRecording: Boolean = false,
     val liveHistory: List<LiveSample> = emptyList(),
     val latestLiveSample: LiveSample? = null,
+    val latestSessionVoltage: SessionVoltageReading? = null,
     val accelerationRecords: AccelerationRecords = AccelerationRecords(),
     val tripComputerSettings: TripComputerSettings = TripComputerSettings(),
     val telemetryEventMarkers: List<TelemetryEventMarker> = emptyList(),
@@ -212,7 +213,7 @@ internal fun parseJ1939Dm1Response(response: String): J1939Dm1Message? {
     return J1939Dm1Parser.parse(afterHeader.substring(2, 2 + dataLength * 2))
 }
 
-/** ELM adapters compact whitespace in responses, e.g. UNABLETOCONNECT and NODATA. */
+/** Only ECU/adapter NO DATA replies count as missing PID samples; link failures are classified separately. */
 internal fun isElmNoDataResponse(response: String): Boolean {
     val compact = response.uppercase().filterNot(Char::isWhitespace)
     return compact.contains("NODATA")
@@ -331,11 +332,13 @@ class MainViewModel : ViewModel() {
     private data class PollingPrioritySnapshot(
         val pids: List<String>,
         val onlyPriority: Boolean,
-        val backgroundIntervalMs: Long
+        val backgroundIntervalMs: Long,
+        val activeMode: String?
     )
 
     @Volatile private var preferredPollingPids: List<String> = emptyList()
     private var drivingToolPollingBackup: PollingPrioritySnapshot? = null
+    @Volatile private var activeDrivingToolMode: String? = null
     @Volatile private var priorityPollingOnly: Boolean = false
     @Volatile private var backgroundPollingIntervalMs: Long = 0L
     private var sessionStore: SessionStore? = null
@@ -767,16 +770,19 @@ class MainViewModel : ViewModel() {
             drivingToolPollingBackup = PollingPrioritySnapshot(
                 pids = preferredPollingPids,
                 onlyPriority = priorityPollingOnly,
-                backgroundIntervalMs = backgroundPollingIntervalMs
+                backgroundIntervalMs = backgroundPollingIntervalMs,
+                activeMode = activeDrivingToolMode
             )
         }
         val pids = when (mode) {
             "acceleration" -> setOf("0D")
             "trip" -> setOf("0C", "0D", "10")
-            "hud" -> setOf("0C", "0D", "05", "42")
+            "hud" -> setOf("0C", "0D", "05")
             else -> emptySet()
         }
         if (pids.isNotEmpty()) setPriorityPids(pids, onlyPriority = true)
+        activeDrivingToolMode = mode
+        _state.update { it.copy(latestSessionVoltage = null) }
     }
 
     fun restoreDrivingToolPolling() {
@@ -784,7 +790,9 @@ class MainViewModel : ViewModel() {
         preferredPollingPids = backup.pids
         priorityPollingOnly = backup.onlyPriority
         backgroundPollingIntervalMs = backup.backgroundIntervalMs
+        activeDrivingToolMode = backup.activeMode
         drivingToolPollingBackup = null
+        _state.update { it.copy(latestSessionVoltage = null) }
     }
 
     /** Select a read-only preset using only PIDs confirmed by the active ECU support bitmap. */
@@ -1548,6 +1556,7 @@ class MainViewModel : ViewModel() {
             var ecuLinkUnavailable = false
             var consecutiveConfirmedNoData = 0
             var consecutiveLinkFailures = 0
+            var lastHudVoltagePollAtMillis = 0L
             var recoveredThisCycle = false
             val usesSlowKLine = _state.value.detectedLinkProtocol in setOf(
                 DetectedLinkProtocol.ISO9141_2,
@@ -1650,6 +1659,7 @@ class MainViewModel : ViewModel() {
                                         it.copy(
                                             ecuResponding = false,
                                             latestLiveSample = null,
+                                            latestSessionVoltage = null,
                                             readings = emptyMap(),
                                             readingUpdatedAtMillis = emptyMap(),
                                             readingLatencyMillis = emptyMap(),
@@ -1953,6 +1963,7 @@ class MainViewModel : ViewModel() {
                     it.copy(
                         connected = false,
                         latestLiveSample = null,
+                        latestSessionVoltage = null,
                         connectionLabel = lostLabel,
                         ecuResponding = null,
                         readings = emptyMap(),
@@ -3672,6 +3683,7 @@ class MainViewModel : ViewModel() {
                         detectedLinkProtocol = null,
                         j1939Dm1Message = null,
                         latestLiveSample = null,
+                        latestSessionVoltage = null,
                         readings = emptyMap(),
                         readingUpdatedAtMillis = emptyMap(),
                             readingLatencyMillis = emptyMap(),

@@ -371,7 +371,13 @@ fun HudDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val rpm = values["0C"]
     val speed = values["0D"]
     val coolant = values["05"]
-    val voltage = values["42"]
+    val voltageReading = if (realEcu) state.latestSessionVoltage else null
+    val voltage = voltageReading?.value
+    val voltageSource = when {
+        voltageReading == null -> "В • нет данных"
+        voltageReading.source.contains("ATRV", ignoreCase = true) -> "В • ATRV (бортсеть)"
+        else -> "В • PID 42 (ЭБУ)"
+    }
     val warnings = buildList {
         if (coolant != null && coolant > 105.0) add("ВЫСОКАЯ ТЕМПЕРАТУРА ОЖ")
         if (voltage != null && voltage < 12.0) add("НИЗКОЕ НАПРЯЖЕНИЕ ЭБУ")
@@ -391,7 +397,7 @@ fun HudDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                     HudMetric("ОБОРОТЫ", rpm?.let { "%.0f".format(Locale.US, it) } ?: "—", "об/мин", Modifier.weight(1f))
                     HudMetric("СКОРОСТЬ", speed?.let { "%.0f".format(Locale.US, it) } ?: "—", "км/ч", Modifier.weight(1f))
                     HudMetric("ОЖ", coolant?.let { "%.0f".format(Locale.US, it) } ?: "—", "°C", Modifier.weight(1f))
-                    HudMetric("НАПРЯЖЕНИЕ", voltage?.let { "%.1f".format(Locale.US, it) } ?: "—", "В", Modifier.weight(1f))
+                    HudMetric("НАПРЯЖЕНИЕ", voltage?.let { "%.1f".format(Locale.US, it) } ?: "—", voltageSource, Modifier.weight(1f))
                 }
                 if (!realEcu || values.isEmpty()) {
                     Text("Нет свежих данных реального ЭБУ", color = SecondaryText, fontSize = 13.sp)
