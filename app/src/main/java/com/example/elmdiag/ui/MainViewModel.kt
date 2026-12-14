@@ -3370,14 +3370,13 @@ class MainViewModel : ViewModel() {
      */
     fun executeManualReadOnlyCommand(rawCommand: String) {
         val command = rawCommand.uppercase().filterNot(Char::isWhitespace)
-        val adapterQuery = command in setOf("ATI", "ATZ", "ATDP", "ATDPN", "ATRV", "AT@1", "AT@2")
-        val adapterSetting = Regex("AT(?:SP[0-9A-C]|H[01]|S[01]|E[01]|L[01]|CAF[01]|CFC[01])").matches(command)
-        // The terminal is an expert interface: accept any complete byte-aligned HEX
-        // service payload (including OEM KWP/UDS services). Risky services are gated
-        // by a per-command confirmation in the UI, never by a fake read-only whitelist.
+        // Expert terminal accepts adapter AT commands (including ATSH/ATSP) and
+        // complete byte-aligned diagnostic payloads. Risky ECU services are confirmed
+        // per command in the UI before they reach the adapter.
+        val adapterCommand = Regex("AT[A-Z0-9@.]{0,30}").matches(command)
         val diagnosticHex = Regex("(?:[0-9A-F]{2}){1,32}").matches(command)
-        if (!(adapterQuery || adapterSetting || diagnosticHex)) {
-            log("Терминал: введите AT-команду из поддерживаемого набора или HEX-последовательность целыми байтами (1–32 байта)")
+        if (!(adapterCommand || diagnosticHex)) {
+            log("Терминал: введите AT-команду или HEX-последовательность целыми байтами (1–32 байта)")
             return
         }
         val activeProtocol = protocol
