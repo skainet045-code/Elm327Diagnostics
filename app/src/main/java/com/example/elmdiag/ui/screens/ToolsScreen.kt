@@ -139,7 +139,8 @@ fun ToolsScreen(
         ToolAction("Идентификация ЭБУ", "VIN и данные блока", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
         ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
-        ToolAction("Обучение и адаптации", "Условия выполнения и поддержка ЭБУ", Icons.Filled.Checklist, StatusWarning),
+        ToolAction("Обучение и адаптации", "Заводские процедуры ВАЗ / ГАЗ / УАЗ", Icons.Filled.Checklist, StatusWarning),
+        ToolAction("Исполнительные механизмы", "Вентилятор • бензонасос • реле • сброс обучения", Icons.Filled.Info, StatusWarning),
         ToolAction("Журнал диагностики", "История сеансов, сравнение и отчёты", Icons.Filled.Info, AccentBlue),
         ToolAction("Ожидающие ошибки • Mode 07", "Отдельный запрос pending DTC", Icons.Filled.WarningAmber, StatusWarning),
         ToolAction("Постоянные ошибки • Mode 0A", "Отдельный запрос permanent DTC", Icons.Filled.WarningAmber, StatusError),
@@ -210,6 +211,7 @@ fun ToolsScreen(
                         }
                         "Адаптер" -> onAdapterClick()
                         "Обучение и адаптации" -> showAdaptationInfo = true
+                        "Исполнительные механизмы" -> showSafetyInfo = true
                         "Журнал диагностики" -> onNavigateToSessions()
                         "Ожидающие ошибки • Mode 07" -> { onNavigateToErrors(); viewModel.readPendingTroubleCodes() }
                         "Постоянные ошибки • Mode 0A" -> { onNavigateToErrors(); viewModel.readPermanentTroubleCodes() }
@@ -309,11 +311,11 @@ fun ToolsScreen(
     if (showDiagnosticProfiles) {
         AlertDialog(
             onDismissRequest = { showDiagnosticProfiles = false },
-            title = { Text("Профили диагностики • ${state.diagnosticProfiles.size}") },
+            title = { Text("Профили отечественных ЭБУ • ${state.diagnosticProfiles.count { it.id.startsWith("lada-") || it.id.startsWith("vaz-") || it.id.startsWith("gaz-") || it.id.startsWith("uaz-") || it.id.startsWith("domestic-") }}") },
             text = {
                 Column(Modifier.heightIn(max = 450.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Непроверенные профили доступны для выбора и просмотра. Автоматические OEM-запросы выполняются только для профилей с явно реализованной процедурой; статус проверки не скрывает карточки и сырые ответы.")
-                    state.diagnosticProfiles.forEach { profile ->
+                    state.diagnosticProfiles.filter { it.id.startsWith("lada-") || it.id.startsWith("vaz-") || it.id.startsWith("gaz-") || it.id.startsWith("uaz-") || it.id.startsWith("domestic-") }.forEach { profile ->
                         Column(Modifier.fillMaxWidth().clickable { viewModel.selectDiagnosticProfile(profile.id) }.padding(vertical = 5.dp)) {
                             Text("${if (profile.id == state.selectedDiagnosticProfileId) "✓ " else ""}${profile.name}", color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             Text("${profile.protocol.uppercase()} • ${if (profile.verified) "проверен" else "не проверен на физическом авто"} • ${profile.parameters.size} параметров", color = if (profile.verified) StatusSuccess else StatusWarning, fontSize = 10.sp)
@@ -536,7 +538,7 @@ fun ToolsScreen(
                     Text("1. Автомобиль надёжно зафиксирован, коробка в P/N или нейтрали, стояночный тормоз включён.")
                     Text("2. Зажигание включено, двигатель заглушён. Перед любой процедурой требуется подтверждённое актуальное значение RPM = 0.")
                     Text("3. Температура охлаждающей жидкости должна соответствовать заводской процедуре; условие выше 75 °C применимо не ко всем блокам.")
-                    Text("4. Поддержка адаптации дросселя, ДПКВ, ЭУР и трансмиссии зависит от точного номера ЭБУ и версии ПО.")
+                    Text("4. Поддержка адаптации дросселя, ДПКВ, ЭУР и трансмиссии ВАЗ/Lada, ГАЗ и УАЗ зависит от точного номера ЭБУ и версии ПО.")
                     Text(
                         "Запуск команд сброса и обучения пока недоступен: в приложении нет проверенных OEM-процедур для выбранного блока. Не выполняйте адаптацию по универсальной инструкции.",
                         color = StatusWarning
@@ -555,11 +557,18 @@ fun ToolsScreen(
     if (showSafetyInfo) {
         AlertDialog(
             onDismissRequest = { showSafetyInfo = false },
-            title = { Text("Безопасность диагностики") },
+            title = { Text("Исполнительные механизмы • ВАЗ / ГАЗ / УАЗ") },
             text = {
-                Text(
-                    "Команды управления исполнительными механизмами и сброса ЭБУ не отправляются. Для их включения нужны подтверждённые сервисные процедуры конкретного блока, проверка совместимости и блокировка запуска при движении автомобиля."
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("Подготовлены группы сервисных операций. Доступность определяется точным номером ЭБУ, версией ПО и подтверждённой заводской процедурой.")
+                    listOf("Вентилятор охлаждения — тест включения / выключения", "Бензонасос — проверка реле", "Реле и клапаны — адресные тесты", "Сброс обучения ЭБУ — сервисная процедура").forEach { item ->
+                        Column(Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(8.dp)).padding(9.dp)) {
+                            Text(item, color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            Text("НЕДОСТУПНО: нет подтверждённой команды для выбранного ЭБУ", color = StatusWarning, fontSize = 10.sp)
+                        }
+                    }
+                    Text("Не отправляются универсальные или предположительные команды. Включение тестов потребует профиля с проверенными условиями запуска, таймером, аварийной остановкой и явным подтверждением диагноста.", color = StatusWarning, fontSize = 11.sp)
+                }
             },
             confirmButton = {
                 TextButton(onClick = { showSafetyInfo = false }) {
