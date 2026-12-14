@@ -40,7 +40,7 @@ class NavigationTest {
         composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
+        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
         composeRule.onNodeWithText("Коды ошибок").assertIsDisplayed()
         composeRule.onNodeWithText("Готовность систем").assertIsDisplayed()
         composeRule.onNodeWithText("Паспорт ЭБУ").assertIsDisplayed()
@@ -91,7 +91,7 @@ class NavigationTest {
     }
 
     @Test
-    fun fourBottomDestinationsReplaceTheHamburgerMenu() {
+    fun fiveBottomDestinationsReplaceTheHamburgerMenu() {
         composeRule.onNodeWithTag("navigation_tab_information").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_parameters").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_faults").assertIsDisplayed()
@@ -173,7 +173,7 @@ class NavigationTest {
     fun toolsOpenUdsAndReadOnlyTerminalPanels() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Данные CAN / UDS").performScrollTo().performClick()
-        composeRule.onNodeWithText("UDS • лаборатория read-only").assertIsDisplayed()
+        composeRule.onNodeWithText("CAN / UDS — чтение данных").assertIsDisplayed()
         composeRule.onNodeWithText("Прочитать VIN F190").assertIsDisplayed()
         composeRule.onNodeWithText("Закрыть").performClick()
         composeRule.onNodeWithText("Терминал AT / KWP").performScrollTo().performClick()
@@ -222,13 +222,13 @@ class NavigationTest {
     @Test
     fun toolsAdapterCardOpensConnectionSettings() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
+        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
         composeRule.onNodeWithText("Адаптер").performClick()
         composeRule.onNodeWithText("Подключение адаптера").assertIsDisplayed()
         composeRule.onNodeWithTag("connection_settings_list").performScrollToIndex(4)
         composeRule.onNodeWithText("Проверить ELM327").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Назад").performClick()
-        composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
+        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
     }
 
     @Test
