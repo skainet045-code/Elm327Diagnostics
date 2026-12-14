@@ -84,6 +84,19 @@ fun HomeScreen(
     val troubleCodesKnown = state.troubleCodeModesRead.isNotEmpty()
     val readinessCount = state.readiness?.monitors?.size ?: 0
     val readinessComplete = state.readiness?.monitors?.count { it.complete } ?: 0
+    val connectionTitle = when {
+        !state.connected -> "Нет подключения"
+        state.reconnecting -> "Восстановление связи"
+        state.busy -> "Выполняется операция"
+        state.ecuResponding == true -> "ЭБУ на связи"
+        state.ecuResponding == false -> "ЭБУ не отвечает"
+        else -> "Адаптер подключён"
+    }
+    val connectionColor = when {
+        !state.connected || state.ecuResponding == false -> TorqmaxPalette.warning
+        state.busy || state.reconnecting || state.ecuResponding == null -> TorqmaxPalette.champagneBright
+        else -> TorqmaxPalette.success
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -177,8 +190,8 @@ fun HomeScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                if (state.connected) "Подключено" else "Нет подключения",
-                                color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning,
+                                connectionTitle,
+                                color = connectionColor,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -192,7 +205,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(12.dp)
                                 .background(
-                                    if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning,
+                                    connectionColor,
                                     CircleShape
                                 )
                         )
@@ -212,7 +225,19 @@ fun HomeScreen(
                             color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.muted
                         )
                         StatusChip(
-                            text = "${state.readings.size} параметров",
+                            text = when (state.ecuResponding) {
+                                true -> "ЭБУ ONLINE"
+                                false -> "НЕТ ОТВЕТА ЭБУ"
+                                null -> "ЭБУ НЕ ПРОВЕРЕН"
+                            },
+                            color = when (state.ecuResponding) {
+                                true -> TorqmaxPalette.success
+                                false -> TorqmaxPalette.warning
+                                null -> TorqmaxPalette.muted
+                            }
+                        )
+                        StatusChip(
+                            text = "${state.readings.size} PID",
                             color = TorqmaxPalette.champagneBright
                         )
                     }
