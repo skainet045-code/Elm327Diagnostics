@@ -333,7 +333,45 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                         }
                         androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
                     }
+                    item { M74RawByteTable(state.kwpRawParameterResponse) }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun M74RawByteTable(rawResponse: String?) {
+    val bytes = remember(rawResponse) {
+        rawResponse?.let(M74TelemetryDecoder::parseRawResponse)
+    } ?: return
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(CardSurface, RoundedCornerShape(14.dp))
+            .border(1.dp, CardBorder, RoundedCornerShape(14.dp))
+            .padding(12.dp)
+            .testTag("m74_raw_byte_table"),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            "СЫРОЙ ОТВЕТ М74 • БАЙТЫ [00..61]",
+            color = AccentBlue,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+            Text("Байт", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            Text("HEX", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            Text("DEC", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+        }
+        androidx.compose.material3.HorizontalDivider(color = CardBorder)
+        bytes.forEach { byte ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                Text("[%02d]".format(byte.index), color = PrimaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                Text(byte.hex, color = AccentCyan, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                Text(byte.decimal.toString(), color = PrimaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -343,7 +381,6 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
 private fun ReadingList(state: ElmUiState, advanced: Boolean) {
     val readings = remember(state.readings, advanced) {
         state.readings.values
-            .filter { advanced || !it.pid.startsWith("vaz_kwp_", ignoreCase = true) }
             .sortedWith(compareBy<ObdReading> { it.name.lowercase() }.thenBy { it.pid })
     }
 
@@ -368,6 +405,7 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
                 )
             }
         }
+        item { M74RawByteTable(state.kwpRawParameterResponse) }
     }
 }
 
