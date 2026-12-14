@@ -149,16 +149,12 @@ fun ToolsScreen(
         ToolAction("Профиль ВАЗ M74", "KWP2000 • 21 01 / 21 80", Icons.Filled.Memory, AccentBlue),
         ToolAction("Лаборатория UDS", "DID, VIN, DTC и стоп-кадры", Icons.Filled.Memory, AccentBlue),
         ToolAction("Терминал AT / OBD", "Ручные read-only команды", Icons.Filled.Info, AccentBlue),
-        ToolAction("J1939 • эксперимент", "DM1 / SPN / FMI • статус протокола", Icons.Filled.Info, StatusWarning),
-        ToolAction("ISO-TP • эксперимент", "Кадры и сборка многокадровых сообщений", Icons.Filled.Info, StatusWarning),
         ToolAction("Сброс ошибок • Mode 04", "Только после отдельного подтверждения", Icons.Filled.WarningAmber, StatusWarning),
         ToolAction("Проверка перед покупкой", "VIN, readiness, pending/permanent DTC", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Тест аккумулятора", "Напряжение покоя, пуск, зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
         ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
         ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue),
         ToolAction("Профили ЭБУ", "Выбор профиля и просмотр статуса проверки", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Функции OpenDiag", "Каталог возможностей Mobile + Pro и статус реализации", Icons.Filled.Checklist, StatusSuccess),
-        ToolAction("Системы автомобиля", "Каталог ECM, ABS, SRS, TCM, BCM и других блоков", Icons.Filled.Memory, AccentBlue)
     )
 
     Column(
@@ -223,16 +219,12 @@ fun ToolsScreen(
                         "Профиль ВАЗ M74" -> { onNavigateToOverview(); viewModel.readKwpEcuPassport() }
                         "Лаборатория UDS" -> showUdsTools = true
                         "Терминал AT / OBD" -> showTerminal = true
-                        "J1939 • эксперимент" -> showProtocolNotes = "J1939 DM1: при обнаружении 29-bit CAN / 250 кбит/с приложение выполняет read-only запрос DM1 и декодирует SPN/FMI. Полноценный J1939 TP/управляющий интерфейс не реализован — режим помечен экспериментальным."
-                        "ISO-TP • эксперимент" -> showProtocolNotes = "ISO-TP: в проекте реализованы codec, reassembler, receive router/session и transmit session. Отдельный пользовательский CAN-транспорт и исполнительный экран пока не подключены; доступны только инженерные компоненты и их unit-тесты."
                         "Сброс ошибок • Mode 04" -> showResetConfirmation = true
                         "Проверка перед покупкой" -> viewModel.runPrePurchaseInspection()
                         "Тест аккумулятора" -> showBatteryTools = true
                         "Сканирование ЭБУ" -> viewModel.scanPowertrainEcus()
                         "Пользовательские PID" -> showCustomPidTools = true
                         "Профили ЭБУ" -> showDiagnosticProfiles = true
-                        "Функции OpenDiag" -> showOpenDiagCatalog = true
-                        "Системы автомобиля" -> showSystemCatalog = true
                     }
                 }
             }
