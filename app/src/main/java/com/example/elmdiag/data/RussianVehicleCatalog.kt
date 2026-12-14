@@ -7,14 +7,16 @@ enum class DiagnosticSystem(val title: String) {
     TRANSMISSION("АКПП / трансмиссия"),
     STEERING("ЭУР"),
     CLIMATE("Климат / отопитель"),
-    BODY("Электропакет"),\n    VEHICLE_CONTROL("Контроллер автомобиля (VCU)"),\n    BATTERY("Высоковольтная батарея (BMS)"),\n    INVERTER("Инвертор тягового двигателя"),\n    CHARGER("Бортовое зарядное устройство (OBC)"),\n    DC_DC("Преобразователь DC-DC"),\n    THERMAL("Термоменеджмент"),\n    STABILITY("Система стабилизации (ESC)")
+    BODY("Электропакет"),
+    VEHICLE_CONTROL("Контроллер автомобиля (VCU)"),\n    BATTERY("Высоковольтная батарея (BMS)"),\n    INVERTER("Инвертор тягового двигателя"),\n    CHARGER("Бортовое зарядное устройство (OBC)"),\n    DC_DC("Преобразователь DC-DC"),\n    THERMAL("Термоменеджмент"),\n    STABILITY("Система стабилизации (ESC)")
 }
 
 enum class AdapterRequirement(val title: String) {
     ELM327("ELM327"),
     ELM327_OR_KLINE("ELM327 или K-Line"),
     KLINE_ONLY("Только USB K-Line"),
-    KLINE_LONG_REQUEST("K-Line: длинные запросы / защищённый режим"),\n    NOT_CONFIRMED("Интерфейс и протокол не подтверждены")
+    KLINE_LONG_REQUEST("K-Line: длинные запросы / защищённый режим"),
+    NOT_CONFIRMED("Интерфейс и протокол не подтверждены")
 }
 
 data class EcuCatalogEntry(
@@ -93,6 +95,42 @@ object RussianVehicleCatalog {
         addMany("LADA / ВАЗ", DiagnosticSystem.BODY, listOf(
             "Электропакет Priora", "Электропакет Kalina Норма", "Электропакет Granta / Priora CAN"
         ))
+        // Reference-only system groups. They do not imply fitted hardware or supported diagnostics.
+        val unconfirmed = AdapterRequirement.NOT_CONFIRMED
+        val note = "Справочная группа. Наличие блока и его диагностика зависят от модели, года и комплектации. Протокол, адресация и команды не подтверждены; подключение и запросы не выполняются."
+        addMany("Москвич", DiagnosticSystem.ENGINE, listOf("ЭБУ двигателя / силового агрегата"), unconfirmed, note)
+        addMany("Москвич", DiagnosticSystem.TRANSMISSION, listOf("TCU / блок трансмиссии"), unconfirmed, note)
+        addMany("Москвич", DiagnosticSystem.STABILITY, listOf("ABS / ESC"), unconfirmed, note)
+        addMany("Москвич", DiagnosticSystem.AIRBAG, listOf("SRS / блок подушек безопасности"), unconfirmed, note)
+        addMany("Москвич", DiagnosticSystem.BODY, listOf("BCM / кузовная электроника"), unconfirmed, note)
+        addMany("Москвич", DiagnosticSystem.STEERING, listOf("EPS / электроусилитель руля"), unconfirmed, note)
+        addMany("Москвич", DiagnosticSystem.CLIMATE, listOf("Климатическая установка"), unconfirmed, note)
+
+        addMany("Аурус", DiagnosticSystem.ENGINE, listOf("ЭБУ двигателя / гибридной силовой установки"), unconfirmed, note)
+        addMany("Аурус", DiagnosticSystem.TRANSMISSION, listOf("TCU / блок трансмиссии"), unconfirmed, note)
+        addMany("Аурус", DiagnosticSystem.STABILITY, listOf("ABS / ESC"), unconfirmed, note)
+        addMany("Аурус", DiagnosticSystem.AIRBAG, listOf("SRS / блок подушек безопасности"), unconfirmed, note)
+        addMany("Аурус", DiagnosticSystem.BODY, listOf("BCM / центральная электроника"), unconfirmed, note)
+        addMany("Аурус", DiagnosticSystem.STEERING, listOf("EPS / рулевое управление"), unconfirmed, note)
+        addMany("Аурус", DiagnosticSystem.CLIMATE, listOf("Климатическая установка"), unconfirmed, note)
+
+        addMany("Evolute", DiagnosticSystem.VEHICLE_CONTROL, listOf("VCU / контроллер автомобиля"), unconfirmed, note)
+        addMany("Evolute", DiagnosticSystem.BATTERY, listOf("BMS / высоковольтная батарея"), unconfirmed, note)
+        addMany("Evolute", DiagnosticSystem.INVERTER, listOf("Инвертор тягового электродвигателя"), unconfirmed, note)
+        addMany("Evolute", DiagnosticSystem.CHARGER, listOf("OBC / бортовое зарядное устройство"), unconfirmed, note)
+        addMany("Evolute", DiagnosticSystem.DC_DC, listOf("Преобразователь DC-DC"), unconfirmed, note)
+        addMany("Evolute", DiagnosticSystem.STABILITY, listOf("ABS / ESC"), unconfirmed, note)
+        addMany("Evolute", DiagnosticSystem.AIRBAG, listOf("SRS / блок подушек безопасности"), unconfirmed, note)
+        addMany("Evolute", DiagnosticSystem.STEERING, listOf("EPS / электроусилитель руля"), unconfirmed, note)
+        addMany("Evolute", DiagnosticSystem.THERMAL, listOf("Термоменеджмент / климат"), unconfirmed, note)
+
+        addMany("Sollers", DiagnosticSystem.ENGINE, listOf("ЭБУ двигателя"), unconfirmed, note)
+        addMany("Sollers", DiagnosticSystem.TRANSMISSION, listOf("TCU / блок трансмиссии"), unconfirmed, note)
+        addMany("Sollers", DiagnosticSystem.STABILITY, listOf("ABS / ESC"), unconfirmed, note)
+        addMany("Sollers", DiagnosticSystem.AIRBAG, listOf("SRS / блок подушек безопасности"), unconfirmed, note)
+        addMany("Sollers", DiagnosticSystem.BODY, listOf("BCM / кузовная электроника"), unconfirmed, note)
+        addMany("Sollers", DiagnosticSystem.STEERING, listOf("EPS / электроусилитель руля"), unconfirmed, note)
+        addMany("Sollers", DiagnosticSystem.CLIMATE, listOf("Климатическая установка"), unconfirmed, note)
         // The official catalogue notes these limitations; keep them explicit in the data.
         val klineOnly = setOf("СОАТЭ (ГАЗ)", "Микас 5.4 (ГАЗ)", "Микас 5.4 К3 (карбюратор)",
             "Микас 7.1 / VS 5.6", "Микас 7.1 К3 (карбюратор)", "Микас 7.2 (УАЗ)")
