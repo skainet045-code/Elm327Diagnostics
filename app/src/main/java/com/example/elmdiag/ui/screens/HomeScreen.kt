@@ -550,7 +550,8 @@ fun HomeScreen(
                         state.kwpEcuIdentificationAscii != null || state.kwpEcuIdentificationRaw != null
                     if (!hasIdentity) {
                         Text(
-                            "Идентификаторы ещё не считаны. Запустите «Идентификация ЭБУ» в Инструментах.",
+                            if (state.connected) "Паспорт ЭБУ считывается автоматически после подключения. Если блок не поддерживает стандартный паспорт, поля останутся пустыми."
+                            else "Подключите адаптер для автоматического чтения паспорта ЭБУ.",
                             color = TorqmaxPalette.muted,
                             fontSize = 12.sp
                         )
@@ -568,6 +569,10 @@ fun HomeScreen(
                         state.kwpEcuIdentificationRaw?.let {
                             Text("HEX: $it", color = TorqmaxPalette.muted, fontSize = 10.sp,
                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        }
+                        val ecuVoltage = state.readings["VAZ_KWP_VOLTAGE"] ?: state.readings["42"]
+                        ecuVoltage?.let {
+                            Text("Напряжение бортсети: %.1f %s".format(it.value, it.unit), color = TorqmaxPalette.ivory, fontSize = 12.sp)
                         }
                     }
                 }
