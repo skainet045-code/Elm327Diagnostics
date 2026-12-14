@@ -121,7 +121,7 @@ class NavigationTest {
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
         homeList.performScrollToIndex(9)
         composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
-        composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
+        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
         homeList.performScrollToIndex(4)
         composeRule.onNodeWithText("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ").assertIsDisplayed()
         composeRule.onNodeWithText("Двигатель").assertIsDisplayed()
