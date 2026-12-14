@@ -67,7 +67,7 @@ class NavigationTest {
         composeRule.onNodeWithTag("live_data_view_modes").assertIsDisplayed()
         composeRule.onNodeWithText("Список").performClick()
         composeRule.onNodeWithTag("live_engineering_table").assertIsDisplayed()
-        composeRule.onNodeWithText("Сброс Min/Max").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Сброс Min/Max").assertIsDisplayed()
         composeRule.onNodeWithText("Графики").performClick()
         composeRule.onNodeWithTag("live_readings_chart").assertIsDisplayed()
         composeRule.onNodeWithText("Карточки").performClick()
@@ -215,7 +215,8 @@ class NavigationTest {
     @Test
     fun serviceSectionOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("История сессий").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(4)
+        composeRule.onNodeWithText("История сессий").performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
         composeRule.onNodeWithText("История пока пуста").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("session_recording_controls").performScrollTo().assertIsDisplayed()
