@@ -43,11 +43,15 @@ class PidCatalogLoaderTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val profiles = DiagnosticProfileLoader(context).load()
 
-        assertTrue(profiles.any { it.id == "standard-obd2" })
+        assertTrue(profiles.any { it.id == "standard-obd2" && it.makes == setOf("vaz", "gaz", "uaz") })
         assertTrue(profiles.any { it.id == "lada-m74-kwp2000" })
         assertTrue(profiles.filter { "vaz" in it.makes }.all { it.id.startsWith("lada-") || it.id.startsWith("vaz-") || it.id.startsWith("renault-lada-") || it.id.startsWith("domestic-") })
         assertTrue(profiles.any { it.id == "domestic-abs-bosch" && it.system == "ABS" })
         assertTrue(profiles.any { it.id == "domestic-eps" && it.system == "ЭУР" })
+        assertTrue(profiles.any { it.id == "gaz-mikas71" && "gaz" in it.makes })
+        assertTrue(profiles.any { it.id == "gaz-mikas72" && "uaz" in it.makes })
+        assertTrue(profiles.any { it.id == "gaz-mikas11" && setOf("gaz", "uaz") == it.makes })
+        assertTrue(profiles.any { it.id == "gaz-mikas103-uaz" && "uaz" in it.makes })
         assertTrue(profiles.none { it.id.startsWith("vag-") || it.id.startsWith("toyota-") || it.id.startsWith("hyundai-") })
         assertTrue(profiles.all { it.id.isNotBlank() && it.name.isNotBlank() })
         assertEquals(profiles.size, profiles.map { it.id }.distinct().size)
