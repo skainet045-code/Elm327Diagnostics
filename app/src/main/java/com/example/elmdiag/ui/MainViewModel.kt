@@ -112,6 +112,7 @@ data class ElmUiState(
     val elmCloneCompatibilityMode: Boolean = false,
     val adapterTimingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD,
     val connectionFailure: String? = null,
+    val lastDiagnosticError: String? = null,
     val dataSource: TelemetryDataSource = TelemetryDataSource.REAL_ECU,
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
@@ -3712,9 +3713,21 @@ class MainViewModel : ViewModel() {
         log("< ${exchange.response}")
     }
 
+    fun clearDiagnosticError() {
+        _state.update { it.copy(lastDiagnosticError = null) }
+    }
+
     private fun log(message: String, command: Boolean = false) {
         val line = TerminalLine(message, command)
-        _state.update { it.copy(logs = (it.logs + line).takeLast(MAX_ADAPTER_LOG_EVENTS)) }
+        val lower = message.lowercase()
+        val looksLikeError = listOf("ошибка", "не удалось", "исключение", "exception", "failed", "timeout")
+            .any(lower::contains)
+        _state.update {
+            it.copy(
+                logs = (it.logs + line).takeLast(MAX_ADAPTER_LOG_EVENTS),
+                lastDiagnosticError = if (looksLikeError) message else it.lastDiagnosticError
+            )
+        }
         adapterLogWrites.trySend(AdapterLogWrite.Append(StoredAdapterLog(line.timestampMillis, line.text, line.isCommand)))
     }
 
