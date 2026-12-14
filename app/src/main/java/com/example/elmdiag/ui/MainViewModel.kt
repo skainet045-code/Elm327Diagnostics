@@ -1739,7 +1739,6 @@ class MainViewModel : ViewModel() {
                                         }
                                         break
                                     }
-                                }
                                 } else {
                                     consecutiveConfirmedNoData = 0
                                 }
