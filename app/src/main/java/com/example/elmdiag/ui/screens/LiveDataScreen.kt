@@ -707,7 +707,7 @@ private fun M74RawByteTable(raw: String) {
     ) {
         Text("М74 • ВСЕ БАЙТЫ ОТВЕТА 61 01 (" + (bytes?.size?.toString() ?: "—") + ")", color = AccentBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         if (bytes == null) {
-            Text("Ожидается полный ответ 61 01 длиной 62 байта. Сырой ответ сохранён выше.", color = SecondaryText, fontSize = 10.sp)
+            Text("Ожидается полный ответ 61 01 длиной 60 или 62 байта. Сырой ответ сохранён выше.", color = SecondaryText, fontSize = 10.sp)
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Байт", Modifier.weight(1f), color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
