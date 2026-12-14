@@ -25,17 +25,17 @@ object TorqmaxPalette {
     val surfaceRaised = Color(0xFF232C37)
     val surfaceVariant = Color(0xFF2D3947)
     val border = Color(0xFF3A4655)
-    val borderSubtle = Color(0xFF29394D)
+    val borderSubtle = Color(0xFF2D3947)
     val champagne = Color(0xFF49B6FF)
     val champagneBright = Color(0xFF8BD4FF)
     val bronze = Color(0xFF65AFFF)
     val ivory = Color(0xFFF3F6FA)
     val muted = Color(0xFFA4AFBD)
-    val subdued = Color(0xFFA0AEC0)
+    val subdued = Color(0xFFA4AFBD)
     val success = Color(0xFF00E676)
     val warning = Color(0xFFFFAB00)
     val danger = Color(0xFFFF1744)
-    val information = Color(0xFF00E5FF)
+    val information = Color(0xFF8BD4FF)
 }
 
 @Composable
@@ -77,7 +77,7 @@ fun TorqmaxTheme(content: @Composable () -> Unit) {
             small = RoundedCornerShape(9.dp),
             medium = RoundedCornerShape(16.dp),
             large = RoundedCornerShape(16.dp),
-            extraLarge = RoundedCornerShape(20.dp)
+            extraLarge = RoundedCornerShape(16.dp)
         ),
         content = content
     )
