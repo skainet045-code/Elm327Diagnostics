@@ -7,14 +7,14 @@ enum class DiagnosticSystem(val title: String) {
     TRANSMISSION("АКПП / трансмиссия"),
     STEERING("ЭУР"),
     CLIMATE("Климат / отопитель"),
-    BODY("Электропакет")
+    BODY("Электропакет"),\n    VEHICLE_CONTROL("Контроллер автомобиля (VCU)"),\n    BATTERY("Высоковольтная батарея (BMS)"),\n    INVERTER("Инвертор тягового двигателя"),\n    CHARGER("Бортовое зарядное устройство (OBC)"),\n    DC_DC("Преобразователь DC-DC"),\n    THERMAL("Термоменеджмент"),\n    STABILITY("Система стабилизации (ESC)")
 }
 
 enum class AdapterRequirement(val title: String) {
     ELM327("ELM327"),
     ELM327_OR_KLINE("ELM327 или K-Line"),
     KLINE_ONLY("Только USB K-Line"),
-    KLINE_LONG_REQUEST("K-Line: длинные запросы / защищённый режим")
+    KLINE_LONG_REQUEST("K-Line: длинные запросы / защищённый режим"),\n    NOT_CONFIRMED("Интерфейс и протокол не подтверждены")
 }
 
 data class EcuCatalogEntry(
