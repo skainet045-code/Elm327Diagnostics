@@ -39,6 +39,10 @@ class RussianOfflineCatalogTest {
         val entries = RussianDtcDatabaseLoader(context).load()
 
         assertTrue("Offline Russian DTC database must contain at least 300 curated entries", entries.size >= 300)
+        assertTrue(entries.any { it.code.startsWith("P0") })
+        assertTrue(entries.any { it.code.startsWith("P2") })
+        assertTrue(entries.any { it.code.startsWith("B0") })
+        assertTrue(entries.any { it.code.startsWith("C0") })
         assertTrue(entries.all {
             it.code.matches(Regex("[PCBU][0-9A-F]{4}")) &&
                 it.title.isNotBlank() && it.commonCauses.isNotBlank() && it.recommendedChecks.isNotBlank()
