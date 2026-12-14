@@ -966,7 +966,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onToggleRecording = { viewModel.setRecording(!state.isRecording) },
                         onScanVehicleSystems = viewModel::scanVehicleSystems,
                         onReadVehicleEcuPassport = viewModel::readVehicleEcuPassport,
-                        onReadM74EcuPassport = viewModel::readKwpEcuPassport
+                        onReadM74EcuPassport = viewModel::readKwpEcuPassport,
+                        onSelectDiagnosticProfile = viewModel::selectDiagnosticProfile
                     )
                     selectedTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
