@@ -215,7 +215,7 @@ internal fun parseJ1939Dm1Response(response: String): J1939Dm1Message? {
 /** ELM adapters compact whitespace in responses, e.g. UNABLETOCONNECT and NODATA. */
 internal fun isElmNoDataResponse(response: String): Boolean {
     val compact = response.uppercase().filterNot(Char::isWhitespace)
-    return compact.contains("NODATA") || isElmLinkFailureResponse(compact)
+    return compact.contains("NODATA")
 }
 
 internal fun isElmLinkFailureResponse(response: String): Boolean {
@@ -1290,11 +1290,11 @@ class MainViewModel : ViewModel() {
                 responsive += definition
                 continue
             }
+            if (isElmLinkFailureResponse(exchange.response)) {
+                log("Пробный опрос PID $pid остановлен: адаптер не установил связь с ЭБУ")
+                break
+            }
             if (isElmNoDataResponse(exchange.response)) {
-                if (isElmLinkFailureResponse(exchange.response)) {
-                    log("Пробный опрос PID $pid остановлен: адаптер не установил связь с ЭБУ")
-                    break
-                }
                 log("PID $pid не ответил на однократную проверку и исключён из текущего сеанса")
                 continue
             }
@@ -1318,9 +1318,13 @@ class MainViewModel : ViewModel() {
         // A transport can stay connected to the ELM adapter while the adapter has no
         // physical link to the ECU. Do not treat UNABLE TO CONNECT as an empty PID map
         // and do not continue with speculative PID requests in that state.
-        if (isElmNoDataResponse(first.response)) {
-            log("Связь с ЭБУ не подтверждена ответом 0100: ${first.response.trim()}")
+        if (isElmLinkFailureResponse(first.response)) {
+            log("Адаптер не установил связь с ЭБУ на запросе 0100: ${first.response.trim()}")
             return PidSupportDiscoveryResult(emptySet(), false, ecuLinkFailure = true, initialResponse = first.response)
+        }
+        if (isElmNoDataResponse(first.response)) {
+            log("ЭБУ вернул NODATA на запрос 0100; карта PID не подтверждена")
+            return PidSupportDiscoveryResult(emptySet(), false, initialResponse = first.response)
         }
         val baseBitmapAvailable = parser.hasSupportedPidBitmap(first.response, "00")
         if (baseBitmapAvailable) {
@@ -1444,6 +1448,10 @@ class MainViewModel : ViewModel() {
                                 catalogPreviewLogged = true
                             }
                         }
+                        isElmLinkFailureResponse(response) -> {
+                            consecutiveNoData = 0
+                            log("M74 KWP: адаптер сообщил потерю связи с ЭБУ; ответ не засчитывается как NODATA.")
+                        }
                         isElmNoDataResponse(response) -> {
                             if (parameterConfirmed) {
                                 consecutiveNoData++
@@ -1539,6 +1547,7 @@ class MainViewModel : ViewModel() {
             val lastFailureLogAt = mutableMapOf<String, Long>()
             var ecuLinkUnavailable = false
             var consecutiveConfirmedNoData = 0
+            var consecutiveLinkFailures = 0
             var recoveredThisCycle = false
             val usesSlowKLine = _state.value.detectedLinkProtocol in setOf(
                 DetectedLinkProtocol.ISO9141_2,
@@ -1632,6 +1641,27 @@ class MainViewModel : ViewModel() {
                             val response = exchange.response
                             val ecuHasNoData = isElmNoDataResponse(response)
                             receivedNoData = ecuHasNoData
+                            if (isElmLinkFailureResponse(response)) {
+                                consecutiveLinkFailures++
+                                receivedNoData = false
+                                if (consecutiveLinkFailures >= 2) {
+                                    ecuLinkUnavailable = true
+                                    _state.update {
+                                        it.copy(
+                                            ecuResponding = false,
+                                            latestLiveSample = null,
+                                            readings = emptyMap(),
+                                            readingUpdatedAtMillis = emptyMap(),
+                                            readingLatencyMillis = emptyMap(),
+                                            dashboardMessage = "Адаптер подключён, но не может установить связь с ЭБУ. Проверьте зажигание и соединение OBD-II."
+                                        )
+                                    }
+                                    log("Опрос остановлен после двух последовательных ошибок связи ELM327: UNABLE TO CONNECT / BUS INIT ERROR")
+                                    break
+                                }
+                            } else {
+                                consecutiveLinkFailures = 0
+                            }
                             if (ecuHasNoData) {
                                 if (pid in _state.value.supportedPids && _state.value.detectedLinkProtocol == DetectedLinkProtocol.KWP2000_FAST_INIT) {
                                     consecutiveConfirmedNoData++
@@ -1657,20 +1687,6 @@ class MainViewModel : ViewModel() {
                                         }
                                         break
                                     }
-                                }
-                                if (isElmLinkFailureResponse(response) && _state.value.detectedLinkProtocol != DetectedLinkProtocol.KWP2000_FAST_INIT) {
-                                    ecuLinkUnavailable = true
-                                    _state.update {
-                                        it.copy(
-                                            ecuResponding = false,
-                                            readings = emptyMap(),
-                                            readingUpdatedAtMillis = emptyMap(),
-                            readingLatencyMillis = emptyMap(),
-                                            dashboardMessage = "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
-                                        )
-                                    }
-                                    log("Опрос остановлен: адаптер сообщил UNABLE TO CONNECT / BUS INIT ERROR")
-                                    break
                                 }
                                 // A missing RPM reply is not proof that every other sensor
                                 // is unavailable. Remove only the PID that failed this cycle.
@@ -1702,6 +1718,7 @@ class MainViewModel : ViewModel() {
                         }
                         if (parsedReadings.isNotEmpty()) {
                             consecutiveConfirmedNoData = 0
+                            consecutiveLinkFailures = 0
                             _state.update { it.copy(ecuResponding = true) }
                         }
                         // Engine-off is not ECU-off: ignition-on vehicles can still provide
@@ -2658,12 +2675,12 @@ class MainViewModel : ViewModel() {
                 _state.update { current ->
                     current.copy(ecuResponding = when {
                         hasPositivePidBitmapResponse || negativeProbe != null -> true
-                        linkProbe == null || isElmNoDataResponse(linkProbe) -> false
+                        linkProbe == null || isElmNoDataResponse(linkProbe) || isElmLinkFailureResponse(linkProbe) -> false
                         else -> null
                     })
                 }
                 if (!hasPositivePidBitmapResponse) {
-                    val message = if (linkProbe == null || isElmNoDataResponse(linkProbe)) {
+                    val message = if (linkProbe == null || isElmNoDataResponse(linkProbe) || isElmLinkFailureResponse(linkProbe)) {
                         "ЭБУ не отвечает: адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
                     } else {
                         "Адаптер подключён, но ЭБУ не подтвердил корректный ответ на запрос 0100"
