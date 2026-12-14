@@ -175,7 +175,7 @@ fun ErrorsScreen(
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = CardSurface),
                         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
                     ) {
@@ -233,7 +233,7 @@ fun ErrorsScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = CardSurface),
                     border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
                 ) {
@@ -333,7 +333,7 @@ fun ErrorsScreen(
                 items(state.troubleCodes, key = { "${it.mode}-${it.code}" }) { troubleCode ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = CardSurface),
                         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
                     ) {
@@ -417,7 +417,7 @@ private fun DiagnosticInsightsCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = CardSurface),
         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
     ) {
