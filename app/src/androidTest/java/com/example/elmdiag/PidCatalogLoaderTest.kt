@@ -2,6 +2,7 @@ package com.example.elmdiag
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.elmdiag.data.DiagnosticProfileLoader
 import com.example.elmdiag.data.PidCatalogLoader
 import com.example.elmdiag.data.PidCatalogValidator
 import com.example.elmdiag.domain.ObdParser
@@ -36,15 +37,15 @@ class PidCatalogLoaderTest {
         assertEquals(0.10, reading.value, 0.0001)
         assertEquals("V", reading.unit)
     }
-}
 
     @Test
     fun domesticEcuJsonLoadsAndParsesIntoDiagnosticProfiles() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val profiles = com.example.elmdiag.data.DiagnosticProfileLoader(context).load()
+        val profiles = DiagnosticProfileLoader(context).load()
 
         assertTrue(profiles.any { it.id == "standard-obd2" })
         assertTrue(profiles.any { it.id == "lada-m74-kwp2000" })
         assertTrue(profiles.all { it.id.isNotBlank() && it.name.isNotBlank() })
         assertEquals(profiles.size, profiles.map { it.id }.distinct().size)
     }
+}
