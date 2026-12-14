@@ -1,9 +1,24 @@
 # Repository engineering rules
 
-## Product and stack
-- Android OBD-II diagnostics app: Kotlin, Jetpack Compose, Material 3, min API 26, compile/target API 36, JDK 17.
+## Product specialization — TORQMAX
+- TORQMAX is a professional automotive diagnostic scanner specialized 100% for the Russian automotive industry: VAZ/Lada passenger cars, GAZ and UAZ passenger/commercial vehicles.
+- Product UI, navigation, vehicle/ECU catalogs, examples and validation priorities must focus on domestic makes and their verified ECU families. Do not expose foreign-make catalogues or generic truck-diagnostic modules in the user-facing app.
+- Factory-specific KWP2000 and CAN diagnostics are the primary product path. Standard OBD-II Modes 01/02/03/04/09 remain an available baseline for supported modern Lada and other compatible domestic vehicles; OBD-II must not displace factory ECU diagnostics.
+- ISO-TP is an internal transport layer only for supported domestic CAN ECUs. Do not expose an ISO-TP laboratory or generic protocol playground in product navigation.
+- SAE J1939 is outside product scope and must not appear in the user-facing UI. Do not add J1939 features without a new explicit product-direction change.
+- Supported ECU names in a selector are candidates, not compatibility claims. A procedure is available only when the exact ECU/protocol/profile and adapter capability are confirmed.
+- Never claim 100% vehicle coverage based on a catalogue. State verified year/engine/ECU/adapter combinations honestly.
+- Android app: Kotlin, Jetpack Compose, Material 3, min API 26, compile/target API 36, JDK 17.
 - Keep the Russian-first product experience and Nightshift — Dark Performance visual language consistent.
 - Read README.md and relevant docs before making architectural or product changes.
+
+## Russian OEM diagnostics
+- Prioritize verified VAZ/Lada, GAZ and UAZ ECU profiles, factory KWP2000 sessions, domestic CAN transport, ECU passport/identification, live data, DTC and supported service functions.
+- Keep OBD-II generic services as a secondary compatibility layer. Do not run generic background polling while a factory KWP2000/UDS session owns the adapter.
+- Vehicle/ECU selection must distinguish VAZ/Lada, GAZ and UAZ and show only the ECU families relevant to the selected make. Auto-detection is evidence-based: KWP passport 21 80 and UDS DIDs F190/F187 may be queried only under the matching confirmed protocol/session.
+- Do not guess ECU headers, KWP addresses, CAN IDs, DID layouts, parameter offsets, scaling, actuator commands or adaptation sequences. Unverified definitions stay explicitly unimplemented.
+- M74 21 01 parsing must preserve the supplied 60-byte reference vector exactly; the supplied vector is 120 hex characters (60 bytes), not 62. The byte table must use the actual response length and never pad invented bytes.
+- Keep actuator tests, adaptation resets, coding and write operations unavailable until an exact ECU-specific command sequence, recovery behavior, safety confirmation and regression tests are reviewed.
 
 ## Protected diagnostic behavior
 - Treat ELM327 transport, command serialization, ECU initialization, support-bitmap discovery, PID parsing/polling, and DTC handling as safety- and correctness-critical.
