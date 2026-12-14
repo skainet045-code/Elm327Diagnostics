@@ -513,4 +513,36 @@ class ElmProtocolTest {
         assertEquals("ATZ", exchange.command)
         assertTrue(exchange.response.contains("ELM327"))
     }
+
+    @Test
+    fun adapterSelfTestRestoresActiveM74KwpSessionAfterProtocolProbe() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "1081") "5081" else "OK" }
+        val delays = mutableListOf<Long>()
+        val protocol = ElmProtocol(
+            fake,
+            commandDelayMs = 0,
+            resetDelayMs = 0,
+            delayMillis = { delays += it }
+        )
+        protocol.reinitializeM74KwpSession()
+        fake.commands.clear()
+        delays.clear()
+
+        val exchanges = protocol.executeSequence(
+            commands = listOf("ATI", "AT@1", "ATAL", "ATPPS", "ATSP5"),
+            cleanupCommands = listOf("ATSH8110F1", "1081"),
+            cleanupDelayMs = 250L
+        )
+
+        assertEquals(
+            listOf("ATI", "AT@1", "ATAL", "ATPPS", "ATSP5", "ATSH8110F1", "1081"),
+            fake.commands
+        )
+        assertEquals(listOf(250L), delays)
+        assertEquals("5081", exchanges.last().response)
+        assertTrue(protocol.execute("010C").response.contains("M74_KWP_SESSION_ACTIVE"))
+    }
+
 }
