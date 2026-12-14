@@ -60,6 +60,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -722,6 +723,23 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                                 color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning)
+                        }
+                    }
+                    state.lastDiagnosticError?.let { errorText ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 5.dp)
+                                .background(Color(0xFF3A1717), RoundedCornerShape(10.dp)).padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("ОШИБКА ДИАГНОСТИКИ", color = Color(0xFFFF8A80), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(errorText, color = TorqmaxPalette.ivory, fontSize = 11.sp, maxLines = 3)
+                            }
+                            TextButton(onClick = {
+                                clipboardManager.setText(AnnotatedString(errorText))
+                                Toast.makeText(context, "Ошибка скопирована", Toast.LENGTH_SHORT).show()
+                            }) { Text("Скопировать", color = Color(0xFFFF8A80), fontSize = 10.sp) }
+                            TextButton(onClick = viewModel::clearDiagnosticError) { Text("×", color = TorqmaxPalette.muted) }
                         }
                     }
                 }
