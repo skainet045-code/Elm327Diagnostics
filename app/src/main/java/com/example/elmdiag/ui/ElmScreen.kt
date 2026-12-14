@@ -80,6 +80,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.Crossfade
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -685,6 +686,69 @@ fun ElmScreen(viewModel: MainViewModel) {
         }
     }
 
+    val connectSelectedTransport: () -> Unit = {
+        if (!state.connected && !state.busy) {
+            when (selectedTransport) {
+                TransportChoice.WIFI -> viewModel.connect()
+                TransportChoice.BLUETOOTH -> {
+                    val candidate = selectedBluetooth
+                    if (candidate == null) {
+                        deviceMessage = "Выберите Bluetooth-адаптер для подключения."
+                        showSettingsScreen = false
+                        settingsReturnTab = selectedTab
+                        connectionReturnToSettings = false
+                        showConnectionSettingsScreen = true
+                    } else {
+                        stopBleScan()
+                        runCatching { bluetoothAdapter?.cancelDiscovery() }
+                        if (candidate.kind == BluetoothKind.CLASSIC) {
+                            viewModel.connectWithTransport(
+                                BluetoothClassicTransport(candidate.device),
+                                "Bluetooth " + candidate.device.address
+                            )
+                        } else {
+                            viewModel.connectWithTransport(
+                                BluetoothBleTransport(context, candidate.device),
+                                "Bluetooth " + candidate.device.address
+                            )
+                        }
+                    }
+                }
+                TransportChoice.USB -> {
+                    val device = selectedUsb
+                    if (device == null) {
+                        deviceMessage = "Выберите USB-адаптер для подключения."
+                        showSettingsScreen = false
+                        settingsReturnTab = selectedTab
+                        connectionReturnToSettings = false
+                        showConnectionSettingsScreen = true
+                    } else {
+                        viewModel.connectWithTransport(UsbElmTransport(context, device), "USB-последовательный порт")
+                    }
+                }
+                TransportChoice.DEMO -> {
+                    val virtual = VirtualElmTransport(
+                        profile = selectedDemoProfile,
+                        cloneVersion = selectedDemoClone,
+                        initialFaultMode = selectedDemoFault
+                    )
+                    demoTransport = virtual
+                    val protocolOverride = when (selectedDemoProfile) {
+                        VirtualEcuProfile.LADA_KALINA_M74 -> "5"
+                        VirtualEcuProfile.MODERN_CAN_UDS, VirtualEcuProfile.HYBRID_EV_DEMO -> "6"
+                        VirtualEcuProfile.COMMERCIAL_J1939 -> "0"
+                    }
+                    viewModel.updateElmProtocolSelection(protocolOverride)
+                    viewModel.connectWithTransport(
+                        virtual,
+                        "Демо • " + selectedDemoProfile.title + " • " + selectedDemoClone.title,
+                        protocolSelectionOverride = protocolOverride
+                    )
+                }
+            }
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -747,10 +811,11 @@ fun ElmScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             val tabItems = listOf(
-                AppTab.OVERVIEW to "Кокпит",
+                AppTab.OVERVIEW to "Главная",
                 AppTab.DATA to "Датчики",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SERVICE to "Ещё"
+                AppTab.SERVICE to "Инструменты",
+                AppTab.SESSIONS to "Журнал"
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -816,9 +881,13 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
         }
     ) { contentPadding ->
-        Box(
-                modifier = Modifier.fillMaxSize().padding(contentPadding)
-            ) {
+        val activeScreen = when {
+            showConnectionSettingsScreen -> "connection-settings"
+            showSettingsScreen -> "settings"
+            else -> selectedTab.name
+        }
+        Crossfade(targetState = activeScreen, label = "primary-navigation-transition") { _ ->
+            Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
                 when {
                     showConnectionSettingsScreen -> ConnectionSettingsScreen(
                         state = state,
@@ -900,51 +969,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onCompatibilityToggle = { viewModel.updateElmCloneCompatibilityMode(!state.elmCloneCompatibilityMode) },
                         onIpChanged = viewModel::updateIp,
                         onPortChanged = viewModel::updatePort,
-                        onConnect = {
-                            when (selectedTransport) {
-                                TransportChoice.WIFI -> viewModel.connect()
-                                TransportChoice.BLUETOOTH -> {
-                                    val candidate = selectedBluetooth
-                                    if (candidate == null) {
-                                        deviceMessage = "Сначала найдите и выберите Bluetooth-адаптер."
-                                    } else {
-                                        // Android recommends stopping discovery before opening an RFCOMM
-                                        // socket; ongoing Classic/BLE scans can delay or fail SPP setup.
-                                        stopBleScan()
-                                        runCatching { bluetoothAdapter?.cancelDiscovery() }
-                                        if (candidate.kind == BluetoothKind.CLASSIC) viewModel.connectWithTransport(
-                                            BluetoothClassicTransport(candidate.device), "Bluetooth " + candidate.device.address
-                                        ) else viewModel.connectWithTransport(
-                                            BluetoothBleTransport(context, candidate.device), "Bluetooth " + candidate.device.address
-                                        )
-                                    }
-                                }
-                                TransportChoice.USB -> {
-                                    val device = selectedUsb
-                                    if (device == null) deviceMessage = "Обновите список USB-устройств и выберите адаптер."
-                                    else viewModel.connectWithTransport(UsbElmTransport(context, device), "USB-последовательный порт")
-                                }
-                                TransportChoice.DEMO -> {
-                                    val virtual = VirtualElmTransport(
-                                        profile = selectedDemoProfile,
-                                        cloneVersion = selectedDemoClone,
-                                        initialFaultMode = selectedDemoFault
-                                    )
-                                    demoTransport = virtual
-                                    val protocolOverride = when (selectedDemoProfile) {
-                                        VirtualEcuProfile.LADA_KALINA_M74 -> "5"
-                                        VirtualEcuProfile.MODERN_CAN_UDS, VirtualEcuProfile.HYBRID_EV_DEMO -> "6"
-                                        VirtualEcuProfile.COMMERCIAL_J1939 -> "0"
-                                    }
-                                    viewModel.updateElmProtocolSelection(protocolOverride)
-                                    viewModel.connectWithTransport(
-                                        virtual,
-                                        "Демо • " + selectedDemoProfile.title + " • " + selectedDemoClone.title,
-                                        protocolSelectionOverride = protocolOverride
-                                    )
-                                }
-                            }
-                        },
+                                        onConnect = connectSelectedTransport,
                         onDisconnect = { viewModel.disconnect(); demoTransport = null },
                         onAdapterTest = viewModel::readAdapterDiagnostics
                     )
@@ -985,7 +1010,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onReadVehicleEcuPassport = viewModel::readVehicleEcuPassport,
                         onReadM74EcuPassport = viewModel::readKwpEcuPassport,
                         onSelectDiagnosticProfile = viewModel::selectDiagnosticProfile,
-                        onAutoDetectEcu = viewModel::autoDetectDomesticEcu
+                        onAutoDetectEcu = viewModel::autoDetectDomesticEcu,
+                        onReconnectClick = connectSelectedTransport
                     )
                     selectedTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
@@ -1015,6 +1041,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     )
                 }
             }
+        }
         }
         technicalInfo?.let { details ->
             ModalBottomSheet(onDismissRequest = { technicalInfo = null }, containerColor = TorqmaxPalette.surface) {
