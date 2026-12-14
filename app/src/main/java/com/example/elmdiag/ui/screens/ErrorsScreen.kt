@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -69,6 +70,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private enum class ErrorCategory(val title: String, val mode: Int?, val testTag: String) {
+    CURRENT("Текущие", 3, "error_filter_current"),
+    EXPECTED("Ожидаемые", 7, "error_filter_expected"),
+    PERMANENT("Постоянные", 10, "error_filter_permanent"),
+    FREEZE_FRAME("Стоп-кадр", null, "error_filter_freeze_frame")
+}
+
 @Composable
 fun ErrorsScreen(
     viewModel: MainViewModel,
@@ -76,6 +84,21 @@ fun ErrorsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var showClearConfirmation by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableStateOf(ErrorCategory.CURRENT) }
+    val selectedCodes = remember(state.troubleCodes, selectedCategory) {
+        when (selectedCategory) {
+            ErrorCategory.CURRENT -> state.troubleCodes.filter { it.mode == 3 }
+            ErrorCategory.EXPECTED -> state.troubleCodes.filter { it.mode == 7 }
+            ErrorCategory.PERMANENT -> state.troubleCodes.filter { it.mode == 10 }
+            ErrorCategory.FREEZE_FRAME -> emptyList()
+        }
+    }
+    val selectedModeWasRead = selectedCategory.mode?.let { it in state.troubleCodeModesRead } == true
+    val hasCurrentResult = when (selectedCategory) {
+        ErrorCategory.CURRENT, ErrorCategory.EXPECTED, ErrorCategory.PERMANENT ->
+            selectedModeWasRead || state.healthScanCompletedAtMillis != null
+        ErrorCategory.FREEZE_FRAME -> state.freezeFrame != null
+    }
     val currentLocale = LocalLocale.current.platformLocale
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -93,8 +116,8 @@ fun ErrorsScreen(
     }
     val hasReadDtc = state.troubleCodeModesRead.isNotEmpty()
     val hasCompletedScan = state.healthScanCompletedAtMillis != null
-    val hasVerifiedResult = hasReadDtc || hasCompletedScan
-    val hasErrors = state.troubleCodes.isNotEmpty()
+    val hasVerifiedResult = hasCurrentResult || (selectedCategory != ErrorCategory.FREEZE_FRAME && hasCompletedScan)
+    val hasErrors = selectedCodes.isNotEmpty()
     val analysisNow = System.currentTimeMillis()
     val freshReadings = state.readings.filter { (pid, _) ->
         val updatedAt = state.readingUpdatedAtMillis[pid] ?: 0L
@@ -137,14 +160,19 @@ fun ErrorsScreen(
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().testTag("errors_screen_content"),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
 
             item {
-                Button(
-                    onClick = {
-                        val profileName = state.diagnosticProfiles.firstOrNull { it.id == state.selectedDiagnosticProfileId }?.name
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Button(
+                        onClick = {
+                            val profileName = state.diagnosticProfiles.firstOrNull { it.id == state.selectedDiagnosticProfileId }?.name
                             ?: state.selectedDiagnosticProfileId
                         val report = DiagnosticClipboardFormatter.formatErrorReport(
                             profileName = profileName,
@@ -171,10 +199,58 @@ fun ErrorsScreen(
                         clipboard.setText(AnnotatedString(report))
                         Toast.makeText(context, "Ошибки скопированы в буфер обмена", Toast.LENGTH_SHORT).show()
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = state.connected || state.troubleCodes.isNotEmpty() || state.troubleCodeModesRead.isNotEmpty()
+                        modifier = Modifier.weight(1f).height(52.dp).testTag("copy_errors_report"),
+                        enabled = state.connected || state.troubleCodes.isNotEmpty() ||
+                            state.troubleCodeModesRead.isNotEmpty() || state.freezeFrame != null
+                    ) {
+                        Text("Скопировать отчёт", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showClearConfirmation = true },
+                        enabled = state.connected && !state.busy,
+                        modifier = Modifier.weight(1f).height(52.dp).testTag("clear_errors_action"),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusError)
+                    ) {
+                        Text("Сбросить ошибки", maxLines = 1)
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(16.dp))
+                        .border(1.dp, CardBorder, RoundedCornerShape(16.dp)).padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("Скопировать ошибки и отчёт")
+                    ErrorCategory.values().forEach { category ->
+                        val selected = selectedCategory == category
+                        Surface(
+                            onClick = {
+                                selectedCategory = category
+                                when (category) {
+                                    ErrorCategory.CURRENT -> viewModel.readTroubleCodes()
+                                    ErrorCategory.EXPECTED -> viewModel.readPendingTroubleCodes()
+                                    ErrorCategory.PERMANENT -> viewModel.readPermanentTroubleCodes()
+                                    ErrorCategory.FREEZE_FRAME -> viewModel.readFreezeFrame()
+                                }
+                            },
+                            enabled = state.connected && !state.busy,
+                            modifier = Modifier.weight(1f).height(48.dp).testTag(category.testTag),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) AccentBlue.copy(alpha = 0.24f) else CardSurface
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    category.title,
+                                    color = if (selected) PrimaryText else SecondaryText,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -193,26 +269,25 @@ fun ErrorsScreen(
             }
 
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(14.dp))
-                        .border(1.dp, CardBorder, RoundedCornerShape(14.dp)).padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("РАЗДЕЛЬНЫЕ РЕЖИМЫ DTC", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = viewModel::readTroubleCodes, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("03 • Сохранённые") }
-                        OutlinedButton(onClick = viewModel::readPendingTroubleCodes, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("07 • Ожидающие") }
+                    Text(
+                        selectedCategory.title,
+                        color = PrimaryText,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    selectedCategory.mode?.let { mode ->
+                        Text("Mode %02X".format(mode), color = AccentBlue, fontSize = 11.sp)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = viewModel::readPermanentTroubleCodes, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("0A • Постоянные") }
-                        Button(onClick = { showClearConfirmation = true }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = StatusError)) { Text("04 • Сброс") }
-                    }
-                    Text("Подтверждённые режимы: " + state.troubleCodeModesRead.sorted().joinToString().ifBlank { "нет" }, color = SecondaryText, fontSize = 11.sp)
                 }
             }
             item {
                 Column(
-                    modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(14.dp))
+                    modifier = Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(16.dp))
                         .border(1.dp, CardBorder, RoundedCornerShape(14.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -244,7 +319,7 @@ fun ErrorsScreen(
                 }
             }
 
-            state.freezeFrame?.let { freezeFrame ->
+            if (selectedCategory == ErrorCategory.FREEZE_FRAME) state.freezeFrame?.let { freezeFrame ->
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -403,7 +478,7 @@ fun ErrorsScreen(
                         letterSpacing = 1.2.sp
                     )
                 }
-                items(state.troubleCodes, key = { "${it.mode}-${it.code}" }) { troubleCode ->
+                items(selectedCodes, key = { "${it.mode}-${it.code}" }) { troubleCode ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -485,8 +560,8 @@ fun ErrorsScreen(
     if (showClearConfirmation) {
         AlertDialog(
             onDismissRequest = { showClearConfirmation = false },
-            title = { Text("Подтвердить сброс Mode 04") },
-            text = { Text("Будут очищены сохранённые и ожидающие emissions DTC и данные стоп-кадра; readiness-мониторы будут сброшены. Постоянные коды Mode 0A не очищаются. Сохраните нужные данные заранее. Выполняйте только при включённом зажигании, заглушённом двигателе и неподвижном автомобиле.") },
+            title = { Text("Сбросить ошибки?") },
+            text = { Text("Будут очищены сохранённые и ожидающие коды, а также данные стоп-кадра. Постоянные коды не очищаются. Сохраните отчёт заранее. Выполняйте сброс только на неподвижном автомобиле с включённым зажиганием и заглушённым двигателем.") },
             confirmButton = { TextButton(onClick = { showClearConfirmation = false; viewModel.clearStoredAndPendingCodes() }, enabled = state.connected && !state.busy) { Text("Выполнить сброс") } },
             dismissButton = { TextButton(onClick = { showClearConfirmation = false }) { Text("Отмена") } }
         )
