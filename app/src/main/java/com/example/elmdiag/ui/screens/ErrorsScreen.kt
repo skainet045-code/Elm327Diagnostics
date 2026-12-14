@@ -230,13 +230,13 @@ fun ErrorsScreen(
                             onClick = {
                                 selectedCategory = category
                                 when (category) {
-                                    ErrorCategory.CURRENT -> viewModel.readTroubleCodes()
-                                    ErrorCategory.EXPECTED -> viewModel.readPendingTroubleCodes()
-                                    ErrorCategory.PERMANENT -> viewModel.readPermanentTroubleCodes()
-                                    ErrorCategory.FREEZE_FRAME -> viewModel.readFreezeFrame()
+                                    ErrorCategory.CURRENT -> if (state.connected) viewModel.readTroubleCodes()
+                                    ErrorCategory.EXPECTED -> if (state.connected) viewModel.readPendingTroubleCodes()
+                                    ErrorCategory.PERMANENT -> if (state.connected) viewModel.readPermanentTroubleCodes()
+                                    ErrorCategory.FREEZE_FRAME -> if (state.connected) viewModel.readFreezeFrame()
                                 }
                             },
-                            enabled = state.connected && !state.busy,
+                            enabled = !state.busy,
                             modifier = Modifier.weight(1f).height(48.dp).testTag(category.testTag),
                             shape = RoundedCornerShape(12.dp),
                             color = if (selected) AccentBlue.copy(alpha = 0.24f) else CardSurface
