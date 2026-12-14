@@ -201,10 +201,18 @@ fun ElmScreen(viewModel: MainViewModel) {
             androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
         )
         runCatching {
+            val reportFile = File(context.cacheDir, "autoscan-rf-support-report.txt")
+            reportFile.writeText(report)
+            val reportUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                reportFile
+            )
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_SUBJECT, "АВТОСКАН РФ — отчёт о проблеме")
-                putExtra(Intent.EXTRA_TEXT, report)
+                putExtra(Intent.EXTRA_STREAM, reportUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(sendIntent, "Отправить лог разработчику"))
         }.onFailure { error ->

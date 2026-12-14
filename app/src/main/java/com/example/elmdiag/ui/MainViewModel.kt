@@ -3814,7 +3814,7 @@ class MainViewModel : ViewModel() {
                 else -> "INFO " + line.text
             }
         }
-        val safeLog = com.example.elmdiag.domain.SupportLogRedactor.redact(rawLog).takeLast(300_000)
+        val safeLog = com.example.elmdiag.domain.SupportLogRedactor.redact(rawLog)
         val adapterVerdict = snapshot.adapterCompatibility?.message
             ?: snapshot.adapterDiagnostics?.adapterIdentity
             ?: "Тест адаптера ещё не выполнялся"
