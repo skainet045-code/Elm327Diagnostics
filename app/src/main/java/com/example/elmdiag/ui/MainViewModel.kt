@@ -3200,6 +3200,18 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(dashboardMessage = "Не удалось проверить адаптер") }
             } finally {
                 _state.update { it.copy(busy = false) }
+                // Automatically read standardized Mode 09 identity on CAN after the
+                // adapter self-check. M74 KWP identity is acquired in its confirmed
+                // 10 81 -> 50 81 session path during connection.
+                if (_state.value.detectedLinkProtocol in setOf(
+                        DetectedLinkProtocol.CAN_11BIT_500K,
+                        DetectedLinkProtocol.CAN_29BIT_500K,
+                        DetectedLinkProtocol.CAN_11BIT_250K,
+                        DetectedLinkProtocol.CAN_29BIT_250K
+                    )
+                ) {
+                    readVehicleInfo()
+                }
             }
         }
     }
@@ -3352,9 +3364,8 @@ class MainViewModel : ViewModel() {
     }
 
     /**
-     * Manual terminal entry is intentionally read-only: adapter queries and
-     * diagnostic read services are accepted; ECU writes, resets and actuator
-     * routines are rejected even when entered manually.
+     * Expert terminal entry accepts complete byte-aligned HEX services. The UI
+     * requires a per-command confirmation for reset/write/actuator service IDs.
      */
     fun executeManualReadOnlyCommand(rawCommand: String) {
         val command = rawCommand.uppercase().filterNot(Char::isWhitespace)
