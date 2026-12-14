@@ -150,7 +150,16 @@ fun ErrorsScreen(
                             profileName = profileName,
                             adapterOnline = state.connected,
                             modesRead = state.troubleCodeModesRead,
-                            codes = state.troubleCodes.map { DiagnosticClipboardCode(it.mode, it.code, it.description) },
+                            codes = state.troubleCodes.map { code ->
+                                val offline = russianDtcDatabase[code.code.uppercase()]
+                                val details = listOfNotNull(
+                                    offline?.title ?: code.description.takeIf { it.isNotBlank() },
+                                    offline?.explanation,
+                                    offline?.commonCauses?.takeIf { it.isNotBlank() }?.let { "Типичные причины: $it" },
+                                    offline?.recommendedChecks?.takeIf { it.isNotBlank() }?.let { "Первые проверки: $it" }
+                                ).joinToString(" | ")
+                                DiagnosticClipboardCode(code.mode, code.code, details)
+                            },
                             freezeFrameLines = state.freezeFrame?.let { frame ->
                                 listOf("Триггер: ${frame.triggerCode?.code ?: "не указан"}") +
                                     frame.readings.map { "${it.name}: ${it.value} ${it.unit}" }
