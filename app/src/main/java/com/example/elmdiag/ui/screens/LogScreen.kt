@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.example.elmdiag.data.RecordedSession
 import com.example.elmdiag.data.SessionReport
 import com.example.elmdiag.domain.TelemetryEventMarker
+import com.example.elmdiag.domain.DiagnosticClipboardFormatter
 import com.example.elmdiag.ui.components.TorqmaxChartSeries
 import com.example.elmdiag.ui.components.TorqmaxTelemetryChart
 import com.example.elmdiag.ui.MainViewModel
@@ -172,7 +173,7 @@ fun LogScreen(
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(
                         onClick = {
-                            val text = state.logs.joinToString("\n") { "${Date(it.timestampMillis)}  ${it.text}" }
+                            val text = DiagnosticClipboardFormatter.formatTimestampedLog(state.logs.map { it.timestampMillis to it.text })
                             clipboard.setText(AnnotatedString(text))
                             Toast.makeText(context, "Скопировано строк: ${state.logs.size}", Toast.LENGTH_SHORT).show()
                         },
