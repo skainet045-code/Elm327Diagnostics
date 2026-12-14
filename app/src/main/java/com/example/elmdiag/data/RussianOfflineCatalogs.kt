@@ -32,7 +32,7 @@ data class RussianDtcEntry(
 )
 
 /** Strict parsers for bundled, offline Russian automotive reference assets. */
-class RussianVehicleCatalogDataLoader(private val context: Context) {
+class RussianVehicleCatalogLoader(private val context: Context) {
     fun load(): RussianVehicleCatalogData =
         parse(context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() })
 
@@ -47,7 +47,7 @@ class RussianVehicleCatalogDataLoader(private val context: Context) {
                 for (i in 0 until makesJson.length()) {
                     val item = makesJson.getJSONObject(i)
                     val id = item.getString("id")
-                    require(id in setOf("vaz", "gaz", "uaz"))
+                    require(id in setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers"))
                     val vehiclesJson = item.getJSONArray("vehicles")
                     val vehicles = buildList {
                         for (j in 0 until vehiclesJson.length()) {
