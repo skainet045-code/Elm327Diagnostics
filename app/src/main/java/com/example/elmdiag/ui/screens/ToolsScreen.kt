@@ -136,7 +136,7 @@ fun ToolsScreen(
     val actions = listOf(
         ToolAction("Коды ошибок", "Чтение сохранённых DTC", Icons.Filled.WarningAmber, StatusError),
         ToolAction("Готовность систем", "Мониторы OBD-II", Icons.Filled.Checklist, StatusSuccess),
-        ToolAction("Идентификация ЭБУ", "VIN и данные блока", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Паспорт ЭБУ", "KWP 21 80 • UDS F187/F190 • OBD Mode 09", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
         ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
         ToolAction("Обучение и адаптации", "Заводские процедуры ВАЗ / ГАЗ / УАЗ", Icons.Filled.Checklist, StatusWarning),
@@ -147,8 +147,7 @@ fun ToolsScreen(
         ToolAction("Тесты O₂ • Mode 05", "Результаты кислородных датчиков", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Тесты мониторов • Mode 06", "Бортовые тесты и сырые значения", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Информация авто • Mode 09", "VIN, CALID, CVN и имя ЭБУ", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Профиль ВАЗ M74", "KWP2000 • 21 01 / 21 80", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Лаборатория UDS", "DID, VIN, DTC и стоп-кадры", Icons.Filled.Memory, AccentBlue),
+                ToolAction("CAN / UDS отечественных ЭБУ", "DID, VIN, DTC и стоп-кадры • только read-only", Icons.Filled.Memory, AccentBlue),
         ToolAction("Терминал AT / OBD", "Ручные read-only команды", Icons.Filled.Info, AccentBlue),
         ToolAction("Сброс ошибок • Mode 04", "Только после отдельного подтверждения", Icons.Filled.WarningAmber, StatusWarning),
         ToolAction("Проверка перед покупкой", "VIN, readiness, pending/permanent DTC", Icons.Filled.Checklist, AccentBlue),
@@ -172,7 +171,7 @@ fun ToolsScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад", tint = PrimaryText)
             }
             Text(
-                text = "Инструменты",
+                text = "Тесты отечественных ЭБУ",
                 color = PrimaryText,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
@@ -201,9 +200,9 @@ fun ToolsScreen(
                             viewModel.readReadiness()
                             onNavigateToReadiness()
                         }
-                        "Идентификация ЭБУ" -> {
+                        "Паспорт ЭБУ" -> {
                             onNavigateToOverview()
-                            viewModel.readVehicleInfo()
+                            viewModel.autoDetectDomesticEcu()
                         }
                         "Стоп-кадр" -> {
                             onNavigateToErrors()
@@ -218,7 +217,6 @@ fun ToolsScreen(
                         "Тесты O₂ • Mode 05" -> { onNavigateToErrors(); viewModel.readMode05() }
                         "Тесты мониторов • Mode 06" -> { onNavigateToErrors(); viewModel.readMode06() }
                         "Информация авто • Mode 09" -> { onNavigateToOverview(); viewModel.readVehicleInfo() }
-                        "Профиль ВАЗ M74" -> { onNavigateToOverview(); viewModel.readKwpEcuPassport() }
                         "Лаборатория UDS" -> showUdsTools = true
                         "Терминал AT / OBD" -> showTerminal = true
                         "Сброс ошибок • Mode 04" -> showResetConfirmation = true
@@ -311,14 +309,14 @@ fun ToolsScreen(
     if (showDiagnosticProfiles) {
         AlertDialog(
             onDismissRequest = { showDiagnosticProfiles = false },
-            title = { Text("Профили отечественных ЭБУ • ${state.diagnosticProfiles.count { it.id.startsWith("lada-") || it.id.startsWith("vaz-") || it.id.startsWith("gaz-") || it.id.startsWith("uaz-") || it.id.startsWith("domestic-") }}") },
+            title = { Text("Профили отечественных ЭБУ • ${state.diagnosticProfiles.count { it.makes.isNotEmpty() }}") },
             text = {
                 Column(Modifier.heightIn(max = 450.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Непроверенные профили доступны для выбора и просмотра. Автоматические OEM-запросы выполняются только для профилей с явно реализованной процедурой; статус проверки не скрывает карточки и сырые ответы.")
-                    state.diagnosticProfiles.filter { it.id.startsWith("lada-") || it.id.startsWith("vaz-") || it.id.startsWith("gaz-") || it.id.startsWith("uaz-") || it.id.startsWith("domestic-") }.forEach { profile ->
+                    state.diagnosticProfiles.filter { it.makes.isNotEmpty() }.forEach { profile ->
                         Column(Modifier.fillMaxWidth().clickable { viewModel.selectDiagnosticProfile(profile.id) }.padding(vertical = 5.dp)) {
                             Text("${if (profile.id == state.selectedDiagnosticProfileId) "✓ " else ""}${profile.name}", color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                            Text("${profile.protocol.uppercase()} • ${if (profile.verified) "проверен" else "не проверен на физическом авто"} • ${profile.parameters.size} параметров", color = if (profile.verified) StatusSuccess else StatusWarning, fontSize = 10.sp)
+                            Text("${profile.makes.joinToString().uppercase()} • ${profile.system} • ${profile.protocol.uppercase()} • ${if (profile.verified) "проверен" else "не проверен на физическом авто"} • ${profile.parameters.size} параметров", color = if (profile.verified) StatusSuccess else StatusWarning, fontSize = 10.sp)
                             Text(profile.description, color = SecondaryText, fontSize = 10.sp)
                         }
                     }
