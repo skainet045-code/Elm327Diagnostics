@@ -356,7 +356,7 @@ private fun M74RawByteTable(rawResponse: String?) {
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(
-            "СЫРОЙ ОТВЕТ М74 • БАЙТЫ [00..61]",
+            "СЫРОЙ ОТВЕТ М74 • БАЙТЫ [00..${"%02d".format(bytes.last().index)}]",
             color = AccentBlue,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold
