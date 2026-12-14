@@ -201,7 +201,8 @@ fun ElmScreen(viewModel: MainViewModel) {
             androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
         )
         runCatching {
-            val reportFile = File(context.cacheDir, "autoscan-rf-support-report.txt")
+            val logDirectory = File(context.cacheDir, "connection-logs").apply { mkdirs() }
+            val reportFile = File(logDirectory, "autoscan-rf-support-report.txt")
             reportFile.writeText(report)
             val reportUri = FileProvider.getUriForFile(
                 context,
@@ -981,7 +982,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onTimingProfileSelected = viewModel::updateAdapterTimingProfile,
                         onShareConnectionLog = {
                             runCatching {
-                                val logFile = File(context.cacheDir, "autoscan-rf-connection-session.log")
+                                val logDirectory = File(context.cacheDir, "connection-logs").apply { mkdirs() }
+                                val logFile = File(logDirectory, "autoscan-rf-connection-session.log")
                                 logFile.writeText(viewModel.connectionSupportLog())
                                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", logFile)
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {

@@ -23,7 +23,7 @@ object ElmAdapterCompatibilityClassifier {
         return when {
             reportedV21 || extendedCommandsRejected -> ElmAdapterCompatibilityResult(
                 ElmAdapterCompatibilityLevel.LIMITED_CLONE_V21,
-                "Урезанный/несовместимый адаптер v2.1: ATAL или ATPPS не поддерживается. Возможны проблемы на K-Line (Январь, М73, М74, Микас); совместимость по CAN (Vesta, XRAY, Granta FL) также зависит от адаптера.",
+                "Урезанный адаптер (возможный клон v2.1): ATAL или ATPPS не поддерживается. Возможны проблемы на K-Line (Январь, М73, М74, Микас); совместимость по CAN (Vesta, XRAY, Granta FL) также зависит от адаптера.",
                 false
             )
             reportedV15 && extendedCommandsAnswered -> ElmAdapterCompatibilityResult(
