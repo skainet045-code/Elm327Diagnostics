@@ -849,6 +849,7 @@ private fun ReadingChart(
             .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
+            .testTag("live_readings_chart")
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -904,7 +905,9 @@ private fun ReadingChart(
         Text("НЕСКОЛЬКО ГРАФИКОВ", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text("Выберите до шести параметров. Каждый график получает собственную шкалу значений.",
             color = SecondaryText, fontSize = 12.sp)
-        val availablePids = state.readings.keys.sorted()
+        val availablePids = state.readings.keys.sortedWith(
+            compareBy<String> { if (it in favoritePids) 0 else 1 }.thenBy { it }
+        )
         var selectedPids by remember { mutableStateOf(emptySet<String>()) }
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
