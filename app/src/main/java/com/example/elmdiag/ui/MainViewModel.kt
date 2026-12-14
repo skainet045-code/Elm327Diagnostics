@@ -34,6 +34,8 @@ import com.example.elmdiag.domain.SafetyCommandCategory
 import com.example.elmdiag.domain.SafetyGateResult
 import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.AdapterDiagnostics
+import com.example.elmdiag.domain.ElmAdapterCompatibilityClassifier
+import com.example.elmdiag.domain.ElmAdapterCompatibilityResult
 import com.example.elmdiag.domain.ElmExchange
 import com.example.elmdiag.domain.ElmProtocol
 import com.example.elmdiag.domain.isM74KwpSessionEstablished
@@ -149,6 +151,7 @@ data class ElmUiState(
     val mode05Results: List<Mode05OxygenSensorTestResult> = emptyList(),
     val mode06Results: List<Mode06TestResult> = emptyList(),
     val adapterDiagnostics: AdapterDiagnostics? = null,
+    val adapterCompatibility: ElmAdapterCompatibilityResult? = null,
     val savedSessions: List<RecordedSession> = emptyList(),
     val savedVehicles: List<VehicleProfile> = emptyList(),
     val customPids: List<CustomPidDefinition> = emptyList(),
@@ -3149,23 +3152,43 @@ class MainViewModel : ViewModel() {
                 it.copy(
                     busy = true,
                     adapterDiagnostics = null,
+                    adapterCompatibility = null,
                     dashboardMessage = ecuLinkFailureMessage ?: "Проверка адаптера…"
                 )
             }
             try {
-                // One atomic sequence: live PID polling cannot interleave these adapter queries.
-                // All commands are read-only; stateful ATAL/ATSP5 probes are intentionally omitted.
+                // Reserve the command channel while probing and restoring the negotiated protocol.
+                val originalProtocolExchange = activeProtocol.executeSequence(listOf("ATDPN")).single()
+                logExchange(originalProtocolExchange)
+                val snapshot = _state.value
+                val selectedProfileProtocol = snapshot.diagnosticProfiles
+                    .firstOrNull { it.id == snapshot.selectedDiagnosticProfileId }?.protocol
+                val fallbackProtocol = when {
+                    selectedProfileProtocol.equals("kwp2000", ignoreCase = true) -> "5"
+                    snapshot.elmProtocolSelection.matches(Regex("[0-9]")) -> snapshot.elmProtocolSelection
+                    else -> "0"
+                }
+                val reportedProtocol = originalProtocolExchange.response.trim().uppercase()
+                val originalProtocolCommand = if (reportedProtocol.startsWith("A")) {
+                    "ATSP0"
+                } else {
+                    val number = Regex("([0-9])").find(reportedProtocol)?.groupValues?.get(1) ?: fallbackProtocol
+                    "ATSP$number"
+                }
                 val exchanges = activeProtocol.executeSequence(
-                    listOf("ATI", "AT@1", "ATPPS", "ATDP", "ATDPN", "ATRV")
+                    listOf("ATI", "AT@1", "ATAL", "ATPPS", "ATSP5", "ATDP", "ATRV"),
+                    cleanupCommands = listOf(originalProtocolCommand)
                 )
                 exchanges.forEach(::logExchange)
                 val responses = exchanges.associate { it.command.uppercase() to it.response }
                 val version = responses["ATI"].orEmpty()
                 val adapterDescription = responses["AT@1"].orEmpty()
+                val longMessages = responses["ATAL"].orEmpty()
                 val programmableParameters = responses["ATPPS"].orEmpty()
                 val description = responses["ATDP"].orEmpty()
-                val number = responses["ATDPN"].orEmpty()
+                val number = originalProtocolExchange.response
                 val voltage = responses["ATRV"].orEmpty()
+                val compatibility = ElmAdapterCompatibilityClassifier.assess(version, longMessages, programmableParameters)
                 val assessment = AdapterProtocolClassifier.assess(number)
                 val identity = AdapterIdentityClassifier.assess(
                     version,
@@ -3174,6 +3197,7 @@ class MainViewModel : ViewModel() {
                 )
                 _state.update {
                     it.copy(
+                        adapterCompatibility = compatibility,
                         adapterDiagnostics = AdapterDiagnostics(
                             elmVersion = version.ifBlank { "Не сообщается" },
                             protocolDescription = description.ifBlank { "Не сообщается" },
@@ -3777,13 +3801,45 @@ class MainViewModel : ViewModel() {
             .redact(snapshot.logs.joinToString("\n") { it.text })
             .takeLast(300_000)
         return buildString {
-            appendLine("TORQMAX • журнал подключения")
+            appendLine("АВТОСКАН РФ • журнал подключения")
             appendLine("Время: ${DateFormat.getDateTimeInstance().format(Date())}")
             appendLine("Адаптер: ${com.example.elmdiag.domain.SupportLogRedactor.redact(snapshot.connectionLabel ?: "не определён")}")
             appendLine("Причина: ${com.example.elmdiag.domain.SupportLogRedactor.redact(snapshot.connectionFailure ?: "не указана")}")
             appendLine("Профиль таймингов: ${snapshot.adapterTimingProfile.title}")
             appendLine("--- События сеанса (VIN, IP и MAC замаскированы) ---")
             append(privacyFiltered)
+        }
+    }
+
+    /** Builds a privacy-redacted support report with device, profile and in-memory TX/RX history. */
+    fun developerSupportReport(appVersion: String, deviceModel: String, androidVersion: String): String {
+        val snapshot = _state.value
+        val vehicle = snapshot.savedVehicles.firstOrNull { it.id == snapshot.activeVehicleId }
+        val selectedProfile = snapshot.diagnosticProfiles.firstOrNull { it.id == snapshot.selectedDiagnosticProfileId }
+        val rawLog = snapshot.logs.joinToString("\n") { line ->
+            when {
+                line.isCommand -> "TX > " + line.text.removePrefix("> ").trim()
+                line.text.trimStart().startsWith("<") -> "RX < " + line.text.trim().removePrefix("<").trim()
+                else -> "INFO " + line.text
+            }
+        }
+        val safeLog = com.example.elmdiag.domain.SupportLogRedactor.redact(rawLog).takeLast(300_000)
+        val adapterVerdict = snapshot.adapterCompatibility?.message
+            ?: snapshot.adapterDiagnostics?.adapterIdentity
+            ?: "Тест адаптера ещё не выполнялся"
+        return buildString {
+            appendLine("АВТОСКАН РФ — отчёт для разработчика")
+            appendLine("Версия приложения: $appVersion")
+            appendLine("Телефон: $deviceModel")
+            appendLine("Android: $androidVersion")
+            appendLine("Подключение: ${snapshot.connectionLabel ?: "не подключено"}")
+            appendLine("Автомобиль: ${vehicle?.displayName ?: "не выбран"}")
+            appendLine("Профиль ЭБУ: ${selectedProfile?.name ?: snapshot.selectedDiagnosticProfileId}")
+            appendLine("Вердикт адаптера: $adapterVerdict")
+            appendLine("Напряжение адаптера: ${snapshot.adapterDiagnostics?.supplyVoltage ?: "нет данных"}")
+            appendLine("Время отчёта: ${DateFormat.getDateTimeInstance().format(Date())}")
+            appendLine("--- ЖУРНАЛ TX / RX ---")
+            append(safeLog.ifBlank { "Журнал пока пуст" })
         }
     }
 

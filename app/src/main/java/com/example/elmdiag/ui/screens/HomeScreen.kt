@@ -304,6 +304,12 @@ fun HomeScreen(
                             }
                         )
                     }
+                    Text(
+                        "K-Line (ВАЗ / ГАЗ / УАЗ): рекомендуется ELM327 v1.5 на PIC18F25K80 — Bluetooth, Wi-Fi или USB.",
+                        color = TorqmaxPalette.muted,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
                 }
             }
         }

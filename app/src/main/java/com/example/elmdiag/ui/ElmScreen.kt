@@ -1,5 +1,7 @@
 package com.example.elmdiag.ui
 
+import com.example.elmdiag.BuildConfig
+
 import java.io.File
 import androidx.core.content.FileProvider
 import com.example.elmdiag.domain.AdapterTimingProfile
@@ -192,6 +194,23 @@ fun ElmScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
     val udsCanTransportReady = state.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_500K
     val context = LocalContext.current
+    val shareDeveloperReport: () -> Unit = {
+        val report = viewModel.developerSupportReport(
+            appVersion = BuildConfig.VERSION_NAME,
+            deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+            androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        )
+        runCatching {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "АВТОСКАН РФ — отчёт о проблеме")
+                putExtra(Intent.EXTRA_TEXT, report)
+            }
+            context.startActivity(Intent.createChooser(sendIntent, "Отправить лог разработчику"))
+        }.onFailure { error ->
+            Toast.makeText(context, "Не удалось открыть отправку: ${error.message}", Toast.LENGTH_LONG).show()
+        }
+    }
     val onboardingPreferences = remember(context) { com.example.elmdiag.data.SecurePreferences.open(context, "onboarding") }
     var showWelcomeDialog by remember { mutableStateOf(!onboardingPreferences.getBoolean("privacy_safety_confirmed", false)) }
     val confirmWelcome = { onboardingPreferences.edit { putBoolean("privacy_safety_confirmed", true) }; showWelcomeDialog = false }
@@ -996,7 +1015,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         onAboutClick = {
                             showSettingsScreen = false
-                            technicalInfo = "АВТОСКАН РФ • Диагностика отечественных автомобилей."
+                            technicalInfo = "АВТОСКАН РФ • Диагностика ВАЗ / ГАЗ / УАЗ.\nДля диагностики по K-Line рекомендуется ELM327 v1.5 на PIC18F25K80 (Bluetooth, Wi-Fi или USB)."
                         }
                     )
                     selectedTab == AppTab.OVERVIEW -> HomeScreen(
@@ -1027,7 +1046,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     )
                     selectedTab == AppTab.SESSIONS -> LogScreen(
                         viewModel = viewModel,
-                        onBack = { navigateToTab(AppTab.OVERVIEW) }
+                        onBack = { navigateToTab(AppTab.OVERVIEW) },
+                        onShareSupportReport = shareDeveloperReport
                     )
                     selectedTab == AppTab.SERVICE -> ToolsScreen(
                         viewModel = viewModel,
@@ -1052,6 +1072,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("ТЕХНИЧЕСКАЯ ИНФОРМАЦИЯ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.champagne)
                     Text(details, style = MaterialTheme.typography.bodyMedium, color = TorqmaxPalette.ivory)
+                    if (details.contains("АВТОСКАН РФ")) {
+                        Button(onClick = shareDeveloperReport, modifier = Modifier.fillMaxWidth()) {
+                            Text("Отправить лог разработчику")
+                        }
+                    }
                     TextButton(onClick = { technicalInfo = null }, modifier = Modifier.align(androidx.compose.ui.Alignment.End)) { Text("Закрыть") }
                 }
             }

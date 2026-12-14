@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,10 @@ import androidx.compose.material3.TextButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import android.widget.Toast
+import com.example.elmdiag.domain.ElmAdapterCompatibilityLevel
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -111,6 +116,7 @@ fun ToolsScreen(
     var customPidFormula by remember { mutableStateOf("A*256+B") }
     var customPidUnit by remember { mutableStateOf("rpm") }
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     val customPidImportJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Не удалось открыть JSON")
@@ -152,7 +158,9 @@ fun ToolsScreen(
         ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
         ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue),
         ToolAction("Профили ЭБУ", "Выбор и статус проверки профиля", Icons.Filled.Memory, AccentBlue),
-    )
+    ) + if (state.connected) listOf(
+        ToolAction("Тест адаптера", "Проверка ATI • ATAL • ATPPS • ATSP5", Icons.Filled.BatteryChargingFull, StatusSuccess)
+    ) else emptyList()
 
     Column(
         modifier = Modifier
@@ -208,6 +216,7 @@ fun ToolsScreen(
                             viewModel.readFreezeFrame()
                         }
                         "Адаптер" -> onAdapterClick()
+                        "Тест адаптера" -> viewModel.readAdapterDiagnostics()
                         "Обучение и адаптации" -> showAdaptationInfo = true
                         "Исполнительные механизмы" -> showSafetyInfo = true
                         "Журнал диагностики" -> onNavigateToSessions()
@@ -223,6 +232,35 @@ fun ToolsScreen(
                         "Сканирование ЭБУ" -> viewModel.scanPowertrainEcus()
                         "Пользовательские PID" -> showCustomPidTools = true
                         "Профили ЭБУ" -> showDiagnosticProfiles = true
+                    }
+                }
+            }
+            item(span = { GridItemSpan(2) }) {
+                state.adapterCompatibility?.let { result ->
+                    val verdictColor = when (result.level) {
+                        ElmAdapterCompatibilityLevel.FULL_ELM_V15 -> StatusSuccess
+                        ElmAdapterCompatibilityLevel.LIMITED_CLONE_V21 -> StatusWarning
+                        ElmAdapterCompatibilityLevel.INDETERMINATE -> AccentBlue
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardSurface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text("РЕЗУЛЬТАТ ТЕСТА АДАПТЕРА", color = verdictColor, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(result.message, color = PrimaryText, fontSize = 12.sp, lineHeight = 17.sp)
+                            Button(
+                                onClick = {
+                                    clipboardManager.setText(AnnotatedString(result.message))
+                                    Toast.makeText(context, "Результат теста скопирован", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.fillMaxWidth().testTag("copy_adapter_test_result")
+                            ) {
+                                Text("Скопировать результат теста")
+                            }
+                        }
                     }
                 }
             }

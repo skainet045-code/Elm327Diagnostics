@@ -62,7 +62,8 @@ import kotlin.math.abs
 @Composable
 fun LogScreen(
     viewModel: MainViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onShareSupportReport: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     val clipboard = LocalClipboardManager.current
@@ -231,6 +232,12 @@ fun LogScreen(
                         ) {
                             Text("Очистить", maxLines = 1)
                         }
+                    }
+                    OutlinedButton(
+                        onClick = onShareSupportReport,
+                        modifier = Modifier.fillMaxWidth().height(52.dp).testTag("share_developer_log")
+                    ) {
+                        Text("Отправить лог разработчику")
                     }
                     if (state.logs.isEmpty()) {
                         Text(
