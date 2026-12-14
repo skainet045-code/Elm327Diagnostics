@@ -103,6 +103,9 @@ fun ToolsScreen(
     var showProtocolNotes by remember { mutableStateOf<String?>(null) }
     var terminalCommand by remember { mutableStateOf("ATI") }
     var showBatteryTools by remember { mutableStateOf(false) }
+    var showAccelerationTimer by remember { mutableStateOf(false) }
+    var showTripComputer by remember { mutableStateOf(false) }
+    var showHud by remember { mutableStateOf(false) }
     var showCustomPidTools by remember { mutableStateOf(false) }
     var showDiagnosticProfiles by remember { mutableStateOf(false) }
     var showOpenDiagCatalog by remember { mutableStateOf(false) }
@@ -158,6 +161,9 @@ fun ToolsScreen(
         ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
         ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue),
         ToolAction("Профили ЭБУ", "Выбор и статус проверки профиля", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Замер разгона", "0–60 / 0–80 / 0–100 по скорости ЭБУ", Icons.Filled.CarRepair, AccentBlue),
+        ToolAction("Бортовой компьютер", "Расход, дистанция и стоимость поездки", Icons.Filled.Info, AccentBlue),
+        ToolAction("HUD", "Полноэкранная приборная панель", Icons.Filled.Memory, AccentBlue),
     ) + if (state.connected) listOf(
         ToolAction("Тест адаптера", "Проверка ATI • ATAL • ATPPS • ATSP5", Icons.Filled.BatteryChargingFull, StatusSuccess)
     ) else emptyList()
@@ -232,6 +238,9 @@ fun ToolsScreen(
                         "Сканирование ЭБУ" -> viewModel.scanPowertrainEcus()
                         "Пользовательские PID" -> showCustomPidTools = true
                         "Профили ЭБУ" -> showDiagnosticProfiles = true
+                        "Замер разгона" -> showAccelerationTimer = true
+                        "Бортовой компьютер" -> showTripComputer = true
+                        "HUD" -> showHud = true
                     }
                 }
             }
@@ -574,6 +583,16 @@ fun ToolsScreen(
             titleContentColor = PrimaryText,
             textContentColor = SecondaryText
         )
+    }
+
+    if (showAccelerationTimer) {
+        AccelerationTimerDialog(viewModel = viewModel, onDismiss = { showAccelerationTimer = false })
+    }
+    if (showTripComputer) {
+        TripComputerDialog(viewModel = viewModel, onDismiss = { showTripComputer = false })
+    }
+    if (showHud) {
+        HudDialog(viewModel = viewModel, onDismiss = { showHud = false })
     }
 }
 
