@@ -21,10 +21,10 @@ Professional Android diagnostic scanner for Russian vehicles: VAZ/Lada, GAZ and 
 - ISO-TP Classical CAN codec/reassembly is retained as an internal transport component for supported domestic CAN ECUs; it is not exposed as a user-facing laboratory and does not imply a compatible raw-CAN adapter is present
 - Vehicle profiles for domestic makes, saved diagnostic sessions, CSV/PDF exports and session comparison
 - Curated Russian-market DTC explanations and domestic ECU profile candidates; catalogue entries do not imply that a specific vehicle exposes those signals
-- Domestic candidate ECU templates are stored separately in `app/src/main/assets/domestic_ecus.json`; unverified templates are read-only and do not enable guessed KWP/UDS addresses, byte maps, actuator commands or resets.
+- Domestic ECU templates are stored separately in `app/src/main/assets/domestic_ecus.json` and classified by make (`vaz`, `gaz`, `uaz`) and system (engine, ABS, EPS, body electrics, SRS, climate). Unverified templates are read-only and do not enable guessed KWP/UDS addresses, byte maps, actuator commands or resets. The user-facing ECU catalog intentionally excludes foreign makes.
 - Live-data diagnostic presets prioritize only Mode 01 PIDs confirmed by the active ECU support bitmap; engineering Min/Max values are tracked from decoded readings.
 - Telemetry recording supports locally persisted manual and newly observed generic-DTC event markers, with chart overlays and marker navigation in the session journal.
-- Adapter ATRV supply readings above 18 V switch the dashboard voltage gauge to a 24 V scale after adapter diagnostics; this is adapter supply voltage, not ECU PID 42, and does not imply live J1939 transport support.
+- Adapter ATRV supply readings above 18 V switch the dashboard voltage gauge to a 24 V scale after adapter diagnostics; this is adapter supply voltage, not ECU PID 42.
 - Premium industrial TORQMAX interface, branded launcher icon and splash screen
 - GitHub Actions builds the debug APK plus release APK/AAB (signed only when all RuStore signing secrets are configured), runs JVM unit tests, Android Lint and emulator UI tests for pull requests and pushes to `main`; test reports and available APK/AAB artifacts are uploaded even when later checks fail
 
@@ -44,7 +44,7 @@ See [commercial product strategy](docs/PRODUCT_STRATEGY.md) and [paid release ch
 - **Bluetooth Classic:** paired adapters exposing the standard SPP/RFCOMM service.
 - **Bluetooth LE:** currently supports BLE adapters exposing Nordic UART Service UUIDs. Proprietary GATT profiles require a profile definition and are not assumed compatible.
 - **USB:** supported serial chipsets depend on the USB serial library's driver/prober and device firmware; CH340, FTDI and CP210x families are intended targets.
-- Generic OBD-II availability depends on the ECU, vehicle year/market and adapter quality. Manufacturer-specific modules and enhanced PIDs are not yet implemented.
+- Factory-specific domestic modules depend on the exact ECU hardware/software, vehicle configuration, transport and adapter. The current M74 KWP path is ECU-specific; other candidate profiles do not imply that enhanced PIDs or service functions are already implemented.
 - Reported compatibility must include the exact vehicle year/engine/market, adapter model/chipset, transport, detected protocol and observed ECU response. A make/model catalog entry alone is not a compatibility claim.
 
 No physical adapter or vehicle has been validated by this repository's CI.
