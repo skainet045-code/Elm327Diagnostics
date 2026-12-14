@@ -255,6 +255,7 @@ fun ToolsScreen(
             }
         }
     }
+    }
 
     if (showBatteryTools) {
         AlertDialog(
