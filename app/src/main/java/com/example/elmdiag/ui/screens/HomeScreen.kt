@@ -83,6 +83,7 @@ fun HomeScreen(
 ) {
     var showDomesticEcuPicker by remember { mutableStateOf(false) }
     var selectedDomesticMake by remember { mutableStateOf("ВАЗ / Lada") }
+    var selectedDomesticSystem by remember { mutableStateOf("Двигатель") }
     var selectedModule by remember { mutableStateOf<HomeModule?>(null) }
     val modules = listOf(
         HomeModule("D", "Двигатель", "Параметры и ошибки двигателя"),
@@ -618,15 +619,15 @@ fun HomeScreen(
     }
 
     if (showDomesticEcuPicker) {
-        val profilesForMake = state.diagnosticProfiles.filter { profile ->
-            val name = profile.name.lowercase()
-            when (selectedDomesticMake) {
-                "ВАЗ / Lada" -> name.contains("ваз") || name.contains("lada") || name.contains("renault-lada")
-                "ГАЗ" -> name.contains("газ") || name.contains("газ / уаз")
-                "УАЗ" -> name.contains("уаз") || name.contains("газ / уаз") || name.contains("uaz")
-                else -> false
-            }
-        }.distinctBy { it.id }
+        val makeKey = when (selectedDomesticMake) {
+            "ВАЗ / Lada" -> "vaz"
+            "ГАЗ" -> "gaz"
+            "УАЗ" -> "uaz"
+            else -> ""
+        }
+        val profilesForMake = state.diagnosticProfiles
+            .filter { makeKey in it.makes && it.system == selectedDomesticSystem }
+            .distinctBy { it.id }
         AlertDialog(
             onDismissRequest = { showDomesticEcuPicker = false },
             title = { Text("Марка и блок управления") },
@@ -638,6 +639,12 @@ fun HomeScreen(
                     listOf("ВАЗ / Lada", "ГАЗ", "УАЗ").forEach { make ->
                         Button(onClick = { selectedDomesticMake = make }, modifier = Modifier.fillMaxWidth()) {
                             Text(if (selectedDomesticMake == make) "✓ $make" else make)
+                        }
+                    }
+                    Text("СИСТЕМА АВТОМОБИЛЯ", color = TorqmaxPalette.champagneBright, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    listOf("Двигатель", "ABS", "ЭУР", "Электропакет", "SRS", "Климат").forEach { system ->
+                        TextButton(onClick = { selectedDomesticSystem = system }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (selectedDomesticSystem == system) "● $system" else system)
                         }
                     }
                     Text("ДОСТУПНЫЕ ПРОФИЛИ", color = TorqmaxPalette.champagneBright, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -660,7 +667,7 @@ fun HomeScreen(
                         }
                     }
                     if (profilesForMake.isEmpty()) {
-                        Text("Для этой марки профили ещё не загружены. Не отправляйте команды ЭБУ по неподтверждённым адресам.", color = TorqmaxPalette.muted, fontSize = 12.sp)
+                        Text("Для выбранной марки и системы нет профиля. Выберите другую систему или дождитесь добавления проверенного профиля. Не отправляйте команды по неподтверждённым адресам.", color = TorqmaxPalette.muted, fontSize = 12.sp)
                     }
                     Text("Автоопределение: M74 KWP — паспорт 21 80 после 50 81; CAN/UDS — F187/F190 только на адресах, ранее подтверждённых сканированием ECU; иначе используется базовая идентификация OBD-II. Неподтверждённые CAN-ID не угадываются.", color = TorqmaxPalette.muted, fontSize = 11.sp)
                 }
