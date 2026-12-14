@@ -101,4 +101,3 @@
 - Never gate an implemented screen, tab, sensor or read-only feature behind `isVerified`, `isDebug` or a placeholder flag. Keep it visible and explain its capability status.
 - Unsupported write/actuator operations must not be made executable without exact ECU-specific procedures and safety review.
 - Required pre-completion minimum: `./gradlew :app:assembleDebug :app:testDebugUnitTest`. Release gate: `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`.
-- This repository currently has no `gradlew`/wrapper JAR; CI provisions Gradle 9.9.4 and runs the equivalent `gradle` tasks until the wrapper is added.
