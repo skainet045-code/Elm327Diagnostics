@@ -8,7 +8,13 @@ enum class DiagnosticSystem(val title: String) {
     STEERING("ЭУР"),
     CLIMATE("Климат / отопитель"),
     BODY("Электропакет"),
-    VEHICLE_CONTROL("Контроллер автомобиля (VCU)"),\n    BATTERY("Высоковольтная батарея (BMS)"),\n    INVERTER("Инвертор тягового двигателя"),\n    CHARGER("Бортовое зарядное устройство (OBC)"),\n    DC_DC("Преобразователь DC-DC"),\n    THERMAL("Термоменеджмент"),\n    STABILITY("Система стабилизации (ESC)")
+    VEHICLE_CONTROL("Контроллер автомобиля (VCU)"),
+    BATTERY("Высоковольтная батарея (BMS)"),
+    INVERTER("Инвертор тягового двигателя"),
+    CHARGER("Бортовое зарядное устройство (OBC)"),
+    DC_DC("Преобразователь DC-DC"),
+    THERMAL("Термоменеджмент"),
+    STABILITY("Система стабилизации (ESC)")
 }
 
 enum class AdapterRequirement(val title: String) {
