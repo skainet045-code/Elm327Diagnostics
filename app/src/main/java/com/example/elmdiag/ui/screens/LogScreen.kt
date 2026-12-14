@@ -314,7 +314,7 @@ fun LogScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().testTag("session_history_empty"),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
                     border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
                 ) {
@@ -391,7 +391,7 @@ fun LogScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().testTag("selected_session_details"),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                     border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.3f))
                 ) {
@@ -536,7 +536,7 @@ private fun SessionCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().testTag("session_card_${session.id}"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
