@@ -79,7 +79,8 @@ fun HomeScreen(
     onReadVehicleEcuPassport: (String) -> Unit,
     onReadM74EcuPassport: () -> Unit,
     onSelectDiagnosticProfile: (String) -> Unit,
-    onAutoDetectEcu: () -> Unit
+    onAutoDetectEcu: () -> Unit,
+    onReconnectClick: () -> Unit
 ) {
     var showDomesticEcuPicker by remember { mutableStateOf(false) }
     var selectedDomesticMake by remember { mutableStateOf("ВАЗ / Lada") }
@@ -264,7 +265,7 @@ fun HomeScreen(
                     } else if (state.connected && state.ecuResponding == true) {
                         Text("Ответ ЭБУ получен", color = TorqmaxPalette.success, fontSize = 12.sp)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         StatusChip(
                             text = if (state.connected) "АДАПТЕР ONLINE" else "АДАПТЕР OFFLINE",
                             color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.muted
@@ -286,6 +287,20 @@ fun HomeScreen(
                             color = TorqmaxPalette.champagneBright
                         )
                     }
+                    Button(
+                        onClick = onReconnectClick,
+                        enabled = !state.connected && !state.busy,
+                        modifier = Modifier.fillMaxWidth().testTag("home_reconnect_action"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            when {
+                                state.busy -> "Подключение…"
+                                state.connected -> "Адаптер подключён"
+                                else -> "Подключиться заново"
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -293,10 +308,14 @@ fun HomeScreen(
         item {
             val now = System.currentTimeMillis()
             val metrics = listOf(
-                DashboardMetric("ОБОРОТЫ", state.readings["0C"]?.value, "об/мин", state.readingUpdatedAtMillis["0C"], now, 0),
+                DashboardMetric("ОБОРОТЫ", (state.readings["VAZ_KWP_RPM"] ?: state.readings["0C"])?.value, "об/мин",
+                    state.readingUpdatedAtMillis["VAZ_KWP_RPM"] ?: state.readingUpdatedAtMillis["0C"], now, 0),
                 DashboardMetric("СКОРОСТЬ", state.readings["0D"]?.value, "км/ч", state.readingUpdatedAtMillis["0D"], now, 0),
-                DashboardMetric("ТЕМПЕРАТУРА ОЖ", state.readings["05"]?.value, "°C", state.readingUpdatedAtMillis["05"], now, 1),
-                DashboardMetric("НАПРЯЖЕНИЕ", state.readings["42"]?.value, "В", state.readingUpdatedAtMillis["42"], now, 1)
+                DashboardMetric("ТЕМПЕРАТУРА ОЖ", (state.readings["VAZ_KWP_COOLANT"] ?: state.readings["05"])?.value, "°C",
+                    state.readingUpdatedAtMillis["VAZ_KWP_COOLANT"] ?: state.readingUpdatedAtMillis["05"], now, 1),
+                DashboardMetric("НАПРЯЖЕНИЕ АКБ",
+                    (state.readings["VAZ_KWP_VOLTAGE"] ?: state.readings["42"])?.value, "В",
+                    state.readingUpdatedAtMillis["VAZ_KWP_VOLTAGE"] ?: state.readingUpdatedAtMillis["42"], now, 1)
             )
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(
@@ -791,7 +810,7 @@ private fun DashboardMetricCard(metric: DashboardMetric, modifier: Modifier = Mo
     }
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
     ) {
@@ -811,19 +830,27 @@ private fun DashboardMetricCard(metric: DashboardMetric, modifier: Modifier = Mo
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    metric.value?.let {
+                if (metric.value != null) {
+                    Text(
                         when (metric.precision) {
-                            1 -> "%.1f".format(it)
-                            else -> "%.0f".format(it)
-                        }
-                    } ?: "—",
-                    color = valueColor,
-                    fontSize = 29.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1
-                )
+                            1 -> "%.1f".format(metric.value)
+                            else -> "%.0f".format(metric.value)
+                        },
+                        color = valueColor,
+                        fontSize = 29.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1
+                    )
+                } else {
+                    Text(
+                        "Нет данных",
+                        color = TorqmaxPalette.subdued,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
                 Text(
                     metric.unit,
                     color = TorqmaxPalette.muted,
