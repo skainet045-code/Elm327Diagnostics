@@ -187,11 +187,6 @@ fun LiveDataScreen(
                 )
             }
         }
-        Text(
-            "Опрос использует только PID, подтверждённые текущим ЭБУ. Иммобилайзер, пропуски по цилиндрам и другие OEM-каналы требуют отдельного проверенного профиля.",
-            color = SecondaryText, fontSize = 10.sp
-        )
-
         Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("live_data_view_modes"),
@@ -338,10 +333,10 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                         }
                         androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
                     }
-                    item { M74RawByteDumpTable(state.kwpRawParameterResponse) }
                 }
             }
         }
+        M74RawByteDumpTable(state.kwpRawParameterResponse)
     }
 }
 
@@ -518,16 +513,18 @@ private fun ReadingCard(
 
 @Composable
 private fun DigitalCockpitPanel(readings: List<ObdReading>, isTwentyFourVolt: Boolean) {
+    // M74 factory KWP readings share the same StateFlow as OBD-II, but use OEM IDs.
+    // Keep speed on the standard PID until a byte offset is verified for this ECU layout.
     val specs = listOf(
-        Triple("ОБОРОТЫ", "0C", 8_000.0),
-        Triple("СКОРОСТЬ", "0D", 240.0),
-        Triple("ОЖ", "05", 140.0),
-        Triple("НАПРЯЖЕНИЕ", "42", 18.0),
-        Triple("НАГРУЗКА", "04", 100.0),
-        Triple("O2 1", "14", 1.0),
-        Triple("O2 2", "15", 1.0),
-        Triple("O2 3", "16", 1.0),
-        Triple("O2 4", "17", 1.0),
+        Triple("ОБОРОТЫ", listOf("0C", "VAZ_KWP_RPM"), 8_000.0),
+        Triple("СКОРОСТЬ", listOf("0D"), 240.0),
+        Triple("ОЖ", listOf("05", "VAZ_KWP_COOLANT"), 140.0),
+        Triple("НАПРЯЖЕНИЕ", listOf("42", "VAZ_KWP_VOLTAGE"), 18.0),
+        Triple("МРВ", listOf("VAZ_KWP_MAF"), 25.0),
+        Triple("ДПДЗ", listOf("VAZ_KWP_THROTTLE"), 100.0),
+        Triple("УОЗ", listOf("VAZ_KWP_IGNITION"), 40.0),
+        Triple("ДТВ", listOf("VAZ_KWP_INTAKE_TEMP"), 80.0),
+        Triple("НАГРУЗКА", listOf("04"), 100.0),
     )
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -542,15 +539,15 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>, isTwentyFourVolt: Bo
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             specs.forEach { spec ->
-                val reading = readings.firstOrNull { it.pid == spec.second }
+                val reading = readings.firstOrNull { it.pid in spec.second }
                 if (reading == null) {
                     UnavailableGaugeCard(spec.first)
                 } else {
                     CircularGaugeCard(
                         label = spec.first,
                         reading = reading,
-                        minimum = if (reading.pid == "42" && isTwentyFourVolt) 18.0 else 0.0,
-                        maximum = if (reading.pid == "42" && isTwentyFourVolt) 32.0 else spec.third,
+                        minimum = if ((reading.pid == "42" || reading.pid == "VAZ_KWP_VOLTAGE") && isTwentyFourVolt) 18.0 else 0.0,
+                        maximum = if ((reading.pid == "42" || reading.pid == "VAZ_KWP_VOLTAGE") && isTwentyFourVolt) 32.0 else spec.third,
                         isTwentyFourVolt = isTwentyFourVolt,
                     )
                 }
@@ -598,8 +595,8 @@ private fun CircularGaugeCard(
     isTwentyFourVolt: Boolean = false,
 ) {
     val critical = when (reading.pid) {
-        "05" -> reading.value > 105.0
-        "42" -> if (isTwentyFourVolt) reading.value < 24.0 || reading.value > 28.4 else reading.value < 11.8 || reading.value > 15.0
+        "05", "VAZ_KWP_COOLANT" -> reading.value > 105.0
+        "42", "VAZ_KWP_VOLTAGE" -> if (isTwentyFourVolt) reading.value < 24.0 || reading.value > 28.4 else reading.value < 11.8 || reading.value > 15.0
         else -> false
     }
     val valueColor = if (critical) StatusRed else AccentCyan
@@ -609,7 +606,7 @@ private fun CircularGaugeCard(
         label = "cockpit-${reading.pid}",
     )
     val valueText = when (reading.pid) {
-        "42" -> "%.1f".format(reading.value)
+        "42", "VAZ_KWP_VOLTAGE", "VAZ_KWP_MAF", "VAZ_KWP_COOLANT", "VAZ_KWP_INTAKE_TEMP" -> "%.1f".format(reading.value)
         "14", "15", "16", "17" -> "%.2f".format(reading.value)
         else -> "%.0f".format(reading.value)
     }
