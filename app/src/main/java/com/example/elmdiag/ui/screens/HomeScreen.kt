@@ -72,6 +72,7 @@ fun HomeScreen(
     onErrorsClick: () -> Unit,
     onToolsClick: () -> Unit,
     onRunHealthCheck: () -> Unit,
+    onToggleRecording: () -> Unit,
     onScanVehicleSystems: () -> Unit,
     onReadVehicleEcuPassport: (String) -> Unit,
     onReadM74EcuPassport: () -> Unit
@@ -468,6 +469,27 @@ fun HomeScreen(
                     icon = Icons.Default.Tune,
                     color = TorqmaxPalette.warning,
                     onClick = onToolsClick
+                )
+            }
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DashboardTile(
+                    modifier = Modifier.weight(1f),
+                    title = if (state.isRecording) "Остановить запись" else "Запись сеанса",
+                    subtitle = if (state.isRecording) "Идёт сохранение телеметрии" else "Сохранить поездку и измерения",
+                    icon = Icons.Default.Bolt,
+                    color = if (state.isRecording) TorqmaxPalette.danger else TorqmaxPalette.champagneBright,
+                    onClick = onToggleRecording
+                )
+                DashboardTile(
+                    modifier = Modifier.weight(1f),
+                    title = "Сканировать системы",
+                    subtitle = state.vehicleSystemScanMessage,
+                    icon = Icons.Default.CarRepair,
+                    color = TorqmaxPalette.warning,
+                    onClick = onScanVehicleSystems
                 )
             }
         }
