@@ -447,5 +447,124 @@
     ],
     "verified": false,
     "elmProtocolSelection": "6"
+  },
+  {
+    "id": "lada-m74-can",
+    "name": "ВАЗ / Lada — М74 CAN",
+    "protocol": "uds",
+    "description": "Кандидатный CAN-профиль М74. CAN-ID, физическая адресация и поддерживаемые DID не подтверждены; команды не отправляются.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "lada-m745-kwp",
+    "name": "ВАЗ / Lada — М74.5",
+    "protocol": "kwp2000",
+    "description": "Кандидатный профиль М74.5. Требуется подтверждение точной версии ЭБУ, инициализации и карты параметров.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "lada-m74m-kwp",
+    "name": "ВАЗ / Lada — М74М",
+    "protocol": "kwp2000",
+    "description": "Кандидатный профиль М74М. Адресация, паспортные идентификаторы и карты каналов требуют проверки.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
+  },
+  {
+    "id": "vaz-bosch-me17971",
+    "name": "ВАЗ / Lada — Bosch ME17.9.71",
+    "protocol": "uds",
+    "description": "Кандидатный профиль CAN/UDS. CAN-ID, DID, сессии и параметры не заданы без подтверждения конкретного автомобиля.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "uaz-bosch-me17971",
+    "name": "УАЗ — Bosch ME17.9.71",
+    "protocol": "uds",
+    "description": "Кандидатный профиль CAN/UDS. CAN-ID, DID, сессии и параметры требуют проверки на точной платформе.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "uaz-m86",
+    "name": "УАЗ — M86",
+    "protocol": "uds",
+    "description": "Кандидатный профиль CAN/UDS. CAN-ID, DID, сессии и карты параметров не подтверждены.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6"
+  },
+  {
+    "id": "gaz-mikas103-uaz",
+    "name": "УАЗ — Микас 10.3",
+    "protocol": "kwp2000",
+    "description": "Кандидатный профиль Микас 10.3 для УАЗ. Не считать эквивалентным варианту ГАЗ без подтверждения ПО и адресации.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5"
   }
 ]
