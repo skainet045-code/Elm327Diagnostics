@@ -2388,27 +2388,38 @@ class MainViewModel : ViewModel() {
             snapshot.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
                 snapshot.detectedLinkProtocol in setOf(DetectedLinkProtocol.KWP2000_FAST_INIT, DetectedLinkProtocol.KWP2000_5_BAUD) -> readKwpEcuPassport()
             snapshot.detectedLinkProtocol in setOf(DetectedLinkProtocol.CAN_11BIT_500K, DetectedLinkProtocol.CAN_11BIT_250K) -> {
+                val confirmedEcus = snapshot.vehicleSystemScanResults
+                if (confirmedEcus.isEmpty()) {
+                    log("Автоопределение UDS: сначала сканируем CAN-адреса; паспортные DID не отправляются на непроверенные адреса.")
+                    scanVehicleSystems()
+                    return
+                }
                 val protocolNumber = if (snapshot.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_250K) "8" else "6"
                 viewModelScope.launch {
-                    _state.update { it.copy(busy = true, dashboardMessage = "Автоопределение ЭБУ: чтение UDS F187 / F190 на CAN 7E0…") }
-                    val passport = linkedMapOf<String, String>()
+                    _state.update { it.copy(busy = true, dashboardMessage = "Чтение UDS F187 / F190 на ${confirmedEcus.size} подтверждённых ЭБУ…") }
+                    val passports = linkedMapOf<String, Map<String, String>>()
                     try {
-                        val client = UdsDiagnosticClient(activeProtocol, "7E0", protocolSelection = protocolNumber, restoreProtocolSelection = protocolNumber)
-                        listOf("F187", "F190").forEach { did ->
-                            try {
-                                val result = client.readDataByIdentifier(did)
-                                log("UDS TX 7E0: 22$did")
-                                log("UDS RX 7E8: ${result.rawResponse.ifBlank { "<нет ответа>" }}")
-                                if (result.positiveResponse) passport[did] = result.rawResponse
-                            } catch (error: CancellationException) {
-                                throw error
-                            } catch (error: Exception) {
-                                log("UDS DID $did: ${error.message ?: "нет ответа"}")
+                        confirmedEcus.forEach { ecu ->
+                            val requestId = ecu.candidate.requestCanId
+                            val values = linkedMapOf<String, String>()
+                            val client = UdsDiagnosticClient(activeProtocol, requestId, protocolSelection = protocolNumber, restoreProtocolSelection = protocolNumber)
+                            listOf("F187", "F190").forEach { did ->
+                                try {
+                                    val result = client.readDataByIdentifier(did)
+                                    log("UDS TX $requestId: 22$did")
+                                    log("UDS RX ${ecu.candidate.responseCanId}: ${result.rawResponse.ifBlank { "<нет ответа>" }}")
+                                    if (result.positiveResponse) values[did] = result.rawResponse
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (error: Exception) {
+                                    log("UDS $requestId DID $did: ${error.message ?: "нет ответа"}")
+                                }
                             }
+                            if (values.isNotEmpty()) passports[requestId] = values
                         }
-                        val message = if (passport.isEmpty()) "UDS F187/F190 на CAN 7E0 не подтверждены. Другие адреса автоматически не угадываются."
-                            else "Получен паспорт UDS ЭБУ на 7E0: " + passport.keys.joinToString()
-                        _state.update { it.copy(vehicleEcuPassports = it.vehicleEcuPassports + ("7E0" to passport), dashboardMessage = message, udsDiagnosticMessage = message) }
+                        val message = if (passports.isEmpty()) "Положительных ответов F187/F190 нет на ранее подтверждённых CAN-адресах."
+                            else "Паспорта UDS получены: " + passports.keys.joinToString()
+                        _state.update { it.copy(vehicleEcuPassports = it.vehicleEcuPassports + passports, dashboardMessage = message, udsDiagnosticMessage = message) }
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Exception) {
@@ -2426,7 +2437,6 @@ class MainViewModel : ViewModel() {
             else -> readVehicleInfo()
         }
     }
-
     /** Read raw KWP 21 01 data and the 21 80 passport only on the selected M74 profile. */
     fun readKwpEcuPassport() {
         val activeProtocol = protocol
