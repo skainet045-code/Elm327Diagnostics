@@ -1,5 +1,6 @@
 package com.example.elmdiag.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import com.example.elmdiag.data.RussianDtcDatabaseLoader
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -72,6 +76,15 @@ fun ErrorsScreen(
     var showClearConfirmation by remember { mutableStateOf(false) }
     val currentLocale = LocalLocale.current.platformLocale
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var autoReadStarted by remember { mutableStateOf(false) }
+    LaunchedEffect(state.connected) {
+        if (!state.connected) autoReadStarted = false
+        else if (!autoReadStarted && state.troubleCodeModesRead.isEmpty()) {
+            autoReadStarted = true
+            viewModel.readTroubleCodes()
+        }
+    }
     val russianDtcDatabase = remember(context) {
         runCatching { RussianDtcDatabaseLoader(context).load().associateBy { it.code.uppercase() } }
             .getOrDefault(emptyMap())
@@ -125,6 +138,39 @@ fun ErrorsScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+
+            item {
+                Button(
+                    onClick = {
+                        val profileName = state.diagnosticProfiles.firstOrNull { it.id == state.selectedDiagnosticProfileId }?.name
+                            ?: state.selectedDiagnosticProfileId
+                        val report = buildString {
+                            appendLine("АВТОСКАН РФ — ОТЧЁТ ОШИБОК")
+                            appendLine("Профиль ЭБУ: $profileName")
+                            appendLine("Статус адаптера: ${if (state.connected) "ONLINE" else "OFFLINE"}")
+                            appendLine("Прочитанные режимы DTC: ${state.troubleCodeModesRead.sorted().joinToString().ifBlank { "нет подтверждённых режимов" }}")
+                            if (state.troubleCodes.isEmpty()) appendLine("Коды ошибок: не получены / отсутствуют в прочитанных режимах")
+                            state.troubleCodes.sortedWith(compareBy({ it.mode }, { it.code })).forEach { code ->
+                                appendLine("Mode ${code.mode.toString(16).uppercase().padStart(2, '0')} • ${code.code} • ${code.description.ifBlank { "расшифровка отсутствует" }}")
+                            }
+                            state.freezeFrame?.let { frame ->
+                                appendLine("СТОП-КАДР")
+                                appendLine("Триггер: ${frame.triggerCode?.code ?: "не указан"}")
+                                frame.readings.forEach { appendLine("${it.name}: ${it.value} ${it.unit}") }
+                            }
+                            state.kwpEcuIdentificationAscii?.let { appendLine("Паспорт KWP: $it") }
+                            state.vehicleVin?.let { appendLine("VIN: $it") }
+                            appendLine("Создано: ${Date()}")
+                        }
+                        clipboard.setText(AnnotatedString(report))
+                        Toast.makeText(context, "Ошибки скопированы в буфер обмена", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = state.connected || state.troubleCodes.isNotEmpty() || state.troubleCodeModesRead.isNotEmpty()
+                ) {
+                    Text("Скопировать ошибки и отчёт")
+                }
+            }
 
             item {
                 Column(
