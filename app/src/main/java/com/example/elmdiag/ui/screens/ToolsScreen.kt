@@ -135,27 +135,29 @@ fun ToolsScreen(
     }
 
     val actions = listOf(
+        ToolAction("Паспорт ЭБУ", "Идентификация блока и VIN", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Исполнительные механизмы", "Проверка доступных процедур", Icons.Filled.CarRepair, StatusWarning),
+        ToolAction("Тесты ДК и мониторов", "Кислородные датчики • Mode 05/06", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Терминал AT / KWP", "Ручной обмен с адаптером и ЭБУ", Icons.Filled.Info, AccentBlue),
+        ToolAction("История сессий", "Просмотр и сравнение поездок", Icons.Filled.Info, AccentBlue),
+        ToolAction("Экспорт PDF / CSV", "Отчёты сохранённых сеансов", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Коды ошибок", "Чтение сохранённых DTC", Icons.Filled.WarningAmber, StatusError),
         ToolAction("Готовность систем", "Мониторы OBD-II", Icons.Filled.Checklist, StatusSuccess),
-        ToolAction("Паспорт ЭБУ", "KWP 21 80 • UDS F187/F190 • OBD Mode 09", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
-        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
-        ToolAction("Обучение и адаптации", "Заводские процедуры ВАЗ / ГАЗ / УАЗ", Icons.Filled.Checklist, StatusWarning),
-        ToolAction("Исполнительные механизмы", "Вентилятор • бензонасос • реле • сброс обучения", Icons.Filled.Info, StatusWarning),
-        ToolAction("Журнал диагностики", "История сеансов, сравнение и отчёты", Icons.Filled.Info, AccentBlue),
-        ToolAction("Ожидающие ошибки • Mode 07", "Отдельный запрос pending DTC", Icons.Filled.WarningAmber, StatusWarning),
-        ToolAction("Постоянные ошибки • Mode 0A", "Отдельный запрос permanent DTC", Icons.Filled.WarningAmber, StatusError),
+        ToolAction("Адаптер", "Настройки подключения и проверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
+        ToolAction("Обучение и адаптации", "Доступные процедуры автомобиля", Icons.Filled.Checklist, StatusWarning),
+        ToolAction("Ожидающие ошибки • Mode 07", "Ожидающие DTC", Icons.Filled.WarningAmber, StatusWarning),
+        ToolAction("Постоянные ошибки • Mode 0A", "Постоянные DTC", Icons.Filled.WarningAmber, StatusError),
         ToolAction("Тесты O₂ • Mode 05", "Результаты кислородных датчиков", Icons.Filled.Checklist, AccentBlue),
-        ToolAction("Тесты мониторов • Mode 06", "Бортовые тесты и сырые значения", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Тесты мониторов • Mode 06", "Результаты бортовых тестов", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Информация авто • Mode 09", "VIN, CALID, CVN и имя ЭБУ", Icons.Filled.Memory, AccentBlue),
-                ToolAction("CAN / UDS отечественных ЭБУ", "DID, VIN, DTC и стоп-кадры • только read-only", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Терминал AT / OBD", "Ручные AT, OBD, KWP и UDS-команды", Icons.Filled.Info, AccentBlue),
+        ToolAction("Данные CAN / UDS", "Подтверждённые параметры • read-only", Icons.Filled.Memory, AccentBlue),
         ToolAction("Сброс ошибок • Mode 04", "Только после отдельного подтверждения", Icons.Filled.WarningAmber, StatusWarning),
         ToolAction("Проверка перед покупкой", "VIN, readiness, pending/permanent DTC", Icons.Filled.Checklist, AccentBlue),
-        ToolAction("Тест аккумулятора", "Напряжение покоя, пуск, зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
+        ToolAction("Тест аккумулятора", "Покой, пуск и зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
         ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
         ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue),
-        ToolAction("Профили ЭБУ", "Выбор профиля и просмотр статуса проверки", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Профили ЭБУ", "Выбор и статус проверки профиля", Icons.Filled.Memory, AccentBlue),
     )
 
     Column(
@@ -172,7 +174,7 @@ fun ToolsScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад", tint = PrimaryText)
             }
             Text(
-                text = "Тесты отечественных ЭБУ",
+                text = "Инструменты",
                 color = PrimaryText,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
@@ -205,6 +207,8 @@ fun ToolsScreen(
                             onNavigateToOverview()
                             viewModel.autoDetectDomesticEcu()
                         }
+                        "Тесты ДК и мониторов" -> onNavigateToErrors()
+                        "История сессий", "Экспорт PDF / CSV" -> onNavigateToSessions()
                         "Стоп-кадр" -> {
                             onNavigateToErrors()
                             viewModel.readFreezeFrame()
@@ -218,8 +222,8 @@ fun ToolsScreen(
                         "Тесты O₂ • Mode 05" -> { onNavigateToErrors(); viewModel.readMode05() }
                         "Тесты мониторов • Mode 06" -> { onNavigateToErrors(); viewModel.readMode06() }
                         "Информация авто • Mode 09" -> { onNavigateToOverview(); viewModel.readVehicleInfo() }
-                        "Лаборатория UDS" -> showUdsTools = true
-                        "Терминал AT / OBD" -> showTerminal = true
+                        "Данные CAN / UDS" -> showUdsTools = true
+                        "Терминал AT / KWP" -> showTerminal = true
                         "Сброс ошибок • Mode 04" -> showResetConfirmation = true
                         "Проверка перед покупкой" -> viewModel.runPrePurchaseInspection()
                         "Тест аккумулятора" -> showBatteryTools = true
@@ -360,7 +364,7 @@ fun ToolsScreen(
     if (showUdsTools) {
         AlertDialog(
             onDismissRequest = { showUdsTools = false },
-            title = { Text("UDS • лаборатория read-only") },
+            title = { Text("CAN / UDS — чтение данных") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Только CAN 11 бит. Укажите физический CAN ID ЭБУ из документации; адрес не подбирается автоматически.")
@@ -485,7 +489,7 @@ fun ToolsScreen(
     if (showTerminal) {
         AlertDialog(
             onDismissRequest = { showTerminal = false },
-            title = { Text("Терминал AT / OBD") },
+            title = { Text("Терминал AT / KWP") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -594,7 +598,7 @@ private fun ToolCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(154.dp)
+            .heightIn(min = 164.dp)
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = CardSurface),
@@ -623,14 +627,18 @@ private fun ToolCard(
                     color = PrimaryText.copy(alpha = if (enabled) 1f else 0.55f),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    lineHeight = 17.sp
+                    lineHeight = 17.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = action.subtitle,
                     color = SecondaryText,
                     fontSize = 10.sp,
-                    lineHeight = 14.sp
+                    lineHeight = 14.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
