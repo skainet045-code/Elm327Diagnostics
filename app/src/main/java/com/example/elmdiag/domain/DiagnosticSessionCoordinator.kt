@@ -28,23 +28,32 @@ class DiagnosticSessionCoordinator(
     fun activeAdapter(): DiagnosticAdapterKind? = activeKind
 
     suspend fun connect(kind: DiagnosticAdapterKind) = mutex.withLock {
-        val target = when (kind) {
-            DiagnosticAdapterKind.ELM_COMMAND -> checkNotNull(elmTransport) {
-                "ELM command adapter is not configured"
-            }
-            DiagnosticAdapterKind.RAW_CAN -> checkNotNull(rawCanTransport) {
-                "Raw CAN adapter is not configured"
-            }
-        }
-
         disconnectLocked()
         try {
-            target.connect()
-            check(target.isConnected()) { "Adapter connect completed without an active connection" }
+            when (kind) {
+                DiagnosticAdapterKind.ELM_COMMAND -> {
+                    val transport = checkNotNull(elmTransport) {
+                        "ELM command adapter is not configured"
+                    }
+                    transport.connect()
+                    check(transport.isConnected()) {
+                        "Adapter connect completed without an active connection"
+                    }
+                }
+                DiagnosticAdapterKind.RAW_CAN -> {
+                    val transport = checkNotNull(rawCanTransport) {
+                        "Raw CAN adapter is not configured"
+                    }
+                    transport.connect()
+                    check(transport.isConnected()) {
+                        "Adapter connect completed without an active connection"
+                    }
+                }
+            }
             activeKind = kind
         } catch (failure: Throwable) {
             activeKind = null
-            runCatching { target.disconnect() }
+            runCatching { disconnectTarget(kind) }
             throw failure
         }
     }
@@ -102,10 +111,13 @@ class DiagnosticSessionCoordinator(
     private suspend fun disconnectLocked() {
         val previous = activeKind
         activeKind = null
-        when (previous) {
+        if (previous != null) disconnectTarget(previous)
+    }
+
+    private suspend fun disconnectTarget(kind: DiagnosticAdapterKind) {
+        when (kind) {
             DiagnosticAdapterKind.ELM_COMMAND -> elmTransport?.disconnect()
             DiagnosticAdapterKind.RAW_CAN -> rawCanTransport?.disconnect()
-            null -> Unit
         }
     }
 }
