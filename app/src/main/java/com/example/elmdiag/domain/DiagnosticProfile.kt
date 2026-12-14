@@ -48,5 +48,9 @@ data class DiagnosticProfile(
     val elmProtocolSelection: String = "0",
     val commandDelayMs: Int = 200,
     val resetDelayMs: Int = 1_000,
-    val defaultHeader: String? = null
+    val defaultHeader: String? = null,
+    /** Domestic make keys: vaz, gaz, uaz. Empty for generic profiles. */
+    val makes: Set<String> = emptySet(),
+    /** Domestic ECU family shown in the vehicle selector. */
+    val system: String = "Двигатель"
 )
