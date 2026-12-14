@@ -127,6 +127,20 @@ class TripComputerEngineTest {
     }
 
     @Test
+    fun lpgCorrectionFactorAndPriceProduceCalibratedCostPerUnit() {
+        val engine = TripComputerEngine()
+        engine.setFuelFlowCorrectionFactor(1.25)
+        engine.setFuelPriceRublesPerUnit(32.0)
+        engine.addSample(TripComputerInput(1_000, 60.0, 1_500.0, mafGramsPerSecond = 1.0))
+        val result = engine.addSample(TripComputerInput(2_000, 60.0, 1_500.0, mafGramsPerSecond = 1.0))
+
+        assertTrue(result.fuelUsedLiters > 0.0)
+        assertEquals(result.fuelUsedLiters * 32.0, result.tripCostRubles, 1e-9)
+        assertEquals("руб/л", TripFuelType.LPG_PROPANE.priceUnit)
+        assertEquals("руб/м³", TripFuelType.LPG_METHANE.priceUnit)
+    }
+
+    @Test
     fun averageSpeedUsesIntegratedTripDistanceAndElapsedTime() {
         val engine = TripComputerEngine()
         engine.addSample(TripComputerInput(1_000, 60.0, 1_500.0, mafGramsPerSecond = 1.0))

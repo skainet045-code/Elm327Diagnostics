@@ -237,6 +237,25 @@ class NavigationTest {
     }
 
     @Test
+    fun drivingToolsAreAvailableInServiceSection() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(22)
+        composeRule.onNodeWithText("Замер разгона").assertIsDisplayed()
+        composeRule.onNodeWithText("Бортовой компьютер").assertIsDisplayed()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(24)
+        composeRule.onNodeWithText("HUD").assertIsDisplayed()
+    }
+
+    @Test
+    fun batteryTestOpensDedicatedScreen() {
+        composeRule.onNodeWithTag("navigation_tab_service").performClick()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(18)
+        composeRule.onNodeWithText("Тест АКБ").performClick()
+        composeRule.onNodeWithText("ТЕСТ АККУМУЛЯТОРА И ГЕНЕРАТОРА").assertIsDisplayed()
+        composeRule.onNodeWithText("Закрыть").performClick()
+    }
+
+    @Test
     fun settingsConnectionRowOpensConnectionScreenAndReturnsToSettings() {
         openHomeDashboard()
         composeRule.onNodeWithContentDescription("Настройки").performClick()

@@ -112,7 +112,13 @@ fun AccelerationTimerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
         if (state.connected && state.dataSource == TelemetryDataSource.REAL_ECU && sample != null) {
             val speed = sample.values["0D"]
             if (speed != null) {
+                val previous = snapshot
                 val next = engine.addSpeedSample(sample.timestampMillis, speed)
+                if (previous.isRunning && !next.isRunning && !next.isComplete &&
+                    next.timeTo60Millis == null && next.timeTo80Millis == null
+                ) {
+                    savedTargets = emptySet()
+                }
                 snapshot = next
                 listOf(60 to next.timeTo60Millis, 80 to next.timeTo80Millis, 100 to next.timeTo100Millis)
                     .forEach { (target, time) ->
@@ -138,7 +144,6 @@ fun AccelerationTimerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                         state.dataSource != TelemetryDataSource.REAL_ECU -> "Замер доступен только по реальным данным ЭБУ"
                         snapshot.isComplete -> "Замер 0–100 км/ч завершён"
                         sample?.values?.get("0D") == null -> "Нет свежего PID 0D от ЭБУ"
-                        snapshot.isComplete -> "Замер 0–100 км/ч завершён"
                         snapshot.isRunning -> "Идёт замер по скорости ЭБУ"
                         else -> "Ожидание полной остановки и начала движения"
                     },
@@ -376,7 +381,7 @@ fun HudDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                     HudMetric("ОЖ", coolant?.let { "%.0f".format(Locale.US, it) } ?: "—", "°C", Modifier.weight(1f))
                     HudMetric("НАПРЯЖЕНИЕ", voltage?.let { "%.1f".format(Locale.US, it) } ?: "—", "В", Modifier.weight(1f))
                 }
-                if (!realEcu) {
+                if (!realEcu || values.isEmpty()) {
                     Text("Нет свежих данных реального ЭБУ", color = SecondaryText, fontSize = 13.sp)
                 } else if (warnings.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
