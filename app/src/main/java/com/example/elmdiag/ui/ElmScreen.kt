@@ -736,10 +736,11 @@ fun ElmScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             val tabItems = listOf(
-                AppTab.OVERVIEW to "Кокпит",
+                AppTab.OVERVIEW to "Главная",
                 AppTab.DATA to "Датчики",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SERVICE to "Ещё"
+                AppTab.SERVICE to "Инструменты",
+                AppTab.SESSIONS to "Журнал"
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -751,8 +752,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 7.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        .padding(horizontal = 5.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     tabItems.forEach { (tab, label) ->
                         val selected = selectedTab == tab
@@ -776,7 +777,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 )
                                 .clickable { navigateToTab(tab) }
                                 .testTag(navigationTag)
-                                .padding(horizontal = 2.dp, vertical = 8.dp),
+                                .padding(horizontal = 1.dp, vertical = 9.dp)
+                                .heightIn(min = 56.dp),
                             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -787,7 +789,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(
                                 label,
                                 maxLines = 1,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued
                             )
                             Box(
