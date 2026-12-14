@@ -40,6 +40,14 @@ class ElmAdapterCompatibilityClassifierTest {
     }
 
     @Test
+    fun missingProbeResponseRemainsIndeterminateInsteadOfCallingAdapterAClone() {
+        val result = ElmAdapterCompatibilityClassifier.assess("ELM327 v1.5", "", "PPS: 00")
+
+        assertEquals(ElmAdapterCompatibilityLevel.INDETERMINATE, result.level)
+        assertEquals(null, result.supportsKLine)
+    }
+
+    @Test
     fun doesNotClaimV15WhenVersionIsUnknown() {
         val result = ElmAdapterCompatibilityClassifier.assess("ELM327", "OK", "PPS: 00")
 
