@@ -41,6 +41,7 @@ class TripComputerEngine(
     private val fuelDensityGramsPerLiter: Double = 745.0
 ) {
     private var fuelPrice = initialFuelPriceRublesPerLiter
+    private var fuelFlowCorrectionFactor = 1.0
     private var previous: TripComputerInput? = null
     private var distanceKm = 0.0
     private var fuelUsedLiters = 0.0
@@ -57,6 +58,12 @@ class TripComputerEngine(
     fun setFuelPriceRublesPerLiter(value: Double) {
         require(value.isFinite() && value >= 0.0)
         fuelPrice = value
+    }
+
+    /** User-calibrated multiplier for fuel-specific flow (e.g. LPG vs gasoline-equivalent MAF). */
+    fun setFuelFlowCorrectionFactor(value: Double) {
+        require(value.isFinite() && value in 0.1..3.0)
+        fuelFlowCorrectionFactor = value
     }
 
     fun addSample(input: TripComputerInput): TripComputerSnapshot {
@@ -136,7 +143,7 @@ class TripComputerEngine(
     private fun calculateFuelRate(input: TripComputerInput): Pair<Double?, FuelRateSource> {
         val maf = input.mafGramsPerSecond
         if (maf != null && maf.isFinite() && maf >= 0.0) {
-            return (maf / stoichiometricAirFuelRatio / fuelDensityGramsPerLiter * SECONDS_PER_HOUR) to FuelRateSource.MAF
+            return (maf / stoichiometricAirFuelRatio / fuelDensityGramsPerLiter * SECONDS_PER_HOUR * fuelFlowCorrectionFactor) to FuelRateSource.MAF
         }
 
         val map = input.mapKpa
@@ -157,7 +164,7 @@ class TripComputerEngine(
                     input.volumetricEfficiency!! / (AIR_GAS_CONSTANT * temperatureKelvin) * GRAMS_PER_KILOGRAM
                 val lph = airMassGramsPerSecond / stoichiometricAirFuelRatio /
                     fuelDensityGramsPerLiter * SECONDS_PER_HOUR
-                if (lph.isFinite() && lph >= 0.0) return lph to FuelRateSource.SPEED_DENSITY
+                if (lph.isFinite() && lph >= 0.0) return (lph * fuelFlowCorrectionFactor) to FuelRateSource.SPEED_DENSITY
             }
         }
 
@@ -173,7 +180,7 @@ class TripComputerEngine(
             val fuelCcPerSecond = pulseSeconds * injectorFlow / SECONDS_PER_MINUTE *
                 injectionEventsPerSecondPerCylinder * cylinders
             val lph = fuelCcPerSecond * CC_TO_LITERS * SECONDS_PER_HOUR
-            if (lph.isFinite() && lph >= 0.0) return lph to FuelRateSource.INJECTOR_PULSE
+            if (lph.isFinite() && lph >= 0.0) return (lph * fuelFlowCorrectionFactor) to FuelRateSource.INJECTOR_PULSE
         }
         return null to FuelRateSource.UNAVAILABLE
     }
