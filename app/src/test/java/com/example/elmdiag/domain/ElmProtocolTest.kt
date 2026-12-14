@@ -545,4 +545,31 @@ class ElmProtocolTest {
         assertTrue(protocol.execute("010C").response.contains("M74_KWP_SESSION_ACTIVE"))
     }
 
+
+    @Test
+    fun failedAdapterSelfTestRestoreDoesNotLeaveM74SessionMarkedActive() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        var sessionAttempts = 0
+        fake.responseFor = { command ->
+            if (command == "1081") {
+                sessionAttempts++
+                if (sessionAttempts == 1) "5081" else "7F1083"
+            } else "OK"
+        }
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, delayMillis = {})
+        protocol.reinitializeM74KwpSession()
+        fake.commands.clear()
+
+        protocol.executeSequence(
+            commands = listOf("ATI", "AT@1", "ATAL", "ATPPS", "ATSP5"),
+            cleanupCommands = listOf("ATSH8110F1", "1081"),
+            cleanupDelayMs = 250L
+        )
+        val standardObd = protocol.execute("010C")
+
+        assertEquals("OK", standardObd.response)
+        assertEquals("010C", fake.commands.last())
+    }
+
 }
