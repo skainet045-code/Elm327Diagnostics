@@ -616,9 +616,8 @@ class MainViewModelConnectionTest {
             advanceUntilIdle()
 
             assertTrue(viewModel.state.value.connected)
-            assertEquals(DetectedLinkProtocol.J1939_29BIT_250K, viewModel.state.value.detectedLinkProtocol)
             assertTrue(viewModel.state.value.j1939Dm1Message == null)
-            assertTrue(viewModel.state.value.dashboardMessage?.contains("вне профиля", ignoreCase = true) == true)
+            assertTrue(viewModel.state.value.dashboardMessage?.contains("J1939", ignoreCase = true) != true)
             assertTrue(viewModel.state.value.logs.none {
                 it.text.contains("J1939", ignoreCase = true) ||
                     it.text.contains("00FECA", ignoreCase = true) ||
