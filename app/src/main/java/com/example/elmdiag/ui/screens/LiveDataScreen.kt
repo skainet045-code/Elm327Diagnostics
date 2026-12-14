@@ -636,7 +636,7 @@ private fun UnavailableGaugeCard(label: String) {
                     Text("Н/Д", color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Text("НЕТ ОТВЕТА ЭБУ", color = SecondaryText, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("НЕТ ДАННЫХ", color = SecondaryText, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
