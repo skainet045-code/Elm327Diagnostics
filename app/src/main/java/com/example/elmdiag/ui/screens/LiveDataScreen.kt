@@ -83,17 +83,18 @@ import com.example.elmdiag.ui.theme.PrimaryText
 import com.example.elmdiag.ui.theme.SecondaryText
 import java.text.DecimalFormat
 
-private enum class LiveDataViewMode(val title: String) { CARDS("Карточки"), TABLE("Инженерная таблица"), MULTI_CHART("Мульти-график") }
+private enum class LiveDataViewMode(val title: String) { CARDS("Карточки"), TABLE("Список"), MULTI_CHART("Графики") }
 
 private enum class LiveDataTab(val title: String) {
-    BASIC("Основные"),
-    ADVANCED("Расширенные"),
-    CHART("График")
+    BASIC("Параметры"),
+    ADVANCED("Заводские")
 }
 
 @Composable
 fun LiveDataScreen(
     viewModel: MainViewModel,
+    favoriteSensorPids: Set<String>,
+    onToggleFavoriteSensor: (String) -> Unit,
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
@@ -189,28 +190,52 @@ fun LiveDataScreen(
         }
         Spacer(Modifier.height(8.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("live_data_view_modes"),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth()
+                .background(CardSurface, RoundedCornerShape(14.dp))
+                .padding(4.dp)
+                .testTag("live_data_view_modes"),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             LiveDataViewMode.values().forEach { mode ->
-                FilterChip(
-                    selected = selectedViewMode == mode,
+                Surface(
                     onClick = { selectedViewMode = mode },
-                    label = { Text(mode.title, maxLines = 1) }
-                )
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selectedViewMode == mode) AccentBlue else CardSurface
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            mode.title,
+                            color = if (selectedViewMode == mode) PrimaryText else SecondaryText,
+                            fontSize = 12.sp,
+                            fontWeight = if (selectedViewMode == mode) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(10.dp))
         Box(modifier = Modifier.weight(1f)) {
             when (selectedViewMode) {
-                LiveDataViewMode.CARDS -> when (selectedTab) {
-                    LiveDataTab.BASIC -> ReadingList(state = state, advanced = false)
-                    LiveDataTab.ADVANCED -> ReadingList(state = state, advanced = true)
-                    LiveDataTab.CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
-                }
-                LiveDataViewMode.TABLE -> ReadingEngineeringTable(state = state, onReset = viewModel::resetSessionMinMax)
-                LiveDataViewMode.MULTI_CHART -> ReadingChart(state = state, onToggleRecording = { viewModel.setRecording(!state.isRecording) })
+                LiveDataViewMode.CARDS -> ReadingList(
+                    state = state,
+                    advanced = selectedTab == LiveDataTab.ADVANCED,
+                    favoritePids = favoriteSensorPids,
+                    onToggleFavorite = onToggleFavoriteSensor
+                )
+                LiveDataViewMode.TABLE -> ReadingEngineeringTable(
+                    state = state,
+                    favorites = favoriteSensorPids,
+                    onToggleFavorite = onToggleFavoriteSensor,
+                    onReset = viewModel::resetSessionMinMax
+                )
+                LiveDataViewMode.MULTI_CHART -> ReadingChart(
+                    state = state,
+                    favoritePids = favoriteSensorPids,
+                    onToggleRecording = { viewModel.setRecording(!state.isRecording) }
+                )
             }
         }
 
@@ -253,12 +278,12 @@ fun LiveDataScreen(
 }
 
 @Composable
-private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
-    val context = LocalContext.current
-    val preferences = remember { context.getSharedPreferences("torqmax_sensor_preferences", android.content.Context.MODE_PRIVATE) }
-    var favorites by remember {
-        mutableStateOf(preferences.getStringSet("favorite_pids", emptySet())?.toSet() ?: emptySet())
-    }
+private fun ReadingEngineeringTable(
+    state: ElmUiState,
+    favorites: Set<String>,
+    onToggleFavorite: (String) -> Unit,
+    onReset: () -> Unit
+) {
     val groups = remember(state.readings, favorites) {
         fun groupFor(reading: ObdReading): String {
             val pid = reading.pid.uppercase()
@@ -316,8 +341,7 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
                                 onClick = {
-                                    favorites = if (favorite) favorites - reading.pid else favorites + reading.pid
-                                    preferences.edit().putStringSet("favorite_pids", favorites.toSet()).apply()
+                                    onToggleFavorite(reading.pid)
                                 },
                                 modifier = Modifier.size(30.dp)
                             ) {
@@ -329,7 +353,7 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                             }
                             Text(number.format(reading.value), color = m74ReadingColor(reading.pid, reading.value), fontSize = 12.sp, modifier = Modifier.weight(.7f))
                             Text(reading.unit, color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(.48f))
-                            Text(M74ReferenceRanges.forPid(reading.pid)?.display() ?: reading.normalRangeText.ifBlank { "—" }, color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.82f))
+                            Text(M74ReferenceRanges.forPid(reading.pid)?.display() ?: reading.normalRangeText.ifBlank { "не задана" }, color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.82f))
                         }
                         androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
                     }
@@ -389,10 +413,18 @@ private fun M74RawByteDumpTable(rawResponse: String?) {
 }
 
 @Composable
-private fun ReadingList(state: ElmUiState, advanced: Boolean) {
-    val readings = remember(state.readings, advanced) {
-        state.readings.values
-            .sortedWith(compareBy<ObdReading> { it.name.lowercase() }.thenBy { it.pid })
+private fun ReadingList(
+    state: ElmUiState,
+    advanced: Boolean,
+    favoritePids: Set<String>,
+    onToggleFavorite: (String) -> Unit
+) {
+    val readings = remember(state.readings, advanced, favoritePids) {
+        state.readings.values.sortedWith(
+            compareBy<ObdReading> { if (it.pid in favoritePids) 0 else 1 }
+                .thenBy { it.name.lowercase() }
+                .thenBy { it.pid }
+        )
     }
 
     LazyColumn(
@@ -412,7 +444,9 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
                     reading = reading,
                     advanced = advanced,
                     updatedAt = state.readingUpdatedAtMillis[reading.pid],
-                    latencyMs = state.readingLatencyMillis[reading.pid]
+                    latencyMs = state.readingLatencyMillis[reading.pid],
+                    favorite = reading.pid in favoritePids,
+                    onToggleFavorite = { onToggleFavorite(reading.pid) }
                 )
             }
         }
@@ -432,7 +466,9 @@ private fun ReadingCard(
     reading: ObdReading,
     advanced: Boolean,
     updatedAt: Long?,
-    latencyMs: Long?
+    latencyMs: Long?,
+    favorite: Boolean,
+    onToggleFavorite: () -> Unit
 ) {
     val numberFormat = remember { DecimalFormat("#,##0.##") }
     val voltageFormat = remember { DecimalFormat("0.0") }
@@ -459,6 +495,14 @@ private fun ReadingCard(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f).padding(start = 11.dp)
             )
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                    contentDescription = if (favorite) "Убрать из избранного" else "В избранное",
+                    tint = if (favorite) AccentBlue else SecondaryText,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             if (reading.normalRangeText.isNotBlank() || reading.diagnosticHint.isNotBlank()) {
                 TextButton(onClick = { showReference = true }) {
                     Text("?", color = AccentBlue, fontWeight = FontWeight.Bold)
@@ -588,7 +632,7 @@ private fun UnavailableGaugeCard(label: String) {
             Text(label, color = SecondaryText, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("—", color = SecondaryText, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text("Нет данных", color = SecondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text("Н/Д", color = SecondaryText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -783,9 +827,14 @@ private fun RawProtocolValue(label: String, raw: String) {
 }
 
 @Composable
-private fun ReadingChart(state: ElmUiState, onToggleRecording: () -> Unit) {
-    val availablePids = remember(state.liveHistory, state.readings) {
-        (state.readings.keys + state.liveHistory.flatMap { it.values.keys }).distinct().sorted()
+private fun ReadingChart(
+    state: ElmUiState,
+    favoritePids: Set<String>,
+    onToggleRecording: () -> Unit
+) {
+    val availablePids = remember(state.liveHistory, state.readings, favoritePids) {
+        (state.readings.keys + state.liveHistory.flatMap { it.values.keys }).distinct()
+            .sortedWith(compareBy<String> { if (it in favoritePids) 0 else 1 }.thenBy { it })
     }
     val pid = availablePids.firstOrNull()
     val points = remember(state.liveHistory, pid) {
