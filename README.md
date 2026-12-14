@@ -4,7 +4,7 @@
 
 [![Android CI](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml) [![CodeQL](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml)
 
-Professional Android diagnostic scanner for Russian vehicles and the Russian-market fleet: VAZ/Lada, GAZ, UAZ, Moskvich, Aurus, Evolute and Sollers. Historical ZAZ models are catalogued separately as a Ukrainian marque. A catalog entry does not imply enhanced ECU compatibility. Factory KWP2000 and domestic CAN ECU diagnostics are the primary product path; generic OBD-II is a secondary baseline for compatible vehicles. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
+Professional Android diagnostic scanner for Russian vehicles and the Russian-market fleet: VAZ/Lada, GAZ, UAZ, Moskvich, Aurus, Evolute and Sollers. A catalog entry does not imply enhanced ECU compatibility. Factory KWP2000 and domestic CAN ECU diagnostics are the primary product path; generic OBD-II is a secondary baseline for compatible vehicles. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
 
 ## Current engineering baseline — 0.3.0
 
