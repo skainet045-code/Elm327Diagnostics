@@ -12,7 +12,7 @@ class SessionCsvExporterTest {
             )
         )
         assertEquals(
-            "# source=REAL_ECU\ntimestamp_epoch_ms,PID_0C,PID_0D\n1000,850.00,0.00\n2000,1000.00,\n",
+            "# АВТОСКАН РФ — Диагностика ВАЗ / ГАЗ / УАЗ\n# source=REAL_ECU\ntimestamp_epoch_ms,PID_0C,PID_0D\n1000,850.00,0.00\n2000,1000.00,\n",
             csv
         )
     }
@@ -22,7 +22,7 @@ class SessionCsvExporterTest {
         val csv = SessionCsvExporter.toCsv(
             listOf(SessionSample(3_000L, mapOf(pid to 12.0)))
         )
-        val expectedHeader = "# source=REAL_ECU\ntimestamp_epoch_ms," + "\"PID_0C," + '\r' + '\n' + "\"\"x\""
+        val expectedHeader = "# АВТОСКАН РФ — Диагностика ВАЗ / ГАЗ / УАЗ\n# source=REAL_ECU\ntimestamp_epoch_ms," + "\"PID_0C," + '\r' + '\n' + "\"\"x\""
         assertEquals(expectedHeader + "\n3000,12.00\n", csv)
     }
 
@@ -31,10 +31,10 @@ class SessionCsvExporterTest {
             listOf(SessionSample(4_000L, mapOf("0C" to 11.764705882352942))),
             "DEMO_SIMULATION"
         )
-        assertEquals("# source=DEMO_SIMULATION\ntimestamp_epoch_ms,PID_0C\n4000,11.76\n", csv)
+        assertEquals("# АВТОСКАН РФ — Диагностика ВАЗ / ГАЗ / УАЗ\n# source=DEMO_SIMULATION\ntimestamp_epoch_ms,PID_0C\n4000,11.76\n", csv)
     }
 
     @Test fun exportsEmptySessionWithTimestampColumn() {
-        assertEquals("# source=REAL_ECU\ntimestamp_epoch_ms\n", SessionCsvExporter.toCsv(emptyList()))
+        assertEquals("# АВТОСКАН РФ — Диагностика ВАЗ / ГАЗ / УАЗ\n# source=REAL_ECU\ntimestamp_epoch_ms\n", SessionCsvExporter.toCsv(emptyList()))
     }
 }

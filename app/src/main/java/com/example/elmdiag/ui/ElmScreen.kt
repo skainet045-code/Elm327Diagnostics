@@ -60,6 +60,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -79,6 +80,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.Crossfade
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -144,7 +146,6 @@ import com.example.elmdiag.data.VirtualElmFaultMode
 import com.example.elmdiag.data.UsbElmTransport
 import com.example.elmdiag.data.VehicleProfile
 import com.example.elmdiag.data.RussianVehicleCatalog
-import com.example.elmdiag.data.GlobalVehicleCatalog
 import com.example.elmdiag.data.EcuSystemCatalog
 import com.example.elmdiag.data.elm327Access
 import com.example.elmdiag.data.VehicleSensorCatalog
@@ -168,7 +169,7 @@ private enum class DashboardPreset(val title: String, val pids: Set<String>?) {
 private enum class UiLanguage(val code: String) { RU("RU"), EN("EN"), DE("DE") }
 private fun tr(ru: String, language: UiLanguage): String {
     if (language == UiLanguage.RU) return ru
-    val en = mapOf("Ежедневно" to "Daily", "Диагностика" to "Diagnostics", "Спорт" to "Sport", "Мастерская" to "Workshop", "ПАНЕЛЬ БЫСТРОГО ДОСТУПА" to "QUICK ACCESS DASHBOARD", "ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН" to "ACTIVE VEHICLE PROFILE", "ВАШ АВТОМОБИЛЬ • ВАШИ ДАННЫЕ" to "YOUR VEHICLE • YOUR DATA", "ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ" to "PRECISION • LIVE ECU TELEMETRY", "АДАПТЕР ПОДКЛЮЧЁН" to "ADAPTER CONNECTED", "АДАПТЕР НЕ ПОДКЛЮЧЁН" to "ADAPTER NOT CONNECTED", "ВЫПОЛНЯЕТСЯ" to "WORKING", "ЭБУ ОТВЕЧАЕТ" to "ECU RESPONDING", "ЭБУ НЕ ОТВЕЧАЕТ" to "ECU NOT RESPONDING", "ОТВЕТ ЭБУ НЕ ПРОВЕРЕН" to "ECU RESPONSE NOT VERIFIED", "СИСТЕМА ГОТОВА" to "SYSTEM READY", "ОЖИДАНИЕ АДАПТЕРА" to "WAITING FOR ADAPTER", "＋  ДОБАВИТЬ АВТОМОБИЛЬ" to "＋  ADD VEHICLE", "ГОД" to "YEAR", "ДВИГАТЕЛЬ" to "ENGINE", "ЭБУ ПОДКЛЮЧЁН" to "ECU CONNECTED", "параметров доступны" to "parameters available","ДИАГНОСТИКА И ОШИБКИ" to "DIAGNOSTICS & FAULTS", "ЖУРНАЛ И ОТЧЁТЫ" to "SESSION LOG & REPORTS", "ИНСТРУМЕНТЫ И СЕРВИС" to "TOOLS & SERVICE", "ОБЗОР" to "OVERVIEW", "АДАПТЕР НЕ ПОДКЛЮЧЁН • ПЕРЕЙДИТЕ ВО ВКЛАДКУ «АВТО»" to "ADAPTER DISCONNECTED • OPEN THE GARAGE TAB", "Универсальные данные OBD-II носят справочный характер. Выполняйте диагностику только на безопасно припаркованном автомобиле." to "Generic OBD-II data is informational. Perform diagnostics only when the vehicle is safely parked.", "БЫСТРЫЙ ДОСТУП" to "QUICK ACCESS", "Живые данные" to "Live data", "Журнал" to "Session log", "Инструменты" to "Tools", "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики." to "No vehicle selected. Save a profile to link its VIN and diagnostic history.", "Данные автомобиля не указаны" to "Vehicle details not provided", "VIN не сохранён" to "VIN not saved", "Системы автомобиля: " to "Vehicle system candidates: ", "Скрыть системы и блоки" to "Hide systems and ECUs", "Показать системы и блоки" to "Show systems and ECUs", "Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля." to "This is a checklist of possible systems, not detected ECUs. Each module must be confirmed by scanning the actual vehicle.", "НЕ ПРОВЕРЕН" to "NOT VERIFIED", "Выбран" to "Selected", "Выбрать" to "Select", "семейств-кандидатов" to "candidate families", "Выбран: " to "Selected: ", "Сохранённые ошибки" to "Stored faults", "Ожидающие ошибки (07)" to "Pending faults (07)", "Постоянные ошибки (0A)" to "Permanent faults (0A)", "Проверка адаптера" to "Adapter check", "Считать VIN (09)" to "Read VIN (09)", "Готовность систем (01)" to "System readiness (01)", "Стоп-кадр (02)" to "Freeze frame (02)", "Тесты O₂ (05)" to "O₂ tests (05)", "Тесты мониторов (06)" to "Monitor tests (06)",  "Показываются только параметры, реально доступные от ЭБУ. Избранные датчики располагаются первыми." to "Only parameters actually available from the ECU are shown. Favorite sensors appear first.", "Обзор" to "Overview", "Авто" to "Garage", "Данные" to "Dashboard", "Ошибки" to "Diagnostics", "Журнал" to "Logs", "Инструменты" to "Tools", "Сеансы" to "Sessions", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327 Diagnostics", "Тип подключения" to "Connection", "Выберите способ соединения телефона с адаптером ELM327. Bluetooth, USB и Wi-Fi — это интерфейсы связи, а не протоколы автомобиля." to "Choose how the phone connects to the ELM327 adapter: Bluetooth, USB, or Wi-Fi. This is the phone-to-adapter link, not the vehicle diagnostic protocol.", "Найти адаптеры" to "Find adapters", "Подключить" to "Connect", "Отключить" to "Disconnect", "ГАРАЖ АВТОМОБИЛЕЙ" to "VEHICLE GARAGE", "Добавить автомобиль" to "Add vehicle", "Сохраните марку, модель и данные двигателя — приложение привяжет к профилю VIN и историю диагностики." to "Save the make, model and engine details to link the VIN and diagnostic history to this profile.", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER SELF-TEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "EMISSIONS READINESS", "ДАННЫЕ АВТОМОБИЛЯ" to "LIVE VEHICLE DATA", "БЫСТРЫЙ ДОСТУП • ИЗБРАННЫЕ ДАТЧИКИ" to "QUICK ACCESS • FAVORITE SENSORS", "Здесь будут ваши основные показатели" to "Your key readings will appear here", "Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ." to "Add sensors to favorites below. Only values actually received from the ECU appear here.", "ИСТОРИЯ СЕАНСОВ" to "SESSION HISTORY", "СТОП-КАДР • MODE 02" to "FREEZE FRAME • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "ON-BOARD TESTS • MODE 06", "ПАМЯТЬ ОШИБОК" to "FAULT MEMORY", "ТЕРМИНАЛ ELM" to "ELM TERMINAL", "Записать параметры" to "Record data", "Приостановить запись" to "Pause recording", "Очистить график" to "Clear chart", "Открыть" to "Open", "Удалить" to "Delete", "Экспорт CSV" to "Export CSV", "Отчёт PDF" to "PDF report", "Отмена" to "Cancel", "Сохранить автомобиль" to "Save vehicle", "Подтвердить сброс" to "Confirm reset", "Сброс Mode 04 может удалить сохранённые и ожидающие коды неисправностей системы выбросов, данные стоп-кадра и сбросить мониторы готовности. Приложение не очищает постоянные коды неисправностей. Выполняйте сброс только при включённом зажигании и выключенном двигателе, на безопасно припаркованном автомобиле; предварительно сохраните нужные диагностические данные." to "The Mode 04 reset can erase stored and pending emissions DTCs and freeze-frame data, and reset readiness monitors. This app does not clear permanent DTCs. Perform the reset only with the ignition ON and engine OFF, with the vehicle safely parked; save any diagnostic data you need beforehand.")
+    val en = mapOf("Ежедневно" to "Daily", "Диагностика" to "Diagnostics", "Спорт" to "Sport", "Мастерская" to "Workshop", "ПАНЕЛЬ БЫСТРОГО ДОСТУПА" to "QUICK ACCESS DASHBOARD", "ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН" to "ACTIVE VEHICLE PROFILE", "ВАШ АВТОМОБИЛЬ • ВАШИ ДАННЫЕ" to "YOUR VEHICLE • YOUR DATA", "ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ" to "PRECISION • LIVE ECU TELEMETRY", "АДАПТЕР ПОДКЛЮЧЁН" to "ADAPTER CONNECTED", "АДАПТЕР НЕ ПОДКЛЮЧЁН" to "ADAPTER NOT CONNECTED", "ВЫПОЛНЯЕТСЯ" to "WORKING", "ЭБУ ОТВЕЧАЕТ" to "ECU RESPONDING", "ЭБУ НЕ ОТВЕЧАЕТ" to "ECU NOT RESPONDING", "ОТВЕТ ЭБУ НЕ ПРОВЕРЕН" to "ECU RESPONSE NOT VERIFIED", "СИСТЕМА ГОТОВА" to "SYSTEM READY", "ОЖИДАНИЕ АДАПТЕРА" to "WAITING FOR ADAPTER", "＋  ДОБАВИТЬ АВТОМОБИЛЬ" to "＋  ADD VEHICLE", "ГОД" to "YEAR", "ДВИГАТЕЛЬ" to "ENGINE", "ЭБУ ПОДКЛЮЧЁН" to "ECU CONNECTED", "параметров доступны" to "parameters available","ДИАГНОСТИКА И ОШИБКИ" to "DIAGNOSTICS & FAULTS", "ЖУРНАЛ И ОТЧЁТЫ" to "SESSION LOG & REPORTS", "ИНСТРУМЕНТЫ И СЕРВИС" to "TOOLS & SERVICE", "ОБЗОР" to "OVERVIEW", "АДАПТЕР НЕ ПОДКЛЮЧЁН • ПЕРЕЙДИТЕ ВО ВКЛАДКУ «АВТО»" to "ADAPTER DISCONNECTED • OPEN THE GARAGE TAB", "Универсальные данные OBD-II носят справочный характер. Выполняйте диагностику только на безопасно припаркованном автомобиле." to "Generic OBD-II data is informational. Perform diagnostics only when the vehicle is safely parked.", "БЫСТРЫЙ ДОСТУП" to "QUICK ACCESS", "Живые данные" to "Live data", "Журнал" to "Session log", "Инструменты" to "Tools", "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики." to "No vehicle selected. Save a profile to link its VIN and diagnostic history.", "Данные автомобиля не указаны" to "Vehicle details not provided", "VIN не сохранён" to "VIN not saved", "Системы автомобиля: " to "Vehicle system candidates: ", "Скрыть системы и блоки" to "Hide systems and ECUs", "Показать системы и блоки" to "Show systems and ECUs", "Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля." to "This is a checklist of possible systems, not detected ECUs. Each module must be confirmed by scanning the actual vehicle.", "НЕ ПРОВЕРЕН" to "NOT VERIFIED", "Выбран" to "Selected", "Выбрать" to "Select", "семейств-кандидатов" to "candidate families", "Выбран: " to "Selected: ", "Сохранённые ошибки" to "Stored faults", "Ожидающие ошибки (07)" to "Pending faults (07)", "Постоянные ошибки (0A)" to "Permanent faults (0A)", "Проверка адаптера" to "Adapter check", "Считать VIN (09)" to "Read VIN (09)", "Готовность систем (01)" to "System readiness (01)", "Стоп-кадр (02)" to "Freeze frame (02)", "Тесты O₂ (05)" to "O₂ tests (05)", "Тесты мониторов (06)" to "Monitor tests (06)",  "Показываются только параметры, реально доступные от ЭБУ. Избранные датчики располагаются первыми." to "Only parameters actually available from the ECU are shown. Favorite sensors appear first.", "Обзор" to "Overview", "Авто" to "Garage", "Данные" to "Dashboard", "Ошибки" to "Diagnostics", "Журнал" to "Logs", "Инструменты" to "Tools", "Сеансы" to "Sessions", "Сервис" to "Service", "АВТОСКАН РФ" to "АВТОСКАН РФ", "Тип подключения" to "Connection", "Выберите способ соединения телефона с адаптером ELM327. Bluetooth, USB и Wi-Fi — это интерфейсы связи, а не протоколы автомобиля." to "Choose how the phone connects to the ELM327 adapter: Bluetooth, USB, or Wi-Fi. This is the phone-to-adapter link, not the vehicle diagnostic protocol.", "Найти адаптеры" to "Find adapters", "Подключить" to "Connect", "Отключить" to "Disconnect", "ГАРАЖ АВТОМОБИЛЕЙ" to "VEHICLE GARAGE", "Добавить автомобиль" to "Add vehicle", "Сохраните марку, модель и данные двигателя — приложение привяжет к профилю VIN и историю диагностики." to "Save the make, model and engine details to link the VIN and diagnostic history to this profile.", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER SELF-TEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "EMISSIONS READINESS", "ДАННЫЕ АВТОМОБИЛЯ" to "LIVE VEHICLE DATA", "БЫСТРЫЙ ДОСТУП • ИЗБРАННЫЕ ДАТЧИКИ" to "QUICK ACCESS • FAVORITE SENSORS", "Здесь будут ваши основные показатели" to "Your key readings will appear here", "Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ." to "Add sensors to favorites below. Only values actually received from the ECU appear here.", "ИСТОРИЯ СЕАНСОВ" to "SESSION HISTORY", "СТОП-КАДР • MODE 02" to "FREEZE FRAME • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "ON-BOARD TESTS • MODE 06", "ПАМЯТЬ ОШИБОК" to "FAULT MEMORY", "ТЕРМИНАЛ ELM" to "ELM TERMINAL", "Записать параметры" to "Record data", "Приостановить запись" to "Pause recording", "Очистить график" to "Clear chart", "Открыть" to "Open", "Удалить" to "Delete", "Экспорт CSV" to "Export CSV", "Отчёт PDF" to "PDF report", "Отмена" to "Cancel", "Сохранить автомобиль" to "Save vehicle", "Подтвердить сброс" to "Confirm reset", "Сброс Mode 04 может удалить сохранённые и ожидающие коды неисправностей системы выбросов, данные стоп-кадра и сбросить мониторы готовности. Приложение не очищает постоянные коды неисправностей. Выполняйте сброс только при включённом зажигании и выключенном двигателе, на безопасно припаркованном автомобиле; предварительно сохраните нужные диагностические данные." to "The Mode 04 reset can erase stored and pending emissions DTCs and freeze-frame data, and reset readiness monitors. This app does not clear permanent DTCs. Perform the reset only with the ignition ON and engine OFF, with the vehicle safely parked; save any diagnostic data you need beforehand.")
     val de = mapOf("Ежедневно" to "Alltag", "Диагностика" to "Diagnose", "Спорт" to "Sport", "Мастерская" to "Werkstatt", "ПАНЕЛЬ БЫСТРОГО ДОСТУПА" to "SCHNELLZUGRIFF-DASHBOARD", "ПРОФИЛЬ АВТОМОБИЛЯ АКТИВЕН" to "FAHRZEUGPROFIL AKTIV", "ВАШ АВТОМОБИЛЬ • ВАШИ ДАННЫЕ" to "IHR FAHRZEUG • IHRE DATEN", "ТОЧНОСТЬ • ТЕЛЕМЕТРИЯ ЭБУ В РЕАЛЬНОМ ВРЕМЕНИ" to "PRÄZISION • ECU-LIVE-TELEMETRIE", "АДАПТЕР ПОДКЛЮЧЁН" to "ADAPTER VERBUNDEN", "АДАПТЕР НЕ ПОДКЛЮЧЁН" to "ADAPTER NICHT VERBUNDEN", "ВЫПОЛНЯЕТСЯ" to "WIRD AUSGEFÜHRT", "ЭБУ ОТВЕЧАЕТ" to "STEUERGERÄT ANTWORTET", "ЭБУ НЕ ОТВЕЧАЕТ" to "STEUERGERÄT ANTWORTET NICHT", "ОТВЕТ ЭБУ НЕ ПРОВЕРЕН" to "STEUERGERÄT-ANTWORT NICHT GEPRÜFT", "СИСТЕМА ГОТОВА" to "SYSTEM BEREIT", "ОЖИДАНИЕ АДАПТЕРА" to "WARTE AUF ADAPTER", "＋  ДОБАВИТЬ АВТОМОБИЛЬ" to "＋  FAHRZEUG HINZUFÜGEN", "ГОД" to "JAHR", "ДВИГАТЕЛЬ" to "MOTOR", "ЭБУ ПОДКЛЮЧЁН" to "STEUERGERÄT VERBUNDEN", "параметров доступны" to "Parameter verfügbar","ДИАГНОСТИКА И ОШИБКИ" to "DIAGNOSE & FEHLER", "ЖУРНАЛ И ОТЧЁТЫ" to "SITZUNGEN & BERICHTE", "ИНСТРУМЕНТЫ И СЕРВИС" to "WERKZEUGE & SERVICE", "ОБЗОР" to "ÜBERSICHT", "АДАПТЕР НЕ ПОДКЛЮЧЁН • ПЕРЕЙДИТЕ ВО ВКЛАДКУ «АВТО»" to "ADAPTER GETRENNT • FAHRZEUG-TAB ÖFFNEN", "Универсальные данные OBD-II носят справочный характер. Выполняйте диагностику только на безопасно припаркованном автомобиле." to "Allgemeine OBD-II-Daten dienen zur Orientierung. Diagnose nur bei sicher abgestelltem Fahrzeug durchführen.", "БЫСТРЫЙ ДОСТУП" to "SCHNELLZUGRIFF", "Живые данные" to "Live-Daten", "Журнал" to "Sitzungen", "Инструменты" to "Werkzeuge", "Автомобиль не выбран. Сохраните профиль, чтобы привязывать VIN и историю диагностики." to "Kein Fahrzeug ausgewählt. Speichern Sie ein Profil, um VIN und Diagnoseverlauf zuzuordnen.", "Данные автомобиля не указаны" to "Keine Fahrzeugdaten angegeben", "VIN не сохранён" to "VIN nicht gespeichert", "Системы автомобиля: " to "Fahrzeugsystem-Kandidaten: ", "Скрыть системы и блоки" to "Systeme und Steuergeräte ausblenden", "Показать системы и блоки" to "Systeme und Steuergeräte anzeigen", "Это перечень систем для проверки, а не список найденных ЭБУ. Наличие каждого блока определяется сканированием конкретного автомобиля." to "Dies ist eine Prüfliste möglicher Systeme, keine Liste erkannter Steuergeräte. Jedes Modul muss am Fahrzeug gescannt werden.", "НЕ ПРОВЕРЕН" to "NICHT GEPRÜFT", "Выбран" to "Ausgewählt", "Выбрать" to "Auswählen", "семейств-кандидатов" to "Systemfamilien-Kandidaten", "Выбран: " to "Ausgewählt: ", "Сохранённые ошибки" to "Gespeicherte Fehler", "Ожидающие ошибки (07)" to "Ausstehende Fehler (07)", "Постоянные ошибки (0A)" to "Permanente Fehler (0A)", "Проверка адаптера" to "Adapterprüfung", "Считать VIN (09)" to "VIN lesen (09)", "Готовность систем (01)" to "Systembereitschaft (01)", "Стоп-кадр (02)" to "Momentaufnahme (02)", "Тесты O₂ (05)" to "O₂-Tests (05)", "Тесты мониторов (06)" to "Monitor-Tests (06)",  "Показываются только параметры, реально доступные от ЭБУ. Избранные датчики располагаются первыми." to "Es werden nur tatsächlich vom Steuergerät unterstützte Werte angezeigt. Favoriten stehen zuerst.", "Обзор" to "Übersicht", "Авто" to "Fahrzeug", "Данные" to "Live-Daten", "Ошибки" to "Diagnose", "Журнал" to "Protokolle", "Инструменты" to "Werkzeuge", "Сеансы" to "Sitzungen", "Сервис" to "Service", "ELM327 Диагностика" to "ELM327-Diagnose", "Тип подключения" to "Verbindung", "Выберите способ соединения телефона с адаптером ELM327. Bluetooth, USB и Wi-Fi — это интерфейсы связи, а не протоколы автомобиля." to "Wählen Sie, wie das Telefon den ELM327-Adapter verbindet: Bluetooth, USB oder WLAN. Dies ist die Telefon-Adapter-Verbindung, nicht das Fahrzeug-Diagnoseprotokoll.", "Найти адаптеры" to "Adapter suchen", "Подключить" to "Verbinden", "Отключить" to "Trennen", "ГАРАЖ АВТОМОБИЛЕЙ" to "FAHRZEUG-GARAGE", "Добавить автомобиль" to "Fahrzeug hinzufügen", "Сохраните марку, модель и данные двигателя — приложение привяжет к профилю VIN и историю диагностики." to "Speichern Sie Marke, Modell und Motordaten, um VIN und Diagnoseverlauf mit diesem Profil zu verknüpfen.", "САМОПРОВЕРКА АДАПТЕРА" to "ADAPTER-SELBSTTEST", "ГОТОВНОСТЬ ЭКОЛОГИЧЕСКИХ СИСТЕМ" to "ABGAS-BEREITSCHAFT", "ДАННЫЕ АВТОМОБИЛЯ" to "FAHRZEUG-LIVEDATEN", "БЫСТРЫЙ ДОСТУП • ИЗБРАННЫЕ ДАТЧИКИ" to "SCHNELLZUGRIFF • FAVORITEN", "Здесь будут ваши основные показатели" to "Hier erscheinen Ihre wichtigsten Messwerte", "Добавьте датчики в избранное ниже. На панели отображаются только значения, реально полученные от ЭБУ." to "Fügen Sie unten Sensoren zu Favoriten hinzu. Angezeigt werden nur tatsächlich vom Steuergerät empfangene Werte.", "ИСТОРИЯ СЕАНСОВ" to "SITZUNGSVERLAUF", "СТОП-КАДР • MODE 02" to "UMGEBUNGSDATEN • MODE 02", "ТЕСТЫ ВНУТРЕННИХ МОНИТОРОВ • MODE 06" to "BORDÜBERWACHUNG • MODE 06", "ПАМЯТЬ ОШИБОК" to "FEHLERSPEICHER", "ТЕРМИНАЛ ELM" to "ELM-TERMINAL", "Записать параметры" to "Daten aufzeichnen", "Приостановить запись" to "Aufzeichnung pausieren", "Очистить график" to "Diagramm leeren", "Открыть" to "Öffnen", "Удалить" to "Löschen", "Экспорт CSV" to "CSV exportieren", "Отчёт PDF" to "PDF-Bericht", "Отмена" to "Abbrechen", "Сохранить автомобиль" to "Fahrzeug speichern", "Подтвердить сброс" to "Zurücksetzen bestätigen", "Сброс Mode 04 может удалить сохранённые и ожидающие коды неисправностей системы выбросов, данные стоп-кадра и сбросить мониторы готовности. Приложение не очищает постоянные коды неисправностей. Выполняйте сброс только при включённом зажигании и выключенном двигателе, на безопасно припаркованном автомобиле; предварительно сохраните нужные диагностические данные." to "Das Zurücksetzen über Mode 04 kann gespeicherte und ausstehende abgasbezogene Fehlercodes sowie Freeze-Frame-Daten löschen und die Bereitschaftsmonitore zurücksetzen. Diese App löscht keine permanenten Fehlercodes. Führen Sie den Reset nur bei eingeschalteter Zündung, ausgeschaltetem Motor und sicher geparktem Fahrzeug durch; sichern Sie vorher alle benötigten Diagnosedaten.")
     return (if (language == UiLanguage.EN) en else de)[ru] ?: ru
 }
@@ -279,9 +280,6 @@ fun ElmScreen(viewModel: MainViewModel) {
     var scanActive by remember { mutableStateOf(false) }
     var deviceMessage by remember { mutableStateOf("") }
     var showClearCodesConfirmation by remember { mutableStateOf(false) }
-    var udsCanAddress by remember { mutableStateOf("") }
-    var udsExtendedRecordNumber by remember { mutableStateOf("01") }
-    var udsDataIdentifier by remember { mutableStateOf("") }
     var dtcSearchQuery by remember { mutableStateOf("") }
     var dtcModeFilter by remember { mutableIntStateOf(0) }
     var sensorSearchQuery by remember { mutableStateOf("") }
@@ -385,7 +383,8 @@ fun ElmScreen(viewModel: MainViewModel) {
             runCatching {
                 val session = report.session
                 val lines = buildList {
-                    add("ОТЧЁТ ДИАГНОСТИКИ ELM327 — СЕАНС" to true)
+                    add("АВТОСКАН РФ — ДИАГНОСТИКА ВАЗ / ГАЗ / УАЗ" to true)
+                    add("ОТЧЁТ ДИАГНОСТИКИ — СЕАНС" to true)
                     add("Сеанс №" + session.id to false)
                     add( "Начало: " + DateFormat.getDateTimeInstance().format(Date(session.startedAtMillis)) to false)
                     add( "Окончание: " + (session.endedAtMillis?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "Выполняется") to false)
@@ -418,7 +417,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         }
                     }
                     add("" to false)
-                    add("Значения получены из реальных ответов ЭБУ по стандарту OBD-II. Единицы измерения указаны в каталоге PID. Доступность зависит от поддержки ЭБУ." to false)
+                    add("Данные получены из реальных ответов ЭБУ по доступному протоколу (OBD-II / KWP2000 / CAN). Отсутствующие параметры не подменяются." to false)
                     add( "Создано: " + DateFormat.getDateTimeInstance().format(Date()) to false)
                 }
                 val pdf = PdfDocument()
@@ -685,6 +684,69 @@ fun ElmScreen(viewModel: MainViewModel) {
         }
     }
 
+    val connectSelectedTransport: () -> Unit = {
+        if (!state.connected && !state.busy) {
+            when (selectedTransport) {
+                TransportChoice.WIFI -> viewModel.connect()
+                TransportChoice.BLUETOOTH -> {
+                    val candidate = selectedBluetooth
+                    if (candidate == null) {
+                        deviceMessage = "Выберите Bluetooth-адаптер для подключения."
+                        showSettingsScreen = false
+                        settingsReturnTab = selectedTab
+                        connectionReturnToSettings = false
+                        showConnectionSettingsScreen = true
+                    } else {
+                        stopBleScan()
+                        runCatching { bluetoothAdapter?.cancelDiscovery() }
+                        if (candidate.kind == BluetoothKind.CLASSIC) {
+                            viewModel.connectWithTransport(
+                                BluetoothClassicTransport(candidate.device),
+                                "Bluetooth " + candidate.device.address
+                            )
+                        } else {
+                            viewModel.connectWithTransport(
+                                BluetoothBleTransport(context, candidate.device),
+                                "Bluetooth " + candidate.device.address
+                            )
+                        }
+                    }
+                }
+                TransportChoice.USB -> {
+                    val device = selectedUsb
+                    if (device == null) {
+                        deviceMessage = "Выберите USB-адаптер для подключения."
+                        showSettingsScreen = false
+                        settingsReturnTab = selectedTab
+                        connectionReturnToSettings = false
+                        showConnectionSettingsScreen = true
+                    } else {
+                        viewModel.connectWithTransport(UsbElmTransport(context, device), "USB-последовательный порт")
+                    }
+                }
+                TransportChoice.DEMO -> {
+                    val virtual = VirtualElmTransport(
+                        profile = selectedDemoProfile,
+                        cloneVersion = selectedDemoClone,
+                        initialFaultMode = selectedDemoFault
+                    )
+                    demoTransport = virtual
+                    val protocolOverride = when (selectedDemoProfile) {
+                        VirtualEcuProfile.LADA_KALINA_M74 -> "5"
+                        VirtualEcuProfile.MODERN_CAN_UDS, VirtualEcuProfile.HYBRID_EV_DEMO -> "6"
+                        VirtualEcuProfile.COMMERCIAL_J1939 -> "0"
+                    }
+                    viewModel.updateElmProtocolSelection(protocolOverride)
+                    viewModel.connectWithTransport(
+                        virtual,
+                        "Демо • " + selectedDemoProfile.title + " • " + selectedDemoClone.title,
+                        protocolSelectionOverride = protocolOverride
+                    )
+                }
+            }
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -702,33 +764,44 @@ fun ElmScreen(viewModel: MainViewModel) {
                         ) {
                             Surface(
                                 color = TorqmaxPalette.surfaceRaised,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(7.dp),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
                                 border = BorderStroke(1.dp, TorqmaxPalette.border)
                             ) {
-                                Text("T", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                Text("РФ", modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
                                     color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.titleMedium,
-                                    fontFamily = FontFamily.Monospace)
-                            }
-                            Surface(color = TorqmaxPalette.surfaceRaised,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
-                                Text("T", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    color = TorqmaxPalette.champagneBright, style = MaterialTheme.typography.titleMedium,
-                                    fontFamily = FontFamily.Monospace)
+                                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("ELM327 DIAGNOSTICS", style = MaterialTheme.typography.titleSmall,
-                                    color = TorqmaxPalette.ivory, letterSpacing = 0.8.sp, maxLines = 1)
-                                Text("OBD-II  /  " + (if (state.connected) "АДАПТЕР ПОДКЛЮЧЁН" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"),
+                                Text("АВТОСКАН РФ", style = MaterialTheme.typography.titleMedium,
+                                    color = TorqmaxPalette.ivory, letterSpacing = 0.35.sp, maxLines = 1)
+                                Text("Диагностика ВАЗ / ГАЗ / УАЗ  ·  " + (if (state.connected) "адаптер подключён" else "ожидание подключения"),
                                     style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted, maxLines = 1)
                             }
                         }
                         Surface(color = if (state.connected) Color(0xFF082B3A) else Color(0xFF30230C),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) {
-                            Text(if (state.connected) "АДАПТЕР ONLINE" else "OFFLINE",
+                            Text(if (state.connected) "ONLINE" else "OFFLINE",
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                                 color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.warning)
+                        }
+                    }
+                    state.lastDiagnosticError?.let { errorText ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 5.dp)
+                                .background(Color(0xFF3A1717), RoundedCornerShape(10.dp)).padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("ОШИБКА ДИАГНОСТИКИ", color = Color(0xFFFF8A80), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(errorText, color = TorqmaxPalette.ivory, fontSize = 11.sp, maxLines = 3)
+                            }
+                            TextButton(onClick = {
+                                clipboardManager.setText(AnnotatedString(errorText))
+                                Toast.makeText(context, "Ошибка скопирована", Toast.LENGTH_SHORT).show()
+                            }) { Text("Скопировать", color = Color(0xFFFF8A80), fontSize = 10.sp) }
+                            TextButton(onClick = viewModel::clearDiagnosticError) { Text("×", color = TorqmaxPalette.muted) }
                         }
                     }
                 }
@@ -736,10 +809,11 @@ fun ElmScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             val tabItems = listOf(
-                AppTab.OVERVIEW to "Кокпит",
+                AppTab.OVERVIEW to "Блок",
                 AppTab.DATA to "Датчики",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SERVICE to "Ещё"
+                AppTab.SERVICE to "Инструменты",
+                AppTab.SESSIONS to "Журнал"
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -787,7 +861,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(
                                 label,
                                 maxLines = 1,
-                                style = MaterialTheme.typography.labelSmall,
+                                softWrap = false,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.sp,
+                                    letterSpacing = 0.sp
+                                ),
                                 color = if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued
                             )
                             Box(
@@ -805,9 +883,13 @@ fun ElmScreen(viewModel: MainViewModel) {
             }
         }
     ) { contentPadding ->
-        Box(
-                modifier = Modifier.fillMaxSize().padding(contentPadding)
-            ) {
+        val activeScreen = when {
+            showConnectionSettingsScreen -> "connection-settings"
+            showSettingsScreen -> "settings"
+            else -> selectedTab.name
+        }
+        Crossfade(targetState = activeScreen, label = "primary-navigation-transition") { _ ->
+            Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
                 when {
                     showConnectionSettingsScreen -> ConnectionSettingsScreen(
                         state = state,
@@ -872,12 +954,12 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onTimingProfileSelected = viewModel::updateAdapterTimingProfile,
                         onShareConnectionLog = {
                             runCatching {
-                                val logFile = File(context.cacheDir, "torqmax-connection-session.log")
+                                val logFile = File(context.cacheDir, "autoscan-rf-connection-session.log")
                                 logFile.writeText(viewModel.connectionSupportLog())
                                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", logFile)
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, "TORQMAX — журнал подключения")
+                                    putExtra(Intent.EXTRA_SUBJECT, "АВТОСКАН РФ — журнал подключения")
                                     putExtra(Intent.EXTRA_STREAM, uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
@@ -889,51 +971,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onCompatibilityToggle = { viewModel.updateElmCloneCompatibilityMode(!state.elmCloneCompatibilityMode) },
                         onIpChanged = viewModel::updateIp,
                         onPortChanged = viewModel::updatePort,
-                        onConnect = {
-                            when (selectedTransport) {
-                                TransportChoice.WIFI -> viewModel.connect()
-                                TransportChoice.BLUETOOTH -> {
-                                    val candidate = selectedBluetooth
-                                    if (candidate == null) {
-                                        deviceMessage = "Сначала найдите и выберите Bluetooth-адаптер."
-                                    } else {
-                                        // Android recommends stopping discovery before opening an RFCOMM
-                                        // socket; ongoing Classic/BLE scans can delay or fail SPP setup.
-                                        stopBleScan()
-                                        runCatching { bluetoothAdapter?.cancelDiscovery() }
-                                        if (candidate.kind == BluetoothKind.CLASSIC) viewModel.connectWithTransport(
-                                            BluetoothClassicTransport(candidate.device), "Bluetooth " + candidate.device.address
-                                        ) else viewModel.connectWithTransport(
-                                            BluetoothBleTransport(context, candidate.device), "Bluetooth " + candidate.device.address
-                                        )
-                                    }
-                                }
-                                TransportChoice.USB -> {
-                                    val device = selectedUsb
-                                    if (device == null) deviceMessage = "Обновите список USB-устройств и выберите адаптер."
-                                    else viewModel.connectWithTransport(UsbElmTransport(context, device), "USB-последовательный порт")
-                                }
-                                TransportChoice.DEMO -> {
-                                    val virtual = VirtualElmTransport(
-                                        profile = selectedDemoProfile,
-                                        cloneVersion = selectedDemoClone,
-                                        initialFaultMode = selectedDemoFault
-                                    )
-                                    demoTransport = virtual
-                                    val protocolOverride = when (selectedDemoProfile) {
-                                        VirtualEcuProfile.LADA_KALINA_M74 -> "5"
-                                        VirtualEcuProfile.MODERN_CAN_UDS, VirtualEcuProfile.HYBRID_EV_DEMO -> "6"
-                                        VirtualEcuProfile.COMMERCIAL_J1939 -> "0"
-                                    }
-                                    viewModel.updateElmProtocolSelection(protocolOverride)
-                                    viewModel.connectWithTransport(
-                                        virtual,
-                                        "Демо • " + selectedDemoProfile.title + " • " + selectedDemoClone.title,
-                                        protocolSelectionOverride = protocolOverride
-                                    )
-                                }
-                            }
-                        },
+                                        onConnect = connectSelectedTransport,
                         onDisconnect = { viewModel.disconnect(); demoTransport = null },
                         onAdapterTest = viewModel::readAdapterDiagnostics
                     )
@@ -946,7 +984,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         onInterfaceClick = {
                             showSettingsScreen = false
-                            technicalInfo = "Настройки интерфейса доступны в текущем профиле отображения TORQMAX."
+                            technicalInfo = "Активен графитовый профиль АВТОСКАН РФ с контрастным шампань-акцентом."
                         },
                         onUnitsClick = {
                             showSettingsScreen = false
@@ -958,7 +996,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         onAboutClick = {
                             showSettingsScreen = false
-                            technicalInfo = "TORQMAX • Универсальная диагностика OBD-II."
+                            technicalInfo = "АВТОСКАН РФ • Диагностика отечественных автомобилей."
                         }
                     )
                     selectedTab == AppTab.OVERVIEW -> HomeScreen(
@@ -969,12 +1007,18 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onErrorsClick = { navigateToTab(AppTab.FAULTS) },
                         onToolsClick = { navigateToTab(AppTab.SERVICE) },
                         onRunHealthCheck = { navigateToTab(AppTab.FAULTS); viewModel.runHealthCheck() },
+                        onToggleRecording = { viewModel.setRecording(!state.isRecording) },
                         onScanVehicleSystems = viewModel::scanVehicleSystems,
                         onReadVehicleEcuPassport = viewModel::readVehicleEcuPassport,
-                        onReadM74EcuPassport = viewModel::readKwpEcuPassport
+                        onReadM74EcuPassport = viewModel::readKwpEcuPassport,
+                        onSelectDiagnosticProfile = viewModel::selectDiagnosticProfile,
+                        onAutoDetectEcu = viewModel::autoDetectDomesticEcu,
+                        onReconnectClick = connectSelectedTransport
                     )
                     selectedTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
+                        favoriteSensorPids = favoriteSensorPids,
+                        onToggleFavoriteSensor = ::toggleFavoriteSensor,
                         onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
                     selectedTab == AppTab.FAULTS -> ErrorsScreen(
@@ -1001,6 +1045,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                     )
                 }
             }
+        }
         }
         technicalInfo?.let { details ->
             ModalBottomSheet(onDismissRequest = { technicalInfo = null }, containerColor = TorqmaxPalette.surface) {
@@ -1087,30 +1132,30 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 }
                             }
                         }
-                        Text("МИРОВОЙ КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
-                        Text("Популярные марки показаны сразу. Введите название, страну или модель для поиска по расширенному каталогу.",
+                        Text("КАТАЛОГ МАРОК И МОДЕЛЕЙ", style = MaterialTheme.typography.labelLarge, color = TorqmaxPalette.champagne)
+                        Text("Каталог отечественных марок, российских производителей и исторических марок СНГ. Наличие марки в каталоге не означает подтверждённую поддержку её ЭБУ.",
                             style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.muted)
                         OutlinedTextField(
                             value = vehicleCatalogSearch,
                             onValueChange = { vehicleCatalogSearch = it },
-                            label = { Text("Поиск марки / модели / страны") },
+                            label = { Text("Поиск марки или модели") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        val matchingMakes = GlobalVehicleCatalog.search(vehicleCatalogSearch).take(40)
+                        val matchingMakes = RussianVehicleCatalog.makes.filter { make ->
+                            vehicleCatalogSearch.isBlank() ||
+                                make.name.contains(vehicleCatalogSearch, ignoreCase = true) ||
+                                make.models.any { it.contains(vehicleCatalogSearch, ignoreCase = true) }
+                        }
                         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             matchingMakes.forEach { make ->
                                 FilterChip(selected = vehicleMake == make.name, onClick = { vehicleMake = make.name; vehicleModel = "" }, label = { Text(make.name) })
                             }
                         }
-                        Text("Марок в справочнике: ${GlobalVehicleCatalog.makes.size}. Для отсутствующей марки можно ввести название вручную.",
+                        Text("Марок и исторических профилей: ${RussianVehicleCatalog.makes.size}",
                             style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                        val selectedGlobalMake = GlobalVehicleCatalog.makes.firstOrNull { it.name == vehicleMake }
-                        if (selectedGlobalMake != null) {
-                            Text("Страна: ${selectedGlobalMake.country} • Регион: ${selectedGlobalMake.region}",
-                                style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
-                        }
-                        val catalogModels = GlobalVehicleCatalog.modelsFor(vehicleMake)
+                        val selectedRussianMake = RussianVehicleCatalog.makes.firstOrNull { it.name == vehicleMake }
+                        val catalogModels = RussianVehicleCatalog.modelsFor(vehicleMake)
                         if (catalogModels.isNotEmpty()) {
                             Text("МОДЕЛЬ", style = MaterialTheme.typography.labelSmall, color = TorqmaxPalette.muted)
                             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1143,7 +1188,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                     }
                                 }
                             }
-                        } else if (selectedGlobalMake != null) {
+                        } else if (selectedRussianMake != null) {
                             Text("Для этой марки пока нет подтверждённых в приложении профилей ЭБУ. Доступность универсального OBD-II определяется фактическим ответом автомобиля; расширенная диагностика не предполагается автоматически.",
                                 style = MaterialTheme.typography.bodySmall, color = TorqmaxPalette.warning)
                         }
@@ -1181,7 +1226,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         if (showWelcomeDialog) {
             AlertDialog(
                 onDismissRequest = { },
-                title = { Text("Добро пожаловать в TORQMAX OBD") },
+                title = { Text("Добро пожаловать в АВТОСКАН РФ") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Политика конфиденциальности")
@@ -1311,7 +1356,7 @@ private fun CockpitGaugeCluster(readings: List<com.example.elmdiag.domain.ObdRea
                     val target=(reading.value/spec.third).toFloat().coerceIn(0f,1f)
                     val critical = when (spec.second) {
                         "05" -> reading.value > 105.0
-                        "42" -> reading.value < 11.8 || reading.value > 15.0
+                        "42" -> reading.value < 12.0 || reading.value > 15.0
                         else -> false
                     }
                     val gaugeColor = if (critical) TorqmaxPalette.danger else TorqmaxPalette.champagne
@@ -1551,7 +1596,7 @@ private fun ConnectionSettingsScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("ВИРТУАЛЬНЫЙ ЭБУ", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
-                            VirtualEcuProfile.entries.forEach { profile ->
+                            VirtualEcuProfile.entries.filterNot { it == VirtualEcuProfile.COMMERCIAL_J1939 }.forEach { profile ->
                                 FilterChip(
                                     selected = selectedDemoProfile == profile,
                                     onClick = { onDemoProfileSelected(profile) },

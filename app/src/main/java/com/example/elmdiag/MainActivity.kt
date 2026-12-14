@@ -27,8 +27,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(11, 14, 20)
-        window.navigationBarColor = android.graphics.Color.rgb(11, 14, 20)
+        window.statusBarColor = android.graphics.Color.rgb(16, 18, 20)
+        window.navigationBarColor = android.graphics.Color.rgb(16, 18, 20)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
@@ -72,7 +72,7 @@ class ConnectionKeepAliveService : Service() {
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle("TORQMAX OBD")
+            .setContentTitle("АВТОСКАН РФ")
             .setContentText("Связь с диагностическим адаптером активна")
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)

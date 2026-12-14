@@ -13,29 +13,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * TORQMAX visual system.
- *
- * An electric-blue automotive diagnostic palette: deep navy surfaces,
- * cool white typography and luminous cyan accents. Status colors stay semantic.
+ * TORQMAX premium graphite visual system.
+ * Neutral graphite surfaces, restrained champagne accent and semantic status colors.
  */
 object TorqmaxPalette {
-    val background = Color(0xFF0B0E14)
-    val backgroundElevated = Color(0xFF0A1019)
-    val surface = Color(0xFF141923)
-    val surfaceRaised = Color(0xFF182438)
-    val surfaceVariant = Color(0xFF232B3A)
-    val border = Color(0xFF1E2C42)
-    val borderSubtle = Color(0xFF1E2C42)
-    val champagne = Color(0xFF00E5FF)
-    val champagneBright = Color(0xFF00E5FF)
-    val bronze = Color(0xFF00E5FF)
-    val ivory = Color(0xFFFFFFFF)
-    val muted = Color(0xFF8A99AD)
-    val subdued = Color(0xFF8A99AD)
-    val success = Color(0xFF00E676)
-    val warning = Color(0xFFFFAB00)
-    val danger = Color(0xFFFF1744)
-    val information = Color(0xFF00E5FF)
+    val background = Color(0xFF101214)
+    val backgroundElevated = Color(0xFF0C0E10)
+    val surface = Color(0xFF191D21)
+    val surfaceRaised = Color(0xFF23282D)
+    val surfaceVariant = Color(0xFF2A3036)
+    val border = Color(0xFF343B42)
+    val borderSubtle = Color(0xFF293037)
+    val champagne = Color(0xFFD6B77A)
+    val champagneBright = Color(0xFFE7CB91)
+    val bronze = Color(0xFFB88C50)
+    val ivory = Color(0xFFF3F1EC)
+    val muted = Color(0xFFA0A7AE)
+    val subdued = Color(0xFF858D95)
+    val success = Color(0xFF62C995)
+    val warning = Color(0xFFE6B566)
+    val danger = Color(0xFFE47777)
+    val information = Color(0xFF9BB9C8)
 }
 
 @Composable
@@ -58,9 +56,9 @@ fun TorqmaxTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = TorqmaxPalette.champagne,
-            onPrimary = Color(0xFF00182B),
+            onPrimary = Color(0xFF211A0E),
             secondary = TorqmaxPalette.information,
-            onSecondary = Color(0xFF001827),
+            onSecondary = Color(0xFF10191E),
             tertiary = TorqmaxPalette.bronze,
             background = TorqmaxPalette.background,
             onBackground = TorqmaxPalette.ivory,
@@ -73,11 +71,11 @@ fun TorqmaxTheme(content: @Composable () -> Unit) {
         ),
         typography = typography,
         shapes = Shapes(
-            extraSmall = RoundedCornerShape(6.dp),
-            small = RoundedCornerShape(9.dp),
-            medium = RoundedCornerShape(13.dp),
-            large = RoundedCornerShape(17.dp),
-            extraLarge = RoundedCornerShape(22.dp)
+            extraSmall = RoundedCornerShape(8.dp),
+            small = RoundedCornerShape(12.dp),
+            medium = RoundedCornerShape(16.dp),
+            large = RoundedCornerShape(20.dp),
+            extraLarge = RoundedCornerShape(24.dp)
         ),
         content = content
     )

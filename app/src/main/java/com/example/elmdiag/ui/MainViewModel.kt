@@ -44,6 +44,7 @@ import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.Mode06TestResult
 import com.example.elmdiag.domain.Mode05OxygenSensorTestResult
 import com.example.elmdiag.domain.ObdReading
+import com.example.elmdiag.domain.M74TelemetryDecoder
 import com.example.elmdiag.domain.ReadinessStatus
 import com.example.elmdiag.domain.InspectionObdParser
 import com.example.elmdiag.domain.HvBatterySnapshot
@@ -111,6 +112,7 @@ data class ElmUiState(
     val elmCloneCompatibilityMode: Boolean = false,
     val adapterTimingProfile: AdapterTimingProfile = AdapterTimingProfile.STANDARD,
     val connectionFailure: String? = null,
+    val lastDiagnosticError: String? = null,
     val dataSource: TelemetryDataSource = TelemetryDataSource.REAL_ECU,
     val connected: Boolean = false,
     /** Human-readable active adapter/transport label shared by every connection type. */
@@ -962,21 +964,13 @@ class MainViewModel : ViewModel() {
                 logExchange(protocolNumberExchange)
                 val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
                 _state.update { it.copy(detectedLinkProtocol = detectedProtocol) }
-                if (selectedProfile?.protocol == "kwp2000" && selectedProfile.id != "lada-m74-kwp2000" && detectedProtocol in setOf(
+                if (selectedProfile?.protocol == "kwp2000" && selectedProfile.id != "lada-m74-kwp2000" &&
+                    detectedProtocol in setOf(
                         DetectedLinkProtocol.KWP2000_5_BAUD,
                         DetectedLinkProtocol.KWP2000_FAST_INIT
-                    )) {
-                    log("Активирован профиль ${selectedProfile.name}: выполняются только предусмотренные им read-only запросы")
-                    listOf("2101", "2180").forEach { command ->
-                        val exchange = newProtocol.execute(command)
-                        logExchange(exchange)
-                        val response = exchange.response.uppercase().filterNot(Char::isWhitespace)
-                        if (response.startsWith("61" + command.takeLast(2))) {
-                            log("KWP2000 $command: положительный ответ получен")
-                        } else {
-                            log("KWP2000 $command: ЭБУ не подтвердил положительный ответ; запрос не повторяется в этой сессии")
-                        }
-                    }
+                    )
+                ) {
+                    log("Профиль ${selectedProfile.name}: подтверждён только транспорт KWP2000; неподтверждённые OEM-команды 21 01/21 80 не отправляются. Проверим стандартный OBD-II 0100.")
                 } else if (selectedProfile?.protocol == "kwp2000" && !m74FallbackToObd &&
                     detectedProtocol !in setOf(DetectedLinkProtocol.KWP2000_5_BAUD, DetectedLinkProtocol.KWP2000_FAST_INIT)) {
                     log("Профиль ${selectedProfile.name} выбран, но физический протокол KWP2000 не подтверждён (${detectedProtocol}); заводские KWP-команды не отправлялись")
@@ -1028,7 +1022,7 @@ class MainViewModel : ViewModel() {
                         logExchange(parameters)
                         val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
                         if (parametersConfirmed) {
-                            log("M74 21 01: получен положительный ответ; формулы параметров оставлены неподтверждёнными до анализа сырого HEX.")
+                            log("M74 21 01: получен положительный ответ; подтверждённые формулы передаются в M74TelemetryDecoder и живые показания.")
                         } else {
                             log("M74 21 01: положительный ответ 61 01 не подтверждён.")
                         }
@@ -1042,8 +1036,32 @@ class MainViewModel : ViewModel() {
                         if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
                         else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
                         startM74KwpPolling(newProtocol, parametersConfirmed)
-                    } else if (selectedProfile.parameters.isEmpty()) {
-                        log("Профиль не содержит проверенных формул датчиков; доступны только сырые read-only ответы 21 01 и 21 80")
+                    } else {
+                        // Only M74 has a verified OEM 21 01/21 80 session profile.
+                        // Other KWP profiles may use standard OBD services, so probe 0100
+                        // and poll only the PIDs positively advertised by that ECU.
+                        val parser = ObdParser(catalog)
+                        val discovery = discoverSupportedPids(newProtocol, parser)
+                        _state.update {
+                            it.copy(
+                                supportedPids = discovery.supportedPids,
+                                ecuResponding = discovery.baseBitmapAvailable ||
+                                    parser.parseNegativeResponse(discovery.initialResponse) != null,
+                                dashboardMessage = if (discovery.baseBitmapAvailable) {
+                                    "KWP2000 • стандартный OBD-II: ${discovery.supportedPids.size} подтверждённых PID"
+                                } else {
+                                    "KWP2000 активен; карта стандартных PID 0100 не подтверждена. OEM-опрос не выполнялся."
+                                }
+                            )
+                        }
+                        if (discovery.baseBitmapAvailable) {
+                            val pollable = catalog.filter {
+                                it.pid.uppercase().padStart(2, '0') in discovery.supportedPids
+                            }
+                            if (pollable.isNotEmpty()) startPolling(newProtocol, parser, pollable)
+                        } else {
+                            log("Стандартный OBD-II 0100 не подтвердил PID; 21 01/21 80 для этого профиля не отправлялись.")
+                        }
                     }
                 } else {
                 val parser = ObdParser(catalog)
@@ -1320,7 +1338,7 @@ class MainViewModel : ViewModel() {
                                     it.decoderKind == "expression"
                             }
                             val liveDefinitions = m74Definitions.filter { it.decoderStatus == "implemented_in_app" }
-                            val liveReadings = liveDefinitions.mapNotNull { definition ->
+                            val catalogReadings = liveDefinitions.mapNotNull { definition ->
                                 definition.decodeExpression(response)?.let { value ->
                                     ObdReading(
                                         pid = definition.id,
@@ -1330,6 +1348,20 @@ class MainViewModel : ViewModel() {
                                     )
                                 }
                             }
+                            // The verified M74 profile values are merged into the same StateFlow
+                            // collection consumed by both live-data presentations.
+                            val verifiedM74Readings = M74TelemetryDecoder.decodeLiveReadings(response)
+                                .orEmpty()
+                                .map { value ->
+                                    ObdReading(
+                                        pid = value.pid,
+                                        name = value.name,
+                                        value = value.value,
+                                        unit = value.unit
+                                    )
+                                }
+                            val liveReadings = (catalogReadings + verifiedM74Readings)
+                                .distinctBy { it.pid }
                             if (liveReadings.isNotEmpty()) {
                                 val updatedAt = System.currentTimeMillis()
                                 _state.update { current ->
@@ -1348,7 +1380,7 @@ class MainViewModel : ViewModel() {
                                 log(
                                     "Каталог M74 KWP: ${m74Definitions.size} формул 21 01, " +
                                         "${decodableReferences} декодируются на текущем ответе, " +
-                                        "${liveDefinitions.size} разрешены для live-показаний. " +
+                                        "${catalogReadings.size + verifiedM74Readings.size} передаются в live-показания. " +
                                         "Записи со статусом planned не публикуются как датчики."
                                 )
                                 catalogPreviewLogged = true
@@ -2357,6 +2389,71 @@ class MainViewModel : ViewModel() {
     }
 
 
+    /**
+     * Evidence-based domestic ECU identification. M74 KWP uses its confirmed session;
+     * CAN/UDS probes only the conventional engine request ID 7E0. No unknown address is scanned.
+     */
+    fun autoDetectDomesticEcu() {
+        val snapshot = _state.value
+        val activeProtocol = protocol
+        if (activeProtocol == null || !snapshot.connected) {
+            log("Автоопределение ЭБУ: сначала подключите адаптер")
+            return
+        }
+        if (snapshot.busy) return
+        when {
+            snapshot.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
+                snapshot.detectedLinkProtocol in setOf(DetectedLinkProtocol.KWP2000_FAST_INIT, DetectedLinkProtocol.KWP2000_5_BAUD) -> readKwpEcuPassport()
+            snapshot.detectedLinkProtocol in setOf(DetectedLinkProtocol.CAN_11BIT_500K, DetectedLinkProtocol.CAN_11BIT_250K) -> {
+                val confirmedEcus = snapshot.vehicleSystemScanResults
+                if (confirmedEcus.isEmpty()) {
+                    log("Автоопределение UDS: сначала сканируем CAN-адреса; паспортные DID не отправляются на непроверенные адреса.")
+                    scanVehicleSystems()
+                    return
+                }
+                val protocolNumber = if (snapshot.detectedLinkProtocol == DetectedLinkProtocol.CAN_11BIT_250K) "8" else "6"
+                viewModelScope.launch {
+                    _state.update { it.copy(busy = true, dashboardMessage = "Чтение UDS F187 / F190 на ${confirmedEcus.size} подтверждённых ЭБУ…") }
+                    val passports = linkedMapOf<String, Map<String, String>>()
+                    try {
+                        confirmedEcus.forEach { ecu ->
+                            val requestId = ecu.candidate.requestCanId
+                            val values = linkedMapOf<String, String>()
+                            val client = UdsDiagnosticClient(activeProtocol, requestId, protocolSelection = protocolNumber, restoreProtocolSelection = protocolNumber)
+                            listOf("F187", "F190").forEach { did ->
+                                try {
+                                    val result = client.readDataByIdentifier(did)
+                                    log("UDS TX $requestId: 22$did")
+                                    log("UDS RX ${ecu.candidate.responseCanId}: ${result.rawResponse.ifBlank { "<нет ответа>" }}")
+                                    if (result.positiveResponse) values[did] = result.rawResponse
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (error: Exception) {
+                                    log("UDS $requestId DID $did: ${error.message ?: "нет ответа"}")
+                                }
+                            }
+                            if (values.isNotEmpty()) passports[requestId] = values
+                        }
+                        val message = if (passports.isEmpty()) "Положительных ответов F187/F190 нет на ранее подтверждённых CAN-адресах."
+                            else "Паспорта UDS получены: " + passports.keys.joinToString()
+                        _state.update { it.copy(vehicleEcuPassports = it.vehicleEcuPassports + passports, dashboardMessage = message, udsDiagnosticMessage = message) }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        log("Автоопределение UDS: ${error.message ?: error::class.simpleName}")
+                        _state.update { it.copy(dashboardMessage = "Не удалось выполнить автоопределение UDS") }
+                    } finally {
+                        _state.update { it.copy(busy = false) }
+                    }
+                }
+            }
+            snapshot.detectedLinkProtocol in setOf(DetectedLinkProtocol.KWP2000_FAST_INIT, DetectedLinkProtocol.KWP2000_5_BAUD) -> {
+                log("Автоопределение KWP: для этого ЭБУ нет подтверждённой процедуры паспорта. Запросы 21 xx не отправлялись.")
+                _state.update { it.copy(dashboardMessage = "KWP обнаружен; паспорт доступен только для подтверждённого профиля M74") }
+            }
+            else -> readVehicleInfo()
+        }
+    }
     /** Read raw KWP 21 01 data and the 21 80 passport only on the selected M74 profile. */
     fun readKwpEcuPassport() {
         val activeProtocol = protocol
@@ -3120,6 +3217,18 @@ class MainViewModel : ViewModel() {
                 _state.update { it.copy(dashboardMessage = "Не удалось проверить адаптер") }
             } finally {
                 _state.update { it.copy(busy = false) }
+                // Automatically read standardized Mode 09 identity on CAN after the
+                // adapter self-check. M74 KWP identity is acquired in its confirmed
+                // 10 81 -> 50 81 session path during connection.
+                if (_state.value.detectedLinkProtocol in setOf(
+                        DetectedLinkProtocol.CAN_11BIT_500K,
+                        DetectedLinkProtocol.CAN_29BIT_500K,
+                        DetectedLinkProtocol.CAN_11BIT_250K,
+                        DetectedLinkProtocol.CAN_29BIT_250K
+                    )
+                ) {
+                    readVehicleInfo()
+                }
             }
         }
     }
@@ -3227,9 +3336,86 @@ class MainViewModel : ViewModel() {
 
     fun readPermanentTroubleCodes() = readTroubleCodesForMode(10)
 
-    private fun readTroubleCodesForMode(mode: Int) {
+    /** Read stored, pending and permanent DTC modes in one serialized pass. */
+    fun readAllTroubleCodes() {
+        val snapshot = _state.value
         val activeProtocol = protocol
-        if (activeProtocol == null || _state.value.busy) {
+        if (snapshot.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
+            snapshot.detectedLinkProtocol in setOf(
+                DetectedLinkProtocol.KWP2000_FAST_INIT,
+                DetectedLinkProtocol.KWP2000_5_BAUD
+            )
+        ) {
+            val notice = "DTC: для профиля M74 KWP2000 пока нет подтверждённой процедуры чтения ошибок. OBD Mode 03/07/0A не отправлялись."
+            log(notice)
+            _state.update { it.copy(dashboardMessage = notice) }
+            return
+        }
+        if (activeProtocol == null || snapshot.busy) {
+            log("Для чтения всех кодов ошибок подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, dashboardMessage = "Чтение сохранённых, ожидающих и постоянных DTC…") }
+            val parser = ObdParser(catalog)
+            val readModes = linkedSetOf<Int>()
+            val collected = mutableListOf<TroubleCode>()
+            try {
+                for (mode in listOf(3, 7, 10)) {
+                    try {
+                        val command = mode.toString(16).uppercase().padStart(2, '0')
+                        val exchange = activeProtocol.execute(command)
+                        logExchange(exchange)
+                        val codes = when (mode) {
+                            3 -> parser.parseMode03(exchange.response)
+                            7 -> parser.parseMode07(exchange.response)
+                            else -> parser.parseMode0A(exchange.response)
+                        }.map(DtcCatalog::enrich)
+                        val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                        val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; else -> "4A" }
+                        if (codes.isNotEmpty() || compact.contains(positiveService + "0000")) {
+                            readModes += mode
+                            collected += codes
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        log("Ошибка чтения Mode $mode: ${error.message ?: error::class.simpleName}")
+                    }
+                }
+                recordNewDtcEvents(collected)
+                _state.update { current ->
+                    current.copy(
+                        troubleCodes = current.troubleCodes.filterNot { it.mode in readModes } + collected,
+                        troubleCodeModesRead = current.troubleCodeModesRead + readModes,
+                        dashboardMessage = "Прочитано режимов DTC: ${readModes.size}/3 • кодов: ${collected.size}"
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                log("Ошибка комплексного чтения DTC: ${error.message ?: error::class.simpleName}")
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    private fun readTroubleCodesForMode(mode: Int) {
+        val snapshot = _state.value
+        val activeProtocol = protocol
+        if (snapshot.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
+            snapshot.detectedLinkProtocol in setOf(
+                DetectedLinkProtocol.KWP2000_FAST_INIT,
+                DetectedLinkProtocol.KWP2000_5_BAUD
+            )
+        ) {
+            val notice = "DTC: для профиля M74 KWP2000 не подтверждён режим чтения $mode; запрос не отправлен."
+            log(notice)
+            _state.update { it.copy(dashboardMessage = notice) }
+            return
+        }
+        if (activeProtocol == null || snapshot.busy) {
             log("Для чтения кодов ошибок подключите адаптер")
             return
         }
@@ -3272,17 +3458,18 @@ class MainViewModel : ViewModel() {
     }
 
     /**
-     * Manual terminal entry is intentionally read-only: adapter queries and
-     * diagnostic read services are accepted; ECU writes, resets and actuator
-     * routines are rejected even when entered manually.
+     * Expert terminal entry accepts complete byte-aligned HEX services. The UI
+     * requires a per-command confirmation for reset/write/actuator service IDs.
      */
     fun executeManualReadOnlyCommand(rawCommand: String) {
         val command = rawCommand.uppercase().filterNot(Char::isWhitespace)
-        val adapterQuery = command in setOf("ATI", "ATZ", "ATDP", "ATDPN", "ATRV", "AT@1", "AT@2")
-        val adapterSetting = Regex("AT(?:SP[0-9A-C]|H[01]|S[01]|E[01]|L[01]|CAF[01]|CFC[01])").matches(command)
-        val obdRead = Regex("(?:01[0-9A-F]{2}|02[0-9A-F]{4}|03|05|06|07|09[0-9A-F]{2}|0A|21(?:01|80)|22[0-9A-F]{4}|19(?:02|03|04|06|1A))").matches(command)
-        if (!(adapterQuery || adapterSetting || obdRead)) {
-            log("Терминал: команда отклонена — разрешены только AT-настройки и read-only OBD/KWP/UDS запросы")
+        // Expert terminal accepts adapter AT commands (including ATSH/ATSP) and
+        // complete byte-aligned diagnostic payloads. Risky ECU services are confirmed
+        // per command in the UI before they reach the adapter.
+        val adapterCommand = Regex("AT[A-Z0-9@.]{0,30}").matches(command)
+        val diagnosticHex = Regex("(?:[0-9A-F]{2}){1,32}").matches(command)
+        if (!(adapterCommand || diagnosticHex)) {
+            log("Терминал: введите AT-команду или HEX-последовательность целыми байтами (1–32 байта)")
             return
         }
         val activeProtocol = protocol
@@ -3618,9 +3805,21 @@ class MainViewModel : ViewModel() {
         log("< ${exchange.response}")
     }
 
+    fun clearDiagnosticError() {
+        _state.update { it.copy(lastDiagnosticError = null) }
+    }
+
     private fun log(message: String, command: Boolean = false) {
         val line = TerminalLine(message, command)
-        _state.update { it.copy(logs = (it.logs + line).takeLast(MAX_ADAPTER_LOG_EVENTS)) }
+        val lower = message.lowercase()
+        val looksLikeError = listOf("ошибка", "не удалось", "исключение", "exception", "failed", "timeout")
+            .any(lower::contains)
+        _state.update {
+            it.copy(
+                logs = (it.logs + line).takeLast(MAX_ADAPTER_LOG_EVENTS),
+                lastDiagnosticError = if (looksLikeError) message else it.lastDiagnosticError
+            )
+        }
         adapterLogWrites.trySend(AdapterLogWrite.Append(StoredAdapterLog(line.timestampMillis, line.text, line.isCommand)))
     }
 

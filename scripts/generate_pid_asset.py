@@ -68,6 +68,8 @@ def render_outputs() -> dict[Path, str]:
             raise ValueError(f"protocol PID entry {index} byte_offset must be a non-negative integer")
         if entry["id"] in seen_ids:
             raise ValueError(f"duplicate protocol PID id: {entry['id']}")
+        if entry["decoder_status"] != "implemented_in_app":
+            continue
         seen_ids.add(entry["id"])
         normalized_protocol_entries.append({field: entry[field] for field in PROTOCOL_FIELDS if field in entry})
 
