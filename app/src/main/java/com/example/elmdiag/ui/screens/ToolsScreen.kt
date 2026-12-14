@@ -95,6 +95,7 @@ fun ToolsScreen(
     var showResetConfirmation by remember { mutableStateOf(false) }
     var showUdsTools by remember { mutableStateOf(false) }
     var showTerminal by remember { mutableStateOf(false) }
+    var showTerminalCommandConfirmation by remember { mutableStateOf(false) }
     var showProtocolNotes by remember { mutableStateOf<String?>(null) }
     var udsCanId by remember { mutableStateOf("7E0") }
     var udsDid by remember { mutableStateOf("F190") }
@@ -254,31 +255,7 @@ fun ToolsScreen(
             }
         }
     }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 14.dp)
-                .background(Color(0x1AFF9100), RoundedCornerShape(12.dp))
-                .border(1.dp, StatusWarning.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                .clickable { showSafetyInfo = true }
-                .padding(13.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Filled.Info, contentDescription = null, tint = StatusWarning)
-            Text(
-                text = "Исполнительные тесты и сбросы заблокированы до проверки безопасных условий и поддержки ЭБУ.",
-                color = SecondaryText,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
-                modifier = Modifier.weight(1f).padding(start = 10.dp),
-                maxLines = 3,
-                overflow = TextOverflow.Clip
-            )
-        }
     }
-
-
-
 
     if (showBatteryTools) {
         AlertDialog(
@@ -508,18 +485,46 @@ fun ToolsScreen(
     if (showTerminal) {
         AlertDialog(
             onDismissRequest = { showTerminal = false },
-            title = { Text("Терминал AT / OBD • read-only") },
+            title = { Text("Терминал AT / OBD") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = terminalCommand, onValueChange = { terminalCommand = it.uppercase().filter { ch -> ch in "0123456789ABCDEFAT@ " }.take(12) }, label = { Text("Команда, например ATI или 010C") }, singleLine = true)
-                    Text("Разрешены только AT-настройки и запросы чтения OBD-II/KWP/UDS. Сбросы и команды управления отклоняются.")
+                    OutlinedTextField(
+                        value = terminalCommand,
+                        onValueChange = { terminalCommand = it.uppercase().filter { ch -> ch in "0123456789ABCDEFAT@ " }.take(64) },
+                        label = { Text("AT-команда или HEX-запрос, например 21 01") },
+                        singleLine = true
+                    )
+                    Text("HEX-команды передаются как введены. Сбросы и управляющие сервисы требуют отдельного подтверждения.")
                     Text("Последние ответы находятся в журнале диагностики.")
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.executeManualReadOnlyCommand(terminalCommand); showTerminal = false }, enabled = state.connected && !state.busy && terminalCommand.isNotBlank()) { Text("Отправить") }
+                TextButton(onClick = {
+                    val service = terminalCommand.filterNot(Char::isWhitespace).take(2)
+                    if (service in setOf("11", "14", "2E", "2F", "30", "31", "34", "36", "37")) {
+                        showTerminalCommandConfirmation = true
+                    } else {
+                        viewModel.executeManualReadOnlyCommand(terminalCommand)
+                        showTerminal = false
+                    }
+                }, enabled = state.connected && !state.busy && terminalCommand.isNotBlank()) { Text("Отправить") }
             },
             dismissButton = { TextButton(onClick = { showTerminal = false }) { Text("Закрыть") } }
+        )
+    }
+    if (showTerminalCommandConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showTerminalCommandConfirmation = false },
+            title = { Text("Подтвердить диагностическую команду?") },
+            text = { Text("Команда ${terminalCommand.trim()} может изменить состояние ЭБУ, очистить ошибки или запустить процедуру. Убедитесь, что автомобиль надёжно зафиксирован, стояночный тормоз включён, а процедура подтверждена документацией именно этого ЭБУ.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showTerminalCommandConfirmation = false
+                    showTerminal = false
+                    viewModel.executeManualReadOnlyCommand(terminalCommand)
+                }, enabled = state.connected && !state.busy) { Text("Отправить команду") }
+            },
+            dismissButton = { TextButton(onClick = { showTerminalCommandConfirmation = false }) { Text("Отмена") } }
         )
     }
     showProtocolNotes?.let { note ->
