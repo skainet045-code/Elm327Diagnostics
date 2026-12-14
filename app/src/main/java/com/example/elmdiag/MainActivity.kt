@@ -27,8 +27,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(11, 14, 20)
-        window.navigationBarColor = android.graphics.Color.rgb(11, 14, 20)
+        window.statusBarColor = android.graphics.Color.rgb(16, 18, 20)
+        window.navigationBarColor = android.graphics.Color.rgb(16, 18, 20)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
