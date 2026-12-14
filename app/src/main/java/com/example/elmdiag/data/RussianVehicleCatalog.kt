@@ -38,14 +38,8 @@ object RussianVehicleCatalog {
             "2101–2107", "Самара 2108–2115", "2110–2112", "Приора", "Калина", "Гранта",
             "Нива Legend", "Нива Travel", "Веста", "XRAY", "Ларгус"
         )),
-        RussianMakeProfile("ГАЗ", listOf("Волга 3110/31105", "Газель", "Газель NEXT", "Соболь", "Соболь NEXT", "Валдай", "Садко")),
-        RussianMakeProfile("УАЗ", listOf("469 / Хантер", "Патриот", "Пикап", "Профи", "СГР / Буханка")),
-        RussianMakeProfile("ЗАЗ", listOf("Сенс", "Шанс", "Вида", "Форза")),
-        RussianMakeProfile("Москвич", listOf("Москвич 3", "Москвич 3е", "Москвич 6", "Москвич 8")),
-        RussianMakeProfile("Аурус", listOf("Сенат", "Комендант")),
-        RussianMakeProfile("Эволют", listOf("i-PRO", "i-JOY", "i-SKY", "i-JET")),
-        RussianMakeProfile("Соллерс", listOf("Атлант", "Арго", "ST6", "ST8")),
-        RussianMakeProfile("ИЖ / другие", listOf("ИЖ-2126 Ода", "Другая модель"))
+        RussianMakeProfile("ГАЗ", listOf("Волга 3110", "Волга 31105", "Volga Siber", "ГАЗель Бизнес", "ГАЗель Next", "Соболь", "Валдай")),
+        RussianMakeProfile("УАЗ", listOf("Хантер", "Патриот", "Пикап", "Профи", "Буханка (СГР)"))
     )
 
     val ecuEntries: List<EcuCatalogEntry> = buildList {
@@ -69,7 +63,6 @@ object RussianVehicleCatalog {
             "Микас VS8 E2", "Микас 10.3/11.3", "Микас 11 E2", "Микас 11 E3 MT / ET",
             "Микас 11 CR", "Микас 12", "Микас 12.3", "M74.9 CAN"
         ))
-        addMany("ЗАЗ", DiagnosticSystem.ENGINE, listOf("Микас 10.3/11.3+", "Микас 10.3/11.3", "Микас 7.6"))
         addMany("LADA / ВАЗ", DiagnosticSystem.ABS, listOf(
             "BOSCH 5.3 (Niva)", "BOSCH 8.0/8.1", "BOSCH 9.0", "BOSCH 9.0/9.1 CAN",
             "BOSCH 9 CAN (Vesta / Largus 2 / XRAY)"
