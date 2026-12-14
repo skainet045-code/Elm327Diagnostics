@@ -199,7 +199,7 @@ fun HomeScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -354,7 +354,7 @@ fun HomeScreen(
                 .sortedBy { it.pid }
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -408,7 +408,7 @@ fun HomeScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -440,7 +440,7 @@ fun HomeScreen(
             Surface(
                 onClick = onSettingsClick,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = TorqmaxPalette.surfaceRaised,
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.35f))
             ) {
@@ -558,7 +558,7 @@ fun HomeScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -567,6 +567,7 @@ fun HomeScreen(
                     val identification = state.ecuIdentification
                     val hasIdentity = state.vehicleVin != null || identification != null ||
                         state.kwpEcuIdentificationAscii != null || state.kwpEcuIdentificationRaw != null
+                    val ecuVoltage = state.readings["VAZ_KWP_VOLTAGE"] ?: state.readings["42"]
                     if (!hasIdentity) {
                         Text(
                             if (state.connected) "Паспорт ЭБУ считывается автоматически после подключения. Если блок не поддерживает стандартный паспорт, поля останутся пустыми."
@@ -589,10 +590,14 @@ fun HomeScreen(
                             Text("HEX: $it", color = TorqmaxPalette.muted, fontSize = 10.sp,
                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                         }
-                        val ecuVoltage = state.readings["VAZ_KWP_VOLTAGE"] ?: state.readings["42"]
-                        ecuVoltage?.let {
-                            Text("Напряжение бортсети: %.1f %s".format(it.value, it.unit), color = TorqmaxPalette.ivory, fontSize = 12.sp)
-                        }
+                    }
+                    ecuVoltage?.let {
+                        Text(
+                            "Напряжение АКБ: %.1f %s".format(it.value, it.unit),
+                            color = TorqmaxPalette.ivory,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
@@ -601,7 +606,7 @@ fun HomeScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -942,7 +947,7 @@ private fun DashboardTile(
 ) {
     Card(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
     ) {
