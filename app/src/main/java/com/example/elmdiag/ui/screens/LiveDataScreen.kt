@@ -542,7 +542,7 @@ private fun DigitalCockpitPanel(readings: List<ObdReading>, isTwentyFourVolt: Bo
             }
         }
         Text(
-            if (isTwentyFourVolt) "24V • ШКАЛА 18–32 V • НОРМА 24,0–28,4 V • ПРОВЕРЬТЕ J1939" else "12V • КРАСНАЯ ЗОНА: ОЖ >105 °C • НАПРЯЖЕНИЕ <11,8 V ИЛИ >15,0 V",
+            if (isTwentyFourVolt) "24V • ШКАЛА 18–32 V • НОРМА 24,0–28,4 V" else "12V • КРАСНАЯ ЗОНА: ОЖ >105 °C • НАПРЯЖЕНИЕ <11,8 V ИЛИ >15,0 V",
             color = SecondaryText,
             fontSize = 9.sp,
         )
