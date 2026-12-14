@@ -149,7 +149,11 @@ class ElmProtocolTest {
         val normalized = normalizeKwpResponseHex("BUSINIT:OK5081")
         assertEquals("5081", normalized)
         assertEquals(listOf(0x50, 0x81), normalized.chunked(2).map { it.toInt(16) })
-        assertEquals("5081", normalizeKwpResponseHex("SEARCHING...BUS INIT: OK 50 81>"))
+        assertEquals("5081", normalizeKwpResponseHex("BUS INIT: OK 50 81>"))
+        assertEquals("5081", normalizeKwpResponseHex("SEARCHING...BUSINIT:OK> 50 81"))
+        assertEquals("5081", normalizeKwpResponseHex("> BUSINIT:OK5081"))
+        assertTrue(isM74KwpSessionEstablished("BUSINIT:OK5081"))
+        assertTrue(isM74KwpSessionEstablished("SEARCHING...BUS INIT: OK> 50 81"))
         assertEquals("", normalizeKwpResponseHex("BUS INIT: ERROR"))
         assertEquals("", normalizeKwpResponseHex("NO DATA"))
     }
