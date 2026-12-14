@@ -122,6 +122,10 @@ The repository already contains these building blocks:
 
 These are not equivalent to end-to-end hardware support. In particular, a concrete raw-CAN hardware adapter must exist before raw CAN/ISO-TP/UDS can be claimed over that adapter. Protocol unit tests validate software behavior, not physical compatibility.
 
+## Implemented session ownership primitive
+
+`DiagnosticSessionCoordinator` is the first shared orchestration primitive. It owns one selected adapter session (ELM command channel or raw CAN), switches by disconnecting the previous adapter, serializes complete ELM transactions and raw-CAN transmit transactions, and exposes the raw-CAN receive flow without holding the command mutex for the lifetime of collection. It deliberately does not claim that a concrete raw-CAN hardware adapter exists. Higher-level scan workflows must route their full multi-command sequences through this coordinator rather than calling transports directly.
+
 ## Implementation sequence
 
 1. Stabilize a common adapter-session lifecycle and capability report without collapsing ELM and raw-CAN interfaces.
