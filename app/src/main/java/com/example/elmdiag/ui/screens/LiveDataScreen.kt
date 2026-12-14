@@ -346,6 +346,7 @@ private fun M74RawByteDumpTable(rawResponse: String?) {
         rawResponse?.let(M74TelemetryDecoder::parseRawResponse)
     } ?: return
 
+    var expanded by remember(rawResponse) { mutableStateOf(true) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -355,23 +356,33 @@ private fun M74RawByteDumpTable(rawResponse: String?) {
             .testTag("m74_raw_byte_table"),
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(
-            "СЫРОЙ ОТВЕТ М74 • БАЙТЫ [00..${"%02d".format(bytes.last().index)}]",
-            color = AccentBlue,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-            Text("Байт", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
-            Text("HEX", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
-            Text("DEC", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "СЫРОЙ ОТВЕТ М74 • ${bytes.size} БАЙТОВ [00..${"%02d".format(bytes.last().index)}]",
+                    color = AccentBlue,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text("61 01 • исходные HEX и DEC значения", color = SecondaryText, fontSize = 9.sp)
+            }
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "Свернуть" else "Показать байты")
+            }
         }
-        androidx.compose.material3.HorizontalDivider(color = CardBorder)
-        bytes.forEach { byte ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                Text("[%02d]".format(byte.index), color = PrimaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-                Text(byte.hex, color = AccentCyan, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-                Text(byte.decimal.toString(), color = PrimaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+        if (expanded) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                Text("Байт", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                Text("HEX", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                Text("DEC", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            }
+            androidx.compose.material3.HorizontalDivider(color = CardBorder)
+            bytes.forEach { byte ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Text("[%02d]".format(byte.index), color = PrimaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                    Text(byte.hex, color = AccentCyan, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                    Text(byte.decimal.toString(), color = PrimaryText, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                }
             }
         }
     }
