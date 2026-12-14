@@ -66,8 +66,8 @@ class RussianVehicleCatalogLoader(private val context: Context) {
                     val item = ecusJson.getJSONObject(i)
                     val make = item.getString("make")
                     val elmProtocol = item.getString("elmProtocol")
-                    require(make in setOf("vaz", "gaz", "uaz"))
-                    require(elmProtocol in setOf("ATSP4", "ATSP5", "ATSP6"))
+                    require(make in setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers"))
+                    require(elmProtocol in setOf("ATSP0", "ATSP4", "ATSP5", "ATSP6"))
                     fun optional(name: String): String? =
                         if (item.isNull(name)) null else item.optString(name).takeIf(String::isNotBlank)
                     val header = optional("elmHeader")
