@@ -29,6 +29,13 @@ class M74TelemetryDecoderTest {
     }
 
     @Test
+    fun rejectsUnverified62ByteLayout() {
+        val unverifiedLength = liveVehicleVector + "0000"
+        assertNull(M74TelemetryDecoder.parseRawResponse(unverifiedLength))
+        assertNull(M74TelemetryDecoder.decodeLiveReadings(unverifiedLength))
+    }
+
+    @Test
     fun stripsElmStatusNoiseBeforeDecodingM74Vector() {
         val noisy = "BUSINIT:OK$liveVehicleVector>"
 
