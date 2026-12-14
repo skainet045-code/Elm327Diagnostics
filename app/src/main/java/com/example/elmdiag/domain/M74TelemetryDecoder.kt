@@ -2,8 +2,8 @@ package com.example.elmdiag.domain
 
 /**
  * Lossless byte view of the positive M74 KWP2000 21 01 response.
- * The decoder exposes the complete payload and only the sensor formulas verified
- * against the supplied live-vehicle reference vector.
+ * The decoder exposes the complete payload and only applies sensor formulas to the
+ * exact 60-byte layout represented by the supplied live-vehicle reference vector.
  */
 data class M74TelemetryByte(
     val index: Int,
@@ -19,16 +19,17 @@ data class M74TelemetryValue(
 )
 
 object M74TelemetryDecoder {
-    private val acceptedResponseLengths = setOf(60, 62)
+    private const val VERIFIED_RESPONSE_LENGTH = 60
 
     /**
-     * Returns all bytes of a 60- or 62-byte 61 01 response, or null for any other
-     * service/length. Shared KWP normalization removes ELM status chatter.
+     * Returns all bytes of the verified 60-byte 61 01 response, or null for any other
+     * service/length. Other payload lengths need their own validated layout. Shared
+     * KWP normalization removes ELM status chatter.
      */
     fun parseRawResponse(response: String): List<M74TelemetryByte>? {
         val hex = normalizeKwpResponseHex(response)
         if (!hex.startsWith("6101") || hex.length % 2 != 0 ||
-            hex.length / 2 !in acceptedResponseLengths
+            hex.length / 2 != VERIFIED_RESPONSE_LENGTH
         ) return null
 
         return hex.chunked(2).mapIndexed { index, pair ->
