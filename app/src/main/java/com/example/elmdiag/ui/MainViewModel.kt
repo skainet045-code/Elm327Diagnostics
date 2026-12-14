@@ -1676,6 +1676,8 @@ class MainViewModel : ViewModel() {
                         val parsedReadings = parser.parseMode01(exchange.response)
                         adapterBackpressureDelayMillis = elmAdapterBackpressureDelayMs(exchange.response)
                         if (parsedReadings.isEmpty() && adapterBackpressureDelayMillis > 0L) {
+                            consecutiveConfirmedNoData = 0
+                            consecutiveLinkFailures = 0
                             _state.update { old -> old.withoutLiveReading(pid) }
                             val now = System.currentTimeMillis()
                             val lastLogged = lastUnparsedResponseLogAt[pid] ?: 0L
@@ -1747,10 +1749,31 @@ class MainViewModel : ViewModel() {
                                                 recoveredThisCycle = true
                                             } else {
                                                 log("После реинициализации не получена корректная карта 0100; прежняя карта PID сохранена.")
+                                                val linkFailure = isElmLinkFailureResponse(bitmap)
+                                                _state.update {
+                                                    it.copy(
+                                                        ecuResponding = if (linkFailure) false else null,
+                                                        latestLiveSample = null,
+                                                        latestSessionVoltage = null,
+                                                        dashboardMessage = if (linkFailure) {
+                                                            "После восстановления KWP связь с ЭБУ не установлена."
+                                                        } else {
+                                                            "После восстановления KWP ЭБУ не подтвердил карту 0100; состояние связи не подтверждено."
+                                                        }
+                                                    )
+                                                }
                                                 ecuLinkUnavailable = true
                                             }
                                         } catch (recoveryError: Exception) {
                                             log("Ошибка восстановления KWP2000: " + (recoveryError.message ?: "ошибка адаптера"))
+                                            _state.update {
+                                                it.copy(
+                                                    ecuResponding = null,
+                                                    latestLiveSample = null,
+                                                    latestSessionVoltage = null,
+                                                    dashboardMessage = "Не удалось восстановить KWP-сессию; состояние связи с ЭБУ не подтверждено."
+                                                )
+                                            }
                                             ecuLinkUnavailable = true
                                         }
                                         break
@@ -1819,6 +1842,8 @@ class MainViewModel : ViewModel() {
                     } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                                consecutiveConfirmedNoData = 0
+                                consecutiveLinkFailures = 0
                                 // Do not leave the previous successful value on screen after a failed read.
                         _state.update { old -> old.withoutLiveReading(pid) }
                         val now = System.currentTimeMillis()
