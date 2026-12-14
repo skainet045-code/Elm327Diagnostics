@@ -963,6 +963,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onErrorsClick = { navigateToTab(AppTab.FAULTS) },
                         onToolsClick = { navigateToTab(AppTab.SERVICE) },
                         onRunHealthCheck = { navigateToTab(AppTab.FAULTS); viewModel.runHealthCheck() },
+                        onToggleRecording = { viewModel.setRecording(!state.isRecording) },
                         onScanVehicleSystems = viewModel::scanVehicleSystems,
                         onReadVehicleEcuPassport = viewModel::readVehicleEcuPassport,
                         onReadM74EcuPassport = viewModel::readKwpEcuPassport
