@@ -1548,7 +1548,7 @@ private fun ConnectionSettingsScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("ВИРТУАЛЬНЫЙ ЭБУ", color = TorqmaxPalette.champagne, style = MaterialTheme.typography.labelSmall)
-                            VirtualEcuProfile.entries.forEach { profile ->
+                            VirtualEcuProfile.entries.filterNot { it == VirtualEcuProfile.COMMERCIAL_J1939 }.forEach { profile ->
                                 FilterChip(
                                     selected = selectedDemoProfile == profile,
                                     onClick = { onDemoProfileSelected(profile) },
