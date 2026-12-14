@@ -41,7 +41,7 @@ object RussianVehicleCatalog {
         RussianMakeProfile("ГАЗ", listOf("Волга 3110", "Волга 31105", "Volga Siber", "ГАЗель Бизнес", "ГАЗель Next", "Соболь", "Валдай")),
         RussianMakeProfile("УАЗ", listOf("Хантер", "Патриот", "Пикап", "Профи", "Буханка (СГР)")),
         RussianMakeProfile("Москвич", listOf("Москвич 3", "Москвич 3е", "Москвич 6", "Москвич 8")),
-        RussianMakeProfile("Аурус", listOf("Сенат", "Комendant", "Арсенал")),
+        RussianMakeProfile("Аурус", listOf("Сенат", "Комендант", "Арсенал")),
         RussianMakeProfile("Evolute", listOf("i-PRO", "i-JOY", "i-SKY", "i-JET", "i-SPACE")),
         RussianMakeProfile("Sollers", listOf("Атлант", "Арго", "ST6", "ST8")),
     )
