@@ -265,11 +265,10 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
         fun groupFor(reading: ObdReading): String {
             val pid = reading.pid.uppercase()
             return when {
-                pid.startsWith("V​AZ_KWP_") || pid.startsWith("KWP_") -> "Заводские М74"
-                pid in setOf("04", "05", "06", "07", "0B", "0F", "10", "2C", "2E", "2F", "32") -> "Топливо / Воздух"
-                pid in setOf("0E", "14", "15", "16", "17", "18", "19", "1A", "1B", "1C", "1D", "1E", "1F") -> "Зажигание"
-                pid in setOf("42", "05", "0F", "46") || reading.name.contains("температур", true) || reading.name.contains("напряж", true) -> "Напряжение / Температура"
-                pid == "0C" || pid == "0D" || pid in setOf("11", "1F", "21") -> "Двигатель"
+                pid.startsWith("VAZ_KWP_") || pid.startsWith("KWP_") -> "Заводские М74"
+                reading.name.contains("температур", true) || reading.name.contains("напряж", true) || pid in setOf("05", "0F", "42", "46") -> "Напряжение / Температура"
+                pid in setOf("04", "06", "07", "0B", "10", "2C", "2E", "2F", "32") -> "Топливо / Воздух"
+                pid in setOf("0E", "14", "15", "16", "17", "18", "19", "1A", "1B", "1C", "1D", "1E") -> "Зажигание"
                 else -> "Двигатель"
             }
         }
