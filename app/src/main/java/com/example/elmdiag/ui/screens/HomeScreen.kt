@@ -127,10 +127,12 @@ fun HomeScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "ПАНЕЛЬ ДИАГНОСТИКИ",
+                        "ДИАГНОСТИКА",
                         color = TorqmaxPalette.ivory,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.testTag("home_product_title")
                     )
                     Text(
