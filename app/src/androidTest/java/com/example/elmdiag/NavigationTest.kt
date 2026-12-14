@@ -46,7 +46,7 @@ class NavigationTest {
         }
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
-        composeRule.onNodeWithText("TORQMAX").assertIsDisplayed()
+        composeRule.onNodeWithText("АВТОСКАН РФ").assertIsDisplayed()
     }
 
     @Test
@@ -89,7 +89,7 @@ class NavigationTest {
         composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
-        composeRule.onNodeWithText("TORQMAX").assertIsDisplayed()
+        composeRule.onNodeWithText("АВТОСКАН РФ").assertIsDisplayed()
     }
 
     @Test
@@ -131,7 +131,7 @@ class NavigationTest {
     @Test
     fun homeDashboardShowsQuickDiagnosticActions() {
         openHomeDashboard()
-        composeRule.onNodeWithText("TORQMAX").assertIsDisplayed()
+        composeRule.onNodeWithText("АВТОСКАН РФ").assertIsDisplayed()
         val homeList = composeRule.onNodeWithTag("home_dashboard_list")
         homeList.performScrollToIndex(6)
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
@@ -201,7 +201,7 @@ class NavigationTest {
         // The first launch may show the legacy onboarding/dashboard surface.
         // Explicitly select Overview so these assertions target the current HomeScreen.
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
-        composeRule.onNodeWithText("TORQMAX").assertIsDisplayed()
+        composeRule.onNodeWithText("АВТОСКАН РФ").assertIsDisplayed()
     }
 
     @Test
@@ -210,7 +210,7 @@ class NavigationTest {
         composeRule.onNodeWithContentDescription("Гараж").performClick()
         composeRule.onNodeWithText("Добавить автомобиль в гараж").assertIsDisplayed()
         composeRule.onNodeWithText("Отмена").performClick()
-        composeRule.onNodeWithText("TORQMAX").assertIsDisplayed()
+        composeRule.onNodeWithText("АВТОСКАН РФ").assertIsDisplayed()
     }
 
     @Test
