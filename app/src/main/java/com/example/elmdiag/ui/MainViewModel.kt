@@ -3161,9 +3161,11 @@ class MainViewModel : ViewModel() {
                 val snapshot = _state.value
                 val selectedProfileProtocol = snapshot.diagnosticProfiles
                     .firstOrNull { it.id == snapshot.selectedDiagnosticProfileId }?.protocol
-                val restoreProtocol = snapshot.elmProtocolSelection
-                    .takeIf { it.matches(Regex("[0-9]")) }
-                    ?: if (selectedProfileProtocol.equals("kwp2000", ignoreCase = true)) "5" else "0"
+                val restoreProtocol = if (selectedProfileProtocol.equals("kwp2000", ignoreCase = true)) {
+                    "5"
+                } else {
+                    snapshot.elmProtocolSelection.takeIf { it.matches(Regex("[0-9]")) } ?: "0"
+                }
                 val exchanges = activeProtocol.executeSequence(
                     listOf("ATDPN", "ATI", "AT@1", "ATAL", "ATPPS", "ATSP5", "ATDP", "ATRV"),
                     cleanupCommands = listOf("ATSP$restoreProtocol")
