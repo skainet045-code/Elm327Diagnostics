@@ -308,7 +308,7 @@ fun ErrorsScreen(
                 if (hasVerifiedResult && !hasErrors) {
                     VerifiedNoErrorsCard()
                 } else if (hasErrors) {
-                    ErrorSummaryCard(count = state.troubleCodes.size)
+                    ErrorSummaryCard(count = selectedCodes.size)
                 } else {
                     NotCheckedCard(connected = state.connected, busy = state.busy)
                 }
