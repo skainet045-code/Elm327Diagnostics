@@ -190,10 +190,12 @@ class ElmProtocol(
     suspend fun executeSequence(
         commands: List<String>,
         cleanupCommand: String? = null,
-        cleanupCommands: List<String> = emptyList()
+        cleanupCommands: List<String> = emptyList(),
+        cleanupDelayMs: Long = 0L
     ): List<ElmExchange> =
         commandMutex.withLock {
             require(commands.isNotEmpty()) { "Command sequence must not be empty" }
+            require(cleanupDelayMs in 0L..5_000L) { "Cleanup delay must be between 0 and 5000 ms" }
             val exchanges = mutableListOf<ElmExchange>()
             var failure: Throwable? = null
             try {
@@ -207,11 +209,14 @@ class ElmProtocol(
             val cleanup = listOfNotNull(cleanupCommand) + cleanupCommands
             withContext(NonCancellable) {
                 if (transport.isConnected()) {
-                    cleanup.forEach { command ->
+                    cleanup.forEachIndexed { index, command ->
                         try {
                             exchanges += ElmExchange(command, executeCommand(command))
                         } catch (cleanupError: Throwable) {
                             if (failure == null) failure = cleanupError else failure?.addSuppressed(cleanupError)
+                        }
+                        if (index < cleanup.lastIndex && cleanupDelayMs > 0L) {
+                            delayMillis(cleanupDelayMs)
                         }
                     }
                 }

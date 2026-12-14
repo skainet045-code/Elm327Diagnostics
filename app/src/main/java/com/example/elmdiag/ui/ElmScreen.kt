@@ -916,10 +916,10 @@ fun ElmScreen(viewModel: MainViewModel) {
             showSettingsScreen -> "settings"
             else -> selectedTab.name
         }
-        Crossfade(targetState = activeScreen, label = "primary-navigation-transition") { _ ->
+        Crossfade(targetState = activeScreen, label = "primary-navigation-transition") { targetScreen ->
             Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
                 when {
-                    showConnectionSettingsScreen -> ConnectionSettingsScreen(
+                    targetScreen == "connection-settings" -> ConnectionSettingsScreen(
                         state = state,
                         selectedTransport = selectedTransport,
                         bluetoothDevices = bluetoothDevices.toList(),
@@ -1004,7 +1004,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onDisconnect = { viewModel.disconnect(); demoTransport = null },
                         onAdapterTest = viewModel::readAdapterDiagnostics
                     )
-                    showSettingsScreen -> SettingsScreen(
+                    targetScreen == "settings" -> SettingsScreen(
                         onBack = { showSettingsScreen = false; navigateToTab(settingsReturnTab) },
                         onConnectionClick = {
                             connectionReturnToSettings = true
@@ -1028,7 +1028,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             technicalInfo = "АВТОСКАН РФ • Диагностика ВАЗ / ГАЗ / УАЗ.\nДля диагностики по K-Line рекомендуется ELM327 v1.5 на PIC18F25K80 (Bluetooth, Wi-Fi или USB)."
                         }
                     )
-                    selectedTab == AppTab.OVERVIEW -> HomeScreen(
+                    targetScreen == AppTab.OVERVIEW.name -> HomeScreen(
                         state = state,
                         onSettingsClick = { settingsReturnTab = selectedTab; showSettingsScreen = true },
                         onGarageClick = { showAddVehicleDialog = true },
@@ -1044,22 +1044,22 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onAutoDetectEcu = viewModel::autoDetectDomesticEcu,
                         onReconnectClick = connectSelectedTransport
                     )
-                    selectedTab == AppTab.DATA -> LiveDataScreen(
+                    targetScreen == AppTab.DATA.name -> LiveDataScreen(
                         viewModel = viewModel,
                         favoriteSensorPids = favoriteSensorPids,
                         onToggleFavoriteSensor = ::toggleFavoriteSensor,
                         onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
-                    selectedTab == AppTab.FAULTS -> ErrorsScreen(
+                    targetScreen == AppTab.FAULTS.name -> ErrorsScreen(
                         viewModel = viewModel,
                         onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
-                    selectedTab == AppTab.SESSIONS -> LogScreen(
+                    targetScreen == AppTab.SESSIONS.name -> LogScreen(
                         viewModel = viewModel,
                         onBack = { navigateToTab(AppTab.OVERVIEW) },
                         onShareSupportReport = shareDeveloperReport
                     )
-                    selectedTab == AppTab.SERVICE -> ToolsScreen(
+                    targetScreen == AppTab.SERVICE.name -> ToolsScreen(
                         viewModel = viewModel,
                         onBack = { navigateToTab(AppTab.OVERVIEW) },
                         onNavigateToErrors = { navigateToTab(AppTab.FAULTS) },

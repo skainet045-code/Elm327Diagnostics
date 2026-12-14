@@ -3168,9 +3168,16 @@ class MainViewModel : ViewModel() {
                 } else {
                     snapshot.elmProtocolSelection.takeIf { it.matches(Regex("[0-9]")) } ?: "0"
                 }
+                val m74SessionActive = activeDiagnosticProfile?.id == "lada-m74-kwp2000"
                 val exchanges = activeProtocol.executeSequence(
                     listOf("ATDPN", "ATI", "AT@1", "ATAL", "ATPPS", "ATDP", "ATRV", "ATSP5"),
-                    cleanupCommands = listOf("ATSP$restoreProtocol")
+                    cleanupCommands = if (m74SessionActive) {
+                        // Reapply the ECU address and re-enter the diagnostic session after ATSP5.
+                        listOf("ATSH8110F1", "1081")
+                    } else {
+                        listOf("ATSP$restoreProtocol")
+                    },
+                    cleanupDelayMs = if (m74SessionActive) 250L else 0L
                 )
                 exchanges.forEach(::logExchange)
                 val responses = exchanges.associate { it.command.uppercase() to it.response }
