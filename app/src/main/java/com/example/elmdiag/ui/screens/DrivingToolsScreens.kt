@@ -36,11 +36,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -350,18 +352,9 @@ fun HudDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val activity = remember(context) { context.findActivity() }
     DisposableEffect(activity) {
         val previousOrientation = activity?.requestedOrientation
-        val window = activity?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
-        val barsVisible = window?.decorView?.let {
-            ViewCompat.getRootWindowInsets(it)?.isVisible(WindowInsetsCompat.Type.systemBars())
-        } ?: true
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
             if (previousOrientation != null) activity?.requestedOrientation = previousOrientation
-            if (barsVisible) controller?.show(WindowInsetsCompat.Type.systemBars())
-            else controller?.hide(WindowInsetsCompat.Type.systemBars())
         }
     }
 
@@ -380,10 +373,31 @@ fun HudDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     }
     val warnings = buildList {
         if (coolant != null && coolant > 105.0) add("ВЫСОКАЯ ТЕМПЕРАТУРА ОЖ")
-        if (voltage != null && voltage < 12.0) add("НИЗКОЕ НАПРЯЖЕНИЕ ЭБУ")
+        if (voltage != null && voltage < 12.0) {
+            add(
+                if (voltageReading?.source?.contains("ATRV", ignoreCase = true) == true) {
+                    "НИЗКОЕ НАПРЯЖЕНИЕ БОРТСЕТИ"
+                } else {
+                    "НИЗКОЕ НАПРЯЖЕНИЕ ЭБУ"
+                }
+            )
+        }
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window ?: activity?.window
+        DisposableEffect(dialogWindow) {
+            val controller = dialogWindow?.let { WindowCompat.getInsetsController(it, it.decorView) }
+            val barsVisible = dialogWindow?.decorView?.let {
+                ViewCompat.getRootWindowInsets(it)?.isVisible(WindowInsetsCompat.Type.systemBars())
+            } ?: true
+            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
+            onDispose {
+                if (barsVisible) controller?.show(WindowInsetsCompat.Type.systemBars())
+                else controller?.hide(WindowInsetsCompat.Type.systemBars())
+            }
+        }
         Surface(modifier = Modifier.fillMaxSize().background(AppBackground), color = AppBackground) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(22.dp),
@@ -399,12 +413,14 @@ fun HudDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                     HudMetric("ОЖ", coolant?.let { "%.0f".format(Locale.US, it) } ?: "—", "°C", Modifier.weight(1f))
                     HudMetric("НАПРЯЖЕНИЕ", voltage?.let { "%.1f".format(Locale.US, it) } ?: "—", voltageSource, Modifier.weight(1f))
                 }
-                if (!realEcu || values.isEmpty()) {
+                if (!realEcu || (values.isEmpty() && voltage == null)) {
                     Text("Нет свежих данных реального ЭБУ", color = SecondaryText, fontSize = 13.sp)
                 } else if (warnings.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         warnings.forEach { Text("⚠ $it", color = StatusError, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
                     }
+                } else if (values.isEmpty()) {
+                    Text("Доступно только напряжение; остальные PID не получены.", color = SecondaryText, fontSize = 12.sp)
                 } else {
                     Text("Критические пороги не превышены по доступным данным. Отсутствующие PID не подменяются.", color = SecondaryText, fontSize = 12.sp)
                 }
