@@ -48,6 +48,16 @@ class RussianOfflineCatalogTest {
     }
 
     @Test
+    fun vehicleCatalogParserRejectsMakesOutsideTheProductScope() {
+        val foreignCatalog = """{"schemaVersion":1,"makes":[
+            {"id":"aurus","name":"Aurus","vehicles":[{"id":"a","name":"Senat"}]}
+        ],"ecuFamilies":[]}"""
+        kotlin.runCatching { RussianVehicleCatalogLoader.parse(foreignCatalog) }.onSuccess {
+            throw AssertionError("Only VAZ/Lada, GAZ and UAZ are allowed in the product catalog")
+        }
+    }
+
+    @Test
     fun parsersRejectDuplicateAndMalformedRecords() {
         val duplicate = """{"schemaVersion":1,"scope":"test","codes":[
             {"code":"P0100","title":"A","explanation":"A","commonCauses":"A","recommendedChecks":"A","severity":"INFO"},
