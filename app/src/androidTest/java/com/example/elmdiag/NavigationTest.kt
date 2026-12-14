@@ -137,7 +137,7 @@ class NavigationTest {
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
         homeList.performScrollToIndex(9)
         composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_tools_action").assertIsDisplayed()
         homeList.performScrollToIndex(4)
         composeRule.onNodeWithText("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ").assertIsDisplayed()
         composeRule.onNodeWithText("Двигатель").assertIsDisplayed()
@@ -227,13 +227,13 @@ class NavigationTest {
     @Test
     fun toolsAdapterCardOpensConnectionSettings() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithTag("tools_screen_title").assertIsDisplayed()
         composeRule.onNodeWithText("Адаптер").performScrollTo().performClick()
         composeRule.onNodeWithText("Подключение адаптера").assertIsDisplayed()
         composeRule.onNodeWithTag("connection_settings_list").performScrollToIndex(4)
         composeRule.onNodeWithText("Проверить ELM327").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Назад").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithTag("tools_screen_title").assertIsDisplayed()
     }
 
     @Test
