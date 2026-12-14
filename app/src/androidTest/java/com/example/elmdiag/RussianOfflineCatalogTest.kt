@@ -43,6 +43,7 @@ class RussianOfflineCatalogTest {
         assertTrue(entries.any { it.code.startsWith("P2") })
         assertTrue(entries.any { it.code.startsWith("B0") })
         assertTrue(entries.any { it.code.startsWith("C0") })
+        assertTrue(entries.all { !Regex("[A-Za-z]{5,}").containsMatchIn(it.title) })
         assertTrue(entries.all {
             it.code.matches(Regex("[PCBU][0-9A-F]{4}")) &&
                 it.title.isNotBlank() && it.commonCauses.isNotBlank() && it.recommendedChecks.isNotBlank()
