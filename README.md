@@ -1,10 +1,10 @@
 # АВТОСКАН РФ
 
-**Диагностика ВАЗ / ГАЗ / УАЗ**
+**Диагностика российского автопрома**
 
 [![Android CI](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml) [![CodeQL](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml)
 
-Professional Android diagnostic scanner for Russian vehicles: VAZ/Lada, GAZ and UAZ. Factory KWP2000 and domestic CAN ECU diagnostics are the primary product path; generic OBD-II is a secondary baseline for compatible vehicles. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
+Professional Android diagnostic scanner for Russian vehicles and the Russian-market fleet: VAZ/Lada, GAZ, UAZ, Moskvich, Aurus, Evolute and Sollers. Historical ZAZ models are catalogued separately as a Ukrainian marque. A catalog entry does not imply enhanced ECU compatibility. Factory KWP2000 and domestic CAN ECU diagnostics are the primary product path; generic OBD-II is a secondary baseline for compatible vehicles. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
 
 ## Current engineering baseline — 0.3.0
 
@@ -23,7 +23,7 @@ Professional Android diagnostic scanner for Russian vehicles: VAZ/Lada, GAZ and 
 - ISO-TP Classical CAN codec/reassembly is retained as an internal transport component for supported domestic CAN ECUs; it is not exposed as a user-facing laboratory and does not imply a compatible raw-CAN adapter is present
 - Vehicle profiles for domestic makes, saved diagnostic sessions, CSV/PDF exports and session comparison
 - Curated Russian-market DTC explanations and domestic ECU profile candidates; catalogue entries do not imply that a specific vehicle exposes those signals
-- Domestic ECU templates are stored separately in `app/src/main/assets/domestic_ecus.json` and classified by make (`vaz`, `gaz`, `uaz`) and system (engine, ABS, EPS, body electrics, SRS, climate). Unverified templates are read-only and do not enable guessed KWP/UDS addresses, byte maps, actuator commands or resets. The user-facing ECU catalog intentionally excludes foreign makes.
+- Domestic ECU templates are stored separately in `app/src/main/assets/domestic_ecus.json` and classified by make (`vaz`, `gaz`, `uaz`) and system (engine, ABS, EPS, body electrics, SRS, climate). Unverified templates are read-only and do not enable guessed KWP/UDS addresses, byte maps, actuator commands or resets. The user-facing vehicle catalog includes Russian manufacturers and separately identified historical CIS marques; enhanced ECU support is shown only where verified.
 - Live-data diagnostic presets prioritize only Mode 01 PIDs confirmed by the active ECU support bitmap; engineering Min/Max values are tracked from decoded readings.
 - Telemetry recording supports locally persisted manual and newly observed generic-DTC event markers, with chart overlays and marker navigation in the session journal.
 - Adapter ATRV supply readings above 18 V switch the dashboard voltage gauge to a 24 V scale after adapter diagnostics; this is adapter supply voltage, not ECU PID 42.
