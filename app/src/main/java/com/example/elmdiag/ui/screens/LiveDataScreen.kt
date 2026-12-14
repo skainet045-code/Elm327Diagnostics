@@ -650,7 +650,7 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
     val hasFactoryData = state.factoryProtocolDefinitions.isNotEmpty() ||
         state.kwpRawParameterResponse != null || state.kwpEcuIdentificationRaw != null ||
         state.udsRawResponse != null || state.udsDecodedPayload != null ||
-        state.vehicleEcuPassports.isNotEmpty() || state.j1939Dm1Message != null ||
+        state.vehicleEcuPassports.isNotEmpty() ||
         state.vehicleVin != null || state.ecuIdentification != null
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -716,18 +716,6 @@ private fun FactoryProtocolDataCard(state: ElmUiState) {
         state.kwpEcuIdentificationRaw?.let { RawProtocolValue("KWP2000 • 21 80", it) }
         state.udsRawResponse?.let { RawProtocolValue("UDS • RAW", it) }
         state.udsDecodedPayload?.let { RawProtocolValue("UDS • DECODED", it) }
-        state.j1939Dm1Message?.let { dm1 ->
-            Text("J1939 • DM1 / PGN 65226", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text("SPN/FMI записей: ${dm1.dtcs.size} • лампы: MIL=${dm1.malfunctionIndicatorLamp}, STOP=${dm1.redStopLamp}, WARN=${dm1.amberWarningLamp}, PROTECT=${dm1.protectLamp}", color = PrimaryText, fontSize = 11.sp)
-            dm1.dtcs.forEach { dtc ->
-                val dtcLabel = if (dtc.conversionMethod == 0) {
-                    "SPN ${dtc.spn} • FMI ${dtc.fmi} • OC ${dtc.occurrenceCount}"
-                } else {
-                    "Legacy J1939 CM=1 • raw=${dtc.rawDtcHex} • OC ${dtc.occurrenceCount}"
-                }
-                Text(dtcLabel, color = PrimaryText, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            }
-        }
         state.vehicleEcuPassports.forEach { (address, identifiers) ->
             identifiers.forEach { (did, raw) ->
                 RawProtocolValue("ECU $address • DID $did", raw)
