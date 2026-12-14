@@ -89,7 +89,8 @@ fun HomeScreen(
         HomeModule("D", "Двигатель", "Параметры и ошибки двигателя"),
         HomeModule("T", "Трансмиссия", "Диагностика коробки передач"),
         HomeModule("A", "ABS", "Тормозная система"),
-        HomeModule("E", "Электрика", "Кузовная электроника")
+        HomeModule("P", "ЭУР", "Электроусилитель рулевого управления"),
+        HomeModule("B", "Электропакет", "ЦБКЭ и кузовная электроника")
     )
     val troubleCodesKnown = state.troubleCodeModesRead.isNotEmpty()
     val readinessCount = state.readiness?.monitors?.size ?: 0
@@ -875,7 +876,8 @@ private fun HomeModule.matchesEcu(displayName: String): Boolean {
         "D" -> listOf("двиг", "engine", "ecm", "pcm", "мотор").any { token -> name.contains(token) }
         "T" -> listOf("трансм", "transmission", "tcm", "gear").any { token -> name.contains(token) }
         "A" -> listOf("abs", "торм", "brake", "esp").any { token -> name.contains(token) }
-        "E" -> listOf("элект", "elect", "body", "bcm").any { token -> name.contains(token) }
+        "P" -> listOf("эур", "eps", "steer", "рулев").any { token -> name.contains(token) }
+        "B" -> listOf("электропакет", "цбкэ", "bcm", "body", "кузов").any { token -> name.contains(token) }
         else -> false
     }
 }
