@@ -41,8 +41,10 @@ class NavigationTest {
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithTag("tools_screen_title").assertIsDisplayed()
-        listOf("Коды ошибок", "Готовность систем", "Паспорт ЭБУ", "Стоп-кадр", "Адаптер").forEach { label ->
-            composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        val toolsGrid = composeRule.onNodeWithTag("tools_actions_grid")
+        listOf(6 to "Коды ошибок", 7 to "Готовность систем", 0 to "Паспорт ЭБУ", 8 to "Стоп-кадр", 9 to "Адаптер").forEach { (index, label) ->
+            toolsGrid.performScrollToIndex(index)
+            composeRule.onNodeWithText(label).assertIsDisplayed()
         }
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
@@ -65,7 +67,7 @@ class NavigationTest {
         composeRule.onNodeWithTag("live_data_view_modes").assertIsDisplayed()
         composeRule.onNodeWithText("Список").performClick()
         composeRule.onNodeWithTag("live_engineering_table").assertIsDisplayed()
-        composeRule.onNodeWithText("Сбросить Min/Max").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Сброс Min/Max").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Графики").performClick()
         composeRule.onNodeWithTag("live_readings_chart").assertIsDisplayed()
         composeRule.onNodeWithText("Карточки").performClick()
@@ -75,7 +77,8 @@ class NavigationTest {
     @Test
     fun learningAndAdaptationCardExplainsSafePreconditions() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Обучение и адаптации").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(10)
+        composeRule.onNodeWithText("Обучение и адаптации").performClick()
         composeRule.onNodeWithText("Подготовка автомобиля").assertIsDisplayed()
         composeRule.onNodeWithText("RPM = 0", substring = true).assertIsDisplayed()
     }
@@ -152,21 +155,22 @@ class NavigationTest {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         val toolsGrid = composeRule.onNodeWithTag("tools_actions_grid")
         listOf(
-            "Паспорт ЭБУ",
-            "Исполнительные механизмы",
-            "Тесты мониторов и ДК",
-            "Терминал AT / KWP",
-            "История сессий",
-            "Экспорт PDF / CSV",
-            "Ожидающие ошибки • Mode 07",
-            "Постоянные ошибки • Mode 0A",
-            "Тесты O₂ • Mode 05",
-            "Тесты мониторов • Mode 06",
-            "Проверка перед покупкой",
-            "Тест аккумулятора",
-            "Сканирование ЭБУ"
-        ).forEachIndexed { index, label ->
-            composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+            0 to "Паспорт ЭБУ",
+            1 to "Исполнительные механизмы",
+            2 to "Тесты мониторов и ДК",
+            3 to "Терминал AT / KWP",
+            4 to "История сессий",
+            5 to "Экспорт PDF / CSV",
+            11 to "Ожидающие ошибки • Mode 07",
+            12 to "Постоянные ошибки • Mode 0A",
+            13 to "Тесты O₂ • Mode 05",
+            14 to "Тесты мониторов • Mode 06",
+            17 to "Проверка перед покупкой",
+            18 to "Тест аккумулятора",
+            19 to "Сканирование ЭБУ"
+        ).forEach { (index, label) ->
+            toolsGrid.performScrollToIndex(index)
+            composeRule.onNodeWithText(label).assertIsDisplayed()
         }
     }
 
@@ -213,7 +217,7 @@ class NavigationTest {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("История сессий").performScrollTo().performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
-        composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
+        composeRule.onNodeWithText("История пока пуста").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("session_recording_controls").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Начать запись").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Метка события").performScrollTo().assertIsDisplayed()
@@ -223,7 +227,8 @@ class NavigationTest {
     fun toolsAdapterCardOpensConnectionSettings() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithTag("tools_screen_title").assertIsDisplayed()
-        composeRule.onNodeWithText("Адаптер").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(9)
+        composeRule.onNodeWithText("Адаптер").performClick()
         composeRule.onNodeWithText("Подключение адаптера").assertIsDisplayed()
         composeRule.onNodeWithTag("connection_settings_list").performScrollToIndex(4)
         composeRule.onNodeWithText("Проверить ELM327").assertIsDisplayed()

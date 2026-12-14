@@ -602,4 +602,20 @@ class ElmProtocolTest {
         assertEquals("010C", fake.commands.last())
     }
 
+
+    @Test
+    fun confirmedM74SessionBlocksAllStandardObdPollingModes() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command -> if (command == "1081") "5081" else "6101AABB" }
+        val protocol = ElmProtocol(fake, commandDelayMs = 0, resetDelayMs = 0, delayMillis = {})
+
+        protocol.reinitializeM74KwpSession()
+        val obdRequests = listOf("010C", "0200", "03", "04", "0501", "0601", "07", "0801", "0902", "0A")
+        val results = obdRequests.map(protocol::execute)
+
+        assertTrue(results.all { it.response.contains("M74_KWP_SESSION_ACTIVE") })
+        assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081"), fake.commands)
+    }
+
 }
