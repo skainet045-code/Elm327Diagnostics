@@ -42,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalContext
+import com.example.elmdiag.data.RussianDtcDatabaseLoader
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +71,11 @@ fun ErrorsScreen(
     val state by viewModel.state.collectAsState()
     var showClearConfirmation by remember { mutableStateOf(false) }
     val currentLocale = LocalLocale.current.platformLocale
+    val context = LocalContext.current
+    val russianDtcDatabase = remember(context) {
+        runCatching { RussianDtcDatabaseLoader(context).load().associateBy { it.code.uppercase() } }
+            .getOrDefault(emptyMap())
+    }
     val hasReadDtc = state.troubleCodeModesRead.isNotEmpty()
     val hasCompletedScan = state.healthScanCompletedAtMillis != null
     val hasVerifiedResult = hasReadDtc || hasCompletedScan
@@ -349,9 +356,19 @@ fun ErrorsScreen(
                                 )
                                 Text("Режим ${troubleCode.mode}", color = SecondaryText, fontSize = 11.sp)
                             }
-                            if (troubleCode.description.isNotBlank()) {
+                            val reference = russianDtcDatabase[troubleCode.code.uppercase()]
+                            if (reference != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(reference.title, color = PrimaryText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(reference.explanation, color = SecondaryText, fontSize = 12.sp)
+                                Text("Типичные причины на ВАЗ / ГАЗ / УАЗ", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(reference.commonCauses, color = SecondaryText, fontSize = 12.sp)
+                                Text("Что проверить в первую очередь", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(reference.recommendedChecks, color = SecondaryText, fontSize = 12.sp)
+                            } else if (troubleCode.description.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
                                 Text(troubleCode.description, color = SecondaryText, fontSize = 13.sp)
+                                Text("Для этого кода нет записи в локальной базе АВТОСКАН РФ.", color = SecondaryText, fontSize = 10.sp)
                             }
                         }
                     }
