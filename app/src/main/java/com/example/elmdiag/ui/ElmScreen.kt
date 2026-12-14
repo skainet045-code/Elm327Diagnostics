@@ -101,6 +101,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -736,10 +737,11 @@ fun ElmScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             val tabItems = listOf(
-                AppTab.OVERVIEW to "Кокпит",
+                AppTab.OVERVIEW to "Главная",
                 AppTab.DATA to "Датчики",
                 AppTab.FAULTS to "Ошибки",
-                AppTab.SERVICE to "Ещё"
+                AppTab.SERVICE to "Инструменты",
+                AppTab.SESSIONS to "Журнал"
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -751,8 +753,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 7.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        .padding(horizontal = 5.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     tabItems.forEach { (tab, label) ->
                         val selected = selectedTab == tab
@@ -776,7 +778,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 )
                                 .clickable { navigateToTab(tab) }
                                 .testTag(navigationTag)
-                                .padding(horizontal = 2.dp, vertical = 8.dp),
+                                .padding(horizontal = 1.dp, vertical = 9.dp)
+                                .heightIn(min = 56.dp),
                             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -787,7 +790,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(
                                 label,
                                 maxLines = 1,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued
                             )
                             Box(
@@ -808,7 +811,8 @@ fun ElmScreen(viewModel: MainViewModel) {
         Box(
                 modifier = Modifier.fillMaxSize().padding(contentPadding)
             ) {
-                when {
+                Crossfade(targetState = selectedTab) { activeTab ->
+                    when {
                     showConnectionSettingsScreen -> ConnectionSettingsScreen(
                         state = state,
                         selectedTransport = selectedTransport,
@@ -961,7 +965,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             technicalInfo = "TORQMAX • Универсальная диагностика OBD-II."
                         }
                     )
-                    selectedTab == AppTab.OVERVIEW -> HomeScreen(
+                    activeTab == AppTab.OVERVIEW -> HomeScreen(
                         state = state,
                         onSettingsClick = { settingsReturnTab = selectedTab; showSettingsScreen = true },
                         onGarageClick = { showAddVehicleDialog = true },
@@ -973,19 +977,19 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onReadVehicleEcuPassport = viewModel::readVehicleEcuPassport,
                         onReadM74EcuPassport = viewModel::readKwpEcuPassport
                     )
-                    selectedTab == AppTab.DATA -> LiveDataScreen(
+                    activeTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
                         onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
-                    selectedTab == AppTab.FAULTS -> ErrorsScreen(
+                    activeTab == AppTab.FAULTS -> ErrorsScreen(
                         viewModel = viewModel,
                         onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
-                    selectedTab == AppTab.SESSIONS -> LogScreen(
+                    activeTab == AppTab.SESSIONS -> LogScreen(
                         viewModel = viewModel,
                         onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
-                    selectedTab == AppTab.SERVICE -> ToolsScreen(
+                    activeTab == AppTab.SERVICE -> ToolsScreen(
                         viewModel = viewModel,
                         onBack = { navigateToTab(AppTab.OVERVIEW) },
                         onNavigateToErrors = { navigateToTab(AppTab.FAULTS) },
@@ -999,6 +1003,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                             if (state.connected && !state.busy) viewModel.readAdapterDiagnostics()
                         }
                     )
+                    }
                 }
             }
         }

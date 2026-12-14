@@ -40,7 +40,7 @@ class NavigationTest {
         composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Инструменты").onFirst().assertIsDisplayed()
         composeRule.onNodeWithText("Коды ошибок").assertIsDisplayed()
         composeRule.onNodeWithText("Готовность систем").assertIsDisplayed()
         composeRule.onNodeWithText("Идентификация ЭБУ").assertIsDisplayed()
@@ -91,17 +91,19 @@ class NavigationTest {
     }
 
     @Test
-    fun fourBottomDestinationsReplaceTheHamburgerMenu() {
+    fun fiveBottomDestinationsReplaceTheHamburgerMenu() {
         composeRule.onNodeWithTag("navigation_tab_information").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_parameters").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_faults").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_tab_service").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_sessions_item").assertIsDisplayed()
         assertTrue(
             "Legacy hamburger menu must not be present",
             composeRule.onAllNodesWithTag("app_navigation_menu").fetchSemanticsNodes().isEmpty()
         )
-        composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigation_sessions_item").performClick()
+        composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
+        composeRule.onNodeWithTag("torqmax_session_log").assertIsDisplayed()
     }
 
     @Test
@@ -121,7 +123,7 @@ class NavigationTest {
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
         homeList.performScrollToIndex(9)
         composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Инструменты").onFirst().assertIsDisplayed()
         homeList.performScrollToIndex(4)
         composeRule.onNodeWithText("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ").assertIsDisplayed()
         composeRule.onNodeWithText("Двигатель").assertIsDisplayed()
@@ -207,13 +209,13 @@ class NavigationTest {
     @Test
     fun toolsAdapterCardOpensConnectionSettings() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Инструменты").onFirst().assertIsDisplayed()
         composeRule.onNodeWithText("Адаптер").performClick()
         composeRule.onNodeWithText("Подключение адаптера").assertIsDisplayed()
         composeRule.onNodeWithTag("connection_settings_list").performScrollToIndex(4)
         composeRule.onNodeWithText("Проверить ELM327").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Назад").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Инструменты").onFirst().assertIsDisplayed()
     }
 
     @Test

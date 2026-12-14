@@ -140,7 +140,7 @@ fun HomeScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -270,7 +270,7 @@ fun HomeScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -399,7 +399,7 @@ fun HomeScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -437,7 +437,7 @@ fun HomeScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -576,7 +576,7 @@ private fun ModuleTile(module: HomeModule, modifier: Modifier, state: ElmUiState
     }
     Card(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(15.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surfaceRaised),
         border = androidx.compose.foundation.BorderStroke(1.dp, statusColor.copy(alpha = 0.45f))
     ) {
@@ -634,7 +634,7 @@ private fun DashboardTile(
 ) {
     Card(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
     ) {
@@ -674,7 +674,7 @@ private fun OptitronGauge(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
