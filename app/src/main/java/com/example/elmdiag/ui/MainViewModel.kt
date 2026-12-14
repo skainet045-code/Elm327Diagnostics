@@ -3320,6 +3320,59 @@ class MainViewModel : ViewModel() {
 
     fun readPermanentTroubleCodes() = readTroubleCodesForMode(10)
 
+    /** Read stored, pending and permanent DTC modes in one serialized pass. */
+    fun readAllTroubleCodes() {
+        val activeProtocol = protocol
+        if (activeProtocol == null || _state.value.busy) {
+            log("Для чтения всех кодов ошибок подключите адаптер и дождитесь завершения текущей операции")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, dashboardMessage = "Чтение сохранённых, ожидающих и постоянных DTC…") }
+            val parser = ObdParser(catalog)
+            val readModes = linkedSetOf<Int>()
+            val collected = mutableListOf<TroubleCode>()
+            try {
+                for (mode in listOf(3, 7, 10)) {
+                    try {
+                        val command = mode.toString(16).uppercase().padStart(2, '0')
+                        val exchange = activeProtocol.execute(command)
+                        logExchange(exchange)
+                        val codes = when (mode) {
+                            3 -> parser.parseMode03(exchange.response)
+                            7 -> parser.parseMode07(exchange.response)
+                            else -> parser.parseMode0A(exchange.response)
+                        }.map(DtcCatalog::enrich)
+                        val compact = exchange.response.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+                        val positiveService = when (mode) { 3 -> "43"; 7 -> "47"; else -> "4A" }
+                        if (codes.isNotEmpty() || compact.contains(positiveService + "0000")) {
+                            readModes += mode
+                            collected += codes
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        log("Ошибка чтения Mode $mode: ${error.message ?: error::class.simpleName}")
+                    }
+                }
+                recordNewDtcEvents(collected)
+                _state.update { current ->
+                    current.copy(
+                        troubleCodes = current.troubleCodes.filterNot { it.mode in readModes } + collected,
+                        troubleCodeModesRead = current.troubleCodeModesRead + readModes,
+                        dashboardMessage = "Прочитано режимов DTC: ${readModes.size}/3 • кодов: ${collected.size}"
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                log("Ошибка комплексного чтения DTC: ${error.message ?: error::class.simpleName}")
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
     private fun readTroubleCodesForMode(mode: Int) {
         val activeProtocol = protocol
         if (activeProtocol == null || _state.value.busy) {
