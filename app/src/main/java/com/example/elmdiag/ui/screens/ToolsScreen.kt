@@ -489,7 +489,7 @@ fun ToolsScreen(
     if (showTerminal) {
         AlertDialog(
             onDismissRequest = { showTerminal = false },
-            title = { Text("Терминал AT / KWP") },
+            title = { Text("Ручной терминал") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
