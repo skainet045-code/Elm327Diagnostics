@@ -149,7 +149,7 @@ fun ToolsScreen(
         ToolAction("Тесты мониторов • Mode 06", "Бортовые тесты и сырые значения", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Информация авто • Mode 09", "VIN, CALID, CVN и имя ЭБУ", Icons.Filled.Memory, AccentBlue),
                 ToolAction("CAN / UDS отечественных ЭБУ", "DID, VIN, DTC и стоп-кадры • только read-only", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Терминал AT / OBD", "Ручные read-only команды", Icons.Filled.Info, AccentBlue),
+        ToolAction("Терминал AT / OBD", "Ручные AT, OBD, KWP и UDS-команды", Icons.Filled.Info, AccentBlue),
         ToolAction("Сброс ошибок • Mode 04", "Только после отдельного подтверждения", Icons.Filled.WarningAmber, StatusWarning),
         ToolAction("Проверка перед покупкой", "VIN, readiness, pending/permanent DTC", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Тест аккумулятора", "Напряжение покоя, пуск, зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
