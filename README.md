@@ -1,4 +1,6 @@
-# Elm327Diagnostics
+# АВТОСКАН РФ
+
+**Диагностика ВАЗ / ГАЗ / УАЗ**
 
 [![Android CI](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml) [![CodeQL](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml)
 
@@ -25,7 +27,7 @@ Professional Android diagnostic scanner for Russian vehicles: VAZ/Lada, GAZ and 
 - Live-data diagnostic presets prioritize only Mode 01 PIDs confirmed by the active ECU support bitmap; engineering Min/Max values are tracked from decoded readings.
 - Telemetry recording supports locally persisted manual and newly observed generic-DTC event markers, with chart overlays and marker navigation in the session journal.
 - Adapter ATRV supply readings above 18 V switch the dashboard voltage gauge to a 24 V scale after adapter diagnostics; this is adapter supply voltage, not ECU PID 42.
-- Premium industrial TORQMAX interface, branded launcher icon and splash screen
+- Premium industrial АВТОСКАН РФ interface, branded launcher icon and splash screen
 - GitHub Actions builds the debug APK plus release APK/AAB (signed only when all RuStore signing secrets are configured), runs JVM unit tests, Android Lint and emulator UI tests for pull requests and pushes to `main`; test reports and available APK/AAB artifacts are uploaded even when later checks fail
 
 This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter. No physical vehicle/adapter validation is implied by the build.
@@ -60,7 +62,7 @@ gradle :app:lintDebug
 gradle :app:connectedDebugAndroidTest
 ```
 
-The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution. CI tooling dependencies are pinned in `requirements-dev.txt`; Dependabot checks Gradle plugins, app dependencies, Python tooling and GitHub Actions weekly.
+The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `АВТОСКАН-РФ-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution. CI tooling dependencies are pinned in `requirements-dev.txt`; Dependabot checks Gradle plugins, app dependencies, Python tooling and GitHub Actions weekly.
 
 ### RuStore release signing
 
