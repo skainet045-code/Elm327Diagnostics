@@ -40,13 +40,13 @@ class NavigationTest {
         composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithTag("tools_screen_title").assertIsDisplayed()
         listOf("Коды ошибок", "Готовность систем", "Паспорт ЭБУ", "Стоп-кадр", "Адаптер").forEach { label ->
             composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
         }
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
-        composeRule.onNodeWithText("АВТОСКАН РФ").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_product_title").assertIsDisplayed()
     }
 
     @Test
@@ -107,7 +107,7 @@ class NavigationTest {
             composeRule.onAllNodesWithTag("app_navigation_menu").fetchSemanticsNodes().isEmpty()
         )
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithTag("tools_screen_title").assertIsDisplayed()
         composeRule.onNodeWithTag("navigation_sessions_item").performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
         composeRule.onNodeWithTag("copy_all_adapter_log_top").assertIsDisplayed()
