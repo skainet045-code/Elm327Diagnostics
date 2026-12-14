@@ -18,8 +18,8 @@ class RussianOfflineCatalogTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val catalog = RussianVehicleCatalogLoader(context).load()
 
-        assertEquals(setOf("vaz", "gaz", "uaz"), catalog.makes.map { it.id }.toSet())
-        assertTrue(catalog.makes.sumOf { it.vehicles.size } >= 35)
+        assertEquals(setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers"), catalog.makes.map { it.id }.toSet())
+        assertTrue(catalog.makes.sumOf { it.vehicles.size } >= 50)
         assertTrue(catalog.ecuFamilies.size >= 30)
         val m74 = catalog.ecuFamilies.single { it.name == "М74 (K-Line)" }
         assertEquals("ATSP5", m74.elmProtocol)
