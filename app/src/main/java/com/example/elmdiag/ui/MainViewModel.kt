@@ -964,21 +964,13 @@ class MainViewModel : ViewModel() {
                 logExchange(protocolNumberExchange)
                 val detectedProtocol = AdapterProtocolClassifier.assess(protocolNumberExchange.response).linkProtocol
                 _state.update { it.copy(detectedLinkProtocol = detectedProtocol) }
-                if (selectedProfile?.protocol == "kwp2000" && selectedProfile.id != "lada-m74-kwp2000" && detectedProtocol in setOf(
+                if (selectedProfile?.protocol == "kwp2000" && selectedProfile.id != "lada-m74-kwp2000" &&
+                    detectedProtocol in setOf(
                         DetectedLinkProtocol.KWP2000_5_BAUD,
                         DetectedLinkProtocol.KWP2000_FAST_INIT
-                    )) {
-                    log("Активирован профиль ${selectedProfile.name}: выполняются только предусмотренные им read-only запросы")
-                    listOf("2101", "2180").forEach { command ->
-                        val exchange = newProtocol.execute(command)
-                        logExchange(exchange)
-                        val response = exchange.response.uppercase().filterNot(Char::isWhitespace)
-                        if (response.startsWith("61" + command.takeLast(2))) {
-                            log("KWP2000 $command: положительный ответ получен")
-                        } else {
-                            log("KWP2000 $command: ЭБУ не подтвердил положительный ответ; запрос не повторяется в этой сессии")
-                        }
-                    }
+                    )
+                ) {
+                    log("Профиль ${selectedProfile.name}: подтверждён только транспорт KWP2000; неподтверждённые OEM-команды 21 01/21 80 не отправляются. Проверим стандартный OBD-II 0100.")
                 } else if (selectedProfile?.protocol == "kwp2000" && !m74FallbackToObd &&
                     detectedProtocol !in setOf(DetectedLinkProtocol.KWP2000_5_BAUD, DetectedLinkProtocol.KWP2000_FAST_INIT)) {
                     log("Профиль ${selectedProfile.name} выбран, но физический протокол KWP2000 не подтверждён (${detectedProtocol}); заводские KWP-команды не отправлялись")
@@ -1044,8 +1036,32 @@ class MainViewModel : ViewModel() {
                         if (passportAscii != null) log("Паспорт ЭБУ M74 (ASCII из 61 80): $passportAscii")
                         else log("Ответ 61 80 получен без безопасно декодируемой печатной ASCII-строки.")
                         startM74KwpPolling(newProtocol, parametersConfirmed)
-                    } else if (selectedProfile.parameters.isEmpty()) {
-                        log("Профиль не содержит проверенных формул датчиков; доступны только сырые read-only ответы 21 01 и 21 80")
+                    } else {
+                        // Only M74 has a verified OEM 21 01/21 80 session profile.
+                        // Other KWP profiles may use standard OBD services, so probe 0100
+                        // and poll only the PIDs positively advertised by that ECU.
+                        val parser = ObdParser(catalog)
+                        val discovery = discoverSupportedPids(newProtocol, parser)
+                        _state.update {
+                            it.copy(
+                                supportedPids = discovery.supportedPids,
+                                ecuResponding = discovery.baseBitmapAvailable ||
+                                    parser.parseNegativeResponse(discovery.initialResponse) != null,
+                                dashboardMessage = if (discovery.baseBitmapAvailable) {
+                                    "KWP2000 • стандартный OBD-II: ${discovery.supportedPids.size} подтверждённых PID"
+                                } else {
+                                    "KWP2000 активен; карта стандартных PID 0100 не подтверждена. OEM-опрос не выполнялся."
+                                }
+                            )
+                        }
+                        if (discovery.baseBitmapAvailable) {
+                            val pollable = catalog.filter {
+                                it.pid.uppercase().padStart(2, '0') in discovery.supportedPids
+                            }
+                            if (pollable.isNotEmpty()) startPolling(newProtocol, parser, pollable)
+                        } else {
+                            log("Стандартный OBD-II 0100 не подтвердил PID; 21 01/21 80 для этого профиля не отправлялись.")
+                        }
                     }
                 } else {
                 val parser = ObdParser(catalog)
