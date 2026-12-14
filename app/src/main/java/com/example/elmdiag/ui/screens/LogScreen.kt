@@ -172,14 +172,34 @@ fun LogScreen(
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(
                         onClick = {
-                            val text = state.logs.joinToString("\\n") { "${Date(it.timestampMillis)}  ${it.text}" }
+                            val text = state.logs.joinToString("\n") { "${Date(it.timestampMillis)}  ${it.text}" }
                             clipboard.setText(AnnotatedString(text))
-                            Toast.makeText(context, "Журнал скопирован", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Скопировано строк: ${state.logs.size}", Toast.LENGTH_SHORT).show()
                         },
                         enabled = state.logs.isNotEmpty(),
                         modifier = Modifier.testTag("copy_all_adapter_log_top")
                     ) {
                         Text("Копировать всё")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val directory = java.io.File(context.cacheDir, "connection-logs").apply { mkdirs() }
+                                val file = java.io.File(directory, "avtoscan-rf-adapter-log.txt")
+                                file.writeText(state.logs.joinToString("\n") { "${Date(it.timestampMillis)}  ${it.text}" })
+                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    putExtra(Intent.EXTRA_SUBJECT, "АВТОСКАН РФ — журнал TX/RX")
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Поделиться журналом TX/RX"))
+                            }.onFailure { Toast.makeText(context, "Не удалось подготовить TXT: ${it.message}", Toast.LENGTH_LONG).show() }
+                        },
+                        enabled = state.logs.isNotEmpty()
+                    ) {
+                        Text("Поделиться .txt")
                     }
                 }
             }
