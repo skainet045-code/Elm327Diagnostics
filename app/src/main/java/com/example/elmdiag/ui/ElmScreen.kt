@@ -863,7 +863,11 @@ fun ElmScreen(viewModel: MainViewModel) {
                             Text(
                                 label,
                                 maxLines = 1,
-                                style = MaterialTheme.typography.labelSmall,
+                                softWrap = false,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.sp,
+                                    letterSpacing = 0.sp
+                                ),
                                 color = if (selected) TorqmaxPalette.champagne else TorqmaxPalette.subdued
                             )
                             Box(
