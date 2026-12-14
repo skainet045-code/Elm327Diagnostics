@@ -489,7 +489,7 @@ fun ToolsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = terminalCommand,
-                        onValueChange = { terminalCommand = it.uppercase().filter { ch -> ch in "0123456789ABCDEFAT@ " }.take(64) },
+                        onValueChange = { terminalCommand = it.uppercase().filter { ch -> ch in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ@. " }.take(64) },
                         label = { Text("AT-команда или HEX-запрос, например 21 01") },
                         singleLine = true
                     )
