@@ -218,6 +218,19 @@ internal fun isElmLinkFailureResponse(response: String): Boolean {
 }
 
 /**
+ * Temporary adapter/bus backpressure. These replies are not evidence that an ECU
+ * does not support a PID and must not enter the session's unsupported-PID set.
+ */
+internal fun elmAdapterBackpressureDelayMs(response: String): Long {
+    val compact = response.uppercase().filterNot(Char::isWhitespace)
+    return when {
+        compact.contains("BUFFERFULL") -> 100L
+        compact.contains("CANERROR") -> 250L
+        else -> 0L
+    }
+}
+
+/**
  * Adaptive inter-request pacing for slow ISO 9141-2 / ISO 14230-4 links.
  * Timeouts/NO DATA increase the gap; quick valid replies gradually reduce it.
  */
@@ -1527,6 +1540,7 @@ class MainViewModel : ViewModel() {
                     val pid = definition.pid.uppercase().padStart(2, '0')
                     var measuredResponseLatencyMillis: Long? = null
                     var receivedNoData = false
+                    var adapterBackpressureDelayMillis = 0L
                     try {
                         val requestStartedAtNanos = System.nanoTime()
                         pollingCycleRequestCount++
@@ -1534,6 +1548,18 @@ class MainViewModel : ViewModel() {
                         val responseLatencyMillis = ((System.nanoTime() - requestStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
                         measuredResponseLatencyMillis = responseLatencyMillis
                         val parsedReadings = parser.parseMode01(exchange.response)
+                        adapterBackpressureDelayMillis = elmAdapterBackpressureDelayMs(exchange.response)
+                        if (parsedReadings.isEmpty() && adapterBackpressureDelayMillis > 0L) {
+                            _state.update { old -> old.withoutLiveReading(pid) }
+                            val now = System.currentTimeMillis()
+                            val lastLogged = lastUnparsedResponseLogAt[pid] ?: 0L
+                            if (now - lastLogged >= 15_000L) {
+                                val kind = if (adapterBackpressureDelayMillis == 100L) "BUFFER FULL" else "CAN ERROR"
+                                log("$kind при чтении PID $pid: PID не заблокирован; пауза перед следующим запросом.")
+                                lastUnparsedResponseLogAt[pid] = now
+                            }
+                            continue
+                        }
                         val negative = if (parsedReadings.isEmpty()) parser.parseNegativeResponse(exchange.response) else null
                         if (negative != null) {
                             _state.update { it.copy(ecuResponding = true) }
@@ -1668,9 +1694,12 @@ class MainViewModel : ViewModel() {
                                 receivedNoData
                             )
                             delay(maxOf(
-                        kLineInterCommandDelayMs,
-                        if (_state.value.elmCloneCompatibilityMode) 100L else 0L
-                    ))
+                                kLineInterCommandDelayMs,
+                                if (_state.value.elmCloneCompatibilityMode) 100L else 0L
+                            ))
+                        }
+                        if (adapterBackpressureDelayMillis > 0L) {
+                            delay(adapterBackpressureDelayMillis)
                         }
                     }
                 }

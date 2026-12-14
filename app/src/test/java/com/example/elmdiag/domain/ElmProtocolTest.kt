@@ -103,6 +103,36 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun m74RecoveryUsesBoundedP3BackoffForTwoTransientBusInitFailures() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        var sessionAttempts = 0
+        fake.responseFor = { command ->
+            if (command == "1081") {
+                sessionAttempts++
+                if (sessionAttempts < 3) "BUSINIT:ERROR" else "5081"
+            } else "OK"
+        }
+        val delays = mutableListOf<Long>()
+        val protocol = ElmProtocol(
+            fake,
+            commandDelayMs = 0,
+            resetDelayMs = 0,
+            delayMillis = { delays += it }
+        )
+
+        val exchanges = protocol.reinitializeM74KwpSession()
+
+        assertEquals(
+            listOf("ATPC") + List(3) { listOf("ATSP5", "ATSH8110F1", "1081") }.flatten(),
+            fake.commands
+        )
+        assertEquals(listOf(3_500L, 3_500L, 5_000L), delays)
+        assertTrue(isM74KwpSessionEstablished(exchanges.last().response))
+        assertTrue(fake.commands.none { it == "2101" || it == "2180" || it == "3E00" })
+    }
+
+    @Test
     fun confirmedM74SessionBlocksStandardObdModesButAllowsKwpRequests() = runBlocking {
         val fake = FakeTransport()
         fake.connect()

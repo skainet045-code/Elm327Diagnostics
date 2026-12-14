@@ -28,6 +28,7 @@ class ElmProtocol(
 
     private companion object {
         const val M74_P3_DELAY_MS = 3_500L
+        val M74_SESSION_RECOVERY_DELAYS_MS = listOf(3_500L, 5_000L)
         val STANDARD_OBD_MODE_COMMAND = Regex("""^(01|02|05|06|09)[0-9A-F]{0,4}$""")
     }
 
@@ -74,32 +75,25 @@ class ElmProtocol(
         val exchanges = mutableListOf<ElmExchange>()
         exchanges += ElmExchange("ATPC", executeCommand("ATPC"))
         delayMillis(M74_P3_DELAY_MS)
-        repeat(2) { attempt ->
+        repeat(M74_SESSION_RECOVERY_DELAYS_MS.size + 1) { attempt ->
+            if (attempt > 0) delayMillis(M74_SESSION_RECOVERY_DELAYS_MS[attempt - 1])
             val protocol = ElmExchange("ATSP5", executeCommand("ATSP5"))
             exchanges += protocol
-            if (isM74BusInitError(protocol.response)) {
-                if (attempt == 0) delayMillis(M74_P3_DELAY_MS)
-                return@repeat
-            }
-            delayMillis(commandDelayMs.coerceAtLeast(100L))
+            if (isM74BusInitError(protocol.response)) return@repeat
+
+            delay(commandDelayMs.coerceAtLeast(100L))
             val header = ElmExchange("ATSH8110F1", executeCommand("ATSH8110F1"))
             exchanges += header
-            if (isM74BusInitError(header.response)) {
-                if (attempt == 0) delayMillis(M74_P3_DELAY_MS)
-                return@repeat
-            }
-            delayMillis(commandDelayMs.coerceAtLeast(100L))
+            if (isM74BusInitError(header.response)) return@repeat
+
+            delay(commandDelayMs.coerceAtLeast(100L))
             val session = ElmExchange("1081", executeCommand("1081"))
             exchanges += session
             if (isM74KwpSessionEstablished(session.response)) {
                 m74SessionActive = true
                 return exchanges
             }
-            if (isM74BusInitError(session.response) && attempt == 0) {
-                delayMillis(M74_P3_DELAY_MS)
-                return@repeat
-            }
-            return exchanges
+            if (!isM74BusInitError(session.response)) return exchanges
         }
         return exchanges
     }
@@ -254,6 +248,10 @@ class ElmProtocol(
             )
         ) return "M74_KWP_SESSION_ACTIVE: standard OBD-II polling blocked"
         val response = cleanResponse(transport.sendCommand(command))
+        when {
+            normalized == "ATPC" || normalized.startsWith("ATSP") -> m74SessionActive = false
+            normalized == "1081" -> m74SessionActive = isM74KwpSessionEstablished(response)
+        }
         val pid = pidFromMode01Command(command)
         if (pid != null && isPermanentMode01PidRejection(response)) {
             unsupportedPids.add(pid)
