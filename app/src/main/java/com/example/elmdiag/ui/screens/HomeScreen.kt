@@ -662,7 +662,7 @@ fun HomeScreen(
                     if (profilesForMake.isEmpty()) {
                         Text("Для этой марки профили ещё не загружены. Не отправляйте команды ЭБУ по неподтверждённым адресам.", color = TorqmaxPalette.muted, fontSize = 12.sp)
                     }
-                    Text("Автоопределение выполняет допустимый для текущей связи опрос: M74 KWP 21 80 после 50 81; CAN/UDS — DID F187 и F190 на стандартном адресе двигателя 7E0; иначе используется базовая идентификация OBD-II. Отсутствие ответа не означает отсутствие блока.", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                    Text("Автоопределение: M74 KWP — паспорт 21 80 после 50 81; CAN/UDS — F187/F190 только на адресах, ранее подтверждённых сканированием ECU; иначе используется базовая идентификация OBD-II. Неподтверждённые CAN-ID не угадываются.", color = TorqmaxPalette.muted, fontSize = 11.sp)
                 }
             },
             confirmButton = { TextButton(onClick = { showDomesticEcuPicker = false }) { Text("Закрыть") } }
