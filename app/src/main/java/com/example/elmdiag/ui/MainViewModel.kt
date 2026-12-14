@@ -3157,27 +3157,16 @@ class MainViewModel : ViewModel() {
                 )
             }
             try {
-                // Reserve the command channel while probing and restoring the negotiated protocol.
-                val originalProtocolExchange = activeProtocol.executeSequence(listOf("ATDPN")).single()
-                logExchange(originalProtocolExchange)
+                // One atomic sequence prevents PID polling from interleaving; cleanup restores the user's protocol selection.
                 val snapshot = _state.value
                 val selectedProfileProtocol = snapshot.diagnosticProfiles
                     .firstOrNull { it.id == snapshot.selectedDiagnosticProfileId }?.protocol
-                val fallbackProtocol = when {
-                    selectedProfileProtocol.equals("kwp2000", ignoreCase = true) -> "5"
-                    snapshot.elmProtocolSelection.matches(Regex("[0-9]")) -> snapshot.elmProtocolSelection
-                    else -> "0"
-                }
-                val reportedProtocol = originalProtocolExchange.response.trim().uppercase()
-                val originalProtocolCommand = if (reportedProtocol.startsWith("A")) {
-                    "ATSP0"
-                } else {
-                    val number = Regex("([0-9])").find(reportedProtocol)?.groupValues?.get(1) ?: fallbackProtocol
-                    "ATSP$number"
-                }
+                val restoreProtocol = snapshot.elmProtocolSelection
+                    .takeIf { it.matches(Regex("[0-9]")) }
+                    ?: if (selectedProfileProtocol.equals("kwp2000", ignoreCase = true)) "5" else "0"
                 val exchanges = activeProtocol.executeSequence(
-                    listOf("ATI", "AT@1", "ATAL", "ATPPS", "ATSP5", "ATDP", "ATRV"),
-                    cleanupCommands = listOf(originalProtocolCommand)
+                    listOf("ATDPN", "ATI", "AT@1", "ATAL", "ATPPS", "ATSP5", "ATDP", "ATRV"),
+                    cleanupCommands = listOf("ATSP$restoreProtocol")
                 )
                 exchanges.forEach(::logExchange)
                 val responses = exchanges.associate { it.command.uppercase() to it.response }
@@ -3186,7 +3175,7 @@ class MainViewModel : ViewModel() {
                 val longMessages = responses["ATAL"].orEmpty()
                 val programmableParameters = responses["ATPPS"].orEmpty()
                 val description = responses["ATDP"].orEmpty()
-                val number = originalProtocolExchange.response
+                val number = responses["ATDPN"].orEmpty()
                 val voltage = responses["ATRV"].orEmpty()
                 val compatibility = ElmAdapterCompatibilityClassifier.assess(version, longMessages, programmableParameters)
                 val assessment = AdapterProtocolClassifier.assess(number)
