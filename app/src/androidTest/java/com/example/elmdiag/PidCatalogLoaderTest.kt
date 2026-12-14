@@ -45,7 +45,7 @@ class PidCatalogLoaderTest {
 
         assertTrue(profiles.any { it.id == "standard-obd2" && it.makes == setOf("vaz", "gaz", "uaz") })
         assertTrue(profiles.any { it.id == "lada-m74-kwp2000" })
-        assertTrue(profiles.filter { "vaz" in it.makes }.all { it.id.startsWith("lada-") || it.id.startsWith("vaz-") || it.id.startsWith("renault-lada-") || it.id.startsWith("domestic-") })
+        assertTrue(profiles.filter { "vaz" in it.makes }.all { it.id.startsWith("lada-") || it.id.startsWith("vaz-") || it.id.startsWith("renault-lada-") || it.id.startsWith("domestic-") || it.id == "standard-obd2" })
         assertTrue(profiles.any { it.id == "domestic-abs-bosch" && it.system == "ABS" })
         assertTrue(profiles.any { it.id == "domestic-eps" && it.system == "ЭУР" })
         assertTrue(profiles.any { it.id == "gaz-mikas71" && "gaz" in it.makes })
