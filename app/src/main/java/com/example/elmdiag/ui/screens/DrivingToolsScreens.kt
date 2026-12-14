@@ -222,7 +222,9 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     }
     val sample = state.latestLiveSample
     val hasRealSample = state.connected && state.dataSource == TelemetryDataSource.REAL_ECU && sample != null
+    val hasFuelRateSample = hasRealSample && sample?.values?.containsKey("5E") == true
     val hasMafSample = hasRealSample && sample?.values?.containsKey("10") == true
+    val hasFuelFlowSample = hasFuelRateSample || hasMafSample
     val hasSpeedSample = hasRealSample && sample?.values?.containsKey("0D") == true
 
     LaunchedEffect(settings.fuelPriceRublesPerUnit, settings.fuelFlowCorrectionFactor) {
@@ -233,13 +235,14 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     LaunchedEffect(sample?.timestampMillis, state.connected, state.dataSource) {
         if (state.connected && state.dataSource == TelemetryDataSource.REAL_ECU && sample != null) {
             val values = sample.values
-            if (values.containsKey("0D") || values.containsKey("0C") || values.containsKey("10")) {
+            if (values.containsKey("0D") || values.containsKey("0C") || values.containsKey("10") || values.containsKey("5E")) {
                 snapshot = engine.addSample(
                     TripComputerInput(
                         timestampMillis = sample.timestampMillis,
                         speedKmh = values["0D"],
                         rpm = values["0C"],
-                        mafGramsPerSecond = values["10"]
+                        mafGramsPerSecond = values["10"],
+                        fuelRateLitersPerHour = values["5E"]
                     )
                 )
             }
@@ -255,7 +258,11 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                 Text("БОРТОВОЙ КОМПЬЮТЕР", color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (state.connected && state.dataSource == TelemetryDataSource.REAL_ECU && sample != null) {
-                        if (snapshot.fuelRateSource == FuelRateSource.MAF) "Расход рассчитан по MAF (PID 10)" else "Нет данных MAF (PID 10): расход не рассчитывается"
+                        when (snapshot.fuelRateSource) {
+                            FuelRateSource.FUEL_RATE_PID -> "Расход по Fuel Rate ЭБУ (PID 5E)"
+                            FuelRateSource.MAF -> "Расход рассчитан по MAF (PID 10)"
+                            else -> "Нет данных Fuel Rate (PID 5E) и MAF (PID 10): расход не рассчитывается"
+                        }
                     } else "Ожидание реальных данных ЭБУ",
                     color = SecondaryText,
                     fontSize = 11.sp
@@ -306,9 +313,9 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                 val consumptionUnit = "$volumeUnit/100 км"
                 MetricGridRow(
                     labelA = "Мгновенный расход",
-                    valueA = formatMetric(snapshot.instantaneousFuelRateLitersPerHour.takeIf { hasMafSample }, 2, rateUnit),
+                    valueA = formatMetric(snapshot.instantaneousFuelRateLitersPerHour.takeIf { hasFuelFlowSample }, 2, rateUnit),
                     labelB = "Расход в движении",
-                    valueB = formatMetric(snapshot.instantaneousConsumptionLitersPer100Km.takeIf { hasMafSample && hasSpeedSample }, 2, consumptionUnit)
+                    valueB = formatMetric(snapshot.instantaneousConsumptionLitersPer100Km.takeIf { hasFuelFlowSample && hasSpeedSample }, 2, consumptionUnit)
                 )
                 MetricGridRow(
                     labelA = "Средний расход",

@@ -783,7 +783,7 @@ class MainViewModel : ViewModel() {
         }
         val pids = when (mode) {
             "acceleration" -> setOf("0D")
-            "trip" -> setOf("0C", "0D", "10")
+            "trip" -> setOf("0C", "0D", "5E", "10")
             "hud" -> setOf("0C", "0D", "05")
             else -> emptySet()
         }
@@ -961,7 +961,7 @@ class MainViewModel : ViewModel() {
             var adapterResponded = false
             var m74KwpSessionActive = false
             var m74FallbackToObd = false
-            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, readings = emptyMap(), readingUpdatedAtMillis = emptyMap(), readingLatencyMillis = emptyMap(), customPidValues = emptyMap(), liveHistory = emptyList(), latestLiveSample = null, minMaxReadings = emptyMap(), hvBatterySnapshot = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
+            _state.update { it.copy(busy = true, connectionFailure = null, dataSource = sessionDataSource, readings = emptyMap(), readingUpdatedAtMillis = emptyMap(), readingLatencyMillis = emptyMap(), customPidValues = emptyMap(), liveHistory = emptyList(), latestLiveSample = null, latestSessionVoltage = null, minMaxReadings = emptyMap(), hvBatterySnapshot = null, connectionLabel = label, ecuResponding = null, detectedLinkProtocol = null, j1939Dm1Message = null, dashboardMessage = "Подключение через $label…") }
             try {
                 selectedTransport.connect()
                 transport = selectedTransport
@@ -1116,12 +1116,17 @@ class MainViewModel : ViewModel() {
                         _state.update {
                             it.copy(
                                 supportedPids = discovery.supportedPids,
-                                ecuResponding = discovery.baseBitmapAvailable ||
-                                    parser.parseNegativeResponse(discovery.initialResponse) != null,
-                                dashboardMessage = if (discovery.baseBitmapAvailable) {
-                                    "KWP2000 • стандартный OBD-II: ${discovery.supportedPids.size} подтверждённых PID"
-                                } else {
-                                    "KWP2000 активен; карта стандартных PID 0100 не подтверждена. OEM-опрос не выполнялся."
+                                ecuResponding = when {
+                                    discovery.baseBitmapAvailable -> true
+                                    discovery.ecuLinkFailure -> false
+                                    parser.parseNegativeResponse(discovery.initialResponse) != null -> true
+                                    else -> null
+                                },
+                                dashboardMessage = when {
+                                    discovery.baseBitmapAvailable -> "KWP2000 • стандартный OBD-II: ${discovery.supportedPids.size} подтверждённых PID"
+                                    discovery.ecuLinkFailure -> "KWP2000 активен, но адаптер не установил связь с ЭБУ."
+                                    discovery.noDataResponse -> "ЭБУ вернул NO DATA на 0100; состояние связи не подтверждено. OEM-опрос не выполнялся."
+                                    else -> "KWP2000 активен; карта стандартных PID 0100 не подтверждена. OEM-опрос не выполнялся."
                                 }
                             )
                         }
@@ -1485,6 +1490,7 @@ class MainViewModel : ViewModel() {
                                     it.copy(
                                         ecuResponding = false,
                                         latestLiveSample = null,
+                                        latestSessionVoltage = null,
                                         readings = emptyMap(),
                                         readingUpdatedAtMillis = emptyMap(),
                                         readingLatencyMillis = emptyMap(),
@@ -1566,8 +1572,18 @@ class MainViewModel : ViewModel() {
         _state.update {
             it.copy(
                 supportedPids = discovery.supportedPids,
-                ecuResponding = discovery.baseBitmapAvailable || parser.parseNegativeResponse(discovery.initialResponse) != null,
-                dashboardMessage = if (discovery.baseBitmapAvailable) "Стандартный OBD-II активен: ${discovery.supportedPids.size} подтверждённых PID" else "Стандартная карта OBD-II не получена"
+                ecuResponding = when {
+                    discovery.baseBitmapAvailable -> true
+                    discovery.ecuLinkFailure -> false
+                    parser.parseNegativeResponse(discovery.initialResponse) != null -> true
+                    else -> null
+                },
+                dashboardMessage = when {
+                    discovery.baseBitmapAvailable -> "Стандартный OBD-II активен: ${discovery.supportedPids.size} подтверждённых PID"
+                    discovery.ecuLinkFailure -> "Адаптер подключён, но связь с ЭБУ не установлена."
+                    discovery.noDataResponse -> "ЭБУ вернул NO DATA на 0100; состояние связи не подтверждено."
+                    else -> "Стандартная карта OBD-II не получена"
+                }
             )
         }
         if (discovery.baseBitmapAvailable) {

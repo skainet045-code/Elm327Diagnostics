@@ -1,6 +1,6 @@
 package com.example.elmdiag.domain
 
-enum class FuelRateSource { MAF, SPEED_DENSITY, INJECTOR_PULSE, UNAVAILABLE }
+enum class FuelRateSource { FUEL_RATE_PID, MAF, SPEED_DENSITY, INJECTOR_PULSE, UNAVAILABLE }
 
 data class TripComputerInput(
     val timestampMillis: Long,
@@ -13,7 +13,8 @@ data class TripComputerInput(
     val volumetricEfficiency: Double? = null,
     val injectorPulseMillis: Double? = null,
     val injectorFlowCcPerMinute: Double? = null,
-    val cylinderCount: Int? = null
+    val cylinderCount: Int? = null,
+    val fuelRateLitersPerHour: Double? = null
 )
 
 data class TripComputerSnapshot(
@@ -32,7 +33,8 @@ data class TripComputerSnapshot(
 /**
  * Offline trip-computer calculations.
  *
- * MAF is preferred when present. Speed-density is an estimate that requires engine
+ * ECU Fuel Rate PID 5E is preferred when present; MAF is the fallback estimate.
+ * Speed-density is an estimate that requires engine
  * displacement and an explicitly supplied volumetric-efficiency assumption. Injector
  * pulse calculation requires a known injector flow rate and cylinder count. No missing
  * vehicle calibration is silently guessed.
@@ -152,6 +154,11 @@ class TripComputerEngine(
     }
 
     private fun calculateFuelRate(input: TripComputerInput): Pair<Double?, FuelRateSource> {
+        val ecuFuelRate = input.fuelRateLitersPerHour
+        if (ecuFuelRate != null && ecuFuelRate.isFinite() && ecuFuelRate >= 0.0) {
+            return (ecuFuelRate * fuelFlowCorrectionFactor) to FuelRateSource.FUEL_RATE_PID
+        }
+
         val maf = input.mafGramsPerSecond
         if (maf != null && maf.isFinite() && maf >= 0.0) {
             return (maf / stoichiometricAirFuelRatio / fuelDensityGramsPerLiter * SECONDS_PER_HOUR * fuelFlowCorrectionFactor) to FuelRateSource.MAF
