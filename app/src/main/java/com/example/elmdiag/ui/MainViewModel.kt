@@ -3322,8 +3322,20 @@ class MainViewModel : ViewModel() {
 
     /** Read stored, pending and permanent DTC modes in one serialized pass. */
     fun readAllTroubleCodes() {
+        val snapshot = _state.value
         val activeProtocol = protocol
-        if (activeProtocol == null || _state.value.busy) {
+        if (snapshot.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
+            snapshot.detectedLinkProtocol in setOf(
+                DetectedLinkProtocol.KWP2000_FAST_INIT,
+                DetectedLinkProtocol.KWP2000_5_BAUD
+            )
+        ) {
+            val notice = "DTC: для профиля M74 KWP2000 пока нет подтверждённой процедуры чтения ошибок. OBD Mode 03/07/0A не отправлялись."
+            log(notice)
+            _state.update { it.copy(dashboardMessage = notice) }
+            return
+        }
+        if (activeProtocol == null || snapshot.busy) {
             log("Для чтения всех кодов ошибок подключите адаптер и дождитесь завершения текущей операции")
             return
         }
@@ -3374,8 +3386,20 @@ class MainViewModel : ViewModel() {
     }
 
     private fun readTroubleCodesForMode(mode: Int) {
+        val snapshot = _state.value
         val activeProtocol = protocol
-        if (activeProtocol == null || _state.value.busy) {
+        if (snapshot.selectedDiagnosticProfileId == "lada-m74-kwp2000" &&
+            snapshot.detectedLinkProtocol in setOf(
+                DetectedLinkProtocol.KWP2000_FAST_INIT,
+                DetectedLinkProtocol.KWP2000_5_BAUD
+            )
+        ) {
+            val notice = "DTC: для профиля M74 KWP2000 не подтверждён режим чтения $mode; запрос не отправлен."
+            log(notice)
+            _state.update { it.copy(dashboardMessage = notice) }
+            return
+        }
+        if (activeProtocol == null || snapshot.busy) {
             log("Для чтения кодов ошибок подключите адаптер")
             return
         }
