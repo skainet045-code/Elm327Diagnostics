@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.domain.CustomPidDefinition
+import com.example.elmdiag.domain.OpenDiagFeatureCatalog
+import com.example.elmdiag.domain.OpenDiagFeatureStatus
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AppBackground
 import com.example.elmdiag.ui.theme.CardBorder
@@ -100,6 +102,8 @@ fun ToolsScreen(
     var showBatteryTools by remember { mutableStateOf(false) }
     var showCustomPidTools by remember { mutableStateOf(false) }
     var showDiagnosticProfiles by remember { mutableStateOf(false) }
+    var showOpenDiagCatalog by remember { mutableStateOf(false) }
+    var openDiagSearch by remember { mutableStateOf("") }
     var customPidId by remember { mutableStateOf("") }
     var customPidName by remember { mutableStateOf("") }
     var customPidRequest by remember { mutableStateOf("010C") }
@@ -148,7 +152,8 @@ fun ToolsScreen(
         ToolAction("Тест аккумулятора", "Напряжение покоя, пуск, зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
         ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
         ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue),
-        ToolAction("Профили ЭБУ", "Выбор профиля и просмотр статуса проверки", Icons.Filled.Memory, AccentBlue)
+        ToolAction("Профили ЭБУ", "Выбор профиля и просмотр статуса проверки", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Функции OpenDiag", "Каталог возможностей Mobile + Pro и статус реализации", Icons.Filled.Checklist, StatusSuccess)
     )
 
     Column(
@@ -221,6 +226,7 @@ fun ToolsScreen(
                         "Сканирование ЭБУ" -> viewModel.scanPowertrainEcus()
                         "Пользовательские PID" -> showCustomPidTools = true
                         "Профили ЭБУ" -> showDiagnosticProfiles = true
+                        "Функции OpenDiag" -> showOpenDiagCatalog = true
                     }
                 }
             }
@@ -418,6 +424,55 @@ fun ToolsScreen(
             dismissButton = {}
         )
     }
+    if (showOpenDiagCatalog) {
+        val filteredFeatures = OpenDiagFeatureCatalog.features.filter { feature ->
+            val query = openDiagSearch.trim()
+            query.isBlank() || listOf(feature.title, feature.system, feature.description, feature.details)
+                .any { it.contains(query, ignoreCase = true) }
+        }
+        AlertDialog(
+            onDismissRequest = { showOpenDiagCatalog = false },
+            title = { Text("Функции OpenDiag Mobile + Pro") },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Функциональная матрица TORQMAX. Статус относится к реализации приложения, а не гарантирует поддержку конкретного автомобиля или адаптера.", color = SecondaryText, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = openDiagSearch,
+                        onValueChange = { openDiagSearch = it },
+                        label = { Text("Поиск функции или системы") },
+                        singleLine = true
+                    )
+                    filteredFeatures.forEach { feature ->
+                        val statusText = when (feature.status) {
+                            OpenDiagFeatureStatus.AVAILABLE -> "РЕАЛИЗОВАНО"
+                            OpenDiagFeatureStatus.PROFILE_REQUIRED -> "НУЖЕН ПРОФИЛЬ ЭБУ"
+                            OpenDiagFeatureStatus.HARDWARE_REQUIRED -> "НУЖЕН СОВМЕСТИМЫЙ АДАПТЕР"
+                            OpenDiagFeatureStatus.NOT_IMPLEMENTED -> "ЕЩЁ НЕ РЕАЛИЗОВАНО"
+                        }
+                        val statusColor = when (feature.status) {
+                            OpenDiagFeatureStatus.AVAILABLE -> StatusSuccess
+                            OpenDiagFeatureStatus.PROFILE_REQUIRED, OpenDiagFeatureStatus.HARDWARE_REQUIRED -> StatusWarning
+                            OpenDiagFeatureStatus.NOT_IMPLEMENTED -> StatusError
+                        }
+                        Column(Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(10.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(feature.title, color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text("${feature.system} • ${feature.editionLabel}", color = AccentBlue, fontSize = 10.sp)
+                            Text(statusText, color = statusColor, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            Text(feature.description, color = SecondaryText, fontSize = 11.sp)
+                            Text(feature.details, color = SecondaryText, fontSize = 10.sp)
+                        }
+                    }
+                    if (filteredFeatures.isEmpty()) Text("Ничего не найдено", color = SecondaryText)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showOpenDiagCatalog = false }) { Text("Закрыть") } },
+            containerColor = CardSurface
+        )
+    }
+
     if (showTerminal) {
         AlertDialog(
             onDismissRequest = { showTerminal = false },
