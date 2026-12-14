@@ -221,47 +221,28 @@ fun HomeScreen(
         }
 
         item {
-            val rpm = state.readings["0C"]?.value
-            val speed = state.readings["0D"]?.value
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OptitronGauge(
-                    title = "ОБОРОТЫ",
-                    value = rpm?.let { "%.0f".format(it) } ?: "—",
-                    unit = "об/мин",
-                    fraction = (rpm?.div(7000.0) ?: 0.0).toFloat().coerceIn(0f, 1f),
-                    modifier = Modifier.weight(1f)
-                )
-                OptitronGauge(
-                    title = "СКОРОСТЬ",
-                    value = speed?.let { "%.0f".format(it) } ?: "—",
-                    unit = "км/ч",
-                    fraction = (speed?.div(240.0) ?: 0.0).toFloat().coerceIn(0f, 1f),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    Triple("РАСХОД", state.readings["5E"]?.let { "%.1f".format(it.value) } ?: "—", "л/ч"),
-                    Triple("КОРРЕКЦИЯ", state.readings["06"]?.let { "%.1f".format(it.value) } ?: "—", "%"),
-                    Triple("ОШИБКИ", state.troubleCodeModesRead.size.toString(), "режимы")
-                ).forEach { tile ->
-                    Card(
-                        modifier = Modifier.weight(1f).clickable(onClick = onLiveDataClick),
-                        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(tile.first, color = TorqmaxPalette.muted, fontSize = 9.sp, maxLines = 1)
-                            Text(tile.second, color = TorqmaxPalette.champagneBright, fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                            Text(tile.third, color = TorqmaxPalette.muted, fontSize = 9.sp)
-                        }
+            val now = System.currentTimeMillis()
+            val metrics = listOf(
+                DashboardMetric("ОБОРОТЫ", state.readings["0C"]?.value, "об/мин", state.readingUpdatedAtMillis["0C"], now, 0),
+                DashboardMetric("СКОРОСТЬ", state.readings["0D"]?.value, "км/ч", state.readingUpdatedAtMillis["0D"], now, 0),
+                DashboardMetric("ТЕМПЕРАТУРА ОЖ", state.readings["05"]?.value, "°C", state.readingUpdatedAtMillis["05"], now, 1),
+                DashboardMetric("НАПРЯЖЕНИЕ", state.readings["42"]?.value, "В", state.readingUpdatedAtMillis["42"], now, 1)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    metrics.take(2).forEach { metric ->
+                        DashboardMetricCard(metric, Modifier.weight(1f))
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    metrics.drop(2).forEach { metric ->
+                        DashboardMetricCard(metric, Modifier.weight(1f))
                     }
                 }
             }
@@ -559,6 +540,83 @@ fun HomeScreen(
                 TextButton(onClick = { selectedModule = null }) { Text("Закрыть") }
             }
         )
+    }
+}
+
+private data class DashboardMetric(
+    val title: String,
+    val value: Double?,
+    val unit: String,
+    val updatedAtMillis: Long?,
+    val nowMillis: Long,
+    val precision: Int
+)
+
+@Composable
+private fun DashboardMetricCard(metric: DashboardMetric, modifier: Modifier = Modifier) {
+    val ageMillis = metric.updatedAtMillis?.let { (metric.nowMillis - it).coerceAtLeast(0L) }
+    val ageLabel = when {
+        ageMillis == null -> "НЕТ ДАННЫХ ОТ ЭБУ"
+        ageMillis < 2_000L -> "ОБНОВЛЕНО СЕЙЧАС"
+        ageMillis < 60_000L -> "ОБНОВЛЕНО ${ageMillis / 1_000L} С НАЗАД"
+        else -> "УСТАРЕВШЕЕ • ${ageMillis / 60_000L} МИН НАЗАД"
+    }
+    val isStale = ageMillis != null && ageMillis >= 15_000L
+    val valueColor = when {
+        metric.value == null -> TorqmaxPalette.subdued
+        isStale -> TorqmaxPalette.warning
+        else -> TorqmaxPalette.ivory
+    }
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                metric.title,
+                color = TorqmaxPalette.muted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.35.sp,
+                maxLines = 1
+            )
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    metric.value?.let {
+                        when (metric.precision) {
+                            1 -> "%.1f".format(it)
+                            else -> "%.0f".format(it)
+                        }
+                    } ?: "—",
+                    color = valueColor,
+                    fontSize = 29.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1
+                )
+                Text(
+                    metric.unit,
+                    color = TorqmaxPalette.muted,
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
+            Text(
+                ageLabel,
+                color = if (isStale) TorqmaxPalette.warning else TorqmaxPalette.subdued,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+        }
     }
 }
 
