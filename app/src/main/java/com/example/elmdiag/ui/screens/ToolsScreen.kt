@@ -137,7 +137,7 @@ fun ToolsScreen(
     val actions = listOf(
         ToolAction("Паспорт ЭБУ", "Идентификация блока и VIN", Icons.Filled.Memory, AccentBlue),
         ToolAction("Исполнительные механизмы", "Проверка доступных процедур", Icons.Filled.CarRepair, StatusWarning),
-        ToolAction("Тесты ДК и мониторов", "Кислородные датчики • Mode 05/06", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Тесты мониторов и ДК", "Кислородные датчики • Mode 05/06", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Терминал AT / KWP", "Ручной обмен с адаптером и ЭБУ", Icons.Filled.Info, AccentBlue),
         ToolAction("История сессий", "Просмотр и сравнение поездок", Icons.Filled.Info, AccentBlue),
         ToolAction("Экспорт PDF / CSV", "Отчёты сохранённых сеансов", Icons.Filled.Checklist, AccentBlue),
@@ -207,7 +207,7 @@ fun ToolsScreen(
                             onNavigateToOverview()
                             viewModel.autoDetectDomesticEcu()
                         }
-                        "Тесты ДК и мониторов" -> onNavigateToErrors()
+                        "Тесты мониторов и ДК" -> onNavigateToErrors()
                         "История сессий", "Экспорт PDF / CSV" -> onNavigateToSessions()
                         "Стоп-кадр" -> {
                             onNavigateToErrors()
