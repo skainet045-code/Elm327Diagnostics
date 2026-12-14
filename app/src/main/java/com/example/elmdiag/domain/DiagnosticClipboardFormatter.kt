@@ -28,7 +28,7 @@ object DiagnosticClipboardFormatter {
         }
         if (freezeFrameLines.isNotEmpty()) {
             appendLine("СТОП-КАДР")
-            freezeFrameLines.forEach(::appendLine)
+            freezeFrameLines.forEach { appendLine(it) }
         }
         ecuPassport?.takeIf { it.isNotBlank() }?.let { appendLine("Паспорт KWP: $it") }
         vin?.takeIf { it.isNotBlank() }?.let { appendLine("VIN: $it") }
