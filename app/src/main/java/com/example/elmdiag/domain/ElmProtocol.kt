@@ -29,7 +29,7 @@ class ElmProtocol(
     private companion object {
         const val M74_P3_DELAY_MS = 3_500L
         val M74_SESSION_RECOVERY_DELAYS_MS = listOf(3_500L, 5_000L)
-        val STANDARD_OBD_MODE_COMMAND = Regex("""^(01|02|05|06|09)[0-9A-F]{0,4}$""")
+        val STANDARD_OBD_MODE_COMMAND = Regex("""^(01|02|03|04|05|06|07|08|09|0A)[0-9A-F]{0,4}$""")
     }
 
     internal fun isTransportConnected(): Boolean = transport.isConnected()
