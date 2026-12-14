@@ -612,7 +612,7 @@ class ElmProtocolTest {
 
         protocol.reinitializeM74KwpSession()
         val obdRequests = listOf("010C", "0200", "03", "04", "0501", "0601", "07", "0801", "0902", "0A")
-        val results = obdRequests.map(protocol::execute)
+        val results = obdRequests.map { command -> protocol.execute(command) }
 
         assertTrue(results.all { it.response.contains("M74_KWP_SESSION_ACTIVE") })
         assertEquals(listOf("ATPC", "ATSP5", "ATSH8110F1", "1081"), fake.commands)
