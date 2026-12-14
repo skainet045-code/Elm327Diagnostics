@@ -65,6 +65,9 @@ import com.example.elmdiag.domain.VehicleElectricalSystem
 import com.example.elmdiag.domain.VehicleElectricalSystemDetector
 import com.example.elmdiag.domain.EcuPassportFamilyClassifier
 import com.example.elmdiag.domain.M74TelemetryDecoder
+import com.example.elmdiag.domain.M74ReferenceRanges
+import com.example.elmdiag.domain.M74RangeStatus
+import androidx.compose.ui.graphics.Color
 import com.example.elmdiag.ui.ElmUiState
 import com.example.elmdiag.ui.LiveSample
 import com.example.elmdiag.ui.MainViewModel
@@ -299,9 +302,10 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
             TextButton(onClick = onReset) { Text("Сброс Min/Max") }
         }
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Параметр", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1.45f))
-            Text("Значение", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
-            Text("Ед. изм.", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.55f))
+            Text("Параметр", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1.2f))
+            Text("Значение", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.7f))
+            Text("Ед. изм.", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.48f))
+            Text("Норма ХХ", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.82f))
         }
         androidx.compose.material3.HorizontalDivider(color = CardBorder)
         if (state.readings.isEmpty()) {
@@ -324,12 +328,13 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                             ) {
                                 Icon(if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder, contentDescription = if (favorite) "Убрать из избранного" else "В избранное", tint = if (favorite) AccentBlue else SecondaryText, modifier = Modifier.size(17.dp))
                             }
-                            Column(modifier = Modifier.weight(1.45f)) {
+                            Column(modifier = Modifier.weight(1.2f)) {
                                 Text(reading.name, color = PrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                                 Text("PID ${reading.pid}", color = SecondaryText, fontSize = 9.sp)
                             }
-                            Text(number.format(reading.value), color = AccentCyan, fontSize = 12.sp, modifier = Modifier.weight(.8f))
-                            Text(reading.unit, color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(.55f))
+                            Text(number.format(reading.value), color = m74ReadingColor(reading.pid, reading.value), fontSize = 12.sp, modifier = Modifier.weight(.7f))
+                            Text(reading.unit, color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(.48f))
+                            Text(M74ReferenceRanges.forPid(reading.pid)?.display() ?: reading.normalRangeText.ifBlank { "—" }, color = SecondaryText, fontSize = 9.sp, modifier = Modifier.weight(.82f))
                         }
                         androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
                     }
@@ -409,6 +414,13 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
     }
 }
 
+
+private fun m74ReadingColor(pid: String, value: Double): Color = when (M74ReferenceRanges.status(pid, value)) {
+    M74RangeStatus.NORMAL, null -> AccentCyan
+    M74RangeStatus.WARNING -> Color(0xFFFFC107)
+    M74RangeStatus.CRITICAL -> StatusRed
+}
+
 @Composable
 private fun ReadingCard(
     reading: ObdReading,
@@ -448,10 +460,13 @@ private fun ReadingCard(
             }
             Text(
                 text = formattedValue + reading.unit.let { if (it.isBlank()) "" else " $it" },
-                color = AccentCyan,
+                color = m74ReadingColor(reading.pid, reading.value),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold
             )
+        }
+        M74ReferenceRanges.forPid(reading.pid)?.let { range ->
+            Text("Норма ХХ: ${range.display()} (справочный ориентир)", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
         }
         val secondaryText = reading.secondaryValue?.let { value ->
             listOfNotNull(
