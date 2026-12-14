@@ -375,7 +375,7 @@ fun LogScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
-                        val text = state.logs.joinToString("\n") { "${it.timestamp}  ${it.message}" }
+                        val text = state.logs.joinToString("\n") { "${Date(it.timestampMillis)}  ${it.text}" }
                         clipboard.setText(AnnotatedString(text))
                         Toast.makeText(context, "Журнал скопирован", Toast.LENGTH_SHORT).show()
                     },
@@ -387,7 +387,7 @@ fun LogScreen(
                         runCatching {
                             val directory = java.io.File(context.cacheDir, "connection-logs").apply { mkdirs() }
                             val file = java.io.File(directory, "torqmax-adapter-log.txt")
-                            file.writeText(state.logs.joinToString("\n") { "${it.timestamp}  ${it.message}" })
+                            file.writeText(state.logs.joinToString("\n") { "${Date(it.timestampMillis)}  ${it.text}" })
                             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
