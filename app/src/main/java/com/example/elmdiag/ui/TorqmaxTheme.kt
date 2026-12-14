@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * TORQMAX visual system.
+ * АВТОСКАН РФ visual system.
  *
  * An electric-blue automotive diagnostic palette: deep navy surfaces,
  * cool white typography and luminous cyan accents. Status colors stay semantic.
