@@ -961,7 +961,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", logFile)
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, "TORQMAX — журнал подключения")
+                                    putExtra(Intent.EXTRA_SUBJECT, "АВТОСКАН РФ — журнал подключения")
                                     putExtra(Intent.EXTRA_STREAM, uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
@@ -986,7 +986,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         onInterfaceClick = {
                             showSettingsScreen = false
-                            technicalInfo = "Активен профиль TORQMAX: тёмная тема, сдержанный синий акцент и компактные карточки телеметрии. Ручное переключение оформления пока не предусмотрено."
+                            technicalInfo = "Активен графитовый профиль АВТОСКАН РФ с контрастным голубым акцентом."
                         },
                         onUnitsClick = {
                             showSettingsScreen = false
@@ -998,7 +998,7 @@ fun ElmScreen(viewModel: MainViewModel) {
                         },
                         onAboutClick = {
                             showSettingsScreen = false
-                            technicalInfo = "TORQMAX • Универсальная диагностика OBD-II."
+                            technicalInfo = "АВТОСКАН РФ • Диагностика отечественных автомобилей."
                         }
                     )
                     selectedTab == AppTab.OVERVIEW -> HomeScreen(
@@ -1228,7 +1228,7 @@ fun ElmScreen(viewModel: MainViewModel) {
         if (showWelcomeDialog) {
             AlertDialog(
                 onDismissRequest = { },
-                title = { Text("Добро пожаловать в TORQMAX OBD") },
+                title = { Text("Добро пожаловать в АВТОСКАН РФ") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Политика конфиденциальности")
