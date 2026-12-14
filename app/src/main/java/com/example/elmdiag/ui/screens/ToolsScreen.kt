@@ -309,11 +309,11 @@ fun ToolsScreen(
     if (showDiagnosticProfiles) {
         AlertDialog(
             onDismissRequest = { showDiagnosticProfiles = false },
-            title = { Text("Профили отечественных ЭБУ • ${state.diagnosticProfiles.count { it.makes.isNotEmpty() }}") },
+            title = { Text("Профили отечественных ЭБУ • ${state.diagnosticProfiles.count { profile -> profile.makes.any { make -> make.lowercase().let { it.contains("vaz") || it.contains("lada") || it.contains("gaz") || it.contains("uaz") || it.contains("domestic") } } }}") },
             text = {
                 Column(Modifier.heightIn(max = 450.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Непроверенные профили доступны для выбора и просмотра. Автоматические OEM-запросы выполняются только для профилей с явно реализованной процедурой; статус проверки не скрывает карточки и сырые ответы.")
-                    state.diagnosticProfiles.filter { it.makes.isNotEmpty() }.forEach { profile ->
+                    state.diagnosticProfiles.filter { profile -> profile.makes.any { make -> make.lowercase().let { it.contains("vaz") || it.contains("lada") || it.contains("gaz") || it.contains("uaz") || it.contains("domestic") } } }.forEach { profile ->
                         Column(Modifier.fillMaxWidth().clickable { viewModel.selectDiagnosticProfile(profile.id) }.padding(vertical = 5.dp)) {
                             Text("${if (profile.id == state.selectedDiagnosticProfileId) "✓ " else ""}${profile.name}", color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             Text("${profile.makes.joinToString().uppercase()} • ${profile.system} • ${profile.protocol.uppercase()} • ${if (profile.verified) "проверен" else "не проверен на физическом авто"} • ${profile.parameters.size} параметров", color = if (profile.verified) StatusSuccess else StatusWarning, fontSize = 10.sp)
