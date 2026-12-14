@@ -30,6 +30,21 @@ class TripComputerEngineTest {
     }
 
     @Test
+    fun fuelFlowCorrectionFactorScalesMafEstimateAndRejectsInvalidValues() {
+        val engine = TripComputerEngine()
+        val baseline = engine.addSample(TripComputerInput(1_000, 60.0, 2_000.0, mafGramsPerSecond = 1.0))
+            .instantaneousFuelRateLitersPerHour!!
+        engine.setFuelFlowCorrectionFactor(1.25)
+        val corrected = engine.addSample(TripComputerInput(2_000, 60.0, 2_000.0, mafGramsPerSecond = 1.0))
+            .instantaneousFuelRateLitersPerHour!!
+
+        assertEquals(baseline * 1.25, corrected, 1e-9)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            engine.setFuelFlowCorrectionFactor(0.0)
+        }
+    }
+
+    @Test
     fun speedDensityRequiresExplicitEfficiencyAndUsesMapIatRpmAndDisplacement() {
         val engine = TripComputerEngine()
         val missingCalibration = engine.addSample(
