@@ -120,7 +120,7 @@ internal fun NightshiftPageHero(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.34f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
