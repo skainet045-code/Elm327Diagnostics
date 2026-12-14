@@ -178,7 +178,7 @@ fun ToolsScreen(
                 color = PrimaryText,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).testTag("tools_screen_title")
             )
         }
 
