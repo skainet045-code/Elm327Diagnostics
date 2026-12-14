@@ -1201,7 +1201,9 @@ class MainViewModel : ViewModel() {
                 // Read adapter supply voltage automatically after a successful connection.
                 // The diagnostic routine runs in its own coroutine and shares the protocol mutex
                 // with live polling, so it cannot interleave ELM commands.
-                if (isConnected) readAdapterDiagnostics()
+                if (isConnected && _state.value.detectedLinkProtocol != DetectedLinkProtocol.J1939_29BIT_250K) {
+                    readAdapterDiagnostics()
+                }
             }
         }
     }
@@ -3167,7 +3169,7 @@ class MainViewModel : ViewModel() {
                     snapshot.elmProtocolSelection.takeIf { it.matches(Regex("[0-9]")) } ?: "0"
                 }
                 val exchanges = activeProtocol.executeSequence(
-                    listOf("ATDPN", "ATI", "AT@1", "ATAL", "ATPPS", "ATSP5", "ATDP", "ATRV"),
+                    listOf("ATDPN", "ATI", "AT@1", "ATAL", "ATPPS", "ATDP", "ATRV", "ATSP5"),
                     cleanupCommands = listOf("ATSP$restoreProtocol")
                 )
                 exchanges.forEach(::logExchange)
@@ -3823,7 +3825,7 @@ class MainViewModel : ViewModel() {
             appendLine("Версия приложения: $appVersion")
             appendLine("Телефон: $deviceModel")
             appendLine("Android: $androidVersion")
-            appendLine("Подключение: ${snapshot.connectionLabel ?: "не подключено"}")
+            appendLine("Подключение: ${com.example.elmdiag.domain.SupportLogRedactor.redact(snapshot.connectionLabel ?: "не подключено")}")
             appendLine("Автомобиль: ${vehicle?.displayName ?: "не выбран"}")
             appendLine("Профиль ЭБУ: ${selectedProfile?.name ?: snapshot.selectedDiagnosticProfileId}")
             appendLine("Вердикт адаптера: $adapterVerdict")
