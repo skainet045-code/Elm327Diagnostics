@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.domain.DiagnosticOperatingPoint
+import com.example.elmdiag.domain.DiagnosticClipboardCode
+import com.example.elmdiag.domain.DiagnosticClipboardFormatter
 import com.example.elmdiag.domain.DiagnosticRuleEngine
 import com.example.elmdiag.domain.DiagnosticRuleInput
 import com.example.elmdiag.ui.MainViewModel
@@ -144,24 +146,19 @@ fun ErrorsScreen(
                     onClick = {
                         val profileName = state.diagnosticProfiles.firstOrNull { it.id == state.selectedDiagnosticProfileId }?.name
                             ?: state.selectedDiagnosticProfileId
-                        val report = buildString {
-                            appendLine("АВТОСКАН РФ — ОТЧЁТ ОШИБОК")
-                            appendLine("Профиль ЭБУ: $profileName")
-                            appendLine("Статус адаптера: ${if (state.connected) "ONLINE" else "OFFLINE"}")
-                            appendLine("Прочитанные режимы DTC: ${state.troubleCodeModesRead.sorted().joinToString().ifBlank { "нет подтверждённых режимов" }}")
-                            if (state.troubleCodes.isEmpty()) appendLine("Коды ошибок: не получены / отсутствуют в прочитанных режимах")
-                            state.troubleCodes.sortedWith(compareBy({ it.mode }, { it.code })).forEach { code ->
-                                appendLine("Mode ${code.mode.toString(16).uppercase().padStart(2, '0')} • ${code.code} • ${code.description.ifBlank { "расшифровка отсутствует" }}")
-                            }
-                            state.freezeFrame?.let { frame ->
-                                appendLine("СТОП-КАДР")
-                                appendLine("Триггер: ${frame.triggerCode?.code ?: "не указан"}")
-                                frame.readings.forEach { appendLine("${it.name}: ${it.value} ${it.unit}") }
-                            }
-                            state.kwpEcuIdentificationAscii?.let { appendLine("Паспорт KWP: $it") }
-                            state.vehicleVin?.let { appendLine("VIN: $it") }
-                            appendLine("Создано: ${Date()}")
-                        }
+                        val report = DiagnosticClipboardFormatter.formatErrorReport(
+                            profileName = profileName,
+                            adapterOnline = state.connected,
+                            modesRead = state.troubleCodeModesRead,
+                            codes = state.troubleCodes.map { DiagnosticClipboardCode(it.mode, it.code, it.description) },
+                            freezeFrameLines = state.freezeFrame?.let { frame ->
+                                listOf("Триггер: ${frame.triggerCode?.code ?: "не указан"}") +
+                                    frame.readings.map { "${it.name}: ${it.value} ${it.unit}" }
+                            }.orEmpty(),
+                            vin = state.vehicleVin,
+                            ecuPassport = state.kwpEcuIdentificationAscii,
+                            generatedAtMillis = System.currentTimeMillis()
+                        )
                         clipboard.setText(AnnotatedString(report))
                         Toast.makeText(context, "Ошибки скопированы в буфер обмена", Toast.LENGTH_SHORT).show()
                     },
