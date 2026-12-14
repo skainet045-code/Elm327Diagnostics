@@ -1,7 +1,8 @@
 # Repository engineering rules
 
-## Product specialization — TORQMAX
-- TORQMAX is a professional automotive diagnostic scanner specialized 100% for the Russian automotive industry: VAZ/Lada passenger cars, GAZ and UAZ passenger/commercial vehicles.
+## Product specialization — АВТОСКАН РФ
+- Display name: **АВТОСКАН РФ**. Subtitle: **Диагностика ВАЗ / ГАЗ / УАЗ**. Preserve the existing `applicationId` during branding changes.
+- АВТОСКАН РФ is a professional automotive diagnostic scanner specialized 100% for the Russian automotive industry: VAZ/Lada passenger cars, GAZ and UAZ passenger/commercial vehicles.
 - Product UI, navigation, vehicle/ECU catalogs, examples and validation priorities must focus on domestic makes and their verified ECU families. Do not expose foreign-make catalogues or generic truck-diagnostic modules in the user-facing app.
 - Factory-specific KWP2000 and CAN diagnostics are the primary product path. Standard OBD-II Modes 01/02/03/04/09 remain an available baseline for supported modern Lada and other compatible domestic vehicles; OBD-II must not displace factory ECU diagnostics.
 - ISO-TP is an internal transport layer only for supported domestic CAN ECUs. Do not expose an ISO-TP laboratory or generic protocol playground in product navigation.
@@ -37,7 +38,7 @@
 ## Changes and verification
 - Make the smallest coherent change. Avoid unrelated refactors and dependency upgrades.
 - Inspect existing Gradle, workflows, and tests before changing build configuration.
-- Run or preserve CI commands: `gradle :app:assembleDebug :app:testDebugUnitTest` and emulator `gradle :app:connectedDebugAndroidTest`.
+- Run or preserve CI commands: `./gradlew :app:assembleDebug :app:testDebugUnitTest` and emulator `gradle :app:connectedDebugAndroidTest`.
 - Do not claim a build or test passed unless its actual result is available.
 - For failures, identify the first actionable compiler/test error from logs; do not guess from a summary.
 - Do not add third-party dependencies, MCP servers, secrets, or permissions without a concrete need.
