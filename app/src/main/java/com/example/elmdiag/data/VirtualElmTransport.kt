@@ -120,7 +120,6 @@ class VirtualElmTransport(
         }
         command in setOf("ATE0", "ATE1", "ATL0", "ATL1", "ATS0", "ATS1",
             "ATAT0", "ATAT1", "ATCAF0", "ATCAF1", "ATCFC0", "ATCFC1") -> "OK"
-        command.startsWith("ATST") -> "OK"
         command == "ATH1" -> { headersEnabled = true; "OK" }
         command == "ATH0" -> { headersEnabled = false; "OK" }
         command.startsWith("ATSP") -> {
@@ -269,7 +268,7 @@ class VirtualElmTransport(
         }
     }
 
-    private fun j1939Dm1Frame(): String = "18FECA00 08 000001000802FFFF"
+    private fun j1939Dm1Frame(): String = "18FECA00 08 000001000102FFFF"
 
     private fun adapterVoltage(): String = "%.1fV".format(
         (13.85 + 0.18 * wave(0.12)).coerceIn(12.0, 15.0)
