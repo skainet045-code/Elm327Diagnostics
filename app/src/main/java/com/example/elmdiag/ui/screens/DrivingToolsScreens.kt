@@ -61,6 +61,44 @@ import com.example.elmdiag.ui.theme.SecondaryText
 import com.example.elmdiag.ui.theme.StatusError
 import java.util.Locale
 
+
+@Composable
+fun BatteryTestDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
+    val state by viewModel.state.collectAsState()
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = AppBackground) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("ТЕСТ АККУМУЛЯТОРА И ГЕНЕРАТОРА", color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(state.batteryTestMessage, color = PrimaryText, fontSize = 14.sp)
+                Text("Источник: ${state.batteryTest.voltageSource ?: "не определён"}", color = SecondaryText, fontSize = 11.sp)
+                MetricCard("Напряжение покоя", state.batteryTest.restingVoltage?.let { "%.2f В".format(Locale.US, it) } ?: "—")
+                MetricCard("Минимум при пуске", state.batteryTest.crankingMinimumVoltage?.let { "%.2f В".format(Locale.US, it) } ?: "—")
+                MetricCard("Зарядка на ХХ", state.batteryTest.chargingVoltage?.let { "%.2f В".format(Locale.US, it) } ?: "—")
+                Text(
+                    "Порог АКБ по минимуму при пуске: ≥9,6 В — норма; 8,5–9,5 В — подзарядить; ниже 8,5 В — критично. Генератор: 13,6–14,5 В — норма; ниже 13,4 В — недозаряд; выше 14,8 В — перезаряд. Промежутки — пограничные.",
+                    color = SecondaryText,
+                    fontSize = 11.sp
+                )
+                Text(
+                    "Для этапа пуска нужен помощник. Не отвлекайтесь от безопасного управления автомобилем; измерение через ELM327 может не поймать очень короткий провал напряжения.",
+                    color = StatusWarning,
+                    fontSize = 11.sp
+                )
+                Spacer(Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { viewModel.captureBatteryStage("rest") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Покой") }
+                    OutlinedButton(onClick = { viewModel.captureBatteryStage("crank") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Пуск • 10 с") }
+                    OutlinedButton(onClick = { viewModel.captureBatteryStage("idle") }, enabled = state.connected && !state.busy, modifier = Modifier.weight(1f)) { Text("Зарядка") }
+                }
+                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Закрыть") }
+            }
+        }
+    }
+}
+
 @Composable
 fun AccelerationTimerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val state by viewModel.state.collectAsState()
@@ -105,7 +143,7 @@ fun AccelerationTimerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                     fontSize = 13.sp
                 )
                 Text(
-                    "Скорость: " + sample?.values?.get("0D")?.takeIf { state.dataSource == TelemetryDataSource.REAL_ECU }?.let { "%.1f км/ч".format(Locale.US, it) }.orEmpty().ifBlank { "нет данных" },
+                    "Скорость: " + sample?.values?.get("0D")?.takeIf { state.connected && state.dataSource == TelemetryDataSource.REAL_ECU }?.let { "%.1f км/ч".format(Locale.US, it) }.orEmpty().ifBlank { "нет данных" },
                     color = PrimaryText,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold
@@ -167,7 +205,7 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val sample = state.latestLiveSample
 
     LaunchedEffect(settings.fuelPriceRublesPerUnit, settings.fuelFlowCorrectionFactor) {
-        engine.setFuelPriceRublesPerLiter(settings.fuelPriceRublesPerUnit)
+        engine.setFuelPriceRublesPerUnit(settings.fuelPriceRublesPerUnit)
         engine.setFuelFlowCorrectionFactor(settings.fuelFlowCorrectionFactor)
         snapshot = engine.snapshot()
     }
@@ -195,7 +233,7 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
             ) {
                 Text("БОРТОВОЙ КОМПЬЮТЕР", color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    if (state.connected && state.dataSource == TelemetryDataSource.REAL_ECU) {
+                    if (state.connected && state.dataSource == TelemetryDataSource.REAL_ECU && sample != null) {
                         if (snapshot.fuelRateSource == FuelRateSource.MAF) "Расход рассчитан по MAF (PID 10)" else "Нет данных MAF (PID 10): расход не рассчитывается"
                     } else "Ожидание реальных данных ЭБУ",
                     color = SecondaryText,
@@ -247,9 +285,9 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                 val consumptionUnit = "$volumeUnit/100 км"
                 MetricGridRow(
                     labelA = "Мгновенный расход",
-                    valueA = formatMetric(snapshot.instantaneousFuelRateLitersPerHour, 2, rateUnit),
+                    valueA = formatMetric(snapshot.instantaneousFuelRateLitersPerHour.takeIf { state.connected && sample != null }, 2, rateUnit),
                     labelB = "Расход в движении",
-                    valueB = formatMetric(snapshot.instantaneousConsumptionLitersPer100Km, 2, consumptionUnit)
+                    valueB = formatMetric(snapshot.instantaneousConsumptionLitersPer100Km.takeIf { state.connected && sample != null }, 2, consumptionUnit)
                 )
                 MetricGridRow(
                     labelA = "Средний расход",

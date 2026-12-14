@@ -137,6 +137,16 @@ class TripComputerEngineTest {
     }
 
     @Test
+    fun averageSpeedDoesNotIntegrateIntervalsWithoutTwoValidSpeedSamples() {
+        val engine = TripComputerEngine()
+        engine.addSample(TripComputerInput(1_000, 60.0, 1_500.0))
+        val result = engine.addSample(TripComputerInput(2_000, null, 1_500.0))
+
+        assertEquals(0L, result.tripElapsedMillis)
+        org.junit.Assert.assertNull(result.averageSpeedKmh)
+    }
+
+    @Test
     fun resetClearsTripTotalsButKeepsFuelPrice() {
         val engine = TripComputerEngine(75.0)
         engine.addSample(TripComputerInput(1_000, 50.0, 1_500.0, mafGramsPerSecond = 1.0))

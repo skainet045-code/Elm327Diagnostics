@@ -82,6 +82,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -1858,6 +1859,9 @@ class MainViewModel : ViewModel() {
                                 .onFailure { log("Не удалось сохранить отсчёт сеанса: ${it.message}") }
                         }
                     }
+                } else {
+                    // Do not keep showing an old ECU sample as if it were current after a no-data cycle.
+                    _state.update { it.copy(latestLiveSample = null) }
                 }
 
                 val pollingCycleDurationMillis =
@@ -1898,6 +1902,7 @@ class MainViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         connected = false,
+                        latestLiveSample = null,
                         connectionLabel = lostLabel,
                         ecuResponding = null,
                         readings = emptyMap(),
@@ -2914,10 +2919,9 @@ class MainViewModel : ViewModel() {
             }.getOrNull()
             val ecuVoltage = response?.let(InspectionObdParser::voltagePid42)
             if (ecuVoltage != null) return ecuVoltage to "PID 42 (ЭБУ)"
-            if (response != null && isElmNoDataResponse(response)) {
+            if (activeProtocol.isPidUnsupported("42")) {
                 pid42AtrvFallbackRequired = true
-                activeProtocol.markPidUnsupported("42")
-                log("PID 42 не отвечает; тест АКБ переключён на ATRV до конца сессии, повторный 0142 отключён.")
+                log("ЭБУ явно отклонил PID 42; тест АКБ переключён на ATRV до конца сессии, повторный 0142 отключён.")
             }
         }
         val atrv = runCatching {

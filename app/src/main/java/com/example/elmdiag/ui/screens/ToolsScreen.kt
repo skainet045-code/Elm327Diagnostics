@@ -301,32 +301,6 @@ fun ToolsScreen(
     }
     }
 
-    if (showBatteryTools) {
-        AlertDialog(
-            onDismissRequest = { showBatteryTools = false },
-            title = { Text("Тест аккумулятора") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(state.batteryTestMessage)
-                    Text("Источник: ${state.batteryTest.voltageSource ?: "не определён"}", fontSize = 11.sp)
-                    Text("Покой: ${state.batteryTest.restingVoltage?.let { "%.2f V".format(it) } ?: "—"}")
-                    Text("Пуск, минимум: ${state.batteryTest.crankingMinimumVoltage?.let { "%.2f V".format(it) } ?: "—"}")
-                    Text("Зарядка: ${state.batteryTest.chargingVoltage?.let { "%.2f V".format(it) } ?: "—"}")
-                    Text("Оценка ориентировочная. Для этапа пуска нужен помощник; не отвлекайтесь от безопасного управления автомобилем.")
-                }
-            },
-            confirmButton = {
-                Column {
-                    TextButton(onClick = { viewModel.captureBatteryStage("rest") }, enabled = state.connected && !state.busy) { Text("Измерить покой") }
-                    TextButton(onClick = { viewModel.captureBatteryStage("crank") }, enabled = state.connected && !state.busy) { Text("Записать пуск (10 с)") }
-                    TextButton(onClick = { viewModel.captureBatteryStage("idle") }, enabled = state.connected && !state.busy) { Text("Измерить зарядку") }
-                    TextButton(onClick = { showBatteryTools = false }) { Text("Закрыть") }
-                }
-            },
-            dismissButton = {}
-        )
-    }
-
     if (showDiagnosticProfiles) {
         AlertDialog(
             onDismissRequest = { showDiagnosticProfiles = false },
@@ -585,6 +559,9 @@ fun ToolsScreen(
         )
     }
 
+    if (showBatteryTools) {
+        BatteryTestDialog(viewModel = viewModel, onDismiss = { showBatteryTools = false })
+    }
     if (showAccelerationTimer) {
         AccelerationTimerDialog(viewModel = viewModel, onDismiss = { showAccelerationTimer = false })
     }

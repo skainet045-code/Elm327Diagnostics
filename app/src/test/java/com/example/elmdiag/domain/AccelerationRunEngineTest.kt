@@ -40,6 +40,19 @@ class AccelerationRunEngineTest {
     }
 
     @Test
+    fun longTelemetryGapAbortsRunInsteadOfInterpolatingAcrossMissingSamples() {
+        val engine = AccelerationRunEngine()
+        engine.addSpeedSample(1_000L, 0.0)
+        engine.addSpeedSample(2_000L, 20.0)
+
+        val afterGap = engine.addSpeedSample(6_000L, 80.0)
+
+        assertFalse(afterGap.isRunning)
+        assertEquals(null, afterGap.timeTo60Millis)
+        assertEquals(null, afterGap.timeTo80Millis)
+    }
+
+    @Test
     fun resetClearsRunAndAllowsAnotherLaunch() {
         val engine = AccelerationRunEngine()
         engine.addSpeedSample(1_000L, 0.0)

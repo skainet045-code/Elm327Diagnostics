@@ -58,7 +58,9 @@ class TripComputerEngine(
         require(fuelDensityGramsPerLiter.isFinite() && fuelDensityGramsPerLiter > 0.0)
     }
 
-    fun setFuelPriceRublesPerLiter(value: Double) {
+    fun setFuelPriceRublesPerLiter(value: Double) = setFuelPriceRublesPerUnit(value)
+
+    fun setFuelPriceRublesPerUnit(value: Double) {
         require(value.isFinite() && value >= 0.0)
         fuelPrice = value
     }
@@ -78,7 +80,6 @@ class TripComputerEngine(
             val elapsedMillis = input.timestampMillis - prior.timestampMillis
             // Ignore large telemetry gaps; integrating across them would fabricate trip totals.
             if (elapsedMillis <= MAX_INTEGRATION_GAP_MILLIS) {
-                tripElapsedMillis += elapsedMillis
                 val hours = elapsedMillis / MILLIS_PER_HOUR
                 val oldRate = lastFuelRateLitersPerHour
                 val currentRateValue = currentRate.first
@@ -88,6 +89,7 @@ class TripComputerEngine(
                 rateForInterval?.let { fuelUsedLiters += it * hours }
                 val oldSpeed = lastSpeedKmh
                 if (oldSpeed != null && currentSpeed != null) {
+                    tripElapsedMillis += elapsedMillis
                     distanceKm += ((oldSpeed + currentSpeed) / 2.0) * hours
                 }
                 if ((prior.rpm ?: 0.0) > 0.0 || (input.rpm ?: 0.0) > 0.0) {

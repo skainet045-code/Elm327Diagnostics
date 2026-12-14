@@ -34,6 +34,11 @@ class AccelerationRunEngine {
             return snapshot()
         }
         if (timestampMillis <= prior.timestampMillis) return snapshot()
+        if (timestampMillis - prior.timestampMillis > MAX_SAMPLE_GAP_MILLIS) {
+            reset()
+            previous = current
+            return snapshot()
+        }
 
         if (startedAtMillis == null && prior.speedKmh <= STOPPED_SPEED_KMH && speedKmh > STOPPED_SPEED_KMH) {
             startedAtMillis = prior.timestampMillis
@@ -89,6 +94,7 @@ class AccelerationRunEngine {
     }
 
     private companion object {
+        const val MAX_SAMPLE_GAP_MILLIS = 3_000L
         const val STOPPED_SPEED_KMH = 1.0
         const val TARGET_60_KMH = 60.0
         const val TARGET_80_KMH = 80.0
