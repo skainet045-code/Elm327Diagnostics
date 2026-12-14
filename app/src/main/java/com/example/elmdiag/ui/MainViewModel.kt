@@ -97,6 +97,12 @@ private sealed interface AdapterLogWrite {
 }
 data class LiveSample(val timestampMillis: Long, val values: Map<String, Double>)
 
+data class SessionVoltageReading(
+    val value: Double,
+    val source: String,
+    val sampledAtMillis: Long
+)
+
 enum class TelemetryDataSource(val csvTag: String) {
     REAL_ECU("REAL_ECU"),
     DEMO_SIMULATION("DEMO_SIMULATION")
@@ -1924,6 +1930,24 @@ class MainViewModel : ViewModel() {
                     _state.update { it.copy(latestLiveSample = null) }
                 }
 
+                val voltagePollNow = System.currentTimeMillis()
+                if (activeDrivingToolMode == "hud" &&
+                    voltagePollNow - lastHudVoltagePollAtMillis >= 3_000L
+                ) {
+                    lastHudVoltagePollAtMillis = voltagePollNow
+                    val voltage = readSessionVoltage(activeProtocol)
+                    if (activeDrivingToolMode == "hud") {
+                        val sampledAt = System.currentTimeMillis()
+                        _state.update { current ->
+                            current.copy(
+                                latestSessionVoltage = voltage?.let {
+                                    SessionVoltageReading(it.first, it.second, sampledAt)
+                                }
+                            )
+                        }
+                    }
+                }
+
                 val pollingCycleDurationMillis =
                     ((System.nanoTime() - pollingCycleStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
                 _state.update {
@@ -3016,6 +3040,13 @@ class MainViewModel : ViewModel() {
                 }
                 if (samples.isEmpty()) {
                     _state.update { it.copy(batteryTestMessage = "Напряжение не получено. Проверьте поддержку PID 42 и адаптер.") }
+                } else if (stage == "crank" && samples.size < 2) {
+                    _state.update { current ->
+                        current.copy(
+                            batteryTest = current.batteryTest.copy(crankingMinimumVoltage = null),
+                            batteryTestMessage = "Для оценки пусковой просадки нужно не менее двух отсчётов. Получен один; повторите этап пуска."
+                        )
+                    }
                 } else {
                     val current = _state.value.batteryTest
                     val updated = when (stage) {
