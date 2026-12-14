@@ -78,7 +78,8 @@ fun HomeScreen(
     onScanVehicleSystems: () -> Unit,
     onReadVehicleEcuPassport: (String) -> Unit,
     onReadM74EcuPassport: () -> Unit,
-    onSelectDiagnosticProfile: (String) -> Unit
+    onSelectDiagnosticProfile: (String) -> Unit,
+    onAutoDetectEcu: () -> Unit
 ) {
     var showDomesticEcuPicker by remember { mutableStateOf(false) }
     var selectedDomesticMake by remember { mutableStateOf("ВАЗ / Lada") }
@@ -174,6 +175,9 @@ fun HomeScreen(
                     Text("ВАЗ / Lada • ГАЗ • УАЗ. Выбор профиля не означает, что ЭБУ уже обнаружен.", color = TorqmaxPalette.muted, fontSize = 11.sp)
                     Button(onClick = { showDomesticEcuPicker = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("Марка и блок управления")
+                    }
+                    Button(onClick = onAutoDetectEcu, enabled = state.connected && !state.busy, modifier = Modifier.fillMaxWidth()) {
+                        Text("Автоопределение ЭБУ")
                     }
                     val selectedProfile = state.diagnosticProfiles.firstOrNull { it.id == state.selectedDiagnosticProfileId }
                     Text(
@@ -658,7 +662,7 @@ fun HomeScreen(
                     if (profilesForMake.isEmpty()) {
                         Text("Для этой марки профили ещё не загружены. Не отправляйте команды ЭБУ по неподтверждённым адресам.", color = TorqmaxPalette.muted, fontSize = 12.sp)
                     }
-                    Text("Автоопределение по паспорту KWP 21 80 и UDS F190/F187 будет доступно после реализации безопасного опроса для соответствующего профиля. Сейчас выбор профиля не подменяет факт обнаружения ЭБУ.", color = TorqmaxPalette.muted, fontSize = 11.sp)
+                    Text("Автоопределение выполняет допустимый для текущей связи опрос: M74 KWP 21 80 после 50 81; CAN/UDS — DID F187 и F190 на стандартном адресе двигателя 7E0; иначе используется базовая идентификация OBD-II. Отсутствие ответа не означает отсутствие блока.", color = TorqmaxPalette.muted, fontSize = 11.sp)
                 }
             },
             confirmButton = { TextButton(onClick = { showDomesticEcuPicker = false }) { Text("Закрыть") } }
