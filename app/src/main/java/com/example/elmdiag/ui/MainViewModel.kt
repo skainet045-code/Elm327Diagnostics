@@ -1030,7 +1030,7 @@ class MainViewModel : ViewModel() {
                         logExchange(parameters)
                         val parametersConfirmed = parameters.response.uppercase().filterNot(Char::isWhitespace).startsWith("6101")
                         if (parametersConfirmed) {
-                            log("M74 21 01: получен положительный ответ; формулы параметров оставлены неподтверждёнными до анализа сырого HEX.")
+                            log("M74 21 01: получен положительный ответ; подтверждённые формулы передаются в M74TelemetryDecoder и живые показания.")
                         } else {
                             log("M74 21 01: положительный ответ 61 01 не подтверждён.")
                         }
