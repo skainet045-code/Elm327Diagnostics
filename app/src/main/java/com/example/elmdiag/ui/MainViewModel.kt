@@ -44,6 +44,7 @@ import com.example.elmdiag.domain.ObdParser
 import com.example.elmdiag.domain.Mode06TestResult
 import com.example.elmdiag.domain.Mode05OxygenSensorTestResult
 import com.example.elmdiag.domain.ObdReading
+import com.example.elmdiag.domain.M74TelemetryDecoder
 import com.example.elmdiag.domain.ReadinessStatus
 import com.example.elmdiag.domain.InspectionObdParser
 import com.example.elmdiag.domain.HvBatterySnapshot
@@ -1320,7 +1321,7 @@ class MainViewModel : ViewModel() {
                                     it.decoderKind == "expression"
                             }
                             val liveDefinitions = m74Definitions.filter { it.decoderStatus == "implemented_in_app" }
-                            val liveReadings = liveDefinitions.mapNotNull { definition ->
+                            val catalogReadings = liveDefinitions.mapNotNull { definition ->
                                 definition.decodeExpression(response)?.let { value ->
                                     ObdReading(
                                         pid = definition.id,
@@ -1330,6 +1331,20 @@ class MainViewModel : ViewModel() {
                                     )
                                 }
                             }
+                            // The verified M74 profile values are merged into the same StateFlow
+                            // collection consumed by both live-data presentations.
+                            val verifiedM74Readings = M74TelemetryDecoder.decodeLiveReadings(response)
+                                .orEmpty()
+                                .map { value ->
+                                    ObdReading(
+                                        pid = value.pid,
+                                        name = value.name,
+                                        value = value.value,
+                                        unit = value.unit
+                                    )
+                                }
+                            val liveReadings = (catalogReadings + verifiedM74Readings)
+                                .distinctBy { it.pid }
                             if (liveReadings.isNotEmpty()) {
                                 val updatedAt = System.currentTimeMillis()
                                 _state.update { current ->
@@ -1348,7 +1363,7 @@ class MainViewModel : ViewModel() {
                                 log(
                                     "Каталог M74 KWP: ${m74Definitions.size} формул 21 01, " +
                                         "${decodableReferences} декодируются на текущем ответе, " +
-                                        "${liveDefinitions.size} разрешены для live-показаний. " +
+                                        "${catalogReadings.size + verifiedM74Readings.size} передаются в live-показания. " +
                                         "Записи со статусом planned не публикуются как датчики."
                                 )
                                 catalogPreviewLogged = true
