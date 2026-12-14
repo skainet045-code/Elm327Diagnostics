@@ -41,11 +41,9 @@ class NavigationTest {
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
-        composeRule.onNodeWithText("Коды ошибок").assertIsDisplayed()
-        composeRule.onNodeWithText("Готовность систем").assertIsDisplayed()
-        composeRule.onNodeWithText("Паспорт ЭБУ").assertIsDisplayed()
-        composeRule.onNodeWithText("Стоп-кадр").assertIsDisplayed()
-        composeRule.onNodeWithText("Адаптер").assertIsDisplayed()
+        listOf("Коды ошибок", "Готовность систем", "Паспорт ЭБУ", "Стоп-кадр", "Адаптер").forEach { label ->
+            composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        }
 
         composeRule.onNodeWithTag("navigation_tab_information").performClick()
         composeRule.onNodeWithText("TORQMAX").assertIsDisplayed()
@@ -223,7 +221,7 @@ class NavigationTest {
     fun toolsAdapterCardOpensConnectionSettings() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
-        composeRule.onNodeWithText("Адаптер").performClick()
+        composeRule.onNodeWithText("Адаптер").performScrollTo().performClick()
         composeRule.onNodeWithText("Подключение адаптера").assertIsDisplayed()
         composeRule.onNodeWithTag("connection_settings_list").performScrollToIndex(4)
         composeRule.onNodeWithText("Проверить ELM327").assertIsDisplayed()
