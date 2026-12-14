@@ -56,11 +56,15 @@ No physical adapter or vehicle has been validated by this repository's CI.
 Requires Android Studio, JDK 17 and Android SDK Platform 37.2 (compile API minor level 2). The checked CI toolchain uses Android Gradle Plugin 9.4.1, Gradle 9.9.4, Kotlin 2.5.0 and the stable Jetpack Compose BOM 2026.12.00.
 
 ```bash
-gradle :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease
-gradle :app:lintDebug
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:assembleRelease :app:bundleRelease
 # With an Android emulator running:
-gradle :app:connectedDebugAndroidTest
+./gradlew :app:connectedDebugAndroidTest
 ```
+
+### GitHub Codespaces
+
+The repository includes a Dev Container with JDK 17, Android SDK Platform 37.2, Build Tools 37.0.0, Platform Tools and the Android command-line tools. Open **Code → Codespaces → Create codespace on `release/autoscan-rf-rustore`** to use the configured environment. On first creation, the container image installs the SDK; the post-create check verifies the Gradle Wrapper and SDK installation. The local verification command is `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`.
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `АВТОСКАН-РФ-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution. CI tooling dependencies are pinned in `requirements-dev.txt`; Dependabot checks Gradle plugins, app dependencies, Python tooling and GitHub Actions weekly.
 

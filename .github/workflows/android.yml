@@ -105,6 +105,44 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+      - name: Summarize Android UI test failures
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          roots = [Path("app/build/outputs/androidTest-results/connected"), Path("app/build/reports/androidTests/connected")]
+          reports = sorted({p for root in roots if root.exists() for p in root.rglob("*.xml")})
+          lines = []
+          failed = 0
+          for report in reports:
+              try:
+                  root = ET.parse(report).getroot()
+              except (ET.ParseError, OSError):
+                  continue
+              for case in root.iter("testcase"):
+                  issue = case.find("failure")
+                  if issue is None:
+                      issue = case.find("error")
+                  if issue is not None:
+                      failed += 1
+                      name = f"{root.attrib.get('name', report.stem)}.{case.attrib.get('name', 'unknown')}"
+                      lines.append(f"FAILED {name}: {issue.attrib.get('message', '')}")
+                      if issue.text:
+                          lines.append(issue.text[:5000])
+          if not reports:
+              lines.append("No Android instrumentation XML reports were found.")
+          elif failed == 0:
+              lines.append(f"No failing test cases found in {len(reports)} Android instrumentation report(s).")
+          output = "\n".join(lines)
+          print(output)
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as stream:
+                  stream.write("## Android UI test details\n\n```text\n" + output + "\n```\n")
+          PY
       - name: Upload Android UI test reports
         if: always()
         uses: actions/upload-artifact@v7.0.2
