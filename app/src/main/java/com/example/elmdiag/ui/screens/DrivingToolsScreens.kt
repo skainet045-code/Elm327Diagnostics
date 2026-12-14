@@ -103,6 +103,10 @@ fun BatteryTestDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
 @Composable
 fun AccelerationTimerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val state by viewModel.state.collectAsState()
+    DisposableEffect(viewModel) {
+        viewModel.setDrivingToolPolling("acceleration")
+        onDispose { viewModel.restoreDrivingToolPolling() }
+    }
     val engine = remember { AccelerationRunEngine() }
     var snapshot by remember { mutableStateOf(engine.snapshot()) }
     var savedTargets by remember { mutableStateOf(emptySet<Int>()) }
@@ -200,6 +204,10 @@ fun AccelerationTimerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
 @Composable
 fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val state by viewModel.state.collectAsState()
+    DisposableEffect(viewModel) {
+        viewModel.setDrivingToolPolling("trip")
+        onDispose { viewModel.restoreDrivingToolPolling() }
+    }
     val engine = remember { TripComputerEngine() }
     var snapshot by remember { mutableStateOf(engine.snapshot()) }
     val settings = state.tripComputerSettings
@@ -334,6 +342,10 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
 @Composable
 fun HudDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val state by viewModel.state.collectAsState()
+    DisposableEffect(viewModel) {
+        viewModel.setDrivingToolPolling("hud")
+        onDispose { viewModel.restoreDrivingToolPolling() }
+    }
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     DisposableEffect(activity) {

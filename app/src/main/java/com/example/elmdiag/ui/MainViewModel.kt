@@ -328,7 +328,14 @@ class MainViewModel : ViewModel() {
     private var connectionJob: Job? = null
     private var reconnectJob: Job? = null
     @Volatile private var connectingTransport: ElmTransport? = null
+    private data class PollingPrioritySnapshot(
+        val pids: List<String>,
+        val onlyPriority: Boolean,
+        val backgroundIntervalMs: Long
+    )
+
     @Volatile private var preferredPollingPids: List<String> = emptyList()
+    private var drivingToolPollingBackup: PollingPrioritySnapshot? = null
     @Volatile private var priorityPollingOnly: Boolean = false
     @Volatile private var backgroundPollingIntervalMs: Long = 0L
     private var sessionStore: SessionStore? = null
@@ -752,6 +759,32 @@ class MainViewModel : ViewModel() {
         preferredPollingPids = pids.map { it.uppercase().padStart(2, '0') }.distinct().take(8)
         priorityPollingOnly = onlyPriority
         backgroundPollingIntervalMs = backgroundIntervalMs.coerceAtLeast(0L)
+    }
+
+    /** Prioritize only the real ECU PIDs needed by a driving tool, restoring the user's polling setup on exit. */
+    fun setDrivingToolPolling(mode: String) {
+        if (drivingToolPollingBackup == null) {
+            drivingToolPollingBackup = PollingPrioritySnapshot(
+                pids = preferredPollingPids,
+                onlyPriority = priorityPollingOnly,
+                backgroundIntervalMs = backgroundPollingIntervalMs
+            )
+        }
+        val pids = when (mode) {
+            "acceleration" -> setOf("0D")
+            "trip" -> setOf("0C", "0D", "10")
+            "hud" -> setOf("0C", "0D", "05", "42")
+            else -> emptySet()
+        }
+        if (pids.isNotEmpty()) setPriorityPids(pids, onlyPriority = true)
+    }
+
+    fun restoreDrivingToolPolling() {
+        val backup = drivingToolPollingBackup ?: return
+        preferredPollingPids = backup.pids
+        priorityPollingOnly = backup.onlyPriority
+        backgroundPollingIntervalMs = backup.backgroundIntervalMs
+        drivingToolPollingBackup = null
     }
 
     /** Select a read-only preset using only PIDs confirmed by the active ECU support bitmap. */
