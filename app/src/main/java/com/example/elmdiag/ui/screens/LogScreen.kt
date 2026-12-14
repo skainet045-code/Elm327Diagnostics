@@ -1,5 +1,9 @@
 package com.example.elmdiag.ui.screens
 
+import android.widget.Toast
+import android.content.Intent
+import androidx.core.content.FileProvider
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -367,6 +371,36 @@ fun LogScreen(
             ) {
                 Text("ЖУРНАЛ АДАПТЕРА", color = TorqmaxPalette.champagne, fontSize = 11.sp, letterSpacing = 1.2.sp)
                 Text("${state.logs.size} событий", color = TorqmaxPalette.muted, fontSize = 11.sp)
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        val text = state.logs.joinToString("\n") { "${it.timestamp}  ${it.message}" }
+                        clipboard.setText(AnnotatedString(text))
+                        Toast.makeText(context, "Журнал скопирован", Toast.LENGTH_SHORT).show()
+                    },
+                    enabled = state.logs.isNotEmpty(),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Копировать всё") }
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val directory = java.io.File(context.cacheDir, "connection-logs").apply { mkdirs() }
+                            val file = java.io.File(directory, "torqmax-adapter-log.txt")
+                            file.writeText(state.logs.joinToString("\n") { "${it.timestamp}  ${it.message}" })
+                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                putExtra(Intent.EXTRA_SUBJECT, "TORQMAX — журнал адаптера")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Поделиться журналом адаптера"))
+                        }.onFailure { Toast.makeText(context, "Не удалось подготовить TXT: ${it.message}", Toast.LENGTH_LONG).show() }
+                    },
+                    enabled = state.logs.isNotEmpty(),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Поделиться .txt") }
             }
             if (state.logs.isEmpty()) {
                 Card(
