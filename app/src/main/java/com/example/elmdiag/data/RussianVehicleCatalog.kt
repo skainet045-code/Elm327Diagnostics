@@ -44,7 +44,6 @@ object RussianVehicleCatalog {
         RussianMakeProfile("Аурус", listOf("Сенат", "Комendant", "Арсенал")),
         RussianMakeProfile("Evolute", listOf("i-PRO", "i-JOY", "i-SKY", "i-JET", "i-SPACE")),
         RussianMakeProfile("Sollers", listOf("Атлант", "Арго", "ST6", "ST8")),
-        RussianMakeProfile("ЗАЗ (историческая марка Украины)", listOf("965", "966", "968", "1102 Таврия", "1103 Славута"))
     )
 
     val ecuEntries: List<EcuCatalogEntry> = buildList {
