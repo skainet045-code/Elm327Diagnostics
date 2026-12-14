@@ -250,7 +250,7 @@ class NavigationTest {
     fun batteryTestOpensDedicatedScreen() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(18)
-        composeRule.onNodeWithText("Тест АКБ").performClick()
+        composeRule.onNodeWithText("Тест аккумулятора").performClick()
         composeRule.onNodeWithText("ТЕСТ АККУМУЛЯТОРА И ГЕНЕРАТОРА").assertIsDisplayed()
         composeRule.onNodeWithText("Закрыть").performClick()
     }
