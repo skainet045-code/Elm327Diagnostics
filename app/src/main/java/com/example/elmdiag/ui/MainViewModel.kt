@@ -112,6 +112,7 @@ private data class PidSupportDiscoveryResult(
     val supportedPids: Set<String>,
     val baseBitmapAvailable: Boolean,
     val ecuLinkFailure: Boolean = false,
+    val noDataResponse: Boolean = false,
     val initialResponse: String = ""
 )
 
@@ -1151,7 +1152,7 @@ class MainViewModel : ViewModel() {
                 if (discovery.ecuLinkFailure) {
                     _state.update {
                         it.copy(
-                            connectionFailure = "ЭБУ не отвечает на запрос диагностики (NO DATA). Проверьте зажигание, разъём OBD-II и профиль подключения.",
+                            connectionFailure = "Адаптер подключён, но не установил связь с ЭБУ. Проверьте зажигание, разъём OBD-II и профиль подключения.",
                             ecuResponding = false,
                             readings = emptyMap(),
                             readingUpdatedAtMillis = emptyMap(),
@@ -1159,7 +1160,18 @@ class MainViewModel : ViewModel() {
                             dashboardMessage = "Адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
                         )
                     }
-                    log("ELM327 доступен, но ЭБУ не отвечает на запрос 0100; автоматический опрос PID не запускался")
+                    log("ELM327 доступен, но не установил связь с ЭБУ на запросе 0100; автоматический опрос PID не запускался")
+                } else if (discovery.noDataResponse) {
+                    _state.update {
+                        it.copy(
+                            ecuResponding = null,
+                            readings = emptyMap(),
+                            readingUpdatedAtMillis = emptyMap(),
+                            readingLatencyMillis = emptyMap(),
+                            dashboardMessage = "ЭБУ вернул NO DATA на запрос 0100. Карта PID не подтверждена; повторите проверку при включённом зажигании."
+                        )
+                    }
+                    log("ЭБУ вернул NO DATA на запрос 0100; пробные PID не отправлялись, состояние связи остаётся неподтверждённым.")
                 } else {
                 val canProtocols = setOf(
                     com.example.elmdiag.data.DetectedLinkProtocol.CAN_11BIT_500K,
@@ -1338,7 +1350,7 @@ class MainViewModel : ViewModel() {
         }
         if (isElmNoDataResponse(first.response)) {
             log("ЭБУ вернул NODATA на запрос 0100; карта PID не подтверждена")
-            return PidSupportDiscoveryResult(emptySet(), false, initialResponse = first.response)
+            return PidSupportDiscoveryResult(emptySet(), false, noDataResponse = true, initialResponse = first.response)
         }
         val baseBitmapAvailable = parser.hasSupportedPidBitmap(first.response, "00")
         if (baseBitmapAvailable) {
@@ -1362,6 +1374,7 @@ class MainViewModel : ViewModel() {
         pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
             var consecutiveNoData = 0
+            var consecutiveLinkFailures = 0
             var parameterConfirmed = initiallyConfirmed
             var sessionRecoveryAttempted = false
             var catalogPreviewLogged = false
@@ -1404,6 +1417,7 @@ class MainViewModel : ViewModel() {
                         response.startsWith("6101") -> {
                             parameterConfirmed = true
                             consecutiveNoData = 0
+                            consecutiveLinkFailures = 0
                             // Recovery is limited to one attempt for this polling session.
                             // Do not reset the guard on a successful sample: repeated NRCs
                             // must not trigger an endless ATPC/ATSP5/session-reopen loop.
@@ -1464,9 +1478,25 @@ class MainViewModel : ViewModel() {
                         }
                         isElmLinkFailureResponse(response) -> {
                             consecutiveNoData = 0
+                            consecutiveLinkFailures++
                             log("M74 KWP: адаптер сообщил потерю связи с ЭБУ; ответ не засчитывается как NODATA.")
+                            if (consecutiveLinkFailures >= 2) {
+                                _state.update {
+                                    it.copy(
+                                        ecuResponding = false,
+                                        latestLiveSample = null,
+                                        readings = emptyMap(),
+                                        readingUpdatedAtMillis = emptyMap(),
+                                        readingLatencyMillis = emptyMap(),
+                                        dashboardMessage = "Адаптер подключён, но связь с ЭБУ потеряна. Проверьте зажигание и соединение OBD-II."
+                                    )
+                                }
+                                log("Опрос M74 остановлен после двух последовательных ошибок связи ELM327.")
+                                return@launch
+                            }
                         }
                         isElmNoDataResponse(response) -> {
+                            consecutiveLinkFailures = 0
                             if (parameterConfirmed) {
                                 consecutiveNoData++
                                 log("M74 21 01 вернул NODATA ($consecutiveNoData/3); подтверждённые параметры не удаляются.")
@@ -1474,7 +1504,10 @@ class MainViewModel : ViewModel() {
                                 log("M74 21 01 вернул NODATA, но положительный 61 01 ещё не был подтверждён; автоматическое восстановление не запускается.")
                             }
                         }
-                        else -> consecutiveNoData = 0
+                        else -> {
+                            consecutiveNoData = 0
+                            consecutiveLinkFailures = 0
+                        }
                     }
                     if (consecutiveNoData >= 3) {
                         log("Три последовательных NODATA на запросе 21 01: восстановление M74 (ATPC → ATSP5 → ATSH 81 10 F1 → 10 81).")
@@ -1646,6 +1679,8 @@ class MainViewModel : ViewModel() {
                         // NODATA is a transient K-Line session-loss signal, not PID rejection.
                         val adapterNoData = compactResponse == "?"
                         if (parsedReadings.isEmpty() && (explicitNegative || adapterNoData)) {
+                            consecutiveConfirmedNoData = 0
+                            consecutiveLinkFailures = 0
                             val reason = negative?.let { "NRC %02X".format(it.code) } ?: exchange.response.trim().ifBlank { "пустой ответ" }
                             log("PID $pid заблокирован менеджером ELM327 до разрыва соединения: $reason")
                             _state.update { old -> old.withoutLiveReading(pid) }
@@ -1658,6 +1693,7 @@ class MainViewModel : ViewModel() {
                             receivedNoData = ecuHasNoData
                             if (isElmLinkFailureResponse(response)) {
                                 consecutiveLinkFailures++
+                                consecutiveConfirmedNoData = 0
                                 receivedNoData = false
                                 if (consecutiveLinkFailures >= 2) {
                                     ecuLinkUnavailable = true
@@ -1704,6 +1740,9 @@ class MainViewModel : ViewModel() {
                                         break
                                     }
                                 }
+                                } else {
+                                    consecutiveConfirmedNoData = 0
+                                }
                                 // A missing RPM reply is not proof that every other sensor
                                 // is unavailable. Remove only the PID that failed this cycle.
                                 _state.update { old ->
@@ -1714,6 +1753,7 @@ class MainViewModel : ViewModel() {
                                     )
                                 }
                             } else {
+                                consecutiveConfirmedNoData = 0
                                 // A malformed/negative/empty reply is not a fresh measurement.
                                 _state.update { old -> old.withoutLiveReading(pid) }
                                 val lastLogged = lastUnparsedResponseLogAt[pid] ?: 0L
@@ -2707,18 +2747,21 @@ class MainViewModel : ViewModel() {
                     _state.update { it.copy(supportedPids = parser.parseSupportedPids(linkProbe.orEmpty(), "00")) }
                 }
                 val negativeProbe = linkProbe?.let(parser::parseNegativeResponse)
+                val linkFailure = linkProbe?.let(::isElmLinkFailureResponse) == true
+                val noData = linkProbe?.let(::isElmNoDataResponse) == true
                 _state.update { current ->
                     current.copy(ecuResponding = when {
                         hasPositivePidBitmapResponse || negativeProbe != null -> true
-                        linkProbe == null || isElmNoDataResponse(linkProbe) || isElmLinkFailureResponse(linkProbe) -> false
+                        linkFailure -> false
                         else -> null
                     })
                 }
                 if (!hasPositivePidBitmapResponse) {
-                    val message = if (linkProbe == null || isElmNoDataResponse(linkProbe) || isElmLinkFailureResponse(linkProbe)) {
-                        "ЭБУ не отвечает: адаптер исправен, но блок управления двигателя не отвечает. Убедитесь, что включено зажигание (приборы горят)"
-                    } else {
-                        "Адаптер подключён, но ЭБУ не подтвердил корректный ответ на запрос 0100"
+                    val message = when {
+                        linkFailure -> "ЭБУ не отвечает: адаптер подключён, но не установил связь с блоком управления. Проверьте зажигание и OBD-II."
+                        noData -> "ЭБУ вернул NO DATA на запрос 0100. Состояние связи не подтверждено; повторите проверку при включённом зажигании."
+                        linkProbe == null -> "Не получен ответ на запрос 0100 (ошибка или таймаут). Состояние ЭБУ не подтверждено."
+                        else -> "Адаптер подключён, но ЭБУ не подтвердил корректный ответ на запрос 0100"
                     }
                     _state.update {
                         it.copy(
