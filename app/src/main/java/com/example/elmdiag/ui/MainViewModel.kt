@@ -3360,9 +3360,12 @@ class MainViewModel : ViewModel() {
         val command = rawCommand.uppercase().filterNot(Char::isWhitespace)
         val adapterQuery = command in setOf("ATI", "ATZ", "ATDP", "ATDPN", "ATRV", "AT@1", "AT@2")
         val adapterSetting = Regex("AT(?:SP[0-9A-C]|H[01]|S[01]|E[01]|L[01]|CAF[01]|CFC[01])").matches(command)
-        val obdRead = Regex("(?:01[0-9A-F]{2}|02[0-9A-F]{4}|03|05|06|07|09[0-9A-F]{2}|0A|21(?:01|80)|22[0-9A-F]{4}|19(?:02|03|04|06|1A))").matches(command)
-        if (!(adapterQuery || adapterSetting || obdRead)) {
-            log("Терминал: команда отклонена — разрешены только AT-настройки и read-only OBD/KWP/UDS запросы")
+        // The terminal is an expert interface: accept any complete byte-aligned HEX
+        // service payload (including OEM KWP/UDS services). Risky services are gated
+        // by a per-command confirmation in the UI, never by a fake read-only whitelist.
+        val diagnosticHex = Regex("(?:[0-9A-F]{2}){1,32}").matches(command)
+        if (!(adapterQuery || adapterSetting || diagnosticHex)) {
+            log("Терминал: введите AT-команду из поддерживаемого набора или HEX-последовательность целыми байтами (1–32 байта)")
             return
         }
         val activeProtocol = protocol
