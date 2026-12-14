@@ -335,7 +335,7 @@ fun ToolsScreen(
                     }
                     TextButton(onClick = { customPidImportJson.launch(arrayOf("application/json", "text/*")) }) { Text("Импорт JSON") }
                     TextButton(onClick = { customPidImportCsv.launch(arrayOf("text/csv", "text/*")) }) { Text("Импорт Torque CSV") }
-                    TextButton(onClick = { customPidExport.launch("torqmax-custom-pids.json") }) { Text("Экспорт JSON") }
+                    TextButton(onClick = { customPidExport.launch("autoscan-rf-custom-pids.json") }) { Text("Экспорт JSON") }
                     TextButton(onClick = { showCustomPidTools = false }) { Text("Закрыть") }
                 }
             },
@@ -395,13 +395,13 @@ fun ToolsScreen(
         }
         AlertDialog(
             onDismissRequest = { showOpenDiagCatalog = false },
-            title = { Text("Функции OpenDiag Mobile + Pro") },
+            title = { Text("Функции АВТОСКАН РФ") },
             text = {
                 Column(
                     modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Функциональная матрица TORQMAX. Статус относится к реализации приложения, а не гарантирует поддержку конкретного автомобиля или адаптера.", color = SecondaryText, fontSize = 12.sp)
+                    Text("Функциональная карта АВТОСКАН РФ. Статус относится к реализации приложения, а не гарантирует поддержку конкретного автомобиля или адаптера.", color = SecondaryText, fontSize = 12.sp)
                     OutlinedTextField(
                         value = openDiagSearch,
                         onValueChange = { openDiagSearch = it },

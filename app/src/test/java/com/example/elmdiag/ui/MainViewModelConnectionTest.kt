@@ -604,7 +604,7 @@ class MainViewModelConnectionTest {
     }
 
     @Test
-    fun virtualJ1939DemoReadsAndDecodesDm1ThroughTheElmTransportPipeline() = runTest {
+    fun unsupportedCommercialTransportDoesNotExposeTruckDiagnostics() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val viewModel = MainViewModel()
@@ -612,14 +612,18 @@ class MainViewModelConnectionTest {
             viewModel.updateElmCommandDelay("0")
             val virtual = VirtualElmTransport(VirtualEcuProfile.COMMERCIAL_J1939)
 
-            viewModel.connectWithDemoTransport(virtual, "demo J1939", protocolSelectionOverride = "0")
+            viewModel.connectWithDemoTransport(virtual, "unsupported transport", protocolSelectionOverride = "0")
             advanceUntilIdle()
 
             assertTrue(viewModel.state.value.connected)
             assertEquals(DetectedLinkProtocol.J1939_29BIT_250K, viewModel.state.value.detectedLinkProtocol)
-            assertEquals(1, viewModel.state.value.j1939Dm1Message?.dtcs?.singleOrNull()?.spn)
-            assertEquals(1, viewModel.state.value.j1939Dm1Message?.dtcs?.singleOrNull()?.fmi)
-            assertTrue(viewModel.state.value.logs.any { it.text.contains("ATSH18EAFF00") })
+            assertTrue(viewModel.state.value.j1939Dm1Message == null)
+            assertTrue(viewModel.state.value.dashboardMessage?.contains("вне профиля", ignoreCase = true) == true)
+            assertTrue(viewModel.state.value.logs.none {
+                it.text.contains("J1939", ignoreCase = true) ||
+                    it.text.contains("00FECA", ignoreCase = true) ||
+                    it.text.contains("18EAFF00", ignoreCase = true)
+            })
             assertTrue(virtual.isConnected())
         } finally {
             Dispatchers.resetMain()

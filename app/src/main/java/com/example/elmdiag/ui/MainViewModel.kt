@@ -976,31 +976,18 @@ class MainViewModel : ViewModel() {
                     log("Профиль ${selectedProfile.name} выбран, но физический протокол KWP2000 не подтверждён (${detectedProtocol}); заводские KWP-команды не отправлялись")
                 }
                 if (detectedProtocol == DetectedLinkProtocol.J1939_29BIT_250K) {
-                    val dm1Exchanges = newProtocol.executeSequence(
-                        commands = listOf("ATSH18EAFF00", "00FECA")
-                    )
-                    dm1Exchanges.forEach(::logExchange)
-                    val dm1 = parseJ1939Dm1Response(dm1Exchanges.lastOrNull()?.response.orEmpty())
                     _state.update {
                         it.copy(
                             supportedPids = emptySet(),
                             readings = emptyMap(),
                             readingUpdatedAtMillis = emptyMap(),
                             readingLatencyMillis = emptyMap(),
-                            j1939Dm1Message = dm1,
-                            ecuResponding = dm1 != null,
-                            dashboardMessage = if (dm1 != null) {
-                                "Получен J1939 DM1 (PGN 65226): ${dm1.dtcs.size} активных кодов"
-                            } else {
-                                "Адаптер подключён, но ответ J1939 DM1 не распознан"
-                            }
+                            j1939Dm1Message = null,
+                            ecuResponding = false,
+                            dashboardMessage = "Обнаружен транспорт вне профиля АВТОСКАН РФ; диагностика не запускалась"
                         )
                     }
-                    log(if (dm1 != null) {
-                        "J1939 DM1 принят и декодирован: ${dm1.dtcs.size} SPN/FMI"
-                    } else {
-                        "Не удалось декодировать ответ J1939 DM1 (PGN 65226)"
-                    })
+                    log("Обнаружен транспорт вне профиля АВТОСКАН РФ; диагностические команды не отправлялись.")
                 } else if (selectedProfile?.protocol == "kwp2000" && !m74FallbackToObd && detectedProtocol in setOf(
                         DetectedLinkProtocol.KWP2000_5_BAUD,
                         DetectedLinkProtocol.KWP2000_FAST_INIT

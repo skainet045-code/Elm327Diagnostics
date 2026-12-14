@@ -1,5 +1,6 @@
 package com.example.elmdiag.domain
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -15,6 +16,16 @@ class OpenDiagFeatureCatalogTest {
             it.id.isNotBlank() && it.title.isNotBlank() && it.system.isNotBlank() &&
                 it.editionLabel.isNotBlank() && it.description.isNotBlank() && it.details.isNotBlank()
         })
+    }
+
+    @Test
+    fun publicFeatureMatrixStaysDomesticAndHidesRawTruckAndUdsLabs() {
+        val visibleText = OpenDiagFeatureCatalog.features.joinToString(" ") {
+            listOf(it.title, it.system, it.description, it.details).joinToString(" ")
+        }
+        assertFalse(visibleText.contains("J1939", ignoreCase = true))
+        assertFalse(visibleText.contains("UDS", ignoreCase = true))
+        assertTrue(OpenDiagFeatureCatalog.find("protocols.multimake")?.title?.contains("отечественных", true) == true)
     }
 
     @Test

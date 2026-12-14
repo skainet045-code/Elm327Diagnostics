@@ -190,7 +190,7 @@ fun HomeScreen(
                         when {
                             selectedProfile == null -> "Профиль не найден"
                             selectedProfile.verified -> "ПРОФИЛЬ ПРОВЕРЕН • ${selectedProfile.protocol.uppercase()}"
-                            else -> "Профиль выбран • ${selectedProfile.protocol.uppercase()} • совместимость уточняется по ответу ЭБУ"
+                            else -> "Профиль выбран • ${selectedProfile.protocol.uppercase()} • ожидается ответ ЭБУ"
                         },
                         color = if (selectedProfile?.verified == true) TorqmaxPalette.success else TorqmaxPalette.warning,
                         fontSize = 10.sp
@@ -261,7 +261,7 @@ fun HomeScreen(
                     }
                     if (state.connected && state.ecuResponding == false) {
                         Text(
-                            "Адаптер подключён, но ответ ЭБУ не подтверждён",
+                            "Адаптер подключён • ожидание ответа ЭБУ",
                             color = TorqmaxPalette.warning,
                             fontSize = 12.sp
                         )
@@ -277,7 +277,7 @@ fun HomeScreen(
                             text = when (state.ecuResponding) {
                                 true -> "ЭБУ ONLINE"
                                 false -> "НЕТ ОТВЕТА ЭБУ"
-                                null -> "ЭБУ НЕ ПРОВЕРЕН"
+                                null -> "ОЖИДАЕТСЯ ОТВЕТ ЭБУ"
                             },
                             color = when (state.ecuResponding) {
                                 true -> TorqmaxPalette.success

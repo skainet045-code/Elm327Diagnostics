@@ -47,7 +47,7 @@ class RussianVehicleCatalogLoader(private val context: Context) {
                 for (i in 0 until makesJson.length()) {
                     val item = makesJson.getJSONObject(i)
                     val id = item.getString("id")
-                    require(id in setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers"))
+                    require(id in setOf("vaz", "gaz", "uaz"))
                     val vehiclesJson = item.getJSONArray("vehicles")
                     val vehicles = buildList {
                         for (j in 0 until vehiclesJson.length()) {
@@ -66,7 +66,7 @@ class RussianVehicleCatalogLoader(private val context: Context) {
                     val item = ecusJson.getJSONObject(i)
                     val make = item.getString("make")
                     val elmProtocol = item.getString("elmProtocol")
-                    require(make in setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers"))
+                    require(make in setOf("vaz", "gaz", "uaz"))
                     require(elmProtocol in setOf("ATSP0", "ATSP4", "ATSP5", "ATSP6"))
                     fun optional(name: String): String? =
                         if (item.isNull(name)) null else item.optString(name).takeIf(String::isNotBlank)

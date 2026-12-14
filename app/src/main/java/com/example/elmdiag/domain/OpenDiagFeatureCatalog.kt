@@ -1,7 +1,7 @@
 package com.example.elmdiag.domain
 
 /**
- * TORQMAX feature coverage mapped against the functional scope of OpenDiag Mobile and Pro.
+ * АВТОСКАН РФ feature coverage for VAZ/Lada, GAZ and UAZ.
  *
  * The catalogue describes application capability, not vehicle compatibility. A feature that
  * needs an ECU profile or adapter is never upgraded to "available" by make/model selection.
@@ -29,7 +29,7 @@ object OpenDiagFeatureCatalog {
             "dtc.standard", "Чтение и расшифровка ошибок", "Двигатель / OBD-II", "Mobile + Pro",
             OpenDiagFeatureStatus.AVAILABLE,
             "Сохранённые, ожидающие и постоянные коды неисправностей, классификация и подтверждённая очистка.",
-            "В TORQMAX реализованы стандартные OBD-II режимы 03, 04, 07 и 0A. OEM-ошибки дополнительных ЭБУ требуют отдельного профиля."
+            "В АВТОСКАН РФ реализованы стандартные OBD-II режимы 03, 04, 07 и 0A. OEM-ошибки дополнительных ЭБУ требуют отдельного профиля."
         ),
         OpenDiagFeature(
             "live.parameters", "Параметры в реальном времени", "Датчики / ECM", "Mobile + Pro",
@@ -65,12 +65,12 @@ object OpenDiagFeatureCatalog {
             "ecu.discovery", "Поиск блоков и систем автомобиля", "ABS / SRS / BCM / TCM / EPS / HVAC", "Pro",
             OpenDiagFeatureStatus.HARDWARE_REQUIRED,
             "Сканирование доступных адресов, инвентаризация отвечающих ЭБУ и чтение их идентификаторов.",
-            "Текущий UDS-поиск ограничен стандартными CAN-кандидатами 7E0–7E7. OEM-адреса не угадываются; полный поиск требует совместимого интерфейса и карты адресов."
+            "Поиск ограничен адресами и картами, предусмотренными выбранным отечественным профилем. Неподтверждённые адреса не угадываются."
         ),
         OpenDiagFeature(
             "oem.parameters", "Заводские параметры и расширенные PID", "OEM / конкретный ЭБУ", "Mobile + Pro",
             OpenDiagFeatureStatus.PROFILE_REQUIRED,
-            "Параметры KWP2000, UDS DID и фирменные данные блоков.",
+            "Параметры KWP2000 и заводские данные совместимых CAN-блоков.",
             "Нужны точные идентификаторы ЭБУ, адреса, формулы, единицы измерения и проверенные векторы ответов. M74 — один из профилей, не универсальный режим."
         ),
         OpenDiagFeature(
@@ -104,10 +104,10 @@ object OpenDiagFeatureCatalog {
             "Не включается в универсальную реализацию без официальных процедур, лицензированных средств и подтверждённой поддержки оборудования."
         ),
         OpenDiagFeature(
-            "protocols.multimake", "Мультимарочные протоколы и адаптеры", "OBD-II / K-Line / CAN / UDS / J1939", "Mobile + Pro",
+            "protocols.multimake", "Протоколы отечественных ЭБУ", "ВАЗ / ГАЗ / УАЗ • OBD-II / K-Line / CAN", "Mobile + Pro",
             OpenDiagFeatureStatus.HARDWARE_REQUIRED,
-            "Разные физические интерфейсы, протоколы и транспортные уровни для легковых и коммерческих автомобилей.",
-            "ELM327 не является универсальным raw-CAN или OEM-интерфейсом. Возможности определяются фактическим адаптером и каналом связи."
+            "Интерфейсы и протоколы для диагностики ВАЗ/Lada, ГАЗ и УАЗ.",
+            "ISO-TP используется только как внутренний транспорт для совместимых CAN-блоков; отдельная лаборатория протоколов в интерфейсе не предоставляется."
         ),
         OpenDiagFeature(
             "reports.sessions", "Журналы, сеансы и отчёты", "Диагностическая история", "Mobile + Pro",
