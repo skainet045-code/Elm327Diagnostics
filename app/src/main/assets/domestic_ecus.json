@@ -17,7 +17,11 @@
     "elmProtocolSelection": "5",
     "commandDelayMs": 250,
     "resetDelayMs": 1500,
-    "defaultHeader": "8110F1"
+    "defaultHeader": "8110F1",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "lada-bosch-m797",
@@ -36,7 +40,11 @@
     "verified": false,
     "elmProtocolSelection": "0",
     "commandDelayMs": 250,
-    "resetDelayMs": 1500
+    "resetDelayMs": 1500,
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "lada-janvar72",
@@ -55,7 +63,11 @@
     "verified": false,
     "elmProtocolSelection": "0",
     "commandDelayMs": 250,
-    "resetDelayMs": 1500
+    "resetDelayMs": 1500,
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-janvar51",
@@ -72,7 +84,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-janvar72",
@@ -89,7 +105,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-bosch-mp70",
@@ -106,7 +126,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-bosch-m797-plus",
@@ -123,7 +147,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-itelma-m73",
@@ -140,7 +168,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-itelma-m74",
@@ -157,7 +189,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-itelma-m75",
@@ -174,7 +210,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-m86",
@@ -191,7 +231,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-bosch-me1797",
@@ -208,7 +252,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "renault-lada-ems3132",
@@ -225,7 +273,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "renault-lada-ems3120",
@@ -242,7 +294,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas71",
@@ -259,7 +315,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas72",
@@ -276,7 +336,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas103",
@@ -293,7 +357,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas114",
@@ -310,7 +378,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas11",
@@ -327,7 +399,12 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz",
+      "uaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas12",
@@ -344,7 +421,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "uaz-bosch-me1797",
@@ -361,7 +442,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "domestic-abs-bosch",
@@ -378,7 +463,13 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "ABS"
   },
   {
     "id": "domestic-srs",
@@ -395,7 +486,13 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "SRS"
   },
   {
     "id": "domestic-eps",
@@ -412,7 +509,13 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "ЭУР"
   },
   {
     "id": "domestic-bcm",
@@ -429,7 +532,13 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "Электропакет"
   },
   {
     "id": "domestic-hvac",
@@ -446,7 +555,13 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "Климат"
   },
   {
     "id": "lada-m74-can",
@@ -463,7 +578,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "lada-m745-kwp",
@@ -480,7 +599,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "lada-m74m-kwp",
@@ -497,7 +620,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-bosch-me17971",
@@ -514,7 +641,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "uaz-bosch-me17971",
@@ -531,7 +662,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "uaz-m86",
@@ -548,7 +683,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas103-uaz",
@@ -565,6 +704,10 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
   }
 ]
