@@ -3621,6 +3621,7 @@ class MainViewModel : ViewModel() {
                         ecuResponding = null,
                         detectedLinkProtocol = null,
                         j1939Dm1Message = null,
+                        latestLiveSample = null,
                         readings = emptyMap(),
                         readingUpdatedAtMillis = emptyMap(),
                             readingLatencyMillis = emptyMap(),

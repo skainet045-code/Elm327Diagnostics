@@ -59,6 +59,7 @@ import com.example.elmdiag.ui.theme.CardSurface
 import com.example.elmdiag.ui.theme.PrimaryText
 import com.example.elmdiag.ui.theme.SecondaryText
 import com.example.elmdiag.ui.theme.StatusError
+import com.example.elmdiag.ui.theme.StatusWarning
 import java.util.Locale
 
 
@@ -136,6 +137,8 @@ fun AccelerationTimerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                         !state.connected -> "Подключите адаптер и дождитесь данных ЭБУ"
                         state.dataSource != TelemetryDataSource.REAL_ECU -> "Замер доступен только по реальным данным ЭБУ"
                         snapshot.isComplete -> "Замер 0–100 км/ч завершён"
+                        sample?.values?.get("0D") == null -> "Нет свежего PID 0D от ЭБУ"
+                        snapshot.isComplete -> "Замер 0–100 км/ч завершён"
                         snapshot.isRunning -> "Идёт замер по скорости ЭБУ"
                         else -> "Ожидание полной остановки и начала движения"
                     },
@@ -203,6 +206,9 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
         mutableStateOf(settings.fuelFlowCorrectionFactor.toString())
     }
     val sample = state.latestLiveSample
+    val hasRealSample = state.connected && state.dataSource == TelemetryDataSource.REAL_ECU && sample != null
+    val hasMafSample = hasRealSample && sample?.values?.containsKey("10") == true
+    val hasSpeedSample = hasRealSample && sample?.values?.containsKey("0D") == true
 
     LaunchedEffect(settings.fuelPriceRublesPerUnit, settings.fuelFlowCorrectionFactor) {
         engine.setFuelPriceRublesPerUnit(settings.fuelPriceRublesPerUnit)
@@ -285,9 +291,9 @@ fun TripComputerDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                 val consumptionUnit = "$volumeUnit/100 км"
                 MetricGridRow(
                     labelA = "Мгновенный расход",
-                    valueA = formatMetric(snapshot.instantaneousFuelRateLitersPerHour.takeIf { state.connected && sample != null }, 2, rateUnit),
+                    valueA = formatMetric(snapshot.instantaneousFuelRateLitersPerHour.takeIf { hasMafSample }, 2, rateUnit),
                     labelB = "Расход в движении",
-                    valueB = formatMetric(snapshot.instantaneousConsumptionLitersPer100Km.takeIf { state.connected && sample != null }, 2, consumptionUnit)
+                    valueB = formatMetric(snapshot.instantaneousConsumptionLitersPer100Km.takeIf { hasMafSample && hasSpeedSample }, 2, consumptionUnit)
                 )
                 MetricGridRow(
                     labelA = "Средний расход",
