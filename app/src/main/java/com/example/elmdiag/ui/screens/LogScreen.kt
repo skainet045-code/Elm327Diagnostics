@@ -165,14 +165,13 @@ fun LogScreen(
                     fontSize = 24.sp
                 )
                 Text(
-                    "Сохранённые сеансы, реальные отсчёты ЭБУ и журнал обмена с адаптером.",
+                    "Обмен TX/RX и история сеансов.",
                     color = TorqmaxPalette.muted,
                     fontSize = 12.sp
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
                         color = if (state.connected) TorqmaxPalette.success.copy(alpha = 0.14f) else TorqmaxPalette.surfaceRaised,
@@ -185,23 +184,86 @@ fun LogScreen(
                         Text(
                             if (state.connected) "АДАПТЕР ONLINE" else "АДАПТЕР OFFLINE",
                             color = if (state.connected) TorqmaxPalette.success else TorqmaxPalette.muted,
-                            fontSize = 9.sp,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            fontSize = 10.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
-                    Spacer(Modifier.weight(1f))
-                    OutlinedButton(
-                        onClick = copyAdapterLog,
-                        enabled = state.logs.isNotEmpty(),
-                        modifier = Modifier.testTag("copy_all_adapter_log_top")
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("adapter_log_live_feed"),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("⧉ Скопировать журнал")
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("ОБМЕН TX / RX", color = TorqmaxPalette.champagne, fontSize = 10.sp, letterSpacing = 1.1.sp)
+                            Text("Журнал адаптера", color = TorqmaxPalette.ivory, fontSize = 18.sp)
+                        }
+                        Text("${state.logs.size} событий", color = TorqmaxPalette.muted, fontSize = 11.sp)
                     }
-                    OutlinedButton(
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = copyAdapterLog,
+                            enabled = state.logs.isNotEmpty(),
+                            modifier = Modifier.weight(1f).height(52.dp).testTag("copy_all_adapter_log_top")
+                        ) {
+                            Text("Скопировать журнал", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = viewModel::clearLogs,
+                            enabled = state.logs.isNotEmpty(),
+                            modifier = Modifier.weight(1f).height(52.dp).testTag("clear_adapter_log_top")
+                        ) {
+                            Text("Очистить", maxLines = 1)
+                        }
+                    }
+                    if (state.logs.isEmpty()) {
+                        Text(
+                            if (state.connected) "Ожидание обмена с адаптером."
+                            else "Нет записей. Подключите адаптер, чтобы увидеть команды TX и ответы RX.",
+                            color = TorqmaxPalette.muted,
+                            fontSize = 12.sp
+                        )
+                    } else {
+                        SelectionContainer {
+                            Column(
+                                modifier = Modifier.testTag("adapter_log_rows"),
+                                verticalArrangement = Arrangement.spacedBy(0.dp)
+                            ) {
+                                state.logs.takeLast(visibleAdapterLogCount).asReversed().forEachIndexed { index, line ->
+                                    TerminalLogRow(line)
+                                    if (index != minOf(state.logs.size, visibleAdapterLogCount) - 1) {
+                                        HorizontalDivider(color = TorqmaxPalette.border)
+                                    }
+                                }
+                            }
+                        }
+                        if (state.logs.size > visibleAdapterLogCount) {
+                            TextButton(onClick = { visibleAdapterLogCount += 100 }) {
+                                Text("Показать ещё 100 (${state.logs.size - visibleAdapterLogCount} осталось)")
+                            }
+                        }
+                    }
+                    TextButton(
                         onClick = {
                             runCatching {
                                 val directory = java.io.File(context.cacheDir, "connection-logs").apply { mkdirs() }
-                                val file = java.io.File(directory, "avtoscan-rf-adapter-log.txt")
+                                val file = java.io.File(directory, "torqmax-adapter-log.txt")
                                 file.writeText(state.logs.joinToString("\n") { "${Date(it.timestampMillis)}  ${it.text}" })
                                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                                 val intent = Intent(Intent.ACTION_SEND).apply {
@@ -213,9 +275,10 @@ fun LogScreen(
                                 context.startActivity(Intent.createChooser(intent, "Поделиться журналом TX/RX"))
                             }.onFailure { Toast.makeText(context, "Не удалось подготовить TXT: ${it.message}", Toast.LENGTH_LONG).show() }
                         },
-                        enabled = state.logs.isNotEmpty()
+                        enabled = state.logs.isNotEmpty(),
+                        modifier = Modifier.align(Alignment.End)
                     ) {
-                        Text("Поделиться .txt")
+                        Text("Поделиться TXT")
                     }
                 }
             }
@@ -224,7 +287,7 @@ fun LogScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.border)
             ) {
@@ -300,7 +363,7 @@ fun LogScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().testTag("session_comparison_details"),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
                     border = androidx.compose.foundation.BorderStroke(1.dp, TorqmaxPalette.champagne.copy(alpha = 0.35f))
                 ) {
@@ -429,88 +492,6 @@ fun LogScreen(
                             enabled = state.isRecording && !state.busy,
                             modifier = Modifier.weight(1f)
                         ) { Text("Метка события") }
-                    }
-                }
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("ЖУРНАЛ АДАПТЕРА", color = TorqmaxPalette.champagne, fontSize = 11.sp, letterSpacing = 1.2.sp)
-                Text("${state.logs.size} событий", color = TorqmaxPalette.muted, fontSize = 11.sp)
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        runCatching {
-                            val directory = java.io.File(context.cacheDir, "connection-logs").apply { mkdirs() }
-                            val file = java.io.File(directory, "torqmax-adapter-log.txt")
-                            file.writeText(state.logs.joinToString("\n") { "${Date(it.timestampMillis)}  ${it.text}" })
-                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                putExtra(Intent.EXTRA_SUBJECT, "TORQMAX — журнал адаптера")
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            context.startActivity(Intent.createChooser(intent, "Поделиться журналом адаптера"))
-                        }.onFailure { Toast.makeText(context, "Не удалось подготовить TXT: ${it.message}", Toast.LENGTH_LONG).show() }
-                    },
-                    enabled = state.logs.isNotEmpty(),
-                    modifier = Modifier.weight(1f)
-                ) { Text("Поделиться .txt") }
-            }
-            if (state.logs.isEmpty()) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = TorqmaxPalette.surface),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        "Обмен с адаптером пока не выполнялся.",
-                        modifier = Modifier.padding(14.dp),
-                        color = TorqmaxPalette.muted,
-                        fontSize = 12.sp
-                    )
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth().background(TorqmaxPalette.surface, RoundedCornerShape(16.dp)).padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    SelectionContainer {
-                        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                            state.logs.takeLast(visibleAdapterLogCount).asReversed().forEachIndexed { index, line ->
-                                TerminalLogRow(line)
-                                if (index != minOf(state.logs.size, visibleAdapterLogCount) - 1) {
-                                    HorizontalDivider(color = TorqmaxPalette.border)
-                                }
-                            }
-                        }
-                    }
-                    if (state.logs.size > visibleAdapterLogCount) {
-                        TextButton(onClick = { visibleAdapterLogCount += 100 }) {
-                            Text("Показать ещё 100 (${state.logs.size - visibleAdapterLogCount} осталось)")
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(
-                            onClick = copyAdapterLog,
-                            enabled = state.logs.isNotEmpty(),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("⧉ Скопировать журнал")
-                        }
-                        TextButton(onClick = viewModel::clearLogs) {
-                            Text("Очистить журнал адаптера")
-                        }
                     }
                 }
             }
