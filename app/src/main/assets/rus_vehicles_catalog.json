@@ -171,6 +171,120 @@
           "name": "Буханка (СГР)"
         }
       ]
+    },
+    {
+      "id": "moskvich",
+      "name": "Москвич",
+      "vehicles": [
+        {
+          "id": "moskvich-1",
+          "name": "Москвич 3"
+        },
+        {
+          "id": "moskvich-2",
+          "name": "Москвич 3е"
+        },
+        {
+          "id": "moskvich-3",
+          "name": "Москвич 6"
+        },
+        {
+          "id": "moskvich-4",
+          "name": "Москвич 8"
+        }
+      ]
+    },
+    {
+      "id": "aurus",
+      "name": "Аурус",
+      "vehicles": [
+        {
+          "id": "aurus-1",
+          "name": "Сенат"
+        },
+        {
+          "id": "aurus-2",
+          "name": "Комendant"
+        },
+        {
+          "id": "aurus-3",
+          "name": "Арсенал"
+        }
+      ]
+    },
+    {
+      "id": "evolute",
+      "name": "Evolute",
+      "vehicles": [
+        {
+          "id": "evolute-1",
+          "name": "i-PRO"
+        },
+        {
+          "id": "evolute-2",
+          "name": "i-JOY"
+        },
+        {
+          "id": "evolute-3",
+          "name": "i-SKY"
+        },
+        {
+          "id": "evolute-4",
+          "name": "i-JET"
+        },
+        {
+          "id": "evolute-5",
+          "name": "i-SPACE"
+        }
+      ]
+    },
+    {
+      "id": "sollers",
+      "name": "Sollers",
+      "vehicles": [
+        {
+          "id": "sollers-1",
+          "name": "Атлант"
+        },
+        {
+          "id": "sollers-2",
+          "name": "Арго"
+        },
+        {
+          "id": "sollers-3",
+          "name": "ST6"
+        },
+        {
+          "id": "sollers-4",
+          "name": "ST8"
+        }
+      ]
+    },
+    {
+      "id": "zaz-historical",
+      "name": "ЗАЗ (историческая марка Украины)",
+      "vehicles": [
+        {
+          "id": "zaz-historical-1",
+          "name": "965"
+        },
+        {
+          "id": "zaz-historical-2",
+          "name": "966"
+        },
+        {
+          "id": "zaz-historical-3",
+          "name": "968"
+        },
+        {
+          "id": "zaz-historical-4",
+          "name": "1102 Таврия"
+        },
+        {
+          "id": "zaz-historical-5",
+          "name": "1103 Славута"
+        }
+      ]
     }
   ],
   "ecuFamilies": [
