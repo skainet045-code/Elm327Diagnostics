@@ -333,7 +333,7 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
                         }
                         androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
                     }
-                    item { M74RawByteTable(state.kwpRawParameterResponse) }
+                    item { M74RawByteDumpTable(state.kwpRawParameterResponse) }
                 }
             }
         }
@@ -341,7 +341,7 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
 }
 
 @Composable
-private fun M74RawByteTable(rawResponse: String?) {
+private fun M74RawByteDumpTable(rawResponse: String?) {
     val bytes = remember(rawResponse) {
         rawResponse?.let(M74TelemetryDecoder::parseRawResponse)
     } ?: return
@@ -405,7 +405,7 @@ private fun ReadingList(state: ElmUiState, advanced: Boolean) {
                 )
             }
         }
-        item { M74RawByteTable(state.kwpRawParameterResponse) }
+        item { M74RawByteDumpTable(state.kwpRawParameterResponse) }
     }
 }
 
