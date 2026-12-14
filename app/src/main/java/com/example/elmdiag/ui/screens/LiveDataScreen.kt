@@ -629,10 +629,10 @@ private fun CircularGaugeCard(
                     val topLeft = Offset(inset, inset)
                     val stroke = 9.dp.toPx()
                     drawArc(CardBorder, 135f, 270f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-                    if (reading.pid == "05") {
+                    if (reading.pid == "05" || reading.pid == "VAZ_KWP_COOLANT") {
                         drawArc(StatusRed.copy(alpha = .55f), 337.5f, 67.5f, false, topLeft, arcSize,
                             style = Stroke(stroke, cap = StrokeCap.Round))
-                    } else if (reading.pid == "42") {
+                    } else if (reading.pid == "42" || reading.pid == "VAZ_KWP_VOLTAGE") {
                         drawArc(StatusRed.copy(alpha = .55f), 135f, 177f, false, topLeft, arcSize,
                             style = Stroke(stroke, cap = StrokeCap.Round))
                         drawArc(StatusRed.copy(alpha = .55f), 360f, 45f, false, topLeft, arcSize,
@@ -647,7 +647,7 @@ private fun CircularGaugeCard(
                 }
             }
             Text(
-                if (critical) "КРИТИЧЕСКОЕ ЗНАЧЕНИЕ" else if (reading.pid == "05" || reading.pid == "42") "ВНЕ КРАСНОЙ ЗОНЫ" else "ПОРОГ НЕ ЗАДАН",
+                if (critical) "КРИТИЧЕСКОЕ ЗНАЧЕНИЕ" else if (reading.pid in setOf("05", "42", "VAZ_KWP_COOLANT", "VAZ_KWP_VOLTAGE")) "ВНЕ КРАСНОЙ ЗОНЫ" else "ПОРОГ НЕ ЗАДАН",
                 color = valueColor,
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
