@@ -40,7 +40,7 @@ class NavigationTest {
         composeRule.onAllNodesWithText("Ошибки").onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
         composeRule.onNodeWithText("Коды ошибок").assertIsDisplayed()
         composeRule.onNodeWithText("Готовность систем").assertIsDisplayed()
         composeRule.onNodeWithText("Идентификация ЭБУ").assertIsDisplayed()
@@ -67,7 +67,7 @@ class NavigationTest {
         composeRule.onNodeWithTag("live_data_view_modes").assertIsDisplayed()
         composeRule.onNodeWithText("Инженерная таблица").performClick()
         composeRule.onNodeWithTag("live_engineering_table").assertIsDisplayed()
-        composeRule.onNodeWithText("Сбросить Min/Max").assertIsDisplayed()
+        composeRule.onNodeWithText("Сбросить Min/Max").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -101,7 +101,7 @@ class NavigationTest {
             composeRule.onAllNodesWithTag("app_navigation_menu").fetchSemanticsNodes().isEmpty()
         )
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
     }
 
     @Test
@@ -121,13 +121,13 @@ class NavigationTest {
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
         homeList.performScrollToIndex(9)
         composeRule.onNodeWithText("Проверка ЭБУ").assertIsDisplayed()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
         homeList.performScrollToIndex(4)
         composeRule.onNodeWithText("СХЕМА МОДУЛЕЙ АВТОМОБИЛЯ").assertIsDisplayed()
         composeRule.onNodeWithText("Двигатель").assertIsDisplayed()
         composeRule.onNodeWithText("Трансмиссия").assertIsDisplayed()
         composeRule.onNodeWithText("ABS").assertIsDisplayed()
-        composeRule.onNodeWithText("Электрика").assertIsDisplayed()
+        composeRule.onNodeWithText("Электропакет").assertIsDisplayed()
     }
 
 
@@ -140,13 +140,13 @@ class NavigationTest {
             "Постоянные ошибки • Mode 0A",
             "Тесты O₂ • Mode 05",
             "Тесты мониторов • Mode 06",
-            "Информация авто • Mode 09",
-            "Профиль ВАЗ M74",
-            "Лаборатория UDS",
+            "Паспорт ЭБУ",
+            "CAN / UDS отечественных ЭБУ",
             "Терминал AT / OBD",
-            "J1939 • эксперимент",
-            "ISO-TP • эксперимент",
-            "Сброс ошибок • Mode 04"
+            "Сброс ошибок • Mode 04",
+            "Проверка перед покупкой",
+            "Тест аккумулятора",
+            "Сканирование ЭБУ"
         ).forEachIndexed { index, label ->
             toolsGrid.performScrollToIndex(index + 7)
             composeRule.onNodeWithText(label).assertIsDisplayed()
@@ -157,12 +157,12 @@ class NavigationTest {
     fun toolsOpenUdsAndReadOnlyTerminalPanels() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
         composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(13)
-        composeRule.onNodeWithText("Лаборатория UDS").performClick()
+        composeRule.onNodeWithText("CAN / UDS отечественных ЭБУ").performScrollTo().performClick()
         composeRule.onNodeWithText("UDS • лаборатория read-only").assertIsDisplayed()
         composeRule.onNodeWithText("Прочитать VIN F190").assertIsDisplayed()
         composeRule.onNodeWithText("Закрыть").performClick()
         composeRule.onNodeWithText("Терминал AT / OBD").performScrollTo().performClick()
-        composeRule.onNodeWithText("Терминал AT / OBD • read-only").assertIsDisplayed()
+        composeRule.onNodeWithText("Терминал AT / OBD").assertIsDisplayed()
         composeRule.onNodeWithText("Отправить").assertIsDisplayed()
     }
 
@@ -199,15 +199,15 @@ class NavigationTest {
         composeRule.onNodeWithText("Журнал диагностики").performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
         composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
-        composeRule.onNodeWithTag("session_recording_controls").assertIsDisplayed()
-        composeRule.onNodeWithText("Начать запись").assertIsDisplayed()
-        composeRule.onNodeWithText("Метка события").assertIsDisplayed()
+        composeRule.onNodeWithTag("session_recording_controls").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Начать запись").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Метка события").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun toolsAdapterCardOpensConnectionSettings() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
         composeRule.onNodeWithText("Адаптер").performClick()
         composeRule.onNodeWithText("Подключение адаптера").assertIsDisplayed()
         composeRule.onNodeWithTag("connection_settings_list").performScrollToIndex(4)
