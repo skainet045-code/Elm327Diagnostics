@@ -80,9 +80,9 @@ fun ErrorsScreen(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var autoReadStarted by remember { mutableStateOf(false) }
-    LaunchedEffect(state.connected) {
+    LaunchedEffect(state.connected, state.busy) {
         if (!state.connected) autoReadStarted = false
-        else if (!autoReadStarted && state.troubleCodeModesRead.isEmpty()) {
+        else if (!state.busy && !autoReadStarted && state.troubleCodeModesRead.isEmpty()) {
             autoReadStarted = true
             viewModel.readTroubleCodes()
         }
