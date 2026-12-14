@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,7 +54,9 @@ import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.ui.TerminalLogRow
 import com.example.elmdiag.ui.TorqmaxPalette
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 import kotlin.math.abs
 
 @Composable
@@ -65,6 +68,22 @@ fun LogScreen(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var exportMessage by remember { mutableStateOf<String?>(null) }
+    val copyAdapterLog: () -> Unit = {
+        val formatter = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+        val text = state.logs.joinToString("\n") { line ->
+            val time = formatter.format(Date(line.timestampMillis))
+            val payload = when {
+                line.isCommand -> "TX > " + line.text.removePrefix("> ").trim()
+                line.text.trimStart().startsWith("<") -> "RX < " + line.text.trim().removePrefix("<").trim()
+                else -> "INFO " + line.text
+            }
+            "$time $payload"
+        }
+        if (text.isNotBlank()) {
+            clipboard.setText(AnnotatedString(text))
+            Toast.makeText(context, "Журнал скопирован в буфер обмена", Toast.LENGTH_SHORT).show()
+        }
+    }
     var pendingCsvContent by remember { mutableStateOf("") }
     var pendingPdfReport by remember { mutableStateOf<SessionReport?>(null) }
     val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
@@ -172,15 +191,11 @@ fun LogScreen(
                     }
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(
-                        onClick = {
-                            val text = DiagnosticClipboardFormatter.formatTimestampedLog(state.logs.map { it.timestampMillis to it.text })
-                            clipboard.setText(AnnotatedString(text))
-                            Toast.makeText(context, "Скопировано строк: ${state.logs.size}", Toast.LENGTH_SHORT).show()
-                        },
+                        onClick = copyAdapterLog,
                         enabled = state.logs.isNotEmpty(),
                         modifier = Modifier.testTag("copy_all_adapter_log_top")
                     ) {
-                        Text("Копировать всё")
+                        Text("⧉ Скопировать журнал")
                     }
                     OutlinedButton(
                         onClick = {
@@ -466,10 +481,14 @@ fun LogScreen(
                     modifier = Modifier.fillMaxWidth().background(TorqmaxPalette.surface, RoundedCornerShape(16.dp)).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    state.logs.takeLast(visibleAdapterLogCount).asReversed().forEachIndexed { index, line ->
-                        TerminalLogRow(line)
-                        if (index != minOf(state.logs.size, visibleAdapterLogCount) - 1) {
-                            HorizontalDivider(color = TorqmaxPalette.border)
+                    SelectionContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                            state.logs.takeLast(visibleAdapterLogCount).asReversed().forEachIndexed { index, line ->
+                                TerminalLogRow(line)
+                                if (index != minOf(state.logs.size, visibleAdapterLogCount) - 1) {
+                                    HorizontalDivider(color = TorqmaxPalette.border)
+                                }
+                            }
                         }
                     }
                     if (state.logs.size > visibleAdapterLogCount) {
@@ -477,8 +496,21 @@ fun LogScreen(
                             Text("Показать ещё 100 (${state.logs.size - visibleAdapterLogCount} осталось)")
                         }
                     }
-                    TextButton(onClick = viewModel::clearLogs) {
-                        Text("Очистить журнал адаптера")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = copyAdapterLog,
+                            enabled = state.logs.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("⧉ Скопировать журнал")
+                        }
+                        TextButton(onClick = viewModel::clearLogs) {
+                            Text("Очистить журнал адаптера")
+                        }
                     }
                 }
             }
