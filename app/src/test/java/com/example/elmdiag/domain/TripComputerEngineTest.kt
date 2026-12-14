@@ -30,6 +30,24 @@ class TripComputerEngineTest {
     }
 
     @Test
+    fun prefersEcuFuelRatePidAndAppliesFuelTypeCorrection() {
+        val engine = TripComputerEngine()
+        engine.setFuelFlowCorrectionFactor(1.25)
+        val result = engine.addSample(
+            TripComputerInput(
+                timestampMillis = 1_000,
+                speedKmh = 60.0,
+                rpm = 2_000.0,
+                mafGramsPerSecond = 1.0,
+                fuelRateLitersPerHour = 2.0
+            )
+        )
+
+        assertEquals(FuelRateSource.FUEL_RATE_PID, result.fuelRateSource)
+        assertEquals(2.5, result.instantaneousFuelRateLitersPerHour!!, 1e-9)
+    }
+
+    @Test
     fun fuelFlowCorrectionFactorScalesMafEstimateAndRejectsInvalidValues() {
         val engine = TripComputerEngine()
         val baseline = engine.addSample(TripComputerInput(1_000, 60.0, 2_000.0, mafGramsPerSecond = 1.0))
