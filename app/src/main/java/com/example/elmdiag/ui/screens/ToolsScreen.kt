@@ -60,6 +60,8 @@ import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.domain.CustomPidDefinition
 import com.example.elmdiag.domain.OpenDiagFeatureCatalog
 import com.example.elmdiag.domain.OpenDiagFeatureStatus
+import com.example.elmdiag.data.EcuSystemCatalog
+import com.example.elmdiag.data.EcuSystemFamily
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AppBackground
 import com.example.elmdiag.ui.theme.CardBorder
@@ -104,6 +106,8 @@ fun ToolsScreen(
     var showDiagnosticProfiles by remember { mutableStateOf(false) }
     var showOpenDiagCatalog by remember { mutableStateOf(false) }
     var openDiagSearch by remember { mutableStateOf("") }
+    var showSystemCatalog by remember { mutableStateOf(false) }
+    var systemSearch by remember { mutableStateOf("") }
     var customPidId by remember { mutableStateOf("") }
     var customPidName by remember { mutableStateOf("") }
     var customPidRequest by remember { mutableStateOf("010C") }
@@ -153,7 +157,8 @@ fun ToolsScreen(
         ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
         ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue),
         ToolAction("Профили ЭБУ", "Выбор профиля и просмотр статуса проверки", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Функции OpenDiag", "Каталог возможностей Mobile + Pro и статус реализации", Icons.Filled.Checklist, StatusSuccess)
+        ToolAction("Функции OpenDiag", "Каталог возможностей Mobile + Pro и статус реализации", Icons.Filled.Checklist, StatusSuccess),
+        ToolAction("Системы автомобиля", "Каталог ECM, ABS, SRS, TCM, BCM и других блоков", Icons.Filled.Memory, AccentBlue)
     )
 
     Column(
@@ -227,6 +232,7 @@ fun ToolsScreen(
                         "Пользовательские PID" -> showCustomPidTools = true
                         "Профили ЭБУ" -> showDiagnosticProfiles = true
                         "Функции OpenDiag" -> showOpenDiagCatalog = true
+                        "Системы автомобиля" -> showSystemCatalog = true
                     }
                 }
             }
@@ -424,6 +430,40 @@ fun ToolsScreen(
             dismissButton = {}
         )
     }
+    if (showSystemCatalog) {
+        val families = EcuSystemFamily.values().filter { family ->
+            val query = systemSearch.trim()
+            query.isBlank() || listOf(family.title, family.description, family.typicalProtocols)
+                .any { it.contains(query, ignoreCase = true) } || family.typicalOperations().any { it.contains(query, ignoreCase = true) }
+        }
+        AlertDialog(
+            onDismissRequest = { showSystemCatalog = false },
+            title = { Text("Системы и электронные блоки") },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text("Каталог возможных систем автомобиля. Наличие блока не подтверждено, пока он не ответил на диагностический запрос и не идентифицирован.", color = SecondaryText, fontSize = 12.sp)
+                    OutlinedTextField(value = systemSearch, onValueChange = { systemSearch = it }, label = { Text("Поиск системы или функции") }, singleLine = true)
+                    families.forEach { family ->
+                        Column(Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(10.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(family.title, color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(family.description, color = SecondaryText, fontSize = 11.sp)
+                            Text("Протоколы: ${family.typicalProtocols}", color = AccentBlue, fontSize = 10.sp)
+                            family.typicalOperations().forEach { operation ->
+                                Text("• $operation", color = SecondaryText, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    if (families.isEmpty()) Text("Система не найдена", color = SecondaryText)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSystemCatalog = false }) { Text("Закрыть") } },
+            containerColor = CardSurface
+        )
+    }
+
     if (showOpenDiagCatalog) {
         val filteredFeatures = OpenDiagFeatureCatalog.features.filter { feature ->
             val query = openDiagSearch.trim()
