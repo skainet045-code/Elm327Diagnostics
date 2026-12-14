@@ -119,8 +119,11 @@ class ElmProtocol(
         check(transport.isConnected()) { "ELM327 is not connected" }
         val exchanges = mutableListOf<ElmExchange>()
         exchanges += ElmExchange("ATPC", executeCommand("ATPC"))
+        // ATFI is rejected by a number of low-cost ELM327 clones ("?").
+        // Selecting the already-confirmed KWP Fast protocol lets the adapter
+        // perform its normal initialization when the first OBD request is sent.
         delay(300L)
-        exchanges += ElmExchange("ATFI", executeCommand("ATFI"))
+        exchanges += ElmExchange("ATSP5", executeCommand("ATSP5"))
         delay(300L)
         val bitmap = executeCommand("0100")
         exchanges += ElmExchange("0100", bitmap)

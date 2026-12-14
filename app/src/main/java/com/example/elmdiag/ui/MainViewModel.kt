@@ -1583,7 +1583,7 @@ class MainViewModel : ViewModel() {
                                 if (pid in _state.value.supportedPids && _state.value.detectedLinkProtocol == DetectedLinkProtocol.KWP2000_FAST_INIT) {
                                     consecutiveConfirmedNoData++
                                     if (consecutiveConfirmedNoData >= 3) {
-                                        log("Три подтверждённых PID подряд вернули NODATA: восстановление KWP2000 (ATPC, 300 мс, ATFI, 0100)")
+                                        log("Три подтверждённых PID подряд вернули NODATA: восстановление KWP2000 (ATPC, ATSP5, 0100)")
                                         try {
                                             val recovery = activeProtocol.reinitializeKwpSession()
                                             recovery.forEach(::logExchange)
