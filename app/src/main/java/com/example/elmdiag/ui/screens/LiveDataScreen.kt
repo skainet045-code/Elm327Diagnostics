@@ -24,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -253,7 +256,35 @@ fun LiveDataScreen(
 
 @Composable
 private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
-    val readings = remember(state.readings) { state.readings.values.sortedBy { it.pid } }
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("torqmax_sensor_preferences", android.content.Context.MODE_PRIVATE) }
+    var favorites by remember {
+        mutableStateOf(preferences.getStringSet("favorite_pids", emptySet())?.toSet() ?: emptySet())
+    }
+    val groups = remember(state.readings, favorites) {
+        fun groupFor(reading: ObdReading): String {
+            val pid = reading.pid.uppercase()
+            return when {
+                pid.startsWith("V​AZ_KWP_") || pid.startsWith("KWP_") -> "Заводские М74"
+                pid in setOf("04", "05", "06", "07", "0B", "0F", "10", "2C", "2E", "2F", "32") -> "Топливо / Воздух"
+                pid in setOf("0E", "14", "15", "16", "17", "18", "19", "1A", "1B", "1C", "1D", "1E", "1F") -> "Зажигание"
+                pid in setOf("42", "05", "0F", "46") || reading.name.contains("температур", true) || reading.name.contains("напряж", true) -> "Напряжение / Температура"
+                pid == "0C" || pid == "0D" || pid in setOf("11", "1F", "21") -> "Двигатель"
+                else -> "Двигатель"
+            }
+        }
+        val ordered = listOf("Избранное", "Двигатель", "Топливо / Воздух", "Зажигание", "Напряжение / Температура", "Заводские М74")
+        val all = state.readings.values.sortedBy { it.pid }
+        buildList {
+            ordered.forEach { group ->
+                val values = when (group) {
+                    "Избранное" -> all.filter { it.pid in favorites }
+                    else -> all.filter { groupFor(it) == group && it.pid !in favorites }
+                }
+                if (values.isNotEmpty()) add(group to values)
+            }
+        }
+    }
     val number = remember { DecimalFormat("#,##0.##") }
     Column(
         modifier = Modifier.fillMaxSize().testTag("live_engineering_table")
@@ -263,40 +294,46 @@ private fun ReadingEngineeringTable(state: ElmUiState, onReset: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("ТЕКУЩЕЕ • MIN • MAX", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Экстремумы с начала текущей записи/сессии", color = SecondaryText, fontSize = 10.sp)
+                Text("ПАРАМЕТР • ЗНАЧЕНИЕ • ЕД. ИЗМ.", color = AccentBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Нажмите ★, чтобы закрепить датчик сверху", color = SecondaryText, fontSize = 10.sp)
             }
-            TextButton(onClick = onReset) { Text("Сбросить Min/Max") }
+            TextButton(onClick = onReset) { Text("Сброс Min/Max") }
         }
-        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            Text("Параметр", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1.5f))
-            Text("Текущее", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1f))
-            Text("Min", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
-            Text("Max", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
+        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Параметр", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(1.45f))
+            Text("Значение", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.8f))
+            Text("Ед. изм.", color = SecondaryText, fontSize = 10.sp, modifier = Modifier.weight(.55f))
         }
         androidx.compose.material3.HorizontalDivider(color = CardBorder)
-        if (readings.isEmpty()) {
-            Text(
-                if (state.connected) "Ожидание подтверждённых показаний ЭБУ…" else "Подключите адаптер для получения данных.",
-                color = SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp)
-            )
+        if (state.readings.isEmpty()) {
+            Text(if (state.connected) "Ожидание подтверждённых показаний ЭБУ…" else "Подключите адаптер для получения данных.", color = SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp))
         } else {
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(readings, key = { it.pid }) { reading ->
-                    val extrema = state.minMaxReadings[reading.pid]
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1.5f)) {
-                            Text(reading.name, color = PrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                            Text("PID ${reading.pid} • ${reading.unit}", color = SecondaryText, fontSize = 9.sp)
-                        }
-                        Text(number.format(reading.value), color = AccentCyan, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(extrema?.let { number.format(it.minimum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
-                        Text(extrema?.let { number.format(it.maximum) } ?: "—", color = PrimaryText, fontSize = 11.sp, modifier = Modifier.weight(.8f))
+                groups.forEach { (group, readings) ->
+                    item(key = "group_$group") {
+                        Text(group.uppercase(), color = AccentBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 5.dp))
                     }
-                    androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
+                    items(readings, key = { it.pid }) { reading ->
+                        val favorite = reading.pid in favorites
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = {
+                                    favorites = if (favorite) favorites - reading.pid else favorites + reading.pid
+                                    preferences.edit().putStringSet("favorite_pids", favorites.toSet()).apply()
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder, contentDescription = if (favorite) "Убрать из избранного" else "В избранное", tint = if (favorite) AccentBlue else SecondaryText, modifier = Modifier.size(17.dp))
+                            }
+                            Column(modifier = Modifier.weight(1.45f)) {
+                                Text(reading.name, color = PrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text("PID ${reading.pid}", color = SecondaryText, fontSize = 9.sp)
+                            }
+                            Text(number.format(reading.value), color = AccentCyan, fontSize = 12.sp, modifier = Modifier.weight(.8f))
+                            Text(reading.unit, color = PrimaryText, fontSize = 10.sp, modifier = Modifier.weight(.55f))
+                        }
+                        androidx.compose.material3.HorizontalDivider(color = CardBorder.copy(alpha = .55f))
+                    }
                 }
             }
         }
