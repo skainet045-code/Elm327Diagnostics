@@ -43,7 +43,7 @@ class NavigationTest {
         composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
         composeRule.onNodeWithText("Коды ошибок").assertIsDisplayed()
         composeRule.onNodeWithText("Готовность систем").assertIsDisplayed()
-        composeRule.onNodeWithText("Идентификация ЭБУ").assertIsDisplayed()
+        composeRule.onNodeWithText("Паспорт ЭБУ").assertIsDisplayed()
         composeRule.onNodeWithText("Стоп-кадр").assertIsDisplayed()
         composeRule.onNodeWithText("Адаптер").assertIsDisplayed()
 
@@ -148,8 +148,7 @@ class NavigationTest {
             "Тест аккумулятора",
             "Сканирование ЭБУ"
         ).forEachIndexed { index, label ->
-            toolsGrid.performScrollToIndex(index + 7)
-            composeRule.onNodeWithText(label).assertIsDisplayed()
+            composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
         }
     }
 
@@ -195,8 +194,7 @@ class NavigationTest {
     @Test
     fun serviceSectionOpensSessionHistory() {
         composeRule.onNodeWithTag("navigation_tab_service").performClick()
-        composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(6)
-        composeRule.onNodeWithText("Журнал диагностики").performClick()
+        composeRule.onNodeWithText("Журнал диагностики").performScrollTo().performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
         composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
         composeRule.onNodeWithTag("session_recording_controls").performScrollTo().assertIsDisplayed()
@@ -213,7 +211,7 @@ class NavigationTest {
         composeRule.onNodeWithTag("connection_settings_list").performScrollToIndex(4)
         composeRule.onNodeWithText("Проверить ELM327").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Назад").performClick()
-        composeRule.onNodeWithText("Инструменты").assertIsDisplayed()
+        composeRule.onNodeWithText("Тесты отечественных ЭБУ").assertIsDisplayed()
     }
 
     @Test
