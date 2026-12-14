@@ -967,7 +967,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                         onScanVehicleSystems = viewModel::scanVehicleSystems,
                         onReadVehicleEcuPassport = viewModel::readVehicleEcuPassport,
                         onReadM74EcuPassport = viewModel::readKwpEcuPassport,
-                        onSelectDiagnosticProfile = viewModel::selectDiagnosticProfile
+                        onSelectDiagnosticProfile = viewModel::selectDiagnosticProfile,
+                        onAutoDetectEcu = viewModel::autoDetectDomesticEcu
                     )
                     selectedTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
