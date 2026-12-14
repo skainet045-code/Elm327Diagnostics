@@ -66,6 +66,10 @@ class NavigationTest {
         composeRule.onNodeWithText("Список").performClick()
         composeRule.onNodeWithTag("live_engineering_table").assertIsDisplayed()
         composeRule.onNodeWithText("Сбросить Min/Max").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Графики").performClick()
+        composeRule.onNodeWithTag("live_readings_chart").assertIsDisplayed()
+        composeRule.onNodeWithText("Карточки").performClick()
+        composeRule.onNodeWithTag("live_readings_list").assertIsDisplayed()
     }
 
     @Test
@@ -187,6 +191,9 @@ class NavigationTest {
         }
         composeRule.onNodeWithText("Скопировать отчёт").assertIsDisplayed()
         composeRule.onNodeWithText("Сбросить ошибки").assertIsDisplayed()
+        composeRule.onNodeWithTag("error_filter_expected").performClick()
+        composeRule.onNodeWithTag("error_filter_permanent").performClick()
+        composeRule.onNodeWithTag("error_filter_freeze_frame").performClick()
         composeRule.onNodeWithText("ТЕСТЫ КИСЛОРОДНЫХ ДАТЧИКОВ • MODE 05").performScrollTo().assertIsDisplayed()
     }
 
