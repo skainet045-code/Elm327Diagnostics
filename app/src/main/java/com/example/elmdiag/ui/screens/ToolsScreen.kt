@@ -58,6 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.elmdiag.ui.MainViewModel
 import com.example.elmdiag.domain.CustomPidDefinition
+import com.example.elmdiag.domain.OpenDiagFeatureCatalog
+import com.example.elmdiag.domain.OpenDiagFeatureStatus
+import com.example.elmdiag.data.EcuSystemCatalog
+import com.example.elmdiag.data.EcuSystemFamily
 import com.example.elmdiag.ui.theme.AccentBlue
 import com.example.elmdiag.ui.theme.AppBackground
 import com.example.elmdiag.ui.theme.CardBorder
@@ -91,6 +95,7 @@ fun ToolsScreen(
     var showResetConfirmation by remember { mutableStateOf(false) }
     var showUdsTools by remember { mutableStateOf(false) }
     var showTerminal by remember { mutableStateOf(false) }
+    var showTerminalCommandConfirmation by remember { mutableStateOf(false) }
     var showProtocolNotes by remember { mutableStateOf<String?>(null) }
     var udsCanId by remember { mutableStateOf("7E0") }
     var udsDid by remember { mutableStateOf("F190") }
@@ -100,6 +105,10 @@ fun ToolsScreen(
     var showBatteryTools by remember { mutableStateOf(false) }
     var showCustomPidTools by remember { mutableStateOf(false) }
     var showDiagnosticProfiles by remember { mutableStateOf(false) }
+    var showOpenDiagCatalog by remember { mutableStateOf(false) }
+    var openDiagSearch by remember { mutableStateOf("") }
+    var showSystemCatalog by remember { mutableStateOf(false) }
+    var systemSearch by remember { mutableStateOf("") }
     var customPidId by remember { mutableStateOf("") }
     var customPidName by remember { mutableStateOf("") }
     var customPidRequest by remember { mutableStateOf("010C") }
@@ -126,29 +135,29 @@ fun ToolsScreen(
     }
 
     val actions = listOf(
+        ToolAction("Паспорт ЭБУ", "Идентификация блока и VIN", Icons.Filled.Memory, AccentBlue),
+        ToolAction("Исполнительные механизмы", "Проверка доступных процедур", Icons.Filled.CarRepair, StatusWarning),
+        ToolAction("Тесты мониторов и ДК", "Кислородные датчики • Mode 05/06", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Терминал AT / KWP", "Ручной обмен с адаптером и ЭБУ", Icons.Filled.Info, AccentBlue),
+        ToolAction("История сессий", "Просмотр и сравнение поездок", Icons.Filled.Info, AccentBlue),
+        ToolAction("Экспорт PDF / CSV", "Отчёты сохранённых сеансов", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Коды ошибок", "Чтение сохранённых DTC", Icons.Filled.WarningAmber, StatusError),
         ToolAction("Готовность систем", "Мониторы OBD-II", Icons.Filled.Checklist, StatusSuccess),
-        ToolAction("Идентификация ЭБУ", "VIN и данные блока", Icons.Filled.Memory, AccentBlue),
         ToolAction("Стоп-кадр", "Снимок параметров ошибки", Icons.Filled.CarRepair, StatusWarning),
-        ToolAction("Адаптер", "Настройки подключения и самопроверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
-        ToolAction("Обучение и адаптации", "Условия выполнения и поддержка ЭБУ", Icons.Filled.Checklist, StatusWarning),
-        ToolAction("Журнал диагностики", "История сеансов, сравнение и отчёты", Icons.Filled.Info, AccentBlue),
-        ToolAction("Ожидающие ошибки • Mode 07", "Отдельный запрос pending DTC", Icons.Filled.WarningAmber, StatusWarning),
-        ToolAction("Постоянные ошибки • Mode 0A", "Отдельный запрос permanent DTC", Icons.Filled.WarningAmber, StatusError),
+        ToolAction("Адаптер", "Настройки подключения и проверка ELM327", Icons.Filled.BatteryChargingFull, AccentBlue),
+        ToolAction("Обучение и адаптации", "Доступные процедуры автомобиля", Icons.Filled.Checklist, StatusWarning),
+        ToolAction("Ожидающие ошибки • Mode 07", "Ожидающие DTC", Icons.Filled.WarningAmber, StatusWarning),
+        ToolAction("Постоянные ошибки • Mode 0A", "Постоянные DTC", Icons.Filled.WarningAmber, StatusError),
         ToolAction("Тесты O₂ • Mode 05", "Результаты кислородных датчиков", Icons.Filled.Checklist, AccentBlue),
-        ToolAction("Тесты мониторов • Mode 06", "Бортовые тесты и сырые значения", Icons.Filled.Checklist, AccentBlue),
+        ToolAction("Тесты мониторов • Mode 06", "Результаты бортовых тестов", Icons.Filled.Checklist, AccentBlue),
         ToolAction("Информация авто • Mode 09", "VIN, CALID, CVN и имя ЭБУ", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Профиль ВАЗ M74", "KWP2000 • 21 01 / 21 80", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Лаборатория UDS", "DID, VIN, DTC и стоп-кадры", Icons.Filled.Memory, AccentBlue),
-        ToolAction("Терминал AT / OBD", "Ручные read-only команды", Icons.Filled.Info, AccentBlue),
-        ToolAction("J1939 • эксперимент", "DM1 / SPN / FMI • статус протокола", Icons.Filled.Info, StatusWarning),
-        ToolAction("ISO-TP • эксперимент", "Кадры и сборка многокадровых сообщений", Icons.Filled.Info, StatusWarning),
+        ToolAction("Данные CAN / UDS", "Подтверждённые параметры • read-only", Icons.Filled.Memory, AccentBlue),
         ToolAction("Сброс ошибок • Mode 04", "Только после отдельного подтверждения", Icons.Filled.WarningAmber, StatusWarning),
         ToolAction("Проверка перед покупкой", "VIN, readiness, pending/permanent DTC", Icons.Filled.Checklist, AccentBlue),
-        ToolAction("Тест аккумулятора", "Напряжение покоя, пуск, зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
+        ToolAction("Тест аккумулятора", "Покой, пуск и зарядка", Icons.Filled.BatteryChargingFull, AccentBlue),
         ToolAction("Сканирование ЭБУ", "Поиск отвечающих OBD powertrain ECU", Icons.Filled.Memory, AccentBlue),
         ToolAction("Пользовательские PID", "Импорт JSON/Torque CSV и экспорт", Icons.Filled.Info, AccentBlue),
-        ToolAction("Профили ЭБУ", "Выбор профиля и просмотр статуса проверки", Icons.Filled.Memory, AccentBlue)
+        ToolAction("Профили ЭБУ", "Выбор и статус проверки профиля", Icons.Filled.Memory, AccentBlue),
     )
 
     Column(
@@ -169,7 +178,7 @@ fun ToolsScreen(
                 color = PrimaryText,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).testTag("tools_screen_title")
             )
         }
 
@@ -194,27 +203,27 @@ fun ToolsScreen(
                             viewModel.readReadiness()
                             onNavigateToReadiness()
                         }
-                        "Идентификация ЭБУ" -> {
+                        "Паспорт ЭБУ" -> {
                             onNavigateToOverview()
-                            viewModel.readVehicleInfo()
+                            viewModel.autoDetectDomesticEcu()
                         }
+                        "Тесты мониторов и ДК" -> onNavigateToErrors()
+                        "История сессий", "Экспорт PDF / CSV" -> onNavigateToSessions()
                         "Стоп-кадр" -> {
                             onNavigateToErrors()
                             viewModel.readFreezeFrame()
                         }
                         "Адаптер" -> onAdapterClick()
                         "Обучение и адаптации" -> showAdaptationInfo = true
+                        "Исполнительные механизмы" -> showSafetyInfo = true
                         "Журнал диагностики" -> onNavigateToSessions()
                         "Ожидающие ошибки • Mode 07" -> { onNavigateToErrors(); viewModel.readPendingTroubleCodes() }
                         "Постоянные ошибки • Mode 0A" -> { onNavigateToErrors(); viewModel.readPermanentTroubleCodes() }
                         "Тесты O₂ • Mode 05" -> { onNavigateToErrors(); viewModel.readMode05() }
                         "Тесты мониторов • Mode 06" -> { onNavigateToErrors(); viewModel.readMode06() }
                         "Информация авто • Mode 09" -> { onNavigateToOverview(); viewModel.readVehicleInfo() }
-                        "Профиль ВАЗ M74" -> { onNavigateToOverview(); viewModel.readKwpEcuPassport() }
-                        "Лаборатория UDS" -> showUdsTools = true
-                        "Терминал AT / OBD" -> showTerminal = true
-                        "J1939 • эксперимент" -> showProtocolNotes = "J1939 DM1: при обнаружении 29-bit CAN / 250 кбит/с приложение выполняет read-only запрос DM1 и декодирует SPN/FMI. Полноценный J1939 TP/управляющий интерфейс не реализован — режим помечен экспериментальным."
-                        "ISO-TP • эксперимент" -> showProtocolNotes = "ISO-TP: в проекте реализованы codec, reassembler, receive router/session и transmit session. Отдельный пользовательский CAN-транспорт и исполнительный экран пока не подключены; доступны только инженерные компоненты и их unit-тесты."
+                        "Данные CAN / UDS" -> showUdsTools = true
+                        "Терминал AT / KWP" -> showTerminal = true
                         "Сброс ошибок • Mode 04" -> showResetConfirmation = true
                         "Проверка перед покупкой" -> viewModel.runPrePurchaseInspection()
                         "Тест аккумулятора" -> showBatteryTools = true
@@ -250,31 +259,7 @@ fun ToolsScreen(
             }
         }
     }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 14.dp)
-                .background(Color(0x1AFF9100), RoundedCornerShape(12.dp))
-                .border(1.dp, StatusWarning.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                .clickable { showSafetyInfo = true }
-                .padding(13.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Filled.Info, contentDescription = null, tint = StatusWarning)
-            Text(
-                text = "Исполнительные тесты и сбросы заблокированы до проверки безопасных условий и поддержки ЭБУ.",
-                color = SecondaryText,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
-                modifier = Modifier.weight(1f).padding(start = 10.dp),
-                maxLines = 3,
-                overflow = TextOverflow.Clip
-            )
-        }
     }
-
-
-
 
     if (showBatteryTools) {
         AlertDialog(
@@ -305,14 +290,14 @@ fun ToolsScreen(
     if (showDiagnosticProfiles) {
         AlertDialog(
             onDismissRequest = { showDiagnosticProfiles = false },
-            title = { Text("Профили диагностики • ${state.diagnosticProfiles.size}") },
+            title = { Text("Профили отечественных ЭБУ • ${state.diagnosticProfiles.count { profile -> profile.makes.any { make -> make.lowercase().let { it.contains("vaz") || it.contains("lada") || it.contains("gaz") || it.contains("uaz") || it.contains("domestic") } } }}") },
             text = {
                 Column(Modifier.heightIn(max = 450.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Непроверенные профили доступны для выбора и просмотра. Автоматические OEM-запросы выполняются только для профилей с явно реализованной процедурой; статус проверки не скрывает карточки и сырые ответы.")
-                    state.diagnosticProfiles.forEach { profile ->
+                    state.diagnosticProfiles.filter { profile -> profile.makes.any { make -> make.lowercase().let { it.contains("vaz") || it.contains("lada") || it.contains("gaz") || it.contains("uaz") || it.contains("domestic") } } }.forEach { profile ->
                         Column(Modifier.fillMaxWidth().clickable { viewModel.selectDiagnosticProfile(profile.id) }.padding(vertical = 5.dp)) {
                             Text("${if (profile.id == state.selectedDiagnosticProfileId) "✓ " else ""}${profile.name}", color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                            Text("${profile.protocol.uppercase()} • ${if (profile.verified) "проверен" else "не проверен на физическом авто"} • ${profile.parameters.size} параметров", color = if (profile.verified) StatusSuccess else StatusWarning, fontSize = 10.sp)
+                            Text("${profile.makes.joinToString().uppercase()} • ${profile.system} • ${profile.protocol.uppercase()} • ${if (profile.verified) "проверен" else "не проверен на физическом авто"} • ${profile.parameters.size} параметров", color = if (profile.verified) StatusSuccess else StatusWarning, fontSize = 10.sp)
                             Text(profile.description, color = SecondaryText, fontSize = 10.sp)
                         }
                     }
@@ -379,7 +364,7 @@ fun ToolsScreen(
     if (showUdsTools) {
         AlertDialog(
             onDismissRequest = { showUdsTools = false },
-            title = { Text("UDS • лаборатория read-only") },
+            title = { Text("CAN / UDS — чтение данных") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Только CAN 11 бит. Укажите физический CAN ID ЭБУ из документации; адрес не подбирается автоматически.")
@@ -418,21 +403,132 @@ fun ToolsScreen(
             dismissButton = {}
         )
     }
+    if (showSystemCatalog) {
+        val families = EcuSystemFamily.values().filter { family ->
+            val query = systemSearch.trim()
+            query.isBlank() || listOf(family.title, family.description, family.typicalProtocols)
+                .any { it.contains(query, ignoreCase = true) } || family.typicalOperations().any { it.contains(query, ignoreCase = true) }
+        }
+        AlertDialog(
+            onDismissRequest = { showSystemCatalog = false },
+            title = { Text("Системы и электронные блоки") },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text("Каталог возможных систем автомобиля. Наличие блока не подтверждено, пока он не ответил на диагностический запрос и не идентифицирован.", color = SecondaryText, fontSize = 12.sp)
+                    OutlinedTextField(value = systemSearch, onValueChange = { systemSearch = it }, label = { Text("Поиск системы или функции") }, singleLine = true)
+                    families.forEach { family ->
+                        Column(Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(10.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(family.title, color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(family.description, color = SecondaryText, fontSize = 11.sp)
+                            Text("Протоколы: ${family.typicalProtocols}", color = AccentBlue, fontSize = 10.sp)
+                            family.typicalOperations().forEach { operation ->
+                                Text("• $operation", color = SecondaryText, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    if (families.isEmpty()) Text("Система не найдена", color = SecondaryText)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSystemCatalog = false }) { Text("Закрыть") } },
+            containerColor = CardSurface
+        )
+    }
+
+    if (showOpenDiagCatalog) {
+        val filteredFeatures = OpenDiagFeatureCatalog.features.filter { feature ->
+            val query = openDiagSearch.trim()
+            query.isBlank() || listOf(feature.title, feature.system, feature.description, feature.details)
+                .any { it.contains(query, ignoreCase = true) }
+        }
+        AlertDialog(
+            onDismissRequest = { showOpenDiagCatalog = false },
+            title = { Text("Функции OpenDiag Mobile + Pro") },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Функциональная матрица TORQMAX. Статус относится к реализации приложения, а не гарантирует поддержку конкретного автомобиля или адаптера.", color = SecondaryText, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = openDiagSearch,
+                        onValueChange = { openDiagSearch = it },
+                        label = { Text("Поиск функции или системы") },
+                        singleLine = true
+                    )
+                    filteredFeatures.forEach { feature ->
+                        val statusText = when (feature.status) {
+                            OpenDiagFeatureStatus.AVAILABLE -> "РЕАЛИЗОВАНО"
+                            OpenDiagFeatureStatus.PROFILE_REQUIRED -> "НУЖЕН ПРОФИЛЬ ЭБУ"
+                            OpenDiagFeatureStatus.HARDWARE_REQUIRED -> "НУЖЕН СОВМЕСТИМЫЙ АДАПТЕР"
+                            OpenDiagFeatureStatus.NOT_IMPLEMENTED -> "ЕЩЁ НЕ РЕАЛИЗОВАНО"
+                        }
+                        val statusColor = when (feature.status) {
+                            OpenDiagFeatureStatus.AVAILABLE -> StatusSuccess
+                            OpenDiagFeatureStatus.PROFILE_REQUIRED, OpenDiagFeatureStatus.HARDWARE_REQUIRED -> StatusWarning
+                            OpenDiagFeatureStatus.NOT_IMPLEMENTED -> StatusError
+                        }
+                        Column(Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(10.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(feature.title, color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text("${feature.system} • ${feature.editionLabel}", color = AccentBlue, fontSize = 10.sp)
+                            Text(statusText, color = statusColor, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            Text(feature.description, color = SecondaryText, fontSize = 11.sp)
+                            Text(feature.details, color = SecondaryText, fontSize = 10.sp)
+                        }
+                    }
+                    if (filteredFeatures.isEmpty()) Text("Ничего не найдено", color = SecondaryText)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showOpenDiagCatalog = false }) { Text("Закрыть") } },
+            containerColor = CardSurface
+        )
+    }
+
     if (showTerminal) {
         AlertDialog(
             onDismissRequest = { showTerminal = false },
-            title = { Text("Терминал AT / OBD • read-only") },
+            title = { Text("Ручной терминал") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = terminalCommand, onValueChange = { terminalCommand = it.uppercase().filter { ch -> ch in "0123456789ABCDEFAT@ " }.take(12) }, label = { Text("Команда, например ATI или 010C") }, singleLine = true)
-                    Text("Разрешены только AT-настройки и запросы чтения OBD-II/KWP/UDS. Сбросы и команды управления отклоняются.")
+                    OutlinedTextField(
+                        value = terminalCommand,
+                        onValueChange = { terminalCommand = it.uppercase().filter { ch -> ch in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ@. " }.take(64) },
+                        label = { Text("AT-команда или HEX-запрос, например 21 01") },
+                        singleLine = true
+                    )
+                    Text("HEX-команды передаются как введены. Сбросы и управляющие сервисы требуют отдельного подтверждения.")
                     Text("Последние ответы находятся в журнале диагностики.")
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.executeManualReadOnlyCommand(terminalCommand); showTerminal = false }, enabled = state.connected && !state.busy && terminalCommand.isNotBlank()) { Text("Отправить") }
+                TextButton(onClick = {
+                    val service = terminalCommand.filterNot(Char::isWhitespace).take(2)
+                    if (service in setOf("11", "14", "2E", "2F", "30", "31", "34", "36", "37")) {
+                        showTerminalCommandConfirmation = true
+                    } else {
+                        viewModel.executeManualReadOnlyCommand(terminalCommand)
+                        showTerminal = false
+                    }
+                }, enabled = state.connected && !state.busy && terminalCommand.isNotBlank()) { Text("Отправить") }
             },
             dismissButton = { TextButton(onClick = { showTerminal = false }) { Text("Закрыть") } }
+        )
+    }
+    if (showTerminalCommandConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showTerminalCommandConfirmation = false },
+            title = { Text("Подтвердить диагностическую команду?") },
+            text = { Text("Команда ${terminalCommand.trim()} может изменить состояние ЭБУ, очистить ошибки или запустить процедуру. Убедитесь, что автомобиль надёжно зафиксирован, стояночный тормоз включён, а процедура подтверждена документацией именно этого ЭБУ.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showTerminalCommandConfirmation = false
+                    showTerminal = false
+                    viewModel.executeManualReadOnlyCommand(terminalCommand)
+                }, enabled = state.connected && !state.busy) { Text("Отправить команду") }
+            },
+            dismissButton = { TextButton(onClick = { showTerminalCommandConfirmation = false }) { Text("Отмена") } }
         )
     }
     showProtocolNotes?.let { note ->
@@ -449,7 +545,7 @@ fun ToolsScreen(
                     Text("1. Автомобиль надёжно зафиксирован, коробка в P/N или нейтрали, стояночный тормоз включён.")
                     Text("2. Зажигание включено, двигатель заглушён. Перед любой процедурой требуется подтверждённое актуальное значение RPM = 0.")
                     Text("3. Температура охлаждающей жидкости должна соответствовать заводской процедуре; условие выше 75 °C применимо не ко всем блокам.")
-                    Text("4. Поддержка адаптации дросселя, ДПКВ, ЭУР и трансмиссии зависит от точного номера ЭБУ и версии ПО.")
+                    Text("4. Поддержка адаптации дросселя, ДПКВ, ЭУР и трансмиссии ВАЗ/Lada, ГАЗ и УАЗ зависит от точного номера ЭБУ и версии ПО.")
                     Text(
                         "Запуск команд сброса и обучения пока недоступен: в приложении нет проверенных OEM-процедур для выбранного блока. Не выполняйте адаптацию по универсальной инструкции.",
                         color = StatusWarning
@@ -468,11 +564,18 @@ fun ToolsScreen(
     if (showSafetyInfo) {
         AlertDialog(
             onDismissRequest = { showSafetyInfo = false },
-            title = { Text("Безопасность диагностики") },
+            title = { Text("Исполнительные механизмы • ВАЗ / ГАЗ / УАЗ") },
             text = {
-                Text(
-                    "Команды управления исполнительными механизмами и сброса ЭБУ не отправляются. Для их включения нужны подтверждённые сервисные процедуры конкретного блока, проверка совместимости и блокировка запуска при движении автомобиля."
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("Подготовлены группы сервисных операций. Доступность определяется точным номером ЭБУ, версией ПО и подтверждённой заводской процедурой.")
+                    listOf("Вентилятор охлаждения — тест включения / выключения", "Бензонасос — проверка реле", "Реле и клапаны — адресные тесты", "Сброс обучения ЭБУ — сервисная процедура").forEach { item ->
+                        Column(Modifier.fillMaxWidth().background(CardSurface, RoundedCornerShape(8.dp)).padding(9.dp)) {
+                            Text(item, color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            Text("НЕДОСТУПНО: нет подтверждённой команды для выбранного ЭБУ", color = StatusWarning, fontSize = 10.sp)
+                        }
+                    }
+                    Text("Не отправляются универсальные или предположительные команды. Включение тестов потребует профиля с проверенными условиями запуска, таймером, аварийной остановкой и явным подтверждением диагноста.", color = StatusWarning, fontSize = 11.sp)
+                }
             },
             confirmButton = {
                 TextButton(onClick = { showSafetyInfo = false }) {
@@ -495,7 +598,7 @@ private fun ToolCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(154.dp)
+            .heightIn(min = 164.dp)
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = CardSurface),
@@ -524,14 +627,18 @@ private fun ToolCard(
                     color = PrimaryText.copy(alpha = if (enabled) 1f else 0.55f),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    lineHeight = 17.sp
+                    lineHeight = 17.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = action.subtitle,
                     color = SecondaryText,
                     fontSize = 10.sp,
-                    lineHeight = 14.sp
+                    lineHeight = 14.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

@@ -13,29 +13,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * TORQMAX visual system.
+ * АВТОСКАН РФ visual system.
  *
- * An electric-blue automotive diagnostic palette: deep navy surfaces,
- * cool white typography and luminous cyan accents. Status colors stay semantic.
+ * A graphite automotive diagnostic palette with high-contrast electric-blue accents.
+ * Status colors remain semantic and readable on dark surfaces.
  */
 object TorqmaxPalette {
-    val background = Color(0xFF0B0E14)
-    val backgroundElevated = Color(0xFF0A1019)
-    val surface = Color(0xFF141923)
-    val surfaceRaised = Color(0xFF182438)
-    val surfaceVariant = Color(0xFF232B3A)
-    val border = Color(0xFF1E2C42)
-    val borderSubtle = Color(0xFF1E2C42)
-    val champagne = Color(0xFF00E5FF)
-    val champagneBright = Color(0xFF00E5FF)
-    val bronze = Color(0xFF00E5FF)
-    val ivory = Color(0xFFFFFFFF)
-    val muted = Color(0xFF8A99AD)
-    val subdued = Color(0xFF8A99AD)
+    val background = Color(0xFF0C1015)
+    val backgroundElevated = Color(0xFF121820)
+    val surface = Color(0xFF191F28)
+    val surfaceRaised = Color(0xFF232C37)
+    val surfaceVariant = Color(0xFF2D3947)
+    val border = Color(0xFF3A4655)
+    val borderSubtle = Color(0xFF2D3947)
+    val champagne = Color(0xFF49B6FF)
+    val champagneBright = Color(0xFF8BD4FF)
+    val bronze = Color(0xFF65AFFF)
+    val ivory = Color(0xFFF3F6FA)
+    val muted = Color(0xFFA4AFBD)
+    val subdued = Color(0xFFA4AFBD)
     val success = Color(0xFF00E676)
     val warning = Color(0xFFFFAB00)
     val danger = Color(0xFFFF1744)
-    val information = Color(0xFF00E5FF)
+    val information = Color(0xFF8BD4FF)
 }
 
 @Composable
@@ -75,9 +75,9 @@ fun TorqmaxTheme(content: @Composable () -> Unit) {
         shapes = Shapes(
             extraSmall = RoundedCornerShape(6.dp),
             small = RoundedCornerShape(9.dp),
-            medium = RoundedCornerShape(13.dp),
-            large = RoundedCornerShape(17.dp),
-            extraLarge = RoundedCornerShape(22.dp)
+            medium = RoundedCornerShape(16.dp),
+            large = RoundedCornerShape(16.dp),
+            extraLarge = RoundedCornerShape(16.dp)
         ),
         content = content
     )

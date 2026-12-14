@@ -112,7 +112,12 @@ class DiagnosticProfileLoader(private val context: Context) {
                         elmProtocolSelection = elmProtocolSelection,
                         commandDelayMs = commandDelayMs,
                         resetDelayMs = resetDelayMs,
-                        defaultHeader = defaultHeader
+                        defaultHeader = defaultHeader,
+                        makes = (0 until (item.optJSONArray("makes")?.length() ?: 0))
+                            .map { item.getJSONArray("makes").getString(it).lowercase() }.toSet().also { values ->
+                                require(values.all { it in setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers") }) { "Unsupported domestic make in profile ${item.getString("id")}" }
+                            },
+                        system = item.optString("system", "Двигатель").ifBlank { "Двигатель" }
                     ))
                 }
             }

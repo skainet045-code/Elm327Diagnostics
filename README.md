@@ -1,8 +1,10 @@
-# Elm327Diagnostics
+# АВТОСКАН РФ
+
+**Диагностика российского автопрома**
 
 [![Android CI](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/android.yml) [![CodeQL](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml/badge.svg)](https://github.com/skainet045-code/Elm327Diagnostics/actions/workflows/codeql.yml)
 
-Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
+Professional Android diagnostic scanner for Russian vehicles and the Russian-market fleet: VAZ/Lada, GAZ, UAZ, Moskvich, Aurus, Evolute and Sollers. A catalog entry does not imply enhanced ECU compatibility. Factory KWP2000 and domestic CAN ECU diagnostics are the primary product path; generic OBD-II is a secondary baseline for compatible vehicles. The product direction is a single paid edition: no free tier, no ad-supported edition, and no feature-crippled free build.
 
 ## Current engineering baseline — 0.3.0
 
@@ -17,17 +19,15 @@ Professional Android OBD-II diagnostics app for ELM327-compatible adapters. The 
 - Live dashboard with supported-PID discovery, prioritized polling, history charts and timestamp boundaries
 - Generic OBD-II services: Mode 01 live data, Mode 02 freeze frame, Mode 03 stored DTCs, Mode 04 clear request/response handling, Mode 05 oxygen-sensor tests, Mode 06 monitor tests, Mode 07 pending DTCs, Mode 09 vehicle information and Mode 0A permanent DTCs
 - Bundled Mode 01 index of 174 records: 92 parser-backed runtime PIDs and 82 planned structured/extended entries (`library/obd2/pid-catalog.json` generates the runtime asset)
-- Limited UDS support for VIN/DID identification, DTC snapshots and supported extended-record discovery; unsupported services are not guessed or forced
-- Initial SAE J1939 DM1 payload decoder with SPN/FMI/occurrence parsing, generic FMI descriptions and tests; live J1939 transport, ECU discovery and physical VCI validation are not yet implemented
-- ISO 15765-2 Classical CAN frame codec for SF/FF/CF/FC, STmin decoding and payload segmentation with unit tests; this is a frame-level building block only, not yet wired to raw CAN hardware or a stateful ISO-TP transport
-- ISO-TP Classical CAN receive-side PDU reassembler/Flow Control policy wrapper and deterministic sender state machine with sequence validation, FC WAIT/OVERFLOW/CTS, block-size handling, STmin pacing deadlines and caller-driven FC timeouts; still protocol building blocks only, not wired to CAN hardware or live ECU scans
-- Vehicle profiles, saved diagnostic sessions, CSV/PDF exports and session comparison
-- Curated generic DTC explanations plus a broad vehicle-make catalog and candidate ECU/sensor catalogs; catalog entries do not imply that a specific vehicle exposes those signals
-- Domestic candidate ECU templates are stored separately in `app/src/main/assets/domestic_ecus.json`; unverified templates are read-only and do not enable guessed KWP/UDS addresses, byte maps, actuator commands or resets.
+- Limited UDS support for VIN/DID identification, DTC snapshots and supported extended-record discovery on explicitly supported domestic CAN ECUs; unsupported services are not guessed or forced
+- ISO-TP Classical CAN codec/reassembly is retained as an internal transport component for supported domestic CAN ECUs; it is not exposed as a user-facing laboratory and does not imply a compatible raw-CAN adapter is present
+- Vehicle profiles for domestic makes, saved diagnostic sessions, CSV/PDF exports and session comparison
+- Curated Russian-market DTC explanations and domestic ECU profile candidates; catalogue entries do not imply that a specific vehicle exposes those signals
+- Domestic ECU templates are stored separately in `app/src/main/assets/domestic_ecus.json`. The offline reference catalog `rus_vehicles_catalog.json` covers seven makes (VAZ/Lada, GAZ, UAZ, Moskvich, Aurus, Evolute and Sollers), with 61 ECU/system family records: 21 VAZ, 5 GAZ, 5 UAZ, 7 Moskvich, 7 Aurus, 9 Evolute and 7 Sollers. The added records for newer makes are identification/reference groups only: protocol selection is automatic, ECU headers and diagnostic commands are unset, and no active diagnostics are implied. EV-specific groups include VCU, BMS, traction inverter, OBC, DC-DC and thermal management. Unverified templates remain read-only and do not enable guessed KWP/UDS addresses, byte maps, actuator commands or resets.
 - Live-data diagnostic presets prioritize only Mode 01 PIDs confirmed by the active ECU support bitmap; engineering Min/Max values are tracked from decoded readings.
 - Telemetry recording supports locally persisted manual and newly observed generic-DTC event markers, with chart overlays and marker navigation in the session journal.
-- Adapter ATRV supply readings above 18 V switch the dashboard voltage gauge to a 24 V scale after adapter diagnostics; this is adapter supply voltage, not ECU PID 42, and does not imply live J1939 transport support.
-- Premium industrial TORQMAX interface, branded launcher icon and splash screen
+- Adapter ATRV supply readings above 18 V switch the dashboard voltage gauge to a 24 V scale after adapter diagnostics; this is adapter supply voltage, not ECU PID 42.
+- Premium industrial АВТОСКАН РФ interface, branded launcher icon and splash screen
 - GitHub Actions builds the debug APK plus release APK/AAB (signed only when all RuStore signing secrets are configured), runs JVM unit tests, Android Lint and emulator UI tests for pull requests and pushes to `main`; test reports and available APK/AAB artifacts are uploaded even when later checks fail
 
 This is an engineering build, not a finished commercial release. A successful CI build proves compilation and unit tests, not compatibility with every vehicle or adapter. No physical vehicle/adapter validation is implied by the build.
@@ -46,7 +46,7 @@ See [commercial product strategy](docs/PRODUCT_STRATEGY.md) and [paid release ch
 - **Bluetooth Classic:** paired adapters exposing the standard SPP/RFCOMM service.
 - **Bluetooth LE:** currently supports BLE adapters exposing Nordic UART Service UUIDs. Proprietary GATT profiles require a profile definition and are not assumed compatible.
 - **USB:** supported serial chipsets depend on the USB serial library's driver/prober and device firmware; CH340, FTDI and CP210x families are intended targets.
-- Generic OBD-II availability depends on the ECU, vehicle year/market and adapter quality. Manufacturer-specific modules and enhanced PIDs are not yet implemented.
+- Factory-specific domestic modules depend on the exact ECU hardware/software, vehicle configuration, transport and adapter. The current M74 KWP path is ECU-specific; other candidate profiles do not imply that enhanced PIDs or service functions are already implemented.
 - Reported compatibility must include the exact vehicle year/engine/market, adapter model/chipset, transport, detected protocol and observed ECU response. A make/model catalog entry alone is not a compatibility claim.
 
 No physical adapter or vehicle has been validated by this repository's CI.
@@ -62,7 +62,7 @@ gradle :app:lintDebug
 gradle :app:connectedDebugAndroidTest
 ```
 
-The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `Elm327Diagnostics-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution. CI tooling dependencies are pinned in `requirements-dev.txt`; Dependabot checks Gradle plugins, app dependencies, Python tooling and GitHub Actions weekly.
+The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions uploads it as the `АВТОСКАН-РФ-debug-apk` artifact. Debug artifacts are for engineering/testing, not paid customer distribution. CI tooling dependencies are pinned in `requirements-dev.txt`; Dependabot checks Gradle plugins, app dependencies, Python tooling and GitHub Actions weekly.
 
 ### RuStore release signing
 
@@ -111,12 +111,12 @@ The Android dashboard labels, generic sensor catalog, and common fault-code expl
 
 ## Diagnostic feature access map
 
-The main bottom navigation is **Cockpit · Sensors · Errors · More**. The **More / Tools** grid is the direct directory for diagnostics and service modules; it links to the existing stateful screens and ViewModel operations rather than hiding them behind profile-verification labels.
+The main bottom navigation is **Блок · Параметр · Ошибки · Тесты · Журнал**. User-facing vehicle and ECU selection is limited to VAZ/Lada, GAZ and UAZ. Factory KWP2000/CAN diagnostics take priority; generic OBD-II remains available as a compatibility layer.
 
 - **Errors:** Mode 03 stored DTC, Mode 07 pending DTC, Mode 0A permanent DTC, explicit Mode 04 confirmation, Mode 02 freeze-frame and Mode 05 oxygen-sensor test results; Mode 06 monitor tests remain on this screen.
-- **More / Tools:** Mode 02, Mode 05, Mode 06, Mode 09, M74 KWP2000 passport (21 01 / 21 80), UDS laboratory (DID F190 / custom DID / DTC / snapshot index / standard address scan), read-only AT/OBD terminal, adapter diagnostics, session history, J1939 and ISO-TP experimental entries.
-- **Sensors:** cards, engineering table, multi-chart, live telemetry, raw M74/UDS values, ECU passports and detected J1939 DM1 SPN/FMI records.
+- **Тесты:** паспорт отечественного ЭБУ, доступные заводские процедуры и безопасные исполнительные тесты только для подтверждённых профилей; read-only терминал и диагностика адаптера.
+- **Параметр:** карточки, инженерная таблица, несколько графиков, заводские параметры KWP2000/UDS, сырые ответы и паспорт ЭБУ.
 - **Session history:** open and delete saved sessions, compare two sessions, save CSV and PDF reports through Android's document picker, review event markers and adapter log.
 - **Profiles and safety:** vehicle garage, diagnostic profile selection, custom PID import/export, adapter timing and transport settings remain available. Physical verification status is metadata, not a reason to hide raw responses or the diagnostic screen.
 
-The manual terminal is intentionally restricted to adapter AT settings and read-only OBD-II/KWP/UDS services. Mode 04, programming, actuator control and other ECU-write services are not accepted from free-form input. J1939 DM1 is read-only; ISO-TP codec/reassembly/transmit classes are experimental building blocks and do not imply a fully implemented vehicle CAN transport.
+The manual terminal is intentionally restricted to adapter AT settings and read-only OBD-II/KWP/UDS services. Mode 04, programming, actuator control and other ECU-write services are not accepted from free-form input. ISO-TP remains an internal CAN transport for supported domestic ECUs and is not exposed as a standalone tool.

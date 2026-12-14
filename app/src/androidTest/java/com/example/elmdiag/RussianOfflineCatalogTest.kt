@@ -1,0 +1,65 @@
+package com.example.elmdiag
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.elmdiag.data.RussianDtcDatabaseLoader
+import com.example.elmdiag.data.RussianVehicleCatalogLoader
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RussianOfflineCatalogTest {
+    @Test
+    fun russianVehicleCatalogLoadsAllDomesticMakesAndEcuFamilies() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val catalog = RussianVehicleCatalogLoader(context).load()
+
+        assertEquals(setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers"), catalog.makes.map { it.id }.toSet())
+        assertTrue(catalog.makes.sumOf { it.vehicles.size } >= 50)
+        assertTrue(catalog.ecuFamilies.size >= 60)
+        val makeIds = setOf("vaz", "gaz", "uaz", "moskvich", "aurus", "evolute", "sollers")
+        assertTrue(catalog.ecuFamilies.map { it.make }.containsAll(makeIds))
+        val evFamily = catalog.ecuFamilies.single { it.make == "evolute" && it.name.startsWith("BMS") }
+        assertEquals("ATSP0", evFamily.elmProtocol)
+        assertNull(evFamily.elmHeader)
+        assertNull(evFamily.telemetryRequest)
+        assertNull(evFamily.sessionOpen)
+        val m74 = catalog.ecuFamilies.single { it.name == "М74 (K-Line)" }
+        assertEquals("ATSP5", m74.elmProtocol)
+        assertEquals("81 10 F1", m74.elmHeader)
+        assertEquals("10 81", m74.sessionOpen)
+        assertEquals("21 01", m74.telemetryRequest)
+        assertEquals("21 80", m74.passportRequest)
+        val unverified = catalog.ecuFamilies.single { it.name == "Bosch M7.9.7" }
+        assertNull(unverified.elmHeader)
+        assertNull(unverified.sessionOpen)
+    }
+
+    @Test
+    fun russianDtcDatabaseLoadsCompleteExplanations() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val entries = RussianDtcDatabaseLoader(context).load()
+
+        assertTrue(entries.size >= 50)
+        assertTrue(entries.all {
+            it.code.matches(Regex("[PCBU][0-9A-F]{4}")) &&
+                it.title.isNotBlank() && it.commonCauses.isNotBlank() && it.recommendedChecks.isNotBlank()
+        })
+        assertNotNull(entries.singleOrNull { it.code == "P0335" })
+        assertNotNull(entries.singleOrNull { it.code == "U0121" })
+    }
+
+    @Test
+    fun parsersRejectDuplicateAndMalformedRecords() {
+        val duplicate = """{"schemaVersion":1,"scope":"test","codes":[
+            {"code":"P0100","title":"A","explanation":"A","commonCauses":"A","recommendedChecks":"A","severity":"INFO"},
+            {"code":"P0100","title":"B","explanation":"B","commonCauses":"B","recommendedChecks":"B","severity":"INFO"}]}"""
+        kotlin.runCatching { RussianDtcDatabaseLoader.parse(duplicate) }.onSuccess {
+            throw AssertionError("Duplicate DTCs must be rejected")
+        }
+    }
+}
