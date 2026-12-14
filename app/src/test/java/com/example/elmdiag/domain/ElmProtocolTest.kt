@@ -392,6 +392,24 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun genericKwpRecoverySelectsConfirmedFastProtocolWithoutUnsupportedAtfi() = runBlocking {
+        val fake = FakeTransport()
+        fake.connect()
+        fake.responseFor = { command ->
+            when (command) {
+                "0100" -> "4100BE1FB811"
+                else -> "OK"
+            }
+        }
+        val protocol = ElmProtocol(fake, protocolSelection = "0", commandDelayMs = 0, resetDelayMs = 0, delayMillis = {})
+
+        val exchanges = protocol.reinitializeKwpSession()
+
+        assertEquals(listOf("ATPC", "ATSP5", "0100"), fake.commands)
+        assertEquals("4100BE1FB811", exchanges.last().response)
+    }
+
+    @Test
     fun noDataCommandResponseDoesNotCloseSession() = runBlocking {
         val fake = FakeTransport()
         fake.connect()

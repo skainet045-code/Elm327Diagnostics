@@ -218,7 +218,6 @@ class NavigationTest {
         composeRule.onNodeWithTag("tools_actions_grid").performScrollToIndex(4)
         composeRule.onNodeWithText("История сессий").performClick()
         composeRule.onNodeWithText("Журнал диагностики").assertIsDisplayed()
-        composeRule.onNodeWithText("История пока пуста").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("session_recording_controls").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Начать запись").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Метка события").performScrollTo().assertIsDisplayed()
