@@ -1015,6 +1015,8 @@ fun ElmScreen(viewModel: MainViewModel) {
                     )
                     selectedTab == AppTab.DATA -> LiveDataScreen(
                         viewModel = viewModel,
+                        favoriteSensorPids = favoriteSensorPids,
+                        onToggleFavoriteSensor = ::toggleFavoriteSensor,
                         onBack = { navigateToTab(AppTab.OVERVIEW) }
                     )
                     selectedTab == AppTab.FAULTS -> ErrorsScreen(
