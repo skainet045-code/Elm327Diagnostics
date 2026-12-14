@@ -271,6 +271,20 @@ class ElmProtocol(
  * Keep ERROR/NODATA visible so callers can distinguish a failed bus initialization
  * from a response that merely lacks the usual whitespace.
  */
+private fun stripKwpAdapterPrefixes(response: String): String {
+    // Some ELM firmwares concatenate BUSINIT:OK directly with the ECU bytes.
+    // Strip status chatter before hex filtering so letters from the status text
+    // can never be mistaken for part of the KWP response.
+    val prefix = Regex("""^(?:BUS\s*INIT\s*:\s*OK|SEARCHING\s*\.{3}|>)""", RegexOption.IGNORE_CASE)
+    var cleaned = response.trimStart()
+    repeat(8) {
+        val next = prefix.replaceFirst(cleaned, "").trimStart()
+        if (next == cleaned) return cleaned
+        cleaned = next
+    }
+    return cleaned
+}
+
 internal fun normalizeKwpResponseHex(response: String): String {
     // Reject textual failures before filtering: otherwise words can look like valid hex.
     val original = response.uppercase()
@@ -279,13 +293,12 @@ internal fun normalizeKwpResponseHex(response: String): String {
         original.contains("NODATA")
     ) return ""
 
-    return response
-        // ATS0 may concatenate the ECU bytes immediately after BUSINIT:OK.
-        .replace(Regex("""(?i)BUS\s*INIT\s*:\s*(?:OK|\.{3})"""), "")
+    return stripKwpAdapterPrefixes(response)
         .replace(Regex("""(?i)SEARCHING\s*\.{3}"""), "")
         .replace(Regex("""(?i)STOPPED"""), "")
         .replace("?", "")
         .replace(">", "")
+        .filterNot(Char::isWhitespace)
         .uppercase()
         .filter { it in '0'..'9' || it in 'A'..'F' }
 }
