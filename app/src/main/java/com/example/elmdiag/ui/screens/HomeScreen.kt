@@ -127,7 +127,7 @@ fun HomeScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "TORQMAX",
+                        "АВТОСКАН РФ",
                         color = TorqmaxPalette.ivory,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold
