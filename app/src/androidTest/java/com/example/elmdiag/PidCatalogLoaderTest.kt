@@ -37,3 +37,14 @@ class PidCatalogLoaderTest {
         assertEquals("V", reading.unit)
     }
 }
+
+    @Test
+    fun domesticEcuJsonLoadsAndParsesIntoDiagnosticProfiles() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val profiles = com.example.elmdiag.data.DiagnosticProfileLoader(context).load()
+
+        assertTrue(profiles.any { it.id == "standard-obd2" })
+        assertTrue(profiles.any { it.id == "lada-m74-kwp2000" })
+        assertTrue(profiles.all { it.id.isNotBlank() && it.name.isNotBlank() })
+        assertEquals(profiles.size, profiles.map { it.id }.distinct().size)
+    }
