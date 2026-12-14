@@ -179,7 +179,7 @@ class NavigationTest {
         composeRule.onNodeWithText("Прочитать VIN F190").assertIsDisplayed()
         composeRule.onNodeWithText("Закрыть").performClick()
         composeRule.onNodeWithText("Терминал AT / KWP").performScrollTo().performClick()
-        composeRule.onNodeWithText("Терминал AT / KWP").assertIsDisplayed()
+        composeRule.onNodeWithText("Ручной терминал").assertIsDisplayed()
         composeRule.onNodeWithText("Отправить").assertIsDisplayed()
     }
 
