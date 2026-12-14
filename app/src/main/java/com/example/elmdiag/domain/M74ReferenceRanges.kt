@@ -14,8 +14,15 @@ data class M74ReferenceRange(
         val distance = if (value < minimum) minimum - value else value - maximum
         return if (distance <= warningMargin) M74RangeStatus.WARNING else M74RangeStatus.CRITICAL
     }
-    private fun format(value: Double): String = if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
-    fun display(): String = "${format(minimum)}–${format(maximum)} $unit"
+
+    private fun format(value: Double, fractional: Boolean): String =
+        if (fractional) value.toBigDecimal().setScale(1).toPlainString() else value.toInt().toString()
+
+    fun display(): String {
+        // Keep a consistent precision across both ends of a range (e.g. 8.5–11.0).
+        val fractional = minimum % 1.0 != 0.0 || maximum % 1.0 != 0.0
+        return "${format(minimum, fractional)}–${format(maximum, fractional)} $unit"
+    }
 }
 
 /** Warm-engine idle reference bands; informational, not OEM calibration limits. */
