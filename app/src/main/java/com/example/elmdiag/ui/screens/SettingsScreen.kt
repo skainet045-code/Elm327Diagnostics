@@ -97,8 +97,8 @@ fun SettingsScreen(
                 SettingsDivider()
                 SettingsRow(
                     icon = Icons.Default.Tune,
-                    title = "Интерфейс",
-                    subtitle = "Вид и отображение приложения",
+                    title = "Профиль оформления",
+                    subtitle = "Тёмная тема · компактная приборная панель",
                     onClick = onInterfaceClick
                 )
                 SettingsDivider()

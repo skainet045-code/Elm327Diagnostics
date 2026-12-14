@@ -3,7 +3,7 @@
     "id": "lada-m74-kwp2000",
     "name": "ВАЗ / Lada — М74 KWP2000",
     "protocol": "kwp2000",
-    "description": "M74 KWP2000 fast-init: ATSP5, ATSH 81 10 F1 и вход 10 81 с проверкой положительного ответа 50 81. После подтверждения выполняются сырые read-only запросы 21 01 и 21 80 с интервалом 250 мс; формулы 61 01 не подтверждены до анализа логов конкретной прошивки. Для Kalina I 8V с электронной дроссельной заслонкой профиль остаётся кандидатом до проверки точной версии ПО ЭБУ и реального обмена.",
+    "description": "M74 KWP2000 fast-init: ATSP5, ATSH 81 10 F1 и вход 10 81 с проверкой положительного ответа 50 81. После подтверждения выполняются read-only запросы 21 01 и 21 80 с интервалом 250 мс. Пять основных величин декодируются по эталонному 60-байтному вектору 61 01; применимость формул зависит от версии ПО ЭБУ и должна подтверждаться на конкретной машине. Для Kalina I 8V с электронной дроссельной заслонкой профиль остаётся кандидатом до проверки точной версии ПО ЭБУ и реального обмена.",
     "parameters": [],
     "initialization": [
       "ATE0",
@@ -17,7 +17,11 @@
     "elmProtocolSelection": "5",
     "commandDelayMs": 250,
     "resetDelayMs": 1500,
-    "defaultHeader": "8110F1"
+    "defaultHeader": "8110F1",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "lada-bosch-m797",
@@ -36,7 +40,11 @@
     "verified": false,
     "elmProtocolSelection": "0",
     "commandDelayMs": 250,
-    "resetDelayMs": 1500
+    "resetDelayMs": 1500,
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "lada-janvar72",
@@ -55,7 +63,11 @@
     "verified": false,
     "elmProtocolSelection": "0",
     "commandDelayMs": 250,
-    "resetDelayMs": 1500
+    "resetDelayMs": 1500,
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-janvar51",
@@ -72,7 +84,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-janvar72",
@@ -89,7 +105,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-bosch-mp70",
@@ -106,7 +126,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-bosch-m797-plus",
@@ -123,7 +147,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-itelma-m73",
@@ -140,7 +168,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-itelma-m74",
@@ -157,7 +189,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-itelma-m75",
@@ -174,7 +210,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-m86",
@@ -191,7 +231,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "vaz-bosch-me1797",
@@ -208,7 +252,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "renault-lada-ems3132",
@@ -225,7 +273,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "renault-lada-ems3120",
@@ -242,7 +294,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas71",
@@ -259,7 +315,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas72",
@@ -276,7 +336,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas103",
@@ -293,7 +357,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas114",
@@ -310,7 +378,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas11",
@@ -327,7 +399,12 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz",
+      "uaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "gaz-mikas12",
@@ -344,7 +421,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "5"
+    "elmProtocolSelection": "5",
+    "makes": [
+      "gaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "uaz-bosch-me1797",
@@ -361,7 +442,11 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
   },
   {
     "id": "domestic-abs-bosch",
@@ -378,7 +463,13 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "ABS"
   },
   {
     "id": "domestic-srs",
@@ -395,7 +486,13 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "SRS"
   },
   {
     "id": "domestic-eps",
@@ -412,7 +509,13 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "ЭУР"
   },
   {
     "id": "domestic-bcm",
@@ -429,7 +532,13 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "Электропакет"
   },
   {
     "id": "domestic-hvac",
@@ -446,6 +555,159 @@
       "read-only"
     ],
     "verified": false,
-    "elmProtocolSelection": "6"
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz",
+      "gaz",
+      "uaz"
+    ],
+    "system": "Климат"
+  },
+  {
+    "id": "lada-m74-can",
+    "name": "ВАЗ / Lada — М74 CAN",
+    "protocol": "uds",
+    "description": "Кандидатный CAN-профиль М74. CAN-ID, физическая адресация и поддерживаемые DID не подтверждены; команды не отправляются.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
+  },
+  {
+    "id": "lada-m745-kwp",
+    "name": "ВАЗ / Lada — М74.5",
+    "protocol": "kwp2000",
+    "description": "Кандидатный профиль М74.5. Требуется подтверждение точной версии ЭБУ, инициализации и карты параметров.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
+  },
+  {
+    "id": "lada-m74m-kwp",
+    "name": "ВАЗ / Lada — М74М",
+    "protocol": "kwp2000",
+    "description": "Кандидатный профиль М74М. Адресация, паспортные идентификаторы и карты каналов требуют проверки.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
+  },
+  {
+    "id": "vaz-bosch-me17971",
+    "name": "ВАЗ / Lada — Bosch ME17.9.71",
+    "protocol": "uds",
+    "description": "Кандидатный профиль CAN/UDS. CAN-ID, DID, сессии и параметры не заданы без подтверждения конкретного автомобиля.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "makes": [
+      "vaz"
+    ],
+    "system": "Двигатель"
+  },
+  {
+    "id": "uaz-bosch-me17971",
+    "name": "УАЗ — Bosch ME17.9.71",
+    "protocol": "uds",
+    "description": "Кандидатный профиль CAN/UDS. CAN-ID, DID, сессии и параметры требуют проверки на точной платформе.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
+  },
+  {
+    "id": "uaz-m86",
+    "name": "УАЗ — M86",
+    "protocol": "uds",
+    "description": "Кандидатный профиль CAN/UDS. CAN-ID, DID, сессии и карты параметров не подтверждены.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "6",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
+  },
+  {
+    "id": "gaz-mikas103-uaz",
+    "name": "УАЗ — Микас 10.3",
+    "protocol": "kwp2000",
+    "description": "Кандидатный профиль Микас 10.3 для УАЗ. Не считать эквивалентным варианту ГАЗ без подтверждения ПО и адресации.",
+    "parameters": [],
+    "initialization": [
+      "ATE0",
+      "ATL0",
+      "ATS0"
+    ],
+    "capabilities": [
+      "read-only"
+    ],
+    "verified": false,
+    "elmProtocolSelection": "5",
+    "makes": [
+      "uaz"
+    ],
+    "system": "Двигатель"
   }
 ]

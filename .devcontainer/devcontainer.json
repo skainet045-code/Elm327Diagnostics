@@ -1,0 +1,18 @@
+{
+  "name": "АВТОСКАН РФ Android",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "ANDROID_HOME": "/opt/android-sdk",
+    "ANDROID_SDK_ROOT": "/opt/android-sdk"
+  },
+  "mounts": [
+    "source=autoscan-rf-gradle-cache,target=/home/vscode/.gradle,type=volume"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": ["vscjava.vscode-java-pack", "fwcd.kotlin"]
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh"
+}

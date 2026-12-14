@@ -159,11 +159,23 @@ class MainViewModelConnectionTest {
     }
 
     @Test
-    fun recognizesWhitespaceCompactedElmConnectionErrors() {
-        assertTrue(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
+    fun classifiesAdapterBackpressureWithoutTreatingItAsPidNoData() {
+        assertEquals(100L, elmAdapterBackpressureDelayMs("BUFFER FULL"))
+        assertEquals(100L, elmAdapterBackpressureDelayMs("BUFFERFULL"))
+        assertEquals(250L, elmAdapterBackpressureDelayMs("CAN ERROR"))
+        assertEquals(0L, elmAdapterBackpressureDelayMs("NO DATA"))
+        assertEquals(0L, elmAdapterBackpressureDelayMs("410C1AF8"))
+        assertFalse(isElmNoDataResponse("BUFFER FULL"))
+        assertFalse(isElmNoDataResponse("CAN ERROR"))
+    }
+
+    @Test
+    fun distinguishesEcuNoDataFromAdapterLinkFailures() {
         assertTrue(isElmNoDataResponse("NO DATA"))
-        assertTrue(isElmNoDataResponse("BUS INIT: ERROR"))
-        assertTrue(isElmNoDataResponse("BUS INIT: ... ERROR"))
+        assertTrue(isElmNoDataResponse("NODATA"))
+        assertFalse(isElmNoDataResponse("SEARCHING...UNABLETOCONNECT"))
+        assertFalse(isElmNoDataResponse("BUS INIT: ERROR"))
+        assertFalse(isElmNoDataResponse("BUS INIT: ... ERROR"))
         assertTrue(isElmLinkFailureResponse("BUS INIT: ... ERROR"))
         assertTrue(isElmLinkFailureResponse("SEARCHING...UNABLETOCONNECT"))
         assertFalse(isElmLinkFailureResponse("NODATA"))
@@ -373,6 +385,61 @@ class MainViewModelConnectionTest {
     }
 
     @Test
+    fun initialNoDataDoesNotTriggerFallbackPidProbesOrClaimLinkFailure() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "NO DATA",
+                "ATDPN" to "A5"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            advanceUntilIdle()
+
+            assertTrue(fake.connected)
+            assertFalse("NO DATA must not trigger speculative fallback PID requests", fake.commands.contains("010C"))
+            assertNull("NO DATA does not prove whether the ECU link is down", viewModel.state.value.ecuResponding)
+            assertTrue(viewModel.state.value.dashboardMessage.contains("NO DATA"))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun repeatedKwpLinkFailuresStopPollingWithoutStartingSessionRecovery() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = MainViewModel()
+            viewModel.setPidCatalog(
+                listOf(com.example.elmdiag.domain.PidDefinition("0C", "RPM", "rpm", formula = "rpm"))
+            )
+            val fake = FakeTransport(responses = mapOf(
+                "0100" to "4100BE1FB811",
+                "ATDPN" to "A5",
+                "010C" to "SEARCHING...UNABLETOCONNECT"
+            ))
+
+            viewModel.connectWithTransport(fake, "test")
+            runCurrent()
+            repeat(20) {
+                if (viewModel.state.value.logs.any { line -> line.text.contains("двух последовательных ошибок связи") }) return@repeat
+                advanceTimeBy(50L)
+                runCurrent()
+            }
+
+            assertTrue(viewModel.state.value.logs.any { it.text.contains("двух последовательных ошибок связи") })
+            assertEquals("UNABLE TO CONNECT is not NODATA recovery evidence", 0, fake.commands.count { it == "ATPC" })
+            assertEquals(false, viewModel.state.value.ecuResponding)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun busInitErrorWithEllipsisStopsEcuPollingWithoutDisconnectingAdapter() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -470,8 +537,8 @@ class MainViewModelConnectionTest {
             assertEquals(2, fake.commands.count { it == "0100" })
             assertFalse(fake.commands.contains("0101"))
             assertFalse(fake.commands.contains("03"))
-            assertTrue(viewModel.state.value.healthScanMessage.contains("ЭБУ не отвечает"))
-            assertEquals(false, viewModel.state.value.ecuResponding)
+            assertTrue(viewModel.state.value.healthScanMessage.contains("NO DATA"))
+            assertNull("NO DATA is distinct from an explicit ELM link failure", viewModel.state.value.ecuResponding)
             assertEquals(null, viewModel.state.value.healthScanCompletedAtMillis)
             assertFalse(viewModel.state.value.busy)
         } finally {
@@ -604,7 +671,7 @@ class MainViewModelConnectionTest {
     }
 
     @Test
-    fun virtualJ1939DemoReadsAndDecodesDm1ThroughTheElmTransportPipeline() = runTest {
+    fun unsupportedCommercialTransportDoesNotExposeTruckDiagnostics() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val viewModel = MainViewModel()
@@ -612,14 +679,17 @@ class MainViewModelConnectionTest {
             viewModel.updateElmCommandDelay("0")
             val virtual = VirtualElmTransport(VirtualEcuProfile.COMMERCIAL_J1939)
 
-            viewModel.connectWithDemoTransport(virtual, "demo J1939", protocolSelectionOverride = "0")
+            viewModel.connectWithDemoTransport(virtual, "unsupported transport", protocolSelectionOverride = "0")
             advanceUntilIdle()
 
             assertTrue(viewModel.state.value.connected)
-            assertEquals(DetectedLinkProtocol.J1939_29BIT_250K, viewModel.state.value.detectedLinkProtocol)
-            assertEquals(1, viewModel.state.value.j1939Dm1Message?.dtcs?.singleOrNull()?.spn)
-            assertEquals(1, viewModel.state.value.j1939Dm1Message?.dtcs?.singleOrNull()?.fmi)
-            assertTrue(viewModel.state.value.logs.any { it.text.contains("ATSH18EAFF00") })
+            assertTrue(viewModel.state.value.j1939Dm1Message == null)
+            assertTrue(viewModel.state.value.dashboardMessage?.contains("J1939", ignoreCase = true) != true)
+            assertTrue(viewModel.state.value.logs.none {
+                it.text.contains("J1939", ignoreCase = true) ||
+                    it.text.contains("00FECA", ignoreCase = true) ||
+                    it.text.contains("18EAFF00", ignoreCase = true)
+            })
             assertTrue(virtual.isConnected())
         } finally {
             Dispatchers.resetMain()

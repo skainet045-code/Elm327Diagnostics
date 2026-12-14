@@ -24,7 +24,7 @@ class DiagnosticProfileLoaderTest {
         assertTrue(m74.capabilities.contains("read-only"))
         assertTrue(!m74.capabilities.contains("adc-read"))
         assertTrue(!m74.verified)
-        assertEquals(38, profiles.size)
+        assertEquals(34, profiles.size)
         assertTrue(profiles.any { it.id == "lada-bosch-m797" })
         assertTrue(profiles.any { it.id == "lada-janvar72" })
         listOf("vaz-janvar51", "vaz-bosch-mp70", "vaz-itelma-m73", "vaz-itelma-m75",

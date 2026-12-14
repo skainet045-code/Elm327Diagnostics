@@ -22,6 +22,7 @@ class VirtualElmTransportTest {
             val exchanges = ElmProtocol(transport, commandDelayMs = 0, resetDelayMs = 0).initialize()
             assertEquals(clone.banner.replace(" ", ""), exchanges.first().response)
             assertEquals("OK", exchanges[1].response)
+            assertTrue("Virtual ELM must accept the configured ATST timeout", exchanges.any { it.command == "ATST19" && it.response == "OK" })
             assertEquals("OK", exchanges.last().response)
             assertEquals("5", ElmProtocol(transport, commandDelayMs = 0, resetDelayMs = 0).execute("ATDPN").response)
             transport.disconnect()

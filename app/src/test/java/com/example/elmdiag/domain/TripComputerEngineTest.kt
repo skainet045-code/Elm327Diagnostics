@@ -30,6 +30,39 @@ class TripComputerEngineTest {
     }
 
     @Test
+    fun prefersEcuFuelRatePidAndAppliesFuelTypeCorrection() {
+        val engine = TripComputerEngine()
+        engine.setFuelFlowCorrectionFactor(1.25)
+        val result = engine.addSample(
+            TripComputerInput(
+                timestampMillis = 1_000,
+                speedKmh = 60.0,
+                rpm = 2_000.0,
+                mafGramsPerSecond = 1.0,
+                fuelRateLitersPerHour = 2.0
+            )
+        )
+
+        assertEquals(FuelRateSource.FUEL_RATE_PID, result.fuelRateSource)
+        assertEquals(2.5, result.instantaneousFuelRateLitersPerHour!!, 1e-9)
+    }
+
+    @Test
+    fun fuelFlowCorrectionFactorScalesMafEstimateAndRejectsInvalidValues() {
+        val engine = TripComputerEngine()
+        val baseline = engine.addSample(TripComputerInput(1_000, 60.0, 2_000.0, mafGramsPerSecond = 1.0))
+            .instantaneousFuelRateLitersPerHour!!
+        engine.setFuelFlowCorrectionFactor(1.25)
+        val corrected = engine.addSample(TripComputerInput(2_000, 60.0, 2_000.0, mafGramsPerSecond = 1.0))
+            .instantaneousFuelRateLitersPerHour!!
+
+        assertEquals(baseline * 1.25, corrected, 1e-9)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            engine.setFuelFlowCorrectionFactor(0.0)
+        }
+    }
+
+    @Test
     fun speedDensityRequiresExplicitEfficiencyAndUsesMapIatRpmAndDisplacement() {
         val engine = TripComputerEngine()
         val missingCalibration = engine.addSample(
@@ -109,6 +142,40 @@ class TripComputerEngineTest {
         val afterOutOfOrder = engine.addSample(TripComputerInput(15_000, 80.0, 2_000.0, mafGramsPerSecond = 2.0))
         assertEquals(0.0, afterOutOfOrder.tripDistanceKm, 0.0)
         assertEquals(0.0, afterOutOfOrder.fuelUsedLiters, 0.0)
+    }
+
+    @Test
+    fun lpgCorrectionFactorAndPriceProduceCalibratedCostPerUnit() {
+        val engine = TripComputerEngine()
+        engine.setFuelFlowCorrectionFactor(1.25)
+        engine.setFuelPriceRublesPerUnit(32.0)
+        engine.addSample(TripComputerInput(1_000, 60.0, 1_500.0, mafGramsPerSecond = 1.0))
+        val result = engine.addSample(TripComputerInput(2_000, 60.0, 1_500.0, mafGramsPerSecond = 1.0))
+
+        assertTrue(result.fuelUsedLiters > 0.0)
+        assertEquals(result.fuelUsedLiters * 32.0, result.tripCostRubles, 1e-9)
+        assertEquals("руб/л", TripFuelType.LPG_PROPANE.priceUnit)
+        assertEquals("руб/м³", TripFuelType.LPG_METHANE.priceUnit)
+    }
+
+    @Test
+    fun averageSpeedUsesIntegratedTripDistanceAndElapsedTime() {
+        val engine = TripComputerEngine()
+        engine.addSample(TripComputerInput(1_000, 60.0, 1_500.0, mafGramsPerSecond = 1.0))
+        val result = engine.addSample(TripComputerInput(2_000, 0.0, 800.0, mafGramsPerSecond = 1.0))
+
+        assertEquals(1_000L, result.tripElapsedMillis)
+        assertEquals(30.0, result.averageSpeedKmh!!, 1e-9)
+    }
+
+    @Test
+    fun averageSpeedDoesNotIntegrateIntervalsWithoutTwoValidSpeedSamples() {
+        val engine = TripComputerEngine()
+        engine.addSample(TripComputerInput(1_000, 60.0, 1_500.0))
+        val result = engine.addSample(TripComputerInput(2_000, null, 1_500.0))
+
+        assertEquals(0L, result.tripElapsedMillis)
+        org.junit.Assert.assertNull(result.averageSpeedKmh)
     }
 
     @Test

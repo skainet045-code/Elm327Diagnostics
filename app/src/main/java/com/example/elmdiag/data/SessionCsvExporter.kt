@@ -6,6 +6,7 @@ object SessionCsvExporter {
         val safeSource = dataSource.takeIf { it == "DEMO_SIMULATION" } ?: "REAL_ECU"
         val pids = samples.flatMap { it.values.keys }.distinct().sorted()
         return buildString {
+            append("# АВТОСКАН РФ — Диагностика ВАЗ / ГАЗ / УАЗ\n")
             append("# source=$safeSource\n")
             append((listOf("timestamp_epoch_ms") + pids.map { "PID_" + it }).joinToString(",") { escape(it) })
             append('\n')
