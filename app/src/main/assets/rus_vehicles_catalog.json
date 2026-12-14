@@ -1,0 +1,612 @@
+{
+  "schemaVersion": 1,
+  "title": "Офлайн-каталог автомобилей и ЭБУ российского автопрома",
+  "makes": [
+    {
+      "id": "vaz",
+      "name": "ВАЗ / Lada",
+      "vehicles": [
+        {
+          "id": "vaz-1",
+          "name": "Классика 2104"
+        },
+        {
+          "id": "vaz-2",
+          "name": "Классика 2105"
+        },
+        {
+          "id": "vaz-3",
+          "name": "Классика 2106"
+        },
+        {
+          "id": "vaz-4",
+          "name": "Классика 2107"
+        },
+        {
+          "id": "vaz-5",
+          "name": "Самара 2108"
+        },
+        {
+          "id": "vaz-6",
+          "name": "Самара 2109"
+        },
+        {
+          "id": "vaz-7",
+          "name": "Самара 21099"
+        },
+        {
+          "id": "vaz-8",
+          "name": "Самара-2 2113"
+        },
+        {
+          "id": "vaz-9",
+          "name": "Самара-2 2114"
+        },
+        {
+          "id": "vaz-10",
+          "name": "Самара-2 2115"
+        },
+        {
+          "id": "vaz-11",
+          "name": "Десятое семейство 2110"
+        },
+        {
+          "id": "vaz-12",
+          "name": "Десятое семейство 2111"
+        },
+        {
+          "id": "vaz-13",
+          "name": "Десятое семейство 2112"
+        },
+        {
+          "id": "vaz-14",
+          "name": "Priora"
+        },
+        {
+          "id": "vaz-15",
+          "name": "Kalina I"
+        },
+        {
+          "id": "vaz-16",
+          "name": "Kalina II"
+        },
+        {
+          "id": "vaz-17",
+          "name": "Granta"
+        },
+        {
+          "id": "vaz-18",
+          "name": "Granta FL"
+        },
+        {
+          "id": "vaz-19",
+          "name": "Vesta"
+        },
+        {
+          "id": "vaz-20",
+          "name": "Vesta NG"
+        },
+        {
+          "id": "vaz-21",
+          "name": "XRAY"
+        },
+        {
+          "id": "vaz-22",
+          "name": "Largus"
+        },
+        {
+          "id": "vaz-23",
+          "name": "Niva Legend 21214"
+        },
+        {
+          "id": "vaz-24",
+          "name": "Niva Legend 2131"
+        },
+        {
+          "id": "vaz-25",
+          "name": "Niva Travel"
+        },
+        {
+          "id": "vaz-26",
+          "name": "Chevrolet Niva"
+        }
+      ]
+    },
+    {
+      "id": "gaz",
+      "name": "ГАЗ",
+      "vehicles": [
+        {
+          "id": "gaz-1",
+          "name": "Волга 3110"
+        },
+        {
+          "id": "gaz-2",
+          "name": "Волга 31105"
+        },
+        {
+          "id": "gaz-3",
+          "name": "Volga Siber"
+        },
+        {
+          "id": "gaz-4",
+          "name": "ГАЗель Бизнес"
+        },
+        {
+          "id": "gaz-5",
+          "name": "ГАЗель Next"
+        },
+        {
+          "id": "gaz-6",
+          "name": "Соболь"
+        },
+        {
+          "id": "gaz-7",
+          "name": "Валдай"
+        }
+      ]
+    },
+    {
+      "id": "uaz",
+      "name": "УАЗ",
+      "vehicles": [
+        {
+          "id": "uaz-1",
+          "name": "Хантер"
+        },
+        {
+          "id": "uaz-2",
+          "name": "Патриот"
+        },
+        {
+          "id": "uaz-3",
+          "name": "Пикап"
+        },
+        {
+          "id": "uaz-4",
+          "name": "Профи"
+        },
+        {
+          "id": "uaz-5",
+          "name": "Буханка (СГР)"
+        }
+      ]
+    }
+  ],
+  "ecuFamilies": [
+    {
+      "id": "vaz-ecu-1",
+      "make": "vaz",
+      "name": "Январь 5.1",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-2",
+      "make": "vaz",
+      "name": "Январь 7.2",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-3",
+      "make": "vaz",
+      "name": "Bosch M1.5.4",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-4",
+      "make": "vaz",
+      "name": "Bosch MP7.0",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-5",
+      "make": "vaz",
+      "name": "Bosch M7.9.7",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-6",
+      "make": "vaz",
+      "name": "Bosch M7.9.7+",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-7",
+      "make": "vaz",
+      "name": "Bosch ME17.9.7",
+      "protocol": "uds",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-8",
+      "make": "vaz",
+      "name": "Bosch ME17.9.71",
+      "protocol": "uds",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-9",
+      "make": "vaz",
+      "name": "Итэлма / Автэл М73",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-10",
+      "make": "vaz",
+      "name": "М74 (K-Line)",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": "81 10 F1",
+      "sessionOpen": "10 81",
+      "telemetryRequest": "21 01",
+      "passportRequest": "21 80",
+      "identification": "candidate",
+      "supportedCommands": "Только перечисленные подтверждённые команды",
+      "limitation": "Команды указаны для известного профиля; совместимость зависит от версии ПО ЭБУ."
+    },
+    {
+      "id": "vaz-ecu-11",
+      "make": "vaz",
+      "name": "М74 (CAN)",
+      "protocol": "can",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-12",
+      "make": "vaz",
+      "name": "М74.5",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-13",
+      "make": "vaz",
+      "name": "М74М",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-14",
+      "make": "vaz",
+      "name": "М86",
+      "protocol": "unknown",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-15",
+      "make": "vaz",
+      "name": "EMS3132",
+      "protocol": "uds",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-16",
+      "make": "vaz",
+      "name": "EMS3120",
+      "protocol": "uds",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-17",
+      "make": "vaz",
+      "name": "АБС Bosch 8.0 / 9.0 / Итэлма",
+      "protocol": "unknown",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-18",
+      "make": "vaz",
+      "name": "ЭУР Калуга / Махачкала / Mando",
+      "protocol": "unknown",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-19",
+      "make": "vaz",
+      "name": "Электропакет / ЦБКЭ",
+      "protocol": "unknown",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-20",
+      "make": "vaz",
+      "name": "Отопитель / Климат САУО / САУКУ",
+      "protocol": "unknown",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "vaz-ecu-21",
+      "make": "vaz",
+      "name": "Подушки безопасности СНПБ",
+      "protocol": "unknown",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "gaz-ecu-22",
+      "make": "gaz",
+      "name": "Микас 7.1",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "gaz-ecu-23",
+      "make": "gaz",
+      "name": "Микас 10.3 (М113 / М114)",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "gaz-ecu-24",
+      "make": "gaz",
+      "name": "Микас 11 / 11ET / 11CR",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "gaz-ecu-25",
+      "make": "gaz",
+      "name": "Микас 12 / 12.3",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "gaz-ecu-26",
+      "make": "gaz",
+      "name": "Cummins ISF 2.8",
+      "protocol": "obd2-uds",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": "09",
+      "identification": "candidate",
+      "supportedCommands": "Только перечисленные подтверждённые команды",
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "uaz-ecu-27",
+      "make": "uaz",
+      "name": "Микас 7.2",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "uaz-ecu-28",
+      "make": "uaz",
+      "name": "Микас 10.3",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "uaz-ecu-29",
+      "make": "uaz",
+      "name": "Микас 11",
+      "protocol": "kwp2000",
+      "elmProtocol": "ATSP5",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "uaz-ecu-30",
+      "make": "uaz",
+      "name": "Bosch ME17.9.7 / ME17.9.71",
+      "protocol": "uds",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    },
+    {
+      "id": "uaz-ecu-31",
+      "make": "uaz",
+      "name": "Итэлма М86",
+      "protocol": "unknown",
+      "elmProtocol": "ATSP6",
+      "elmHeader": null,
+      "sessionOpen": null,
+      "telemetryRequest": null,
+      "passportRequest": null,
+      "identification": "candidate",
+      "supportedCommands": null,
+      "limitation": "Семейство присутствует в каталоге. Адрес ATSH, команда открытия сессии, запросы параметров и паспорта не заданы без подтверждённой карты конкретного блока."
+    }
+  ]
+}
