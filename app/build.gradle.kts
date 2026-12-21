@@ -71,9 +71,9 @@ kotlin {
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
-    implementation("androidx.core:core:1.19.1")
+    implementation("androidx.core:core:1.20.0")
     implementation("androidx.security:security-crypto:1.1.0")
-    implementation("com.google.errorprone:error_prone_annotations:2.53.0")
+    implementation("com.google.errorprone:error_prone_annotations:2.54.0")
     implementation("com.google.code.findbugs:jsr305:3.0.2")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.11.1")
